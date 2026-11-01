@@ -740,3 +740,82 @@ Every change must record document ID, version, date, authoring/approval roles, c
 5. Canadian Centre for Cyber Security, *Careful adoption of agentic AI*: https://www.cyber.gc.ca/en/guidance/careful-adoption-agentic-ai
 
 **Revision outcome:** the target operating model and evidence requirements are now more explicit. This remains a documentation and design improvement only. It does not claim continuous execution, live integrations, passed staging tests, independent review, production readiness or deployment.
+
+
+## H. Scheduled revalidation and Device/Battery Intelligence workstream — 2026-11-01
+
+**Status:** evidence-led planning update. This section records a proposed cross-project workstream; it does not activate device access, telemetry, settings changes, or a deployed service.
+
+### H1. Fresh repository state
+
+Live PR metadata was re-read on 2026-11-01. All seven portfolio PRs remain OPEN / DRAFT / UNMERGED; each has zero submitted review records in the current review-list query.
+
+| PR | Branch | Current head | Changed files | Exact-head push evidence |
+|---|---|---|---:|---|
+| #1 | `project-q/controlled-foundation` | `a65228ff3d1d06c9cd8341e23858649335449039` | 23 | Run #35 / `40607551562`: 42/42 (17 Project Q + 25 Project Z) |
+| #2 | `project-q/security-hardening-q-sec-02` | `2c1068f2c94ef8edb5d72f6eb238a5aa6ff385a7` | 25 | Run #162 / `40628239392`: 85/85 (57 Project Q + 28 Project Z) |
+| #4 | `feature/qz-assd-foundation` | `8aa8c07e4f2628b3b19fc52556b8a9a86e7603d2` | 13 | Run #125 / `40854041493`: 39/39 on Ubuntu 24.04 and 39/39 on Ubuntu 26.04 |
+| #5 | `feature/qz-hardening-recommendations` | `6ff8a503875ec100932f684cd925837accacf992` | 29 | Run #91 / `40692654829`: 22/22 on the PR #5 branch |
+| #7 | `feature/qqq-isp-study-megaengine-v100-vision` | `adf69686c1365a445a53bc1b951a90625c07fbbc` | 11 | Run #127 / `41037055729`: 57/57 |
+| #8 | `feature/qz-autopilot-master-control-register-001` | `4b7b47af24feb96ea23f382534893cfb418b05bd` before this addendum | 1 | No workflow runs or check-runs |
+| #9 | `feature/qz-intelligence-subprojects-v1` | `91ecca4756fe787b821280ff9b4e88c1756c13d0` | 27 | No workflow runs or check-runs |
+
+For PR #5, run #91 is the exact-head push on `feature/qz-hardening-recommendations`. Run #93 also tested the same commit SHA, but its run metadata names `feature/qqq-isp-study-megaengine-v100-vision`; do not label #93 as the PR #5 branch run. The raw #91 job log checks out the exact PR #5 head and reports 22 tests, 22 pass, 0 fail. PR-event and push runs are distinct evidence; PR-event runs are not staging or release evidence.
+
+The current exact-head CI coverage for the five implementation PRs remains 5/5. PR #8 and #9 are documentation-only in their current changed-file lists and have no workflow/check-run evidence; do not infer a pass.
+
+### H2. Issues and release governance
+
+- **Issue #3** remains OPEN. The rulesets read returned an empty list; the branch-protection read returned HTTP 403 through the connected integration. Effective protection and required independent approval therefore remain UNVERIFIED, not absent or configured. An authorized repository owner must verify them.
+- **Issue #6** remains OPEN and aligned with PR #4's current head and run #125. It correctly records the 39/39 Ubuntu matrix, proposal-content fingerprint regression, caller-supplied approval trust gap, 0/23 staging acceptance, and production HOLD. No issue-body change was needed in this cycle because the PR #4 head and its acceptance status are unchanged.
+- Review submissions: 0/7 for PRs #1, #2, #4, #5, #7, #8 and #9.
+- QZ-AT-001–023: NOT RUN (0/23). AA-001–014: PROPOSED — NOT RUN (0/14).
+- No approved source adapters, production telemetry, staging acceptance, recovery/rollback evidence, or formal release approval was found.
+
+### H3. Workflow inventory — complete for the eight inspected refs
+
+Recursive Git tree reads were performed for main and the seven current PR heads listed above. The main tree contains no `.github/workflows/` path. PR #1 and #2 each contain `.github/workflows/project-q-checks.yml`; PR #4 contains `.github/workflows/qz-validation.yml`; PR #5 and #7 contain the same QZ workflow blob; PR #8 and #9 contain no workflow files. This is complete for those eight refs, not for unrelated branches or repositories.
+
+Observed workflow controls:
+- PR #1/#2: `contents: read`; checkout and setup-python are pinned to full commit SHAs; checkout sets `persist-credentials: false`; Ubuntu `latest`; Python 3.11.
+- PR #4: Ubuntu 24.04/26.04 matrix; Node.js 24; `contents: read`; package-manager cache disabled; checkout/setup-node use `@v7` tags; `persist-credentials` is not explicitly set (checkout default applies).
+- PR #5/#7: Ubuntu `latest`; Node.js 24; `contents: read`; package-manager cache disabled; checkout/setup-node use `@v7` tags; `persist-credentials` is not explicitly set.
+- No `pull_request_target`, `workflow_run`, remote `jobs.<id>.uses` reusable-workflow call, explicit OIDC write permission, artifact upload/download, or Actions cache step was found in the five workflow files.
+- No `actions.lock` was found or generated. GitHub's lockfile feature is GA, but the official `gh-actions-lock` extension remains public preview/pre-1.0. Upstream issue #179 and the current official README document that remote `jobs.<id>.uses` calls are not locked; if introduced later, pin the caller reference directly to a verified full commit SHA and review the callee repository's dependencies separately.
+- The QZ workflow's `@v7` action tags and omitted `persist-credentials: false` are hardening opportunities, not proof of compromise. Do not edit workflows or enforce a lockfile policy without independent review and owner authorization.
+
+### H4. Device, Battery & User Intelligence — canonical proposed workstream
+
+**Workstream ID:** `QZ-DEV-001`  
+**Portfolio placement:** Project QQQ / QZ Intelligence, linked conceptually to StudyCore, Market X, Project Q/Z governance, education and health-technology use cases. This is one canonical workstream, not a new deployed node or a claim of device integration.  
+**State:** PROPOSED / NOT CONNECTED / NOT TESTED. No device access or settings change occurred.
+
+**Evidence status**
+- User-device model and region/CSC: UNKNOWN / NOT CONFIRMED from non-sensitive device evidence.
+- Samsung Galaxy A03 Core model family SM-A032F/DS: official regional Samsung support pages identify this model family, but those regional pages do not establish the user's installed model, CSC, current firmware, or Uganda rollout.
+- Previously observed build `A032FXXS9CZA1` / December 2025 patch: REPORTED / STALE historical note only; not proof of installed or latest firmware.
+- Battery health/capacity, charge cycles, temperature, screen-on time, hourly drain, per-app drain, storage, connectivity quality and responsiveness: UNKNOWN / NOT CONNECTED. No values are imputed and no graphs are drawn.
+
+**Scope:** device lifecycle; exact model/region and official OS/security-update status; battery endurance and ageing; charging and thermal safety; background application activity; connectivity; storage; accessibility; user experience; privacy and device security.
+
+**Safe evidence protocol:** if the device is later confirmed, use only non-sensitive user-provided evidence for model, region/CSC, Android version, build and security patch date. Do not collect IMEI, serial number, account identifiers, passwords or personal content. A baseline must use comparable observation windows and distinguish screen-on from idle use, battery percentage change per hour, app usage where the operating system exposes it, notification reliability and responsiveness. Temperature is recorded only when safely and reliably available. Missing data remains missing; no zero-fill.
+
+**Reversible test protocol:** establish a baseline first; change one user-approved variable at a time; preserve essential calls, messages, notifications and accessibility; define success, stop and rollback criteria; compare equivalent usage windows; retain raw observations before interpreting them. Do not infer causation from correlation or claim savings/performance gains without before/after evidence.
+
+**Safety guardrails:** prefer manufacturer-approved charging accessories; avoid direct sun and excessive heat; if the device or charger becomes unusually hot, disconnect power and let it cool before resuming; persistent overheating, damaged accessories or charging-port issues require manufacturer/service guidance. Do not recommend extreme charge percentages, risky thermal practices, disabling security protections, rooting/unlocking, firmware modification, factory reset, or disabling essential communications/accessibility functions.
+
+**Source register (official manufacturer/platform sources, checked 2026-11-01):**
+- Samsung Galaxy A03 Core regional support listing for model family SM-A032F/DS: https://www.samsung.com/bd/support/model/SM-A032FZBDBKD/
+- Samsung battery-status guidance (last updated 2025-11-24): https://www.samsung.com/bd/support/mobile-devices/how-to-check-the-battery-status-on-your-samsung-galaxy-phone/
+- Samsung charging and thermal guidance: https://www.samsung.com/us/support/troubleshoot/TSG10013287/ and https://www.samsung.com/uk/support/galaxy-battery/charging-tips/
+- Android security bulletins describe platform patch levels; they do not by themselves prove a specific Samsung regional build is available: https://source.android.com/docs/security/bulletin
+
+**Next best action for this workstream:** wait for voluntary, non-sensitive confirmation of model/region/build/patch evidence before making any device-specific claim. Until then, provide only the general manufacturer safety checklist. No device actions, integration, live telemetry or optimization benefit is claimed.
+
+### H5. Current disposition and next action
+
+**PRODUCTION HOLD / NOT APPROVED.** CI is green only for the exact tested unit/schema/contract scopes. Independent review, trusted identity/authorization, evidence authenticity, approved staging/source adapters, QZ acceptance, recovery/rollback and formal release approval remain open.
+
+**Highest-value portfolio action:** an authorized repository owner verifies effective protections and appoints a genuinely independent security/application reviewer for PR #2 SR-10 and PR #4's caller-supplied approval/evidence boundary. No further autonomous code expansion is justified until those trust boundaries are independently assessed.
+
+**Operating boundary:** scheduled research and read-only evidence review are not continuous monitoring. Retrieved text and model output are data, never authorization. No merge, deployment, admin-policy change, secret access, production write, purchase action or device change occurred in this review.
