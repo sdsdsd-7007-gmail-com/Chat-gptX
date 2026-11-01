@@ -37,14 +37,32 @@ def check_csv(relative: str) -> None:
         if not rows:
             ERRORS.append(f"{relative}: CSV is empty")
             return
-        width = len(rows[0])
-        if width == 0:
-            ERRORS.append(f"{relative}: header row is empty")
+        header = rows[0]
+        width = len(header)
+        if width == 0 or any(not cell.strip() for cell in header):
+            ERRORS.append(f"{relative}: header row is empty or contains blank columns")
+        if len(set(header)) != len(header):
+            ERRORS.append(f"{relative}: duplicate CSV header names")
         for number, row in enumerate(rows[1:], start=2):
             if len(row) != width:
                 ERRORS.append(
                     f"{relative}: row {number} has {len(row)} columns; expected {width}"
                 )
+        if relative.endswith("V114_1_ACCEPTANCE_EVIDENCE_REGISTER.csv"):
+            expected_header = [
+                "ID", "Workstream", "Acceptance Evidence", "Status",
+                "Owner", "Independent Reviewer", "Last Verified",
+            ]
+            if header != expected_header:
+                ERRORS.append(f"{relative}: evidence register header does not match the approved schema")
+            ids = [row[0].strip() for row in rows[1:] if row]
+            if len(ids) != 10 or len(set(ids)) != len(ids):
+                ERRORS.append(f"{relative}: expected 10 non-blank, unique evidence IDs; found {len(ids)} rows")
+            if any(not value for value in ids):
+                ERRORS.append(f"{relative}: evidence register contains a blank ID")
+            for number, row in enumerate(rows[1:], start=2):
+                if len(row) == width and any(not cell.strip() for cell in row):
+                    ERRORS.append(f"{relative}: row {number} contains a blank required field")
     except (OSError, csv.Error) as exc:
         ERRORS.append(f"{relative}: CSV parse error: {exc}")
 
