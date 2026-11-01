@@ -306,6 +306,8 @@ This runbook does not perform steps 2–8 by itself. Actual changes and releases
 
 ### 12.1 Recorded test volume by implementation PR
 
+> **Historical snapshot warning (29 October 2026):** the chart and rows in this subsection preserve the earlier 56/56 PR #7 and older PR #8/#9 head references as historical evidence only. They are not current-state values. Section 14.11 is the authoritative 1 November 2026 revalidation; it records PR #7 at 57/57 on its then-current head and the refreshed PR #8/#9 heads with CI NOT VERIFIED.
+
 ```mermaid
 xychart-beta
     title "Recorded passing tests by PR (29 Oct 2026 snapshot)"
@@ -1108,3 +1110,21 @@ All use the Africa/Kampala timezone. The latest MARKET X peek returned no attach
 - No workflow, source code, secrets, permissions, device settings, production services or deployment targets were changed by this update.
 
 **Version 1.2-draft decision: DOCUMENTATION REFRESHED / PRODUCTION HOLD.**
+
+
+## 14.12 Post-update commit verification — 2026-11-01
+
+The Section 14.11 documentation refresh was committed to the PR #8 branch after the pre-update PR-head snapshot:
+
+- **Commit:** `1f1364cef312942a280a814cf436a55cc61ec129`
+- **Updated file blob:** `c0a1cd37cdf0f2944bccf893dd8312923e66a00a`
+- **Path:** `docs/QQQ-AUTOPILOT-MASTER-CONTROL-REGISTER-001.md`
+- **Branch:** `feature/qz-autopilot-master-control-register-001`
+- **PR #8 current head after update:** `1f1364cef312942a280a814cf436a55cc61ec129`
+- **Read-back verification:** successful; version 1.2-draft and Section 14.11/14.12 are present.
+- **Post-update PR-triggered workflow runs returned:** 0.
+- **Combined status returned:** no status evidence was available in the connector read; post-update CI is **NOT VERIFIED**.
+
+The commit changes documentation only. It does not resolve review, repository-protection, authorization, staging, recovery or production gates. Preserve PR #8 as OPEN / DRAFT / UNMERGED.
+
+**Release decision remains PRODUCTION HOLD.**
