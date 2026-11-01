@@ -1,0 +1,47 @@
+name: QZ Autopilot Documentation Validation
+
+on:
+  push:
+    branches:
+      - feature/qz-autopilot-master-control-register-001
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qz-autopilot-docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate documentation and CSV structure
+        run: |
+          python3 - <<'PY'
+          import csv
+          from pathlib import Path
+          root = Path("docs")
+          files = sorted(root.rglob("*.md")) + sorted(root.rglob("*.csv"))
+          assert files, "No documentation or CSV files found"
+          for path in files:
+              assert path.stat().st_size > 0, f"Empty file: {path}"
+              if path.suffix == ".csv":
+                  with path.open(encoding="utf-8-sig", newline="") as handle:
+                      rows = list(csv.reader(handle))
+                  assert rows and rows[0], f"Empty CSV: {path}"
+                  width = len(rows[0])
+                  assert len(set(rows[0])) == width, f"Duplicate CSV header: {path}"
+                  for number, row in enumerate(rows[1:], 2):
+                      assert len(row) == width, f"{path}:{number}: expected {width} columns, got {len(row)}"
+          print(f"PASS: {len(files)} Markdown/CSV files structurally checked")
+          PY
