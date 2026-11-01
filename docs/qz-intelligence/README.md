@@ -116,3 +116,10 @@ VERIFIED = checked for stated scope; REPORTED = attributed source claim; ESTIMAT
 SCOPE → PERMITTED INGESTION → VALIDATE → STUDY FACTORS → TEST RELATIONSHIPS → COUNTRY CONTEXT → RECOMMEND → AUTHORIZE → EXECUTE WITH BOUNDS → VERIFY → LEARN.
 
 Related control register: https://github.com/sdsdsd7007-uxx/Chat-gptX/pull/8. These documents do not close its independent-review, authorization, staging, recovery or release blockers.
+
+
+## Validation and acceptance evidence
+
+- [v114.1 acceptance and evidence register](V114_1_ACCEPTANCE_EVIDENCE_REGISTER.csv)
+- [QZ documentation validation workflow](../../.github/workflows/qz-docs-validation.yml)
+- [Dependency-free documentation validator](../../scripts/validate_qz_docs.py)
