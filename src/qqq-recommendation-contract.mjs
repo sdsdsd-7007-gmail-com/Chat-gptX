@@ -21,6 +21,7 @@ const recommendationFields = [
 
 const gates = new Set(['RECOMMEND', 'NEEDS_EVIDENCE', 'HUMAN_APPROVAL', 'HOLD']);
 const evidenceStates = new Set(['SUPPORTED', 'NEEDS_EVIDENCE', 'BLOCKED']);
+const MAX_RECOMMENDATIONS = 100;
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 function isUtcTimestamp(value) {
@@ -29,6 +30,7 @@ function isUtcTimestamp(value) {
   if (!match) return false;
   const date = new Date(value);
   return !Number.isNaN(date.getTime()) &&
+    Number(match[1]) >= 1 &&
     date.getUTCFullYear() === Number(match[1]) &&
     date.getUTCMonth() + 1 === Number(match[2]) &&
     date.getUTCDate() === Number(match[3]) &&
@@ -76,6 +78,8 @@ export function validateRecommendationSet(input) {
       errors.push('recommendations must be an array');
     } else if (input.recommendations.length === 0) {
       errors.push('recommendations must contain at least one option');
+    } else if (input.recommendations.length > MAX_RECOMMENDATIONS) {
+      errors.push('recommendations must contain at most ' + MAX_RECOMMENDATIONS + ' options');
     } else {
       input.recommendations.forEach((option, index) => {
         const prefix = 'recommendations[' + index + ']';
