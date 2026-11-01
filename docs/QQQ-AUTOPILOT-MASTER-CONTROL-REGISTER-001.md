@@ -1231,3 +1231,98 @@ A reusable review checklist and findings template is maintained at `docs/reviews
 - Recorded the packet commit and read-back blob identity.
 - Preserved the distinction between a prepared review template and a completed independent review.
 - No code, permissions, secrets, runtime configuration, staging environment or production target changed.
+
+
+## 14.16 Live repository, CI, workflow and portfolio revalidation — 2026-11-01
+
+**Scope:** fresh reads of PR metadata, raw GitHub REST PR metadata/files, exact-head workflow runs, job summaries, check-runs, review submissions/threads, recursive Git trees, workflow YAML, Issues #3/#6, the master workbook and current official supply-chain references. This section supersedes older current-head claims where they differ; historical sections remain for audit history.
+
+### A. Current pull-request heads before this documentation update
+
+| PR | Branch | Current head SHA | State | Draft | Merged |
+|---|---|---|---|---|---|
+| #1 | `project-q/controlled-foundation` | `a65228ff3d1d06c9cd8341e23858649335449039` | OPEN | YES | NO |
+| #2 | `project-q/security-hardening-q-sec-02` | `2c1068f2c94ef8edb5d72f6eb238a5aa6ff385a7` | OPEN | YES | NO |
+| #4 | `feature/qz-assd-foundation` | `8aa8c07e4f2628b3b19fc52556b8a9a86e7603d2` | OPEN | YES | NO |
+| #5 | `feature/qz-hardening-recommendations` | `6ff8a503875ec100932f684cd925837accacf992` | OPEN | YES | NO |
+| #7 | `feature/qqq-isp-study-megaengine-v100-vision` | `adf69686c1365a445a53bc1b951a90625c07fbbc` | OPEN | YES | NO |
+| #8 | `feature/qz-autopilot-master-control-register-001` | `4b1fbba91b8f1f4a959927f56e665393e67c71d1` | OPEN | YES | NO |
+| #9 | `feature/qz-intelligence-subprojects-v1` | `91ecca4756fe787b821280ff9b4e88c1756c13d0` | OPEN | YES | NO |
+
+All seven remain open, draft and unmerged. No merge or deployment occurred.
+
+### B. Exact-head workflow, job and check-run evidence
+
+| PR | Exact-head push run | Raw test result | Additional current-head checks |
+|---|---|---|---|
+| #1 | #35 / `40607551562` | Project Q 17/17 + Project Z 25/25 = **42/42** | PR run #36 succeeded on a merge-result commit; not substituted for head-only evidence |
+| #2 | #162 / `40628239392` | Project Q 57/57 + Project Z 28/28 = **85/85** | PR run #163 succeeded on a merge-result commit; not substituted for head-only evidence |
+| #4 | #125 / `40854041493` | **39/39 on Ubuntu 24.04 and 39/39 on Ubuntu 26.04**, Node.js 24 | PR run #126 succeeded on both matrix jobs |
+| #5 | #91 / `40692654829` | **22/22**, Node.js 24 | PR run #92 succeeded. Run #93 also tested the same SHA but its head branch was PR #7's feature branch; #91 is the PR #5 branch-specific push evidence |
+| #7 | #127 / `41037055729` | **57/57**, 0 failed/cancelled/skipped | No additional PR-event run was returned for this head |
+| #8 | No run returned | **NOT VERIFIED** | 0 workflow runs and 0 check-runs on the inspected head |
+| #9 | No run returned | **NOT VERIFIED** | 0 workflow runs and 0 check-runs on the inspected head |
+
+Raw check-run counts on these exact SHAs: #1 = 2; #2 = 2; #4 = 4; #5 = 3; #7 = 1; #8 = 0; #9 = 0. All returned check-runs for the five implementation PR heads were completed/successful. These checks cover the listed unit/schema/contract suites only; they are not staging, security-assurance, production or release evidence.
+
+**Coverage statement:** implementation exact-head CI evidence = 5/5. Documentation PRs #8/#9 have no workflow files in their inspected trees and no check-runs on their current heads. Do not describe documentation PRs as CI-passing.
+
+### C. Independent review and governance
+
+- Submitted review records: **0/7** for PRs #1, #2, #4, #5, #7, #8 and #9.
+- Inline review threads: **0/7**.
+- Issues #3 and #6 remain OPEN.
+- Repository rulesets read returned an empty list. Branch-protection read returned HTTP 403 from the connected integration. Effective branch protection is therefore **UNVERIFIED**, not asserted enabled or disabled.
+- No reviewer request, self-approval, branch-protection change, merge or release authorization was performed.
+
+### D. Complete workflow-file inventory for the inspected refs
+
+Recursive Git trees were read for main and all seven PR head SHAs. The inspected workflow files are:
+
+| Ref | Workflow file |
+|---|---|
+| main | None |
+| PR #1 | `.github/workflows/project-q-checks.yml` |
+| PR #2 | `.github/workflows/project-q-checks.yml` |
+| PR #4 | `.github/workflows/qz-validation.yml` |
+| PR #5 | `.github/workflows/qz-validation.yml` |
+| PR #7 | `.github/workflows/qz-validation.yml` |
+| PR #8 | None |
+| PR #9 | None |
+
+The PR #5 and #7 workflow files have the same blob. No remote reusable workflow call using `jobs.<id>.uses` was found in the five inspected workflow files. This is limited to these exact refs/files; it is not a claim about external repositories or future branches.
+
+Observed controls and remaining hardening:
+
+- PR #1/#2 use full commit-SHA references for checkout/setup-python, `contents: read`, and `persist-credentials: false`.
+- PR #4/#5/#7 use `actions/checkout@v7` and `actions/setup-node@v7` tags, with `contents: read`; checkout credential persistence is not explicitly disabled in those files.
+- The inspected workflow files do not use `pull_request_target` or `workflow_run`; this is not a repository-wide claim beyond the listed files.
+- No `actions.lock` was generated and no lockfile enforcement policy was enabled.
+- Official `github/gh-actions-lock` documentation identifies remote `jobs.<id>.uses` reusable-workflow calls as not locked by the extension (upstream issue #179); `--verify` must not be treated as coverage for those calls. No such call was found in this inventory, so no current call-site pin was required.
+- PR #4/#5/#7 tag references remain a dependency-hardening opportunity. Any SHA-pin or lockfile change requires source-identity verification, a reviewed dependency diff and independent review. No workflow/security setting was changed in this audit.
+
+### E. Current PR #8 documentation scope and connector discrepancy
+
+The raw GitHub REST PR metadata and `/pulls/8/files` endpoint report **four** changed documentation files on head `4b1fbba91b8f1f4a959927f56e665393e67c71d1`:
+
+1. `docs/QQQ-AUTOPILOT-MASTER-CONTROL-REGISTER-001.md`
+2. `docs/evidence/QZ-AT-EXECUTION-RECORD-001.csv`
+3. `docs/reviews/QZ-INDEPENDENT-REVIEW-PACKET-001.md`
+4. `docs/security/QZ-TRUSTED-APPROVAL-BOUNDARY-DESIGN-001.md`
+
+A normalized PR-info response earlier reported two changed files; the raw REST metadata and files endpoint both report four. Use the raw four-file inventory for the current review scope and treat the wrapper count discrepancy as a metadata inconsistency.
+
+The new trusted-approval note is explicitly **DESIGN PROPOSAL — NOT IMPLEMENTED, NOT REVIEWED**. It correctly distinguishes proposal hashing from reviewer authentication and proposes an identity provider, authorization policy, signed short-lived assertion, replay/revocation control, atomic mutation and audit boundary. These are recommendations, not deployed capabilities or approvals.
+
+### F. Workbook and cross-project reconciliation
+
+The workbook currently contains QZ-DEV-001 in Node Register row 17, its proposed action in Action Plan, eight device KPI definitions in KPI Baselines rows 23–30, and QZ-DEV-AT-001 in Acceptance Tests & Runbook. This is one existing canonical workstream; do not create duplicate device projects. Device model, CSC/region, build, patch and all battery telemetry remain UNKNOWN / NOT CONNECTED. QZ-DEV-AT-001 remains NOT RUN.
+
+The PR #9 factor/country/relationship portfolio, target architecture, partnership/adoption strategy, experiment roadmap and technology horizon scan remain PROPOSED. No partner contact, service activation, live Odoo/Market X source adapter, country project activation, production telemetry or certification is evidenced. Reconcile the proposed factor/domain/project counts against the existing QQQ inventory before activation.
+
+The 51-attempt QZ/ASSD CI snapshot (36 success, 4 failure, 11 cancelled; 90.0% among non-cancelled; duration p50 11s / p90 15s) remains a historical CI-only dataset. Failure/cancellation root causes are not all classified. Do not use it as agent, device, Market X, financial or user-performance telemetry.
+
+### G. Current disposition and next bounded action
+
+**Production remains HOLD / NOT APPROVED.** Exact-head CI is green for the five implementation PRs only. The highest-value next action remains human governance: an authorized repository owner must verify effective protections and appoint an independent security/application reviewer for PR #2 SR-10 and PR #4's caller-supplied approval/evidence boundary. The trusted-approval design note should then receive independent review before any implementation. No staging test, adapter, device action, workflow-policy change or release is authorized by this report.
+
