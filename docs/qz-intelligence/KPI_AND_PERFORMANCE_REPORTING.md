@@ -92,3 +92,11 @@ Source and run telemetry → quality/freshness validation → versioned time-ser
 
 ## Proposed cadence
 Per run: status, blockers, source freshness and errors. Daily: material changes and exceptions. Weekly: time-series, milestone variance, cost and reliability. Monthly: model evaluation, country/factor coverage and governance. Enable scheduled reporting only through explicitly configured, authorized automation.
+
+
+## v114.1 research expansion — 2026-11-01
+
+The next research increment is documented in [V114.1 Research Expansion & Control Design](V114_1_RESEARCH_EXPANSION_AND_CONTROL_DESIGN.md), with a [research workstreams graph](V114_1_RESEARCH_WORKSTREAMS.svg). It adds QZ-ACP (agent identity, scoped delegation, deterministic policy and runtime evidence), QZ-CVPR (cryptographic asset inventory and CBOM before PQC migration), and QZ-WSA (workflow dependency inventory, SHA/lock coverage and provenance).
+
+Current status is design/proposal only. No agent runtime, cryptographic scan, external partnership or new production integration was activated. App runtime latency remains NOT CONNECTED; the existing CI data is not a proxy for application performance. Stage 0 governance remains OPEN and production remains HOLD.
+
