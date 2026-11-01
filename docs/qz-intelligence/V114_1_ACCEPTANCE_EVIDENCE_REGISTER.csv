@@ -1,0 +1,11 @@
+ID,Workstream,Acceptance Evidence,Status,Owner,Independent Reviewer,Last Verified
+QZ-ACP-01,Agent identity and delegated authority,Threat model plus negative tests,PROPOSED NOT RUN,TBD,TBD,NOT VERIFIED
+QZ-ACP-02,Approval integrity and replay resistance,Approval bound to proposal digest and one-time nonce,PROPOSED NOT RUN,TBD,TBD,NOT VERIFIED
+QZ-ACP-03,Prompt injection and tool boundary,Offline adversarial test logs and expected outcomes,PROPOSED NOT RUN,TBD,TBD,NOT VERIFIED
+QZ-CVPR-01,Cryptographic asset inventory,Approved inventory with owner and metadata completeness,NOT STARTED,TBD,TBD,NOT VERIFIED
+QZ-CVPR-02,CBOM and dependency mapping,Component-to-cryptographic-dependency traceability,NOT STARTED,TBD,TBD,NOT VERIFIED
+QZ-WSA-01,Workflow action provenance,Full upstream SHA verification and review record,PARTIAL AUDIT,TBD,TBD,NOT VERIFIED
+QZ-WSA-02,Lockfile scope and exclusions,Documented coverage and explicit exclusions,PROPOSED NOT RUN,TBD,TBD,NOT VERIFIED
+QZ-OBS-01,Application performance baseline,Timestamped comparable runtime observations and p50/p95/p99,NOT CONNECTED,TBD,TBD,NOT VERIFIED
+QZ-GOV-01,Branch protection and independent review,Exported owner/admin ruleset evidence and required checks,OPEN,TBD,TBD,NOT VERIFIED
+QZ-GOV-02,Release rollback readiness,Authorized staging rollback evidence and independent sign-off,HOLD,TBD,TBD,NOT VERIFIED
