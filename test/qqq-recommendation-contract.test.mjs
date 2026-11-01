@@ -141,3 +141,18 @@ test('normalizes surrounding whitespace when checking linked finding IDs', () =>
   assert.equal(result.valid, false);
   assert.ok(result.errors.some((error) => error.includes('duplicate linked_finding_ids entry')));
 });
+
+test('rejects year-zero UTC timestamps for calendar consistency', () => {
+  const result = validateRecommendationSet(set({ created_at_utc: '0000-01-01T00:00:00Z' }));
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some((error) => error.includes('created_at_utc')));
+});
+
+test('rejects oversized recommendation sets before iterating options', () => {
+  const recommendations = Array.from({ length: 101 }, (_, index) =>
+    option({ recommendation_id: 'rec-' + index })
+  );
+  const result = validateRecommendationSet(set({ recommendations }));
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some((error) => error.includes('at most 100 options')));
+});
