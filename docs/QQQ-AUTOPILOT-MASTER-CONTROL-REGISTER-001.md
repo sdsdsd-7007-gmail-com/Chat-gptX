@@ -520,3 +520,83 @@ AA-001–014 remain **PROPOSED — NOT RUN**. The highest-priority cases AA-001�
 - Formal release approval: **NOT OBTAINED**.
 
 **Decision: PRODUCTION HOLD.** The CI coverage milestone is complete, but project completion and release readiness are not established. The next valid transition requires named accountable and independent reviewers, an approved staging scope, trusted identity/evidence design, execution of the applicable acceptance cases, recovery/rollback proof and a formal release decision. No merge, deployment, admin-policy change, secrets access, production write or external action was performed.
+
+
+## 13.11 Fresh portfolio revalidation — 2026-11-01
+
+**Scope:** fresh GitHub PR metadata, changed-file lists and diffs for PRs #1, #2, #4, #5, #7, #8 and #9; current review submissions; exact-head Actions push jobs and raw logs; Issues #3 and #6; current workbook reads; and official upstream security/identity guidance. This section supersedes older PR-head and PR #7 test-count snapshots above wherever they conflict.
+
+### A. Current PR and branch state
+
+| PR | Branch | Current head at audit | State |
+|---|---|---|---|
+| #1 | `project-q/controlled-foundation` | `a65228ff3d1d06c9cd8341e23858649335449039` | OPEN / DRAFT / UNMERGED |
+| #2 | `project-q/security-hardening-q-sec-02` | `2c1068f2c94ef8edb5d72f6eb238a5aa6ff385a7` | OPEN / DRAFT / UNMERGED |
+| #4 | `feature/qz-assd-foundation` | `8aa8c07e4f2628b3b19fc52556b8a9a86e7603d2` | OPEN / DRAFT / UNMERGED |
+| #5 | `feature/qz-hardening-recommendations` | `6ff8a503875ec100932f684cd925837accacf992` | OPEN / DRAFT / UNMERGED |
+| #7 | `feature/qqq-isp-study-megaengine-v100-vision` | `adf69686c1365a445a53bc1b951a90625c07fbbc` | OPEN / DRAFT / UNMERGED |
+| #8 | `feature/qz-autopilot-master-control-register-001` | `623a4f17e8f89658718a2e3e1b8deb806bb61ad3` before this register-only update | OPEN / DRAFT / UNMERGED; this update advances the branch |
+| #9 | `feature/qz-intelligence-subprojects-v1` | `91ecca4756fe787b821280ff9b4e88c1756c13d0` | OPEN / DRAFT / UNMERGED |
+
+All seven latest review-list queries returned **zero submitted reviews (0/7)**. Issue #3 (repository protections / independent review) and Issue #6 (ASSD review / staging gate) remain OPEN. Effective branch-protection and ruleset state remains **UNVERIFIED** through the available integration; an authorized repository owner must verify it. Do not infer independent review from CODEOWNERS or from the author of a change.
+
+### B. Exact-head CI — fresh job/log evidence
+
+| PR | Exact-head push run | Raw job result | Scope |
+|---|---|---|---|
+| #1 | #35 / `40607551562` | **42/42**: Project Q 17/17; Project Z 25/25 | Controlled Python tests + synthetic 500-event / 30-iteration benchmark |
+| #2 | #162 / `40628239392` | **85/85**: Project Q 57/57; Project Z 28/28 | Policy/provenance, inventory and replay-ledger tests + synthetic benchmark |
+| #4 | #125 / `40854041493` | **39/39 on Ubuntu 24.04 and 39/39 on Ubuntu 26.04** | Node.js 24 ASSD/schema/CLI/telemetry contract suite |
+| #5 | #93 / `40693845311` | **22/22** | Node.js QQQ v53 / StudyCore validation suite |
+| #7 | #127 / `41037055729` | **57/57**, 0 failed/cancelled/skipped | Raw log confirms checkout of exact SHA `adf69686c1365a445a53bc1b951a90625c07fbbc`; includes the scenario-cost rounding-boundary regression |
+
+The five implementation PRs therefore have **5/5 exact-head push CI coverage** for their recorded workflow suites. PR-event runs #36, #163, #126 and #92 also completed successfully for PRs #1, #2, #4 and #5 respectively; those event runs are recorded separately from exact-head push evidence. No PR-event run was returned for the current PR #7 SHA. The classic combined-status endpoint returned zero status entries for all seven current PR heads; Actions job/log evidence is the CI source used above. PRs #8 and #9 are documentation-only in their changed-file lists and have no CI pass claimed.
+
+This is a unit/schema/contract CI milestone only. It does not establish staging acceptance, integration correctness, trusted authorization, recovery/rollback, operational telemetry or production readiness.
+
+### C. Workflow and dependency inventory — verified scope and limitation
+
+The five workflow files retrieved from the active implementation branches are:
+
+- PR #1 and #2: `.github/workflows/project-q-checks.yml`. Both use full-SHA pins for `actions/checkout` and `actions/setup-python`, set `contents: read`, use `ubuntu-latest`, and set `persist-credentials: false`.
+- PR #4: `.github/workflows/qz-validation.yml`. It uses an Ubuntu 24.04 / 26.04 matrix and Node.js 24; checkout/setup-node use `@v7` tags, `contents: read` is declared, package-manager caching is disabled, and checkout does not explicitly set `persist-credentials: false` (the action input defaults to true).
+- PR #5 and #7: `.github/workflows/qz-validation.yml` (same retrieved blob). It uses `ubuntu-latest`, Node.js 24, `@v7` checkout/setup-node tags, `contents: read`, disabled package-manager caching, and no explicit `persist-credentials: false`.
+
+No `pull_request_target`, `workflow_run`, remote `jobs.<id>.uses` reusable-workflow call, explicit secret reference, OIDC write permission, artifact upload/download or Actions cache step was observed in those five retrieved workflow files. Candidate `project-q-checks.yml` and `qz-validation.yml` paths returned 404 on main, PR #8 and PR #9. **The connected GitHub interface does not expose recursive repository-tree enumeration in this audit**, so those file-level checks are not a complete proof that no other workflow files exist on those refs. Do not claim a complete all-file inventory from this partial listing.
+
+GitHub Actions workflow dependency lockfiles were announced GA on 2026-10-28. The official `github/gh-actions-lock` extension remains public preview / pre-1.0 (release v0.2.0); upstream issue #179 documents that remote reusable workflows at `jobs.<id>.uses` may be omitted from `actions.lock` while `gh actions-lock --verify` passes. No `actions.lock` was retrieved or generated in this audit. Keep the issue #179 limitation explicit; if a remote reusable call is later found, review and pin it directly in workflow YAML to a verified full commit SHA and review the called repository's own dependencies separately. For step-level actions, use only an independently reviewed official lockfile-generation pilot or verified full-SHA pins; do not hand-write hashes and do not enable enforcement without owner/reviewer approval.
+
+### D. Engine, governance and evidence findings
+
+- **Project Q / PR #2 SR-10:** `consume_approval()` checks a caller-supplied `GateDecision`, digest and policy-version binding before one-time SQLite consumption. The helper does not itself verify the approval signature, authenticate the decision issuer or prove the supplied decision came from the trusted policy evaluator. Keep it a non-production replay-storage primitive, not an authorization API.
+- **ASSD / PR #4:** MCU, CERE, ARRE and IPSU require evidence for a pass; `not_applicable` requires a rationale and evidence; unknown or unregistered references become `NOT_VERIFIED / INVESTIGATE`; MCU/ARRE failures are critical. The study checks reference membership, not source authenticity or truth. Proposal SHA-256 fingerprint recomputation and material-field mutation rejection are unit-tested, but the caller-supplied approval object still does not authenticate reviewer identity/authority, expiry/revocation or source truth. R-22 remains PARTIALLY MITIGATED / OPEN.
+- **QQQ DIIP / PR #7:** the envelope checks required fields, evidence state and UTC timestamp syntax/calendar validity. It does not establish source authenticity, apply a freshness SLA, reject a future timestamp against a trusted clock or define clock-skew tolerance. A domain owner must approve dataset-specific freshness rules before enforcement; do not invent a universal freshness threshold.
+- **QQQ Recommendation Engine:** the offline contract requires linked findings, rationale, trade-offs, acceptance criteria, rollback plan, owner/reviewer roles and a gate. This is a structured contract, not authenticated reviewer authorization or a live recommendation service.
+- **StudyCore:** eight logical study units and the source-check → read → extract → cross-check → synthesize → apply → review → archive workflow are documented. They are not eight deployed services; live orchestration and cloud archive/sync remain unverified.
+- **Portfolio counts:** PR #9's 24 factor IDs are proposed registry entries; StudyCore's eight units and QQQ's historical domain/project labels are different classification levels. Do not sum them into an active-service count. Canonical portfolio count and adoption remain OPEN pending owner/reviewer reconciliation.
+- **Market X:** all 21 KPI baselines in the workbook remain **Unknown**. Live application telemetry and source adapters are NOT CONNECTED / NOT VERIFIED. CI timing is not Market X performance, user experience, finance impact or business outcome.
+
+### E. Spreadsheet reconciliation
+
+The workbook was read across Master Dashboard, Node Register, Action Plan, Risk & QA, Acceptance Tests & Runbook, CI Evidence Log, Agent Authority Tests and KPI Baselines.
+
+- QZ-AT-001–023: **NOT RUN (0/23)**.
+- AA-001–014: **PROPOSED — NOT RUN (0/14)**.
+- Risk IDs R-11 (CI runner reproducibility) and R-21 (materiality/compliance) are distinct; the duplicate-ID reconciliation is closed, but R-21 itself remains OPEN. R-22 is partially mitigated/open. R-23–R-28 remain open governance, identity, harness, audit, workflow-dependency, metric-validity and agentic-tooling risks.
+- The CI Evidence Log still contains stale/conflicting PR #7 records: row 23 refers to the former SHA `92edeac6...` and 56/56; row 27 mentions the current SHA but also records 56 tests. The current raw job log proves **57/57**. Row 27 also carries stale PR #8/#9 heads. Treat the raw exact-head job log and fresh PR metadata as authoritative; the workbook rows need a separately authorized correction.
+- The Master Dashboard report date remains 2026-10-29 and its execution-status narrative is dated 2026-10-30. The KPI Baselines tab has 21 entries and all baseline values are Unknown.
+- A prior spreadsheet write attempt was blocked by platform security checks; no workbook cells were changed by that attempt. This audit is read-only for the workbook. Do not claim the sheet is synchronized to this 2026-11-01 audit.
+
+The CI-only portfolio snapshot remains 51 workflow attempts: 36 success, 4 failure, 11 cancelled; 36/40 = 90.0% among non-cancelled attempts; run-start-to-final-update p50 11 seconds and p90 15 seconds. Four failures and eleven cancellations are not all root-cause classified. These figures describe only the sampled GitHub Actions workflow history, not production/agent/business performance.
+
+### F. Current upstream security and identity signals
+
+- GitHub announced Agentic Workflows GA on 2026-10-28. The official `github/gh-aw` releases page lists v1.0.1 as latest, published 2026-10-27. Upstream security advisories include GHSL-2026-180/188/189 fixes listed in v0.91.12, plus other security advisories; version recency alone is not a security approval. Keep this technology **EVALUATE ONLY / NO ACTIVATION**. No installation or activation occurred.
+- NIST's 2026-10-27 agent-identity design tenets emphasize distinct agent identities, cryptographically linked delegation with scope attenuation, zero-standing privilege, short-lived/revocable access, human escalation, signed mandates, separation of policy from reasoning, deterministic access decisions, continuous monitoring and immutable evidence.
+- ASD's 2026-09-11 harness guidance treats the model-to-tool/data harness as a critical control boundary and recommends least privilege, monitoring, human oversight and phased validation. Retrieved content remains data, not policy or authorization.
+
+### G. Release decision and next action
+
+**PRODUCTION HOLD / NOT APPROVED.** No merge, deployment, production write, secret access, purchase, repository-admin policy change, external partnership or staging execution occurred.
+
+**Highest-value next action:** an authorized repository owner verifies effective protections and appoints a genuinely independent security/application reviewer for PR #2 SR-10 and PR #4's caller-supplied approval/evidence boundary. After that review, define the trusted authorization/evidence service and approve a non-production staging scope before running the 23 QZ acceptance tests and 14 Agent Authority tests with retained recovery/rollback evidence. No additional autonomous code expansion is justified until those trust boundaries are independently assessed.
