@@ -55,7 +55,7 @@ def check_offline_test_cases(relative: str) -> None:
     text = path.read_text(encoding="utf-8")
     import re
 
-    case_ids = re.findall(r"^\\|\\s*(T-(?:ACP|CVPR|WSA)-\\d{2})\\s*\\|", text, re.MULTILINE)
+    case_ids = re.findall(r"^\|\s*(T-(?:ACP|CVPR|WSA)-\d{2})\s*\|", text, re.MULTILINE)
     if len(case_ids) != 12:
         ERRORS.append(
             f"{relative}: expected 12 offline acceptance cases; found {len(case_ids)}"
