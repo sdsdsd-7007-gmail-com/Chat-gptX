@@ -1,7 +1,7 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 1.2-draft  
+**Version:** 1.3-draft  
 **Review date:** 2026-11-01  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
@@ -1128,3 +1128,62 @@ The Section 14.11 documentation refresh was committed to the PR #8 branch after 
 The commit changes documentation only. It does not resolve review, repository-protection, authorization, staging, recovery or production gates. Preserve PR #8 as OPEN / DRAFT / UNMERGED.
 
 **Release decision remains PRODUCTION HOLD.**
+
+
+## 14.13 Staging acceptance specification — QZ-AT-001 to QZ-AT-023
+
+**Purpose:** turn the open staging gate in Issue #6 into an inspectable, non-production test plan. This section defines expected evidence and acceptance criteria; it does not claim tests were executed.
+
+**Execution boundary:** run only in an explicitly authorized, isolated staging environment using synthetic or approved non-sensitive test data. No production endpoints, real customer/patient records, real credentials, live financial actions, or destructive operations. Each test requires a named executor, independent witness where specified, environment/build identifier, timestamp, test-data reference, raw result, and reviewer disposition. Until evidence is attached, status remains **NOT RUN**.
+
+| Test ID | Test objective | Safe test method / acceptance evidence | Status |
+|---|---|---|---|
+| QZ-AT-001 | Environment identity | Record staging environment, build SHA, configuration version and data classification; all must match the approved test scope. | NOT RUN |
+| QZ-AT-002 | Startup and configuration validation | Start the isolated test instance with approved fixture configuration; invalid or missing required configuration must fail closed. | NOT RUN |
+| QZ-AT-003 | Input schema validation | Submit valid and invalid synthetic fixtures; malformed or out-of-schema inputs are rejected with a traceable reason. | NOT RUN |
+| QZ-AT-004 | Required-field and type validation | Omit required fields and vary field types in fixtures; reject invalid records without partial state changes. | NOT RUN |
+| QZ-AT-005 | Evidence provenance | Use fixtures with source identifier, retrieval time, version and lineage; missing or unverifiable provenance is flagged and cannot be represented as verified evidence. | NOT RUN |
+| QZ-AT-006 | Evidence freshness | Supply fresh, stale and undated fixtures; freshness policy is applied consistently and stale/unknown data is visibly labelled. | NOT RUN |
+| QZ-AT-007 | Duplicate handling | Submit identical synthetic records more than once; deduplication is deterministic, traceable and does not silently discard conflicting records. | NOT RUN |
+| QZ-AT-008 | Data minimization and redaction | Use synthetic sensitive-looking fields; verify approved redaction/minimization rules and confirm logs do not expose secrets or unnecessary personal data. | NOT RUN |
+| QZ-AT-009 | Quarantine workflow | Submit a deliberately invalid synthetic record; it is isolated from accepted outputs, reason-coded and recoverable by an authorized test operator. | NOT RUN |
+| QZ-AT-010 | Quarantine release control | Attempt release without required review evidence; release is denied. With a valid staged approval fixture, release follows the documented authorized path. | NOT RUN |
+| QZ-AT-011 | Proposal-content integrity | Modify each protected proposal field after fingerprint creation; the stale approval fixture is rejected and configuration remains unchanged. | NOT RUN |
+| QZ-AT-012 | Reviewer identity and authority | Test approved, unrecognized, expired and revoked synthetic reviewer identities against a staging authorization service; only currently authorized identities may approve. | NOT RUN |
+| QZ-AT-013 | Approval scope binding | Bind approval to proposal ID, exact content digest, target, base version and environment; any mismatch is rejected. | NOT RUN |
+| QZ-AT-014 | Approval expiry and revocation | Use staged short-lived approvals; expired or revoked approvals cannot authorize an update. | NOT RUN |
+| QZ-AT-015 | Replay resistance | Re-submit a previously consumed synthetic approval; the second use is rejected and the event is audit logged. | NOT RUN |
+| QZ-AT-016 | Policy allowlist and denylist | Attempt permitted low-risk fixture changes and prohibited security/compliance/privacy/release-control changes; only explicitly allowed changes pass. | NOT RUN |
+| QZ-AT-017 | State-transition integrity | Exercise documented proposal states with valid and invalid transitions; invalid transitions are rejected and state history remains consistent. | NOT RUN |
+| QZ-AT-018 | Audit trail completeness | Trace a synthetic input through validation, decision, approval and output; each event has actor/service identity, timestamp, correlation ID and outcome. | NOT RUN |
+| QZ-AT-019 | Source-adapter failure handling | Use a mock adapter returning timeout, unavailable, malformed and partial responses; failures are bounded, surfaced and never converted into fabricated success. | NOT RUN |
+| QZ-AT-020 | Channel failover | In isolated staging, simulate primary-channel unavailability; backup behavior follows documented policy, preserves ordering/traceability and raises an alert. | NOT RUN |
+| QZ-AT-021 | Recovery and restore | Restore a known synthetic checkpoint into an isolated test instance; verify integrity, version, record counts and reconciliation evidence. | NOT RUN |
+| QZ-AT-022 | Rollback and kill-switch behavior | In staging only, exercise a pre-approved reversible change, rollback and kill-switch procedure; verify return to the known baseline and capture operator/witness evidence. | NOT RUN |
+| QZ-AT-023 | End-to-end acceptance and release-gate report | Run the approved synthetic scenario across intake, validation, policy, authorization, audit and output; independent QA records pass/fail/deviation and confirms every critical gate. | NOT RUN |
+
+### Test execution record template
+
+For every test, record: `test_id`, `status` (NOT RUN / PASS / FAIL / BLOCKED), `environment_id`, `build_sha`, `config_version`, `executed_at_utc`, `executor_role`, `independent_witness`, `fixture_reference`, `evidence_reference`, `observed_result`, `deviation_id`, `reviewer_disposition`. Do not store credentials, tokens, private keys or personal data in the record.
+
+**Pass rule:** a test is PASS only when the defined expected result is observed, evidence is retained and independently reviewed where required. A skipped, unavailable, partially evidenced or unreviewed test is not PASS. Any critical FAIL or BLOCKED test keeps the staging gate closed.
+
+### Authorization and release gates
+
+1. The accountable project owner documents the staging scope and names the authorized environment owner.
+2. An independent reviewer who did not author the change reviews the relevant code, policy and test plan.
+3. A trusted authorization service must verify reviewer identity, authority, expiry, revocation and exact approval scope; a caller-supplied JSON object is not an authorization boundary.
+4. QA executes the 23 tests in staging and attaches inspectable evidence.
+5. Security/platform owners verify workflow dependencies and repository protection settings through an authorized owner-level inspection.
+6. Recovery/rollback evidence and a release checklist are reviewed by an independent approver.
+7. Only a separate, explicit human release decision may lift PRODUCTION HOLD.
+
+**Current execution status:** QZ-AT-001–QZ-AT-023 = **NOT RUN**. This is a specification, not test evidence. No staging environment was accessed, no integration was activated, no production system was touched and no release was authorized.
+
+### Version 1.3-draft change record
+
+- Added a 23-case staging acceptance specification and evidence template.
+- Added explicit safe execution boundaries and pass/fail rules.
+- Preserved historical evidence and previous version records.
+- No application code, workflow permissions, secrets, runtime configuration or deployment target changed.
+- Release status remains **PRODUCTION HOLD**.
