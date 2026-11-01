@@ -1,0 +1,54 @@
+name: QZ Intelligence Documentation Validation
+
+on:
+  push:
+    branches:
+      - feature/qz-intelligence-subprojects-v1
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qz-intelligence-docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate Markdown, CSV and SVG structure
+        run: |
+          python3 - <<'PY'
+          import csv
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          root = Path("docs/qz-intelligence")
+          markdown = sorted(root.rglob("*.md"))
+          csv_files = sorted(root.rglob("*.csv"))
+          svg_files = sorted(root.rglob("*.svg"))
+          files = markdown + csv_files + svg_files
+          assert files, "No QZ intelligence artifacts found"
+          for path in files:
+              assert path.stat().st_size > 0, f"Empty file: {path}"
+          for path in csv_files:
+              with path.open(encoding="utf-8-sig", newline="") as handle:
+                  rows = list(csv.reader(handle))
+              assert rows and rows[0], f"Empty CSV: {path}"
+              width = len(rows[0])
+              assert len(set(rows[0])) == width, f"Duplicate CSV header: {path}"
+              for number, row in enumerate(rows[1:], 2):
+                  assert len(row) == width, f"{path}:{number}: expected {width} columns, got {len(row)}"
+          for path in svg_files:
+              parsed = ET.parse(path).getroot()
+              assert parsed.tag.endswith("svg"), f"Invalid SVG root: {path}"
+          print(f"PASS: {len(markdown)} Markdown, {len(csv_files)} CSV, {len(svg_files)} SVG files checked")
+          PY
