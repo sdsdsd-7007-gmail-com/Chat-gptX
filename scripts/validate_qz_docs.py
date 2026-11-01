@@ -9,6 +9,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ERRORS: list[str] = []
+EXPECTED_EVIDENCE_IDS = {
+    "QZ-ACP-01", "QZ-ACP-02", "QZ-ACP-03",
+    "QZ-CVPR-01", "QZ-CVPR-02",
+    "QZ-WSA-01", "QZ-WSA-02",
+    "QZ-OBS-01", "QZ-GOV-01", "QZ-GOV-02",
+}
+EXPECTED_OFFLINE_CASE_IDS = {
+    *(f"T-ACP-{number:02d}" for number in range(1, 7)),
+    *(f"T-CVPR-{number:02d}" for number in range(1, 4)),
+    *(f"T-WSA-{number:02d}" for number in range(1, 4)),
+}
 
 def require_file(relative: str) -> Path:
     path = ROOT / relative
@@ -56,10 +67,17 @@ def check_csv(relative: str) -> None:
             if header != expected_header:
                 ERRORS.append(f"{relative}: evidence register header does not match the approved schema")
             ids = [row[0].strip() for row in rows[1:] if row]
-            if len(ids) != 10 or len(set(ids)) != len(ids):
-                ERRORS.append(f"{relative}: expected 10 non-blank, unique evidence IDs; found {len(ids)} rows")
             if any(not value for value in ids):
                 ERRORS.append(f"{relative}: evidence register contains a blank ID")
+            if len(ids) != len(set(ids)):
+                ERRORS.append(f"{relative}: evidence register contains duplicate IDs")
+            if set(ids) != EXPECTED_EVIDENCE_IDS:
+                missing = sorted(EXPECTED_EVIDENCE_IDS - set(ids))
+                unexpected = sorted(set(ids) - EXPECTED_EVIDENCE_IDS)
+                ERRORS.append(
+                    f"{relative}: evidence IDs differ from approved inventory; "
+                    f"missing={missing}, unexpected={unexpected}"
+                )
             for number, row in enumerate(rows[1:], start=2):
                 if len(row) == width and any(not cell.strip() for cell in row):
                     ERRORS.append(f"{relative}: row {number} contains a blank required field")
@@ -74,12 +92,15 @@ def check_offline_test_cases(relative: str) -> None:
     import re
 
     case_ids = re.findall(r"^\|\s*(T-(?:ACP|CVPR|WSA)-\d{2})\s*\|", text, re.MULTILINE)
-    if len(case_ids) != 12:
-        ERRORS.append(
-            f"{relative}: expected 12 offline acceptance cases; found {len(case_ids)}"
-        )
-    if len(set(case_ids)) != len(case_ids):
+    if len(case_ids) != len(set(case_ids)):
         ERRORS.append(f"{relative}: duplicate offline acceptance case IDs")
+    if set(case_ids) != EXPECTED_OFFLINE_CASE_IDS:
+        missing = sorted(EXPECTED_OFFLINE_CASE_IDS - set(case_ids))
+        unexpected = sorted(set(case_ids) - EXPECTED_OFFLINE_CASE_IDS)
+        ERRORS.append(
+            f"{relative}: offline acceptance IDs differ from approved inventory; "
+            f"missing={missing}, unexpected={unexpected}"
+        )
     for case_id in case_ids:
         row = next(line for line in text.splitlines() if case_id in line)
         if "NOT RUN" not in row:
