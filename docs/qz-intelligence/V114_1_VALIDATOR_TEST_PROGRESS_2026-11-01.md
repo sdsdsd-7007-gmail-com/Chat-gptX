@@ -8,7 +8,7 @@
 
 | Measure | Observed | Interpretation |
 |---|---:|---|
-| Validator unit tests | 8 / 8 passed | Positive and negative fixtures passed in CI |
+| Validator unit tests | 12 defined; 8 previously CI-verified | Four additional negative fixtures have been added; their CI result is pending |
 | Evidence-register IDs | 10 / 10 expected IDs recognized | Exact-set validation is implemented |
 | Offline acceptance cases | 12 specified / 0 executed | All remain explicitly NOT RUN |
 | Offline execution coverage | 0% | No offline acceptance scenario has been executed |
@@ -42,7 +42,7 @@ The graph shows counts, not comparable percentages: the first two bars are succe
 
 1. Exact approved set of 10 evidence-register IDs is enforced.
 2. Exact approved set of 12 offline case IDs is enforced.
-3. Duplicate, missing, blank-required-field and schema deviations are covered by tests.
+3. Duplicate, missing, blank-required-field and schema deviations are covered by tests; four additional cases now cover duplicate headers, inconsistent row width, blank IDs and unexpected offline case IDs.
 4. Any offline case status other than NOT RUN causes validation failure.
 5. CI runs the unit tests before the structural document validator.
 
@@ -57,5 +57,9 @@ This report is a point-in-time progress snapshot. It does **not** claim an appli
 - Execution of approved offline scenarios in an isolated environment, with raw evidence and independent review.
 - Runtime, security, integration, cryptographic and application-performance validation under separately approved test plans.
 - Explicit release approval and rollback evidence.
+
+## Latest test-suite expansion — pending CI
+
+Commit `2374c0b8c88149953bfd8c4696083204cdeb5084` adds four additional negative tests: duplicate CSV headers, inconsistent CSV row width, blank evidence IDs, and unexpected offline acceptance IDs. The suite now contains 12 test methods. The last retrieved successful CI run (#35) validated the previous 8-test version; no CI run for this expanded commit has yet been verified. Do not treat the four new tests as passed until a workflow run on the new head is retrieved and inspected.
 
 **Current state:** CI PASS for validator checks only. Offline acceptance tests remain NOT RUN. No merge, deployment or production activation is implied.
