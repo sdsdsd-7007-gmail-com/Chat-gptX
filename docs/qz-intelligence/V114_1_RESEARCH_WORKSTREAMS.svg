@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900">
+<rect width="1400" height="900" fill="#f7f8fb"/>
+<text x="70" y="70" font-family="Arial,sans-serif" font-size="34" font-weight="700" fill="#14213d">QZ v114.1 — Research Workstreams &amp; Release Gates</text>
+<text x="70" y="112" font-family="Arial,sans-serif" font-size="18" fill="#46556b">Design proposal • 1 Nov 2026 • not deployed • production HOLD</text>
+<rect x="70" y="160" width="1260" height="150" rx="18" fill="#e8f0fe" stroke="#4778bd" stroke-width="2"/>
+<text x="100" y="205" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#163b70">QZ Agent Control Plane (QZ-ACP)</text>
+<text x="100" y="250" font-family="Arial,sans-serif" font-size="19" fill="#20334f">Identity registry → Delegation broker → Deterministic policy → Runtime hooks → Evidence ledger</text>
+<text x="100" y="285" font-family="Arial,sans-serif" font-size="17" fill="#8a3b24">Status: PROPOSED • synthetic tests NOT RUN</text>
+<rect x="70" y="345" width="1260" height="150" rx="18" fill="#e8f5ee" stroke="#4b9270" stroke-width="2"/>
+<text x="100" y="390" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#1b5c3b">Cryptographic Visibility &amp; PQC Readiness (QZ-CVPR)</text>
+<text x="100" y="435" font-family="Arial,sans-serif" font-size="19" fill="#203f31">Asset discovery → CBOM → Risk ranking → Interoperability &amp; benchmarking</text>
+<text x="100" y="470" font-family="Arial,sans-serif" font-size="17" fill="#8a3b24">Status: PROPOSED • no cryptographic inventory/scan performed</text>
+<rect x="70" y="530" width="1260" height="150" rx="18" fill="#fff2e5" stroke="#c48b47" stroke-width="2"/>
+<text x="100" y="575" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#75400e">Workflow Supply-Chain Assurance (QZ-WSA)</text>
+<text x="100" y="620" font-family="Arial,sans-serif" font-size="19" fill="#4f3a24">Workflow inventory → SHA/lock coverage → CI → Provenance &amp; attestations</text>
+<text x="100" y="655" font-family="Arial,sans-serif" font-size="17" fill="#8a3b24">Status: PARTIAL AUDIT • P0 owner/admin confirmation open</text>
+<path d="M700 680 V730" stroke="#53657d" stroke-width="4" fill="none"/>
+<path d="M690 720 L700 735 L710 720" stroke="#53657d" stroke-width="4" fill="none"/>
+<rect x="70" y="745" width="1260" height="105" rx="18" fill="#fce8e6" stroke="#b44d4d" stroke-width="2"/>
+<text x="100" y="790" font-family="Arial,sans-serif" font-size="27" font-weight="700" fill="#7c2424">Governance Gate: independent review • staging evidence • rollback proof • human release decision</text>
+<text x="100" y="825" font-family="Arial,sans-serif" font-size="19" fill="#7c2424">Current decision: PRODUCTION HOLD — no production activation authorized</text>
+</svg>
