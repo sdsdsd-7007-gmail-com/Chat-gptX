@@ -1,7 +1,7 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 1.9-draft  
+**Version:** 2.0-draft  
 **Review date:** 2026-11-01  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
@@ -1377,3 +1377,21 @@ The latest completed QQQ and QZ result records predate these in-progress run rec
 PR #8 remains OPEN / DRAFT / UNMERGED at the register's latest commit `2887dfb6cafcba0875822bdaeee148ea02e3deec`. The exact-head workflow-run query returned no workflow runs and the combined commit-status query returned no statuses. CI is NOT VERIFIED for this head.
 
 This is a timestamped observation, not a guarantee of continuing state. Recheck before operational decisions. No production or runtime changes were made; Production HOLD remains in force.
+
+### L. Approved QZ schedule reactivation and completion evidence — 2026-11-01
+
+Following the user's explicit approval, the existing **QZ Unified Autopilot** scheduled task was re-enabled without changing its prompt or schedule.
+
+- Automation ID: `6ae1bf3d29208191b52f9948daf3cbae`
+- Enabled state: VERIFIED YES by post-update read.
+- Schedule preserved: daily, `Africa/Kampala`, DTSTART 2026-10-29 08:00 local (flexible recurring schedule).
+- Latest run ID: `6b390ebd-8ac8-8320-b6f6-ec0496740d3a`.
+- Recorded run state: COMPLETED.
+- Completion timestamp: `2026-11-01T02:20:21.471519Z`.
+- Failure flag: false; user action required: false.
+
+The QZ result body reports repository review completed, seven PRs inspected, implementation exact-head CI 5/5, independent reviews 0/7, staging acceptance NOT RUN, and production HOLD. Those are recorded as **AUTOMATION-REPORTED** until independently rechecked against the relevant repository, spreadsheet and staging evidence. A successful scheduled report run is not itself proof that all underlying workstreams or tests passed.
+
+At the same observation, QQQ and MARKET X remained enabled. Their latest run records still showed IN_PROGRESS with no completion timestamp; their earlier result bodies are not substitutes for those current runs. No duplicate immediate run was launched.
+
+No PR was merged, no CI status was inferred, no production or device action was performed, and no other automation schedule or prompt was changed. Production remains HOLD / NOT APPROVED.
