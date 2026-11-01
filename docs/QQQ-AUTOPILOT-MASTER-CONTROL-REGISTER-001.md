@@ -1,7 +1,7 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.0-draft  
+**Version:** 2.1-draft  
 **Review date:** 2026-11-01  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
@@ -1395,3 +1395,26 @@ The QZ result body reports repository review completed, seven PRs inspected, imp
 At the same observation, QQQ and MARKET X remained enabled. Their latest run records still showed IN_PROGRESS with no completion timestamp; their earlier result bodies are not substitutes for those current runs. No duplicate immediate run was launched.
 
 No PR was merged, no CI status was inferred, no production or device action was performed, and no other automation schedule or prompt was changed. Production remains HOLD / NOT APPROVED.
+
+
+### N. Verified automation completion and register snapshot correction — 2026-11-01
+
+**Automation state rechecked after the QQQ report completed:**
+
+| Workflow | Enabled | Latest run | Completion (UTC) | Result |
+|---|---|---|---|---|
+| QQQ Evidence & Study Review | YES | `37dd40ed-65b4-8320-a54f-9531c920d781` | `2026-11-01T02:25:22.807381Z` | COMPLETED; failure=false |
+| QZ Unified Autopilot | YES | `6b390ebd-8ac8-8320-b6f6-ec0496740d3a` | `2026-11-01T02:20:21.471519Z` | COMPLETED; failure=false |
+| MARKET X Morning Picture | YES | `27dee23b-355c-8330-8fed-e9d9ad133605` | `2026-11-01T02:22:48.918636Z` | COMPLETED; failure=false |
+
+All three schedules remain enabled. No duplicate run was launched.
+
+**Latest PR metadata:** PRs #1, #2, #4, #5, #7, #8 and #9 remain OPEN / DRAFT / UNMERGED. PR #8 head at this update was `05caae7ace44d80e25a84ce1092e98e852dd28cd`.
+
+**Latest exact-head CI recheck:** PRs #7, #8 and #9 returned no workflow runs and empty combined status arrays for their current heads. Their CI state is therefore NOT VERIFIED by this query. This does not invalidate the separately retained historical exact-head CI evidence for implementation PRs #1, #2, #4, #5 and #7, but no new success claim is made here.
+
+**Independent reviews:** the latest submitted-review queries returned zero reviews for all seven PRs. Issues #3 and #6 remain OPEN. Branch protection remains UNVERIFIED due to unavailable permission-level evidence.
+
+**Register consistency correction:** the QQQ automation report identified that earlier internal PR-head and automation-state references were stale. This addendum is the current status snapshot and supersedes earlier conflicting snapshots in this file. Prior review packets tied to older register versions remain historical and must not be treated as approval of this version.
+
+**Release decision:** staging acceptance remains NOT RUN; independent review remains outstanding; production remains HOLD / NOT APPROVED. No merge, deployment, source-code change, permission change, secret change, device operation or staging test was performed by this update.
