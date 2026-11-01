@@ -123,3 +123,5 @@ Related control register: https://github.com/sdsdsd7007-uxx/Chat-gptX/pull/8. Th
 - [v114.1 acceptance and evidence register](V114_1_ACCEPTANCE_EVIDENCE_REGISTER.csv)
 - [QZ documentation validation workflow](../../.github/workflows/qz-docs-validation.yml)
 - [Dependency-free documentation validator](../../scripts/validate_qz_docs.py)
+
+- - [v114.1 offline validation plan and metric dictionary](V114_1_OFFLINE_VALIDATION_AND_METRIC_DICTIONARY.md)
