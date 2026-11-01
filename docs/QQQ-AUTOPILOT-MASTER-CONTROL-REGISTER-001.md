@@ -1326,3 +1326,22 @@ The 51-attempt QZ/ASSD CI snapshot (36 success, 4 failure, 11 cancelled; 90.0% a
 
 **Production remains HOLD / NOT APPROVED.** Exact-head CI is green for the five implementation PRs only. The highest-value next action remains human governance: an authorized repository owner must verify effective protections and appoint an independent security/application reviewer for PR #2 SR-10 and PR #4's caller-supplied approval/evidence boundary. The trusted-approval design note should then receive independent review before any implementation. No staging test, adapter, device action, workflow-policy change or release is authorized by this report.
 
+### H. Trusted-approval threat model and implementation backlog — 2026-11-01
+
+The trusted-approval documentation set has been extended. These are governance and engineering work products; they do not constitute implementation, independent approval, test execution or release authorization.
+
+| Artifact | Recorded state | Evidence |
+|---|---|---|
+| Trusted-approval boundary design | DESIGN PROPOSAL — NOT IMPLEMENTED / NOT REVIEWED | `docs/security/QZ-TRUSTED-APPROVAL-BOUNDARY-DESIGN-001.md` |
+| Implementation backlog | 12 work packages; all NOT STARTED at publication | `docs/security/QZ-TRUSTED-APPROVAL-IMPLEMENTATION-BACKLOG-001.md` |
+| Threat model | 14 threat cases; DRAFT — NOT INDEPENDENTLY REVIEWED | `docs/security/QZ-TRUSTED-APPROVAL-THREAT-MODEL-001.md` |
+| Acceptance execution tracker | 23 staging acceptance cases remain NOT RUN | `docs/evidence/QZ-AT-EXECUTION-RECORD-001.csv` |
+| Independent review packet | NOT REVIEWED; no independent reviewer recorded | `docs/reviews/QZ-INDEPENDENT-REVIEW-PACKET-001.md` |
+
+The threat model covers identity spoofing, self-approval, replay, scope/environment confusion, changed evidence, expired/revoked authority, stale configuration, dependency outage, key compromise, audit leakage, partial writes, cross-environment acceptance, denial of service and unsafe evidence-reference handling.
+
+**Required sequencing:** (1) appoint an independent security reviewer; (2) review and disposition the threat model and boundary design; (3) approve implementation scope and accountable owners; (4) implement in a controlled non-production branch; (5) execute isolated negative, concurrency, outage and recovery tests; (6) independently review evidence; (7) execute the 23 staging acceptance cases only in an approved staging environment; (8) conduct a separate release decision. Any critical unresolved threat, failed required test, missing approval or unverifiable evidence keeps the release gate closed.
+
+**Evidence discipline:** the 14 threat cases are documented, not proven mitigated. The 12 backlog packages are planning items, not completed work. The 23 acceptance cases are not executed. No independent review is evidenced. No runtime code, workflow policy, credentials, production configuration, staging environment or deployment target was changed by this documentation update.
+
+**Disposition remains: PRODUCTION HOLD / NOT APPROVED.**
