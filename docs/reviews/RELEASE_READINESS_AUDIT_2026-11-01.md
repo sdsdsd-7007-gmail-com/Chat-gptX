@@ -1,7 +1,7 @@
 # Project Q&Z Release Readiness Audit — 2026-11-01
 
 **Report ID:** QZ-RRA-2026-11-01  
-**Version:** 1.1.0  
+**Version:** 1.2.0  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Default branch:** `main`  
 **Decision:** NO-GO — PRODUCTION HOLD  
@@ -23,7 +23,7 @@ No PR was merged, no branch-protection rule was changed, no release or deploymen
 | #2 | project-q/controlled-foundation | project-q/security-hardening-q-sec-02 | `2c1068f2` | Open | Yes | 0 | PASS — 85/85 |
 | #4 | main | feature/qz-assd-foundation | `8aa8c07e` | Open | Yes | 0 | PASS — 39/39 on Ubuntu 24.04 and 39/39 on Ubuntu 26.04 |
 | #5 | main | feature/qz-hardening-recommendations | `6ff8a503` | Open | Yes | 0 | PASS — 22/22 |
-| #7 | #5 branch | feature/qqq-isp-study-megaengine-v100-vision | `0003a1f6` | Open | Yes | 0 | PASS — 57/57 |
+| #7 | #5 branch | feature/qqq-isp-study-megaengine-v100-vision | `0003a1f6` | Open | Yes | 0 | PASS — 59/59 |
 | #8 | main | feature/qz-autopilot-master-control-register-001 | `e4f9ab0b` | Open | Yes | 0 | PASS — documentation/CSV structural validation |
 | #9 | main | feature/qz-intelligence-subprojects-v1 | `9f00d287` | Open | Yes | 0 | PASS — 22 Markdown, 2 CSV, 6 SVG |
 | #11 | main | feature/qz-docs-validation-gates-v1 | `39fcf500` | Open | Yes | 0 | PASS — documentation/evidence validation |
@@ -49,7 +49,16 @@ Run URL: https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/41320439742
 
 This is a concrete workflow-trigger correction with exact-head verification.
 
-## 3. Integration and merge readiness
+## 3. PR #7 contract hardening — v1.2.0
+
+Two additional defensive checks were added to the recommendation-set validator on the PR #7 branch:
+
+- Reject year-zero timestamps, aligning its UTC calendar validation with the DIIP envelope contract.
+- Reject recommendation sets containing more than 100 options before iterating through their entries, placing a deterministic upper bound on validation work.
+
+New tests cover both cases. Exact-head workflow run #7, ID `41321217778`, completed successfully on commit `6a00f910123bb28a00cf9a66fa944e5d33f05bee`. Job `node-contract-tests` ran under Node `v22.23.4`: 59 tests, 59 passed, 0 failed. This is offline contract-test evidence, not a production performance or security certification.
+
+## 4. Integration and merge readiness
 
 The PR dependency graph is not a flat merge queue:
 
@@ -63,7 +72,7 @@ GitHub reports mergeable=true for the open PRs in the current metadata snapshot.
 
 **Merge decision:** do not merge the nine PRs as a batch. The dependency branches, overlap, all-draft state and absence of submitted reviews require controlled integration and review first.
 
-## 4. Repository protection and release governance
+## 5. Repository protection and release governance
 
 Verified facts:
 - Default branch: `main`.
@@ -84,7 +93,7 @@ Verified facts:
 
 No branch-protection or ruleset changes were made because the connected integration cannot write these controls.
 
-## 5. Production environment, deployment and releases
+## 6. Production environment, deployment and releases
 
 - GitHub releases endpoint: empty list; no published GitHub release found.
 - Production environment configuration: NOT VERIFIED; environment endpoint is not exposed by the connected integration.
@@ -94,7 +103,7 @@ No branch-protection or ruleset changes were made because the connected integrat
 
 **Decision:** no deployment attempted. Do not create or activate a production environment from assumptions. An owner/operator must provide the target platform, approved environment, least-privilege deployment identity, secret configuration, health checks, rollback target and authorized change window.
 
-## 6. Remaining mandatory release gates
+## 7. Remaining mandatory release gates
 
 | Gate | Status | Evidence needed |
 |---|---|---|
@@ -110,12 +119,13 @@ No branch-protection or ruleset changes were made because the connected integrat
 | Production release approval | NOT GRANTED | Formal approval against exact artifact digest |
 | Production deployment and monitoring | NOT PERFORMED | Controlled deployment record, health checks, monitoring and rollback evidence |
 
-## 7. Version history
+## 8. Version history
 
 | Version | Date | Change |
 |---|---|---|
 | 1.0.0 | 2026-11-01 | Initial five-point release readiness evidence |
 | 1.1.0 | 2026-11-01 | Fresh nine-PR audit; fixed PR #7 workflow base-branch filter; verified 57/57 tests; confirmed main is unprotected and repo ruleset list empty; checked releases and production-access limitations |
+| 1.2.0 | 2026-11-01 | Hardened PR #7 recommendation contract with year-zero timestamp rejection and a 100-option validation cap; added two regression tests; verified exact-head run #7 with 59/59 passing tests |
 
 ## Final decision
 
