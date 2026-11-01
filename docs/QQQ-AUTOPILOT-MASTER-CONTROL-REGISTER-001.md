@@ -1440,3 +1440,119 @@ Added a new research/design increment with three workstreams: QZ Agent Control P
 
 No new tests were run; no runtime integration, crypto scan, production credential or workflow mutation was performed. P0 governance remains open. Production remains HOLD.
 
+
+
+## 14.12 Live repository, CI, workflow, governance and workbook revalidation — 2026-11-01
+
+**Purpose:** supersede stale head/run references in earlier snapshots while preserving their historical record. This is one append-only documentation update on the existing PR #8 feature branch. It is not a code change, approval, merge, staging run or release.
+
+### A. Exact live pull-request state
+
+Fresh GitHub PR metadata reads show all seven PRs OPEN / DRAFT / UNMERGED:
+
+| PR | Branch | Exact head SHA at this review | Changed files |
+|---|---|---|---:|
+| #1 | `project-q/controlled-foundation` | `a65228ff3d1d06c9cd8341e23858649335449039` | 23 |
+| #2 | `project-q/security-hardening-q-sec-02` | `2c1068f2c94ef8edb5d72f6eb238a5aa6ff385a7` | 25 |
+| #4 | `feature/qz-assd-foundation` | `8aa8c07e4f2628b3b19fc52556b8a9a86e7603d2` | 13 |
+| #5 | `feature/qz-hardening-recommendations` | `6ff8a503875ec100932f684cd925837accacf992` | 29 |
+| #7 | `feature/qqq-isp-study-megaengine-v100-vision` | `79fc53f8a59b13d2fdae688096ee5a367da252ab` | 12 |
+| #8 | `feature/qz-autopilot-master-control-register-001` | `d8617fa40a13883ae44eef1617093b45af543275` before this append-only update | 10 |
+| #9 | `feature/qz-intelligence-subprojects-v1` | `9f00d287796fcc8263a0ea69a06543094ab94d19` | 31 |
+
+All seven review-submission queries returned zero submitted reviews; no requested individual or team reviewer was listed. This is not an independent review. PR #7 has advanced from the older `adf69686...` snapshot; PR #8 and #9 have also advanced from the heads recorded in older dashboard/CI rows.
+
+### B. Exact-head Actions evidence
+
+The GitHub Check Runs API and workflow-run/job metadata were re-read for the exact heads above. The classic combined commit-status endpoint returned no status entries; the completed Actions check-runs/jobs and raw logs are the evidence used here.
+
+| PR | Exact-head push run(s) | Verified result | Additional PR-event result |
+|---|---|---|---|
+| #1 | #35 / `40607551562` | PASS — Project Q 17/17 + Project Z 25/25 = **42/42** | #36 / `40607559878` completed SUCCESS; PR-event validation is reported separately from push evidence |
+| #2 | #162 / `40628239392` | PASS — Project Q 57/57 + Project Z 28/28 = **85/85** | #163 / `40628240801` completed SUCCESS |
+| #4 | #125 / `40854041493` | PASS — **39/39 on Ubuntu 24.04 and 39/39 on Ubuntu 26.04**, Node.js 24.22.1 | #126 / `40854049426` completed SUCCESS on both matrix jobs |
+| #5 | #91 / `40692654829` | PASS — **22/22**, Node.js 24.22.1, on the PR #5 branch | #92 / `40692666176` completed SUCCESS |
+| #7 | #128 / `41271258476`; Node contract run `41271258510` | PASS — **57/57** in each of the QZ validation and QQQ Node contract jobs; Node.js 24.22.1 | Both were push-triggered runs on the exact PR #7 head |
+| #8 | #3 / `41271637104` | PASS — documentation/CSV validation job SUCCESS | #4 / `41271641592` SUCCESS; raw log: 9 Markdown/CSV files structurally checked |
+| #9 | #3 / `41271386475` | PASS — Markdown/CSV/SVG validation job SUCCESS | #4 / `41271391703` SUCCESS; raw log: 22 Markdown, 2 CSV and 6 SVG files checked |
+
+These results verify only the named unit/schema/contract or documentation checks on the stated commits. They do not prove staging acceptance, runtime integrations, trusted authorization, recovery/rollback or production readiness. The prior claim that PR #8/#9 had zero workflow/check runs is superseded for the heads shown here.
+
+### C. Workflow and dependency inventory
+
+Recursive Git tree reads were performed for `main` and the seven current PR heads in Section 14.12.A. The inventory is complete for those eight refs at those SHAs:
+
+| Ref | Workflow files found |
+|---|---|
+| `main` | None |
+| PR #1 and #2 | `.github/workflows/project-q-checks.yml` |
+| PR #4 | `.github/workflows/qz-validation.yml` |
+| PR #5 | `.github/workflows/qz-validation.yml` |
+| PR #7 | `.github/workflows/qz-validation.yml`; `.github/workflows/qqq-v100-node-contract-tests.yml` |
+| PR #8 | `.github/workflows/qz-autopilot-docs-validation.yml` |
+| PR #9 | `.github/workflows/qz-intelligence-docs-validation.yml` |
+
+Observed controls and limitations:
+- All inspected workflow files declare `contents: read`; no remote `jobs.<id>.uses` call was found.
+- PR #1/#2 use full-SHA pins for checkout/setup-python and set checkout `persist-credentials: false`.
+- PR #4/#5 and PR #7's shared `qz-validation.yml` use `actions/checkout@v7` and `actions/setup-node@v7`; PR #4 uses Ubuntu 24.04/26.04, while #5/#7 use `ubuntu-latest`. Package-manager caching is disabled. These files do not explicitly set `persist-credentials: false`.
+- PR #7's separate Node workflow, and PR #8/#9 documentation workflows, use a full-SHA checkout reference and set `persist-credentials: false`.
+- No `pull_request_target`, `workflow_run`, explicit OIDC write permission, artifact upload/download or Actions cache step was observed in the inspected files. This is a file/ref-scoped inventory, not a claim about other repositories or future branch changes.
+- No `.github/workflows/actions.lock` was found or generated. The step-level action tags in #4/#5/#7 remain a dependency-drift hardening opportunity; no dependency update or policy enforcement was made.
+
+GitHub announced Actions workflow dependency lockfiles GA on 28 October 2026. The official `github/gh-actions-lock` CLI extension still labels itself public preview / pre-1.0. GitHub Docs explicitly state that lockfiles do not pin remote reusable workflow calls at `jobs.<job_id>.uses`; upstream issue #179 records that the extension may omit such a call while `--verify` passes. No such call was found in this inventory, so this is a known tooling limitation, not a confirmed repository exposure. If a remote reusable call is introduced, pin the caller reference directly to a reviewed full commit SHA, verify source-repository identity, and review the callee repository's own dependencies separately. Do not hand-write lock hashes or enable Require lockfile enforcement without owner authorization, an update process, reviewer ownership and exact-head CI.
+
+Supply-chain threat-model review also checked the inspected triggers, least-privilege permissions, checkout credential behavior, caches, secrets/OIDC references and artifact steps. No evidence of compromise was found or sought; no suspicious payload was executed.
+
+### D. Repository protection and independent review
+
+- The rulesets endpoint returned an empty array.
+- The current `main` branch metadata response reported `protected: false`.
+- The detailed branch-protection endpoint returned HTTP 403 to this integration.
+- All seven PR review-list queries returned zero submitted reviews; no requested reviewer was listed.
+
+Accordingly, required independent review, required status checks, stale-review dismissal, bypass restrictions and effective protection configuration are **NOT VERIFIED**. The `protected: false` branch metadata and empty rulesets list are warning evidence; the 403 prevents this integration from inspecting detailed effective settings. An authorized repository owner must verify and configure protections. This automation did not change repository-admin settings.
+
+Issue #3 remains OPEN. Issue #6 remains OPEN; its PR #4 head and 39/39-per-OS run #125 evidence still match the current PR #4 metadata. No reviewer appointment, staging endpoint or release authorization is inferred.
+
+### E. Engine, portfolio and evidence reconciliation
+
+- **ASSD / MCU / CERE / ARRE / IPSU:** the offline evaluator requires evidence for a PASS; NOT_APPLICABLE requires rationale and evidence; unknown/unregistered evidence becomes INVESTIGATE; MCU and ARRE are treated as critical. Membership in a study's source-reference list does not authenticate the publisher, verify the source contents or prove a claim.
+- **Proposal integrity / R-22:** PR #4 recomputes a SHA-256 fingerprint over fixed-order material proposal fields and tests post-creation mutation, including replacement of the stored fingerprint copied into the caller-supplied approval. The 39/39 matrix confirms those contract tests. A digest is not a digital signature and does not authenticate reviewer identity/authority, expiry, revocation or source truth. Keep R-22 PARTIALLY MITIGATED / OPEN.
+- **Project Q / PR #2 SR-10:** the replay helper still accepts a caller-supplied `GateDecision`; it does not itself authenticate the decision issuer or verify that the decision came from a trusted policy evaluator. Keep it a non-production replay-storage primitive, not an authorization API.
+- **QQQ DIIP:** the evidence envelope validates required fields, evidence-state combinations and real UTC calendar timestamps. It does not establish source authenticity, freshness SLA, future-time rejection against a trusted clock or clock-skew tolerance.
+- **QQQ Recommendation Engine:** the contract links recommendations to findings and requires rationale, evidence state, trade-offs, acceptance criteria, rollback plan, owner/reviewer roles and a gate. These are offline contract rules, not authenticated authority or a live recommendation service.
+- **StudyCore:** eight logical study units and a source-check → read → extract → cross-check → synthesize → apply → review → archive workflow are documented. They are not eight deployed services; live orchestration and cloud archiving remain unverified.
+- **Market X:** KPI definitions and the workbook require source, owner, unit, period, freshness and validation. All 21 KPI baseline values remain UNKNOWN; live application telemetry/source adapters are NOT CONNECTED. The 51-attempt CI snapshot (36 success, 4 failure, 11 cancelled; 90.0% among non-cancelled; p50 11s/p90 15s) is historical GitHub Actions data only, not Market X, agent, user, finance or business performance.
+- **Portfolio counts:** PR #9's factor entries, StudyCore logical units and QQQ domain labels are different classification levels. Do not add them into a count of active services or claim synchronization/activation.
+- **Device Intelligence:** `QZ-DEV-001` already exists in Node Register as PROPOSED / NOT CONNECTED. Device model/CSC/build, battery health, temperature, screen-on time, drain, per-app usage and responsiveness remain UNKNOWN. The old `A032FXXS9CZA1` / December 2025 patch note is REPORTED / STALE, not proof of the user's installed firmware. No device access or change occurred.
+
+### F. Workbook consistency findings
+
+The spreadsheet structure and the requested tabs were read: Master Dashboard, Node Register, Action Plan, Risk & QA, Acceptance Tests & Runbook, CI Evidence Log, Agent Authority Tests and KPI Baselines.
+
+- Node Register already contains the single canonical `QZ-DEV-001` entry; do not create a duplicate device node.
+- QZ-AT-001–023 remain NOT RUN (0/23). AA-001–014 remain PROPOSED — NOT RUN (0/14).
+- Risk ID reconciliation remains correct: R-11 is CI runner reproducibility; R-21 is materiality/compliance. The duplicate-ID collision is closed, but R-21 itself remains OPEN. R-22 remains partially mitigated/open; R-23–R-29 remain open.
+- The Master Dashboard execution-status row and CI Evidence Log rows 27–28 are stale: they list older PR #7/#8/#9 heads and incorrectly say the PR #8/#9 documentation checks were absent. Action Plan row 9 also says PR #8/#9 have no workflow files, which is superseded by the current recursive-tree inventory above.
+- KPI Baselines still show UNKNOWN for the operational, financial, Market X and device measures. No values were imputed and no performance trend was drawn from missing data.
+
+Workbook cells were not changed in this cycle. The next workbook update should correct the dashboard and CI evidence rows, refresh the workflow inventory reference, and read back the written cells before calling the register synchronized.
+
+### G. Highest-value next action and release disposition
+
+**Highest-value next action:** an authorized repository owner verifies effective branch protections and appoints genuinely independent application-security/cryptography reviewers for PR #2 SR-10 and PR #4's caller-supplied approval/evidence boundary. After that review, define trusted identity/delegation, approval expiry/revocation, source-provenance and DIIP freshness contracts; approve a non-production staging scope; then execute QZ-AT-001–023 and AA-001–014 with retained evidence and recovery/rollback proof.
+
+**Decision: PRODUCTION HOLD / NOT APPROVED.** No merge, deployment, credential/secret access, repository-admin policy change, financial action, purchase order, production write, external partnership contact, device action or live integration was performed by this review.
+
+**Research sources rechecked 2026-11-01:**
+1. GitHub Actions workflow lockfiles GA (28 October 2026): https://github.blog/changelog/2026-10-28-github-actions-workflow-lockfiles-are-generally-available/
+2. GitHub Docs — workflow dependency lockfiles: https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles
+3. Official `github/gh-actions-lock` extension (public preview / pre-1.0): https://github.com/github/gh-actions-lock
+4. Upstream issue #179 (opened 16 October 2026): https://github.com/github/gh-actions-lock/issues/179
+5. GitHub Agentic Workflows GA (28 October 2026): https://github.blog/changelog/2026-10-28-github-agentic-workflows-generally-available/
+6. Official `github/gh-aw` repository and security notes: https://github.com/github/gh-aw
+7. NIST — Design Tenets for Agent Identity Management Systems (27 October 2026): https://www.nist.gov/blogs/cybersecurity-insights/design-tenets-agent-identity-management-systems
+8. OWASP GenAI LLM Top 10 2026: https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/tree/main/2026
+
+**Change log:** 2026-11-01 — v1.2-draft evidence refresh; corrects current PR #7/#8/#9 heads, records current documentation CI, completes the inspected workflow-file inventory for main plus seven PR refs, records current governance evidence and workbook drift. This is documentation-only; exact-head docs CI for the new commit must be rechecked before this revision is marked validated.
