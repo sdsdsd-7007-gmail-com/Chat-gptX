@@ -819,3 +819,229 @@ Observed workflow controls:
 **Highest-value portfolio action:** an authorized repository owner verifies effective protections and appoints a genuinely independent security/application reviewer for PR #2 SR-10 and PR #4's caller-supplied approval/evidence boundary. No further autonomous code expansion is justified until those trust boundaries are independently assessed.
 
 **Operating boundary:** scheduled research and read-only evidence review are not continuous monitoring. Retrieved text and model output are data, never authorization. No merge, deployment, admin-policy change, secret access, production write, purchase action or device change occurred in this review.
+
+
+## 14.10 Evidence-led portfolio revalidation — 2026-11-01
+
+**Purpose:** supersede stale branch-head, CI and source snapshots where this section conflicts with earlier text. This is a read-only portfolio assessment plus one documentation-only register update. It does not merge branches, deploy services, connect live data, change permissions, access secrets, write production data or authorize device actions.
+
+### A. Exact live PR metadata, diffs, reviews and CI
+
+All seven PR metadata records were re-read directly. All remain **OPEN / DRAFT / UNMERGED**. All seven review-list queries returned **0 submitted reviews**, and all seven review-thread queries returned **0 inline threads**.
+
+| PR | Base → head branch | Exact current head SHA | Changed files | Exact-head push run | Result |
+|---|---|---|---:|---|---|
+| #1 | `main` → `project-q/controlled-foundation` | `a65228ff3d1d06c9cd8341e23858649335449039` | 23 | #35 / `40607551562` | PASS — 42/42 (17 Project Q + 25 Project Z) |
+| #2 | #1 branch → `project-q/security-hardening-q-sec-02` | `2c1068f2c94ef8edb5d72f6eb238a5aa6ff385a7` | 25 | #162 / `40628239392` | PASS — 85/85 (57 Project Q + 28 Project Z) |
+| #4 | `main` → `feature/qz-assd-foundation` | `8aa8c07e4f2628b3b19fc52556b8a9a86e7603d2` | 13 | #125 / `40854041493` | PASS — 39/39 on Ubuntu 24.04 and 39/39 on Ubuntu 26.04 |
+| #5 | `main` → `feature/qz-hardening-recommendations` | `6ff8a503875ec100932f684cd925837accacf992` | 29 | #91 / `40692654829` | PASS — 22/22 |
+| #7 | #5 branch → `feature/qqq-isp-study-megaengine-v100-vision` | `adf69686c1365a445a53bc1b951a90625c07fbbc` | 11 | #127 / `41037055729` | PASS — 57/57, 0 failed/cancelled/skipped |
+| #8 | `main` → `feature/qz-autopilot-master-control-register-001` | `0fc504e0eb6ad22670c76421d8b80f989088f383` | 1 | None returned | NOT VERIFIED |
+| #9 | `main` → `feature/qz-intelligence-subprojects-v1` | `91ecca4756fe787b821280ff9b4e88c1756c13d0` | 27 | None returned | NOT VERIFIED |
+
+The raw Actions run metadata binds each push run above to the exact SHA in the table. Job/check-run evidence is completed/success for the five implementation heads. PR #7's raw job log reports **57 tests, 57 pass, 0 fail, 0 cancelled, 0 skipped**; it checks the current SHA `adf69686...`. The scenario-cost rounding regression is included in that suite. For PR #5, run #91 is the push run on the #5 branch; run #93 also used the same commit SHA but its run metadata names the PR #7 branch, so it is not substituted for #5's branch-specific run.
+
+The classic combined-status endpoint returned no status entries for the seven heads. The separate GitHub Check Runs API returned completed successful checks for #1, #2, #4, #5 and #7, and **zero check-runs** for #8 and #9. Documentation-only status is therefore NOT VERIFIED, not PASS. No CI result is claimed for the new register commit until its post-update head is checked.
+
+**Diff scope summary**
+- #1: Project Q/Project Z evidence schema, release gate, synthetic telemetry/benchmark, tests and pinned workflow.
+- #2: trust/approval lifecycle, inventory scanner, replay ledger, CODEOWNERS, recovery briefs and tests.
+- #4: separate ASSD telemetry validator/autopilot, schema, workflow and tests.
+- #5: QQQ v53.2 / SP1 / StudyCore / Next-Cycle / leadership and validation documentation plus telemetry contract code/tests.
+- #7: v100 architecture, DIIP and Recommendation contracts, offline threat matrix, synthetic scenario model and regression tests.
+- #8: documentation-only Master Control Register.
+- #9: documentation-only intelligence portfolio, target architecture, experiment roadmap, factor registry, progress graphs and raw CI data.
+
+### B. Branch topology — no blind merge
+
+Fresh comparisons confirm:
+- #2 is stacked on #1: **72 ahead / 0 behind**.
+- #7 is stacked on #5: **16 ahead / 0 behind**.
+- #4 versus #5 is **diverged**: with #5 as the comparison base and #4 as head, #4 is **17 ahead / 33 behind**. This corrects older divergence counts in this register.
+
+The two stacks and the separate #4 branch are not one safe linear chain. Do not merge or rebase them blindly. Any integration needs a temporary branch from an agreed base, explicit schema/validator conflict resolution, complete combined tests, independent review and rollback evidence.
+
+### C. Issues and release governance
+
+- **Issue #3 remains OPEN:** repository protections and independent security review are unresolved. The rulesets API returned `[]`; the branch-protection read returned HTTP 403 (resource inaccessible to this integration). Effective protection is **UNVERIFIED**, not proven absent or enabled.
+- **Issue #6 remains OPEN:** ASSD independent review and staging gate remain unresolved. It still records caller-supplied approval/identity limitations, no independent review, and staging acceptance not run.
+- PR #2 SR-10 remains a trust-boundary blocker: the replay helper consumes a caller-supplied `GateDecision` but does not itself authenticate its issuer or verify the trusted release-gate signature.
+- PR #4's proposal fingerprint tests protect proposal-content integrity, not reviewer identity/authority, expiry/revocation or source truth.
+- QZ-AT-001–023 remain **NOT RUN (0/23)**. AA-001–014 remain **PROPOSED — NOT RUN (0/14)**.
+- No accountable independent reviewer, authorized staging acceptance, production recovery/rollback evidence or formal release approval was recorded.
+
+### D. Exact-head CI coverage graph
+
+The graph counts one exact-head push-validation result per PR. A value of 1 means a successful completed push check was returned for the current head; 0 means no check-run was returned.
+
+```mermaid
+xychart-beta
+    title "Exact-head PR validation evidence — 2026-11-01"
+    x-axis ["#1", "#2", "#4", "#5", "#7", "#8", "#9"]
+    y-axis "Successful exact-head push check" 0 --> 1
+    bar [1, 1, 1, 1, 1, 0, 0]
+```
+
+**Coverage:** implementation PRs #1/#2/#4/#5/#7 = **5/5 (100%)** with successful exact-head push evidence; all seven PRs = **5/7 (71.4%)** with returned successful exact-head evidence. This is validation coverage, not overall completion, code quality, production readiness or a performance score. The historical QZ/ASSD 51-attempt CI dataset and its two existing SVG graphs/raw CSV remain a separate population and must not be mixed into this denominator.
+
+### E. Workflow and Actions dependency revalidation
+
+**Files directly inspected on the current implementation branches**
+- PR #1 and #2: `.github/workflows/project-q-checks.yml`. `contents: read`; checkout and setup-python use full commit SHAs; checkout sets `persist-credentials: false`; Python 3.11.
+- PR #4: `.github/workflows/qz-validation.yml`, Ubuntu 24.04/26.04 matrix, Node.js 24; checkout and setup-node use `@v7` tags; package-manager cache disabled; `persist-credentials: false` is not explicitly set.
+- PR #5 and #7: same QZ workflow blob, Ubuntu latest / Node.js 24; checkout and setup-node use `@v7` tags; package-manager cache disabled; `persist-credentials: false` is not explicitly set.
+- The main recursive tree query returned no workflow paths. PR #8/#9 are documentation-only in their changed-file lists.
+
+No remote `jobs.<id>.uses` reusable-workflow call was found in the five workflow files directly inspected. However, this cycle's recursive-tree query for slash-containing feature refs was rejected by the connected interface; therefore **complete all-file workflow inventory across every feature ref is NOT VERIFIED in this cycle**. The previous H3 tree-completeness statement is not re-certified by this run. No `actions.lock` was found in the retrieved files or generated.
+
+GitHub announced platform workflow lockfiles GA on 2026-10-28. The official `github/gh-actions-lock` repository's latest release at review time is **v0.4.0 (23 October 2026)**. Its current README still explicitly says remote reusable workflows at `jobs.<id>.uses` are not locked (issue #179 remains OPEN); it also says local `./` actions are not followed, container images are not locked, and `--verify-local` is coverage-only rather than provenance verification. The issue maintainer says the documentation was misleading and describes direct SHA-pinning as the short-term approach. Do not infer that a lockfile or `--verify` covers a remote reusable workflow. If one is found, verify repository identity and pin a reviewed full commit SHA directly in caller YAML, then review the callee's dependencies separately. Keep any step-level lockfile pilot non-mutating until independent review and owner approval.
+
+The inspected QZ workflows' tag-pinned actions and omitted `persist-credentials: false` are hardening opportunities, not evidence of compromise. No workflow edit or enforcement change was made.
+
+GitHub Agentic Workflows latest release checked: **v1.0.1, published 2026-10-27**. The official security-advisory page lists multiple separate advisories, including egress allowlist bypass, safe-output token exposure, a `pull_request_target` confused-deputy issue and cache-memory trust concerns; several GHSL-2026-180/188/189 fixes are identified as included in v0.91.12 (2026-10-14). Version recency alone is not a security approval. Keep gh-aw **EVALUATE ONLY / isolated read-only sandbox**; no install, activation, production credentials or write scopes were used.
+
+### F. OWASP / NIST research and offline test planning
+
+**Current primary-source findings**
+- The active OWASP GenAI LLM Top 10 repository confirms the **2026 release was published 4 August 2026** and is the current release; the 2025 list is retained as a historical archive. The ten current categories align with QSEC-01–10: prompt injection, sensitive-information disclosure, excessive agency, supply chain, data/model poisoning, unbounded consumption, misinformation, hidden-context exposure, vector/embedding weaknesses and improper output handling.
+- OWASP GenAI Red Teaming Manual v1.0 is listed **20 October 2026**. Use its emphasis on ethical scope, reproducible findings, measurable outcomes and remediation to shape offline tests.
+- OWASP LLM Exploit Generation Guide 2.0 is dated **27 October 2026**. It compares human-guided and autonomous evaluation using success, human effort, cost, guardrails and operational limitations. This register uses only defensive evaluation lessons; no live target testing or exploit activity is authorized.
+- OWASP GenAI Security Industry Framework Crosswalk maps 51 GenAI vulnerabilities from four source lists to controls in 25 frameworks. Use it as a mapping aid, not certification.
+- OWASP Top 10:2025 remains the general web-application security baseline alongside the GenAI-specific 2026 list.
+- NIST AI RMF 1.0 is being revised. NIST released the concept note for its Trustworthy AI in Critical Infrastructure Profile on **7 April 2026**; it is an ongoing profile effort, not a final profile.
+- NISTIR 8547, *Transition to Post-Quantum Cryptography Standards*, is **FINAL (27 October 2026)**.
+- NIST CSWP 39upd1, *Considerations for Achieving Crypto Agility: Strategies and Practices*, is the current final updated **29 June 2026** and supersedes CSWP 39. Do not cite the superseded document as current.
+
+**Threat-matrix state discipline**
+The PR #7 file `docs/security/qqq-genai-threat-test-matrix.md` remains a proposed offline planning baseline. The current PR #7 exact-head CI passes contract tests, but that does not make every QSEC row a passed security control:
+- QSEC-03 (excessive agency): **IMPLEMENTED / PASS at contract level only** — unknown execution fields and embedded tool-call payloads are rejected by deterministic recommendation-contract tests. Runtime authorization and tool containment remain NOT VERIFIED.
+- QSEC-07 (misinformation/uncertainty): **IMPLEMENTED / PASS at contract level only** — unsupported evidence cannot receive a RECOMMEND gate and BLOCKED evidence requires HOLD. Factual accuracy or misinformation detection remains NOT VERIFIED.
+- QSEC-10 (improper output handling): **IMPLEMENTED / PASS at contract level only** — unknown set/option fields and execution-shaped payloads are rejected. Downstream runtime handling remains NOT VERIFIED.
+- QSEC-12 (deterministic validation): **IMPLEMENTED / PASS at contract level only** — repeat-input validation output is stable in its unit test. Durable audit/replay services remain NOT VERIFIED.
+- QSEC-09 (vector/embedding isolation): **NOT APPLICABLE to the current prototype** because no vector/embedding retrieval component is present; re-evaluate before introducing one.
+- QSEC-01, 02, 04, 05, 06, 08 and 11: **PLANNED / NOT VERIFIED**; no test pass is credited here.
+
+These are narrow unit/contract results from exact-head CI, not an OWASP assessment, runtime-control conformance claim or security certification. Use synthetic fixtures only; high-impact operations must fail closed on missing/timed-out policy or evidence services and require an approved human gate.
+
+### G. OWASP ACS versus Microsoft's ACS — separate specifications
+
+The two projects share the abbreviation **ACS** but are distinct and are not assumed interoperable.
+
+| Dimension | OWASP Agent Control Standard | Microsoft Agent Control Specification |
+|---|---|---|
+| Primary scope | Wire-level standard between an observed agent and a separate Guardian; portable runtime hooks, dispositions and observability | Portable manifest and host-runtime contract for applying policy across the agent lifecycle |
+| Lifecycle points | 19 native hook methods; examples include tool-call request/result, session start/end, turns, knowledge retrieval and memory read/write | Eight named interception points: agent_startup, Input, pre_model_call, post_model_call, pre_tool_call, post_tool_call, output, agent_shutdown |
+| Policy input | Versioned JSON-RPC envelope with agent/session metadata and tool/argument payload; Guardian policy layer can use deterministic policy first and optional constrained agent assistance | Canonical structured input: intervention point, policy target, host snapshot, annotations/evidence and tool metadata/clearance/security labels |
+| Decisions | allow, deny, modify, ask and defer | allow, warn, deny and escalate, with host-applied redaction/transform effects |
+| Audit / provenance | Instrument, Trace (OpenTelemetry/OCSF) and Inspect (AgBOM); ACS-Core requires Instrument + wire format + audit chain. Trace, Inspect, field-level provenance and cryptographic signing are separate conformance profiles | Host snapshot and evidence annotations feed policy; Microsoft describes AGT as bundling identity, sandboxing and audit. Provenance depth depends on host/evidence providers and implementation |
+| Failure behavior | Current reference implementation defaults to **fail-open `proceed`**; wire authentication is not implemented although ACS-Core calls for HMAC-SHA256 envelopes. Only 2 of 19 hooks are evaluated live; trace export is partial | Specification describes **fail-closed** behavior when policy/evidence/verdict processing fails; host must enforce the returned verdict |
+| Maturity caveat | v0.1.0; reference implementation has explicit gaps; self-declared conformance is not independently verified | Article describes v0.3.1-beta manifest example and a separate Microsoft Agent Governance Toolkit; do not infer OWASP wire compatibility |
+
+**Design decision:** adopt neither as a drop-in conformance claim. First define QQQ's minimal identity, scope, authorization, evidence, audit and failure contract. Use the Microsoft lifecycle/snapshot/fail-closed model and OWASP wire/trace concepts as separate candidates for a mapped offline evaluation. Before selecting or combining either, compare schema semantics, hook coverage, identity binding, transport authentication, provenance, timeout behavior, transformations, audit completeness and conformance tests. Require negative tests for Guardian timeout, policy timeout, malformed verdict, stale evidence and interrupted audit. High-impact actions fail closed and require explicit human approval. The current OWASP reference Guardian must not be used as-is for production.
+
+### H. Jassim Sultan bibliography — edition reconciliation correction
+
+The official author site and its linked PDFs expose **two distinct bibliographic records**. Do not merge them into one edition or use the 2023 record as a substitute for the 2024 work:
+
+| Study record | Official title / metadata | Contents signal | Treatment |
+|---|---|---|---|
+| `QQQ-JS-ST-01A` | `التفكير الاستراتيجي`, Dr. Jassim Sultan; special edition; series marker “سلسلة كتب الدكتور جاسم سلطان” no. 5; ISBN **977-409-004-7** | Published contents extend through references p.324; strategy foundations, strategic thinking, cognitive obstacles, strategy formation, strategy schools/forms | Keep as its own source/edition record; verify publisher/date details from the source copy before attributing a publication year |
+| `QQQ-JS-ST-01B` | `التفكير الاستراتيجي ونموذج التفكير الشامل`; first edition, **1446H / 2024**; ISBN **978-625-98088-8-8** | 83-page PDF; preface/models plus four chapters: general thinking, strategic thinking, strategic planning from a strategic-thinking perspective, and training in strategic thinking | Keep as a separate 2024 work/edition record; the official 2025 web page links this PDF |
+
+The 2024 work itself refers to an earlier book titled `التفكير الاستراتيجي الخروج من المأزق الراهن` and describes the new work as approaching the subject from another angle after more than a decade. This supports a relationship between works, not an assumption that the PDFs are identical or interchangeable. Update the PR #5 Jassim study document in a separate reviewed change; do not modify the PR #5 base in this cycle because PR #7 is stacked on it.
+
+StudyCore should produce source-linked original notes and learning exercises, not copied chapter substitutes. Formal membership of every related title/programme in a single series remains to be verified title by title.
+
+### I. Device, Battery & User Intelligence — canonical workstream control record
+
+This expands the existing `QZ-DEV-001` entry; it does not create a second device project or imply phone access.
+
+**Version:** 0.1.0-draft  · **Owner:** UNASSIGNED  · **Independent reviewer:** UNASSIGNED  · **State:** PROPOSED / NOT CONNECTED / NOT TESTED.
+
+**Unique component IDs**
+- `DEV-01` device lifecycle and model/region identity;
+- `OS-01` OS/security-update status;
+- `BAT-01` battery endurance, ageing and per-app drain;
+- `THERM-01` charging and thermal safety;
+- `APP-01` background applications and notification reliability;
+- `NET-01` connectivity/signal context;
+- `STOR-01` storage and resource pressure;
+- `UX-01` accessibility and user experience;
+- `PRIV-01` privacy, device security and data minimization;
+- `OBS-01` evidence, baseline and measurement provenance.
+
+**Current evidence classes**
+- Device model, region/CSC, installed OS/build and security patch: **UNKNOWN / NOT CONFIRMED** from non-sensitive device evidence.
+- The Samsung Galaxy A03 Core / SM-A032F family references already in H4 are regional source records only; they do not establish that this is the user's device or that a particular Uganda firmware rollout applies.
+- Previously noted build `A032FXXS9CZA1` / December 2025 patch: **REPORTED / STALE** historical note only.
+- Battery health/capacity, cycles, temperature, screen-on time, percentage drain/hour, per-app drain, storage, signal quality and responsiveness: **UNKNOWN / NOT CONNECTED**. No synthetic values, zero-fill or performance chart is allowed.
+
+**Updated official source register (retrieved 2026-11-01)**
+- Samsung UK, “What to do when your Samsung Galaxy device battery drains faster”, updated **28 April 2026**: background apps, battery condition and weak signal can affect drain; power-saving restrictions may limit notifications/background activity. Applicability is Galaxy-general guidance; menus/features vary by model/software.
+- Samsung Africa, “Battery protection TIPS”: charge-protection options vary by model/software; the page describes different charge-management modes, but this is not evidence that the user's device supports them.
+- Samsung Bangladesh SM-A032F support listing and battery-status article: regional model-family reference only; not evidence of the user's installed model, CSC or Uganda rollout.
+- Android Security Bulletins: platform patch context only; they do not prove a vendor-specific device build has been released or installed.
+
+**Safe test plan**
+1. Obtain only voluntary, non-sensitive evidence of exact model, region/CSC, Android version, build and patch date before device-specific research.
+2. Record a comparable baseline: start/end battery percentage and time, screen-on versus idle window, broad usage category, signal/connectivity context, OS-reported app usage where available, notification reliability and responsiveness.
+3. Record temperature only when safely and reliably exposed by the operating system; do not create heat or run stress tests.
+4. If explicitly authorized later, change one reversible setting at a time, preserve essential calls/messages/notifications/accessibility, and compare equivalent usage windows.
+5. Record raw observations before interpretation; distinguish correlation from causation; no benefit/savings claim without before/after evidence.
+
+**Risk register**
+- `D-R01` wrong model/region/build attribution — medium; control: exact non-sensitive user evidence + OEM regional source.
+- `D-R02` personal-data exposure — high; control: never collect IMEI, serial, account IDs, passwords or personal content.
+- `D-R03` overheating/damaged battery/accessory — high; control: no thermal tests or disassembly; stop use/charging if abnormal heat or damage and follow manufacturer/service guidance.
+- `D-R04` loss of essential communications/accessibility — high; control: no blanket background/notification restrictions.
+- `D-R05` confounded battery comparisons — medium; control: comparable windows, one variable, raw observations and uncertainty.
+- `D-R06` stale firmware/support claims — high; control: dated model/CSC-specific OEM source and installed-build evidence.
+
+**Decision log / rollback**
+- 2026-11-01: maintain one canonical QZ-DEV-001 workstream; no model-specific diagnosis, device access, settings change, app install/removal, firmware action or telemetry connection.
+- Future setting experiments require explicit user choice, a baseline, one-variable scope, stop criteria and restoration of the original setting. Documentation rollback is a revert of the relevant feature-branch commit; it does not imply a device rollback has occurred.
+
+**Lifecycle state**
+- Planned: **DOCUMENTED / PLANNED**.
+- Evidence collected: **NOT STARTED**.
+- Tested: **NOT RUN**.
+- Verified: **NOT VERIFIED**.
+- Adopted: **NOT ADOPTED**.
+
+**Progress/time timeline** (one real dated observation; no battery performance series exists):
+
+```mermaid
+timeline
+    title QZ-DEV-001 evidence timeline
+    2026-11-01 : Workstream v0.1.0-draft revalidated
+               : Model/region UNKNOWN
+               : Battery telemetry NOT CONNECTED
+               : No device action or performance observation
+```
+
+No battery performance chart is plotted until real, dated, comparable observations exist. Missing data remains missing.
+
+### J. Cross-project status and next-best action
+
+| Workstream | Current evidence state | Main blocker / boundary |
+|---|---|---|
+| Project Q / Z (#1 → #2) | Exact-head CI PASS; open/draft | SR-10 trust boundary; Issue #3 protections/reviewer UNVERIFIED |
+| QZ / ASSD (#4) | Exact-head matrix CI PASS; open/draft | Issue #6; reviewer identity/authority and source authenticity not proven |
+| QQQ core / SP1 (#5) | Exact-head CI PASS; open/draft | Browser visual/click-through acceptance remains unverified |
+| QQQ-ISP / v100 (#7) | Exact-head CI PASS 57/57; open/draft | Synthetic-only contracts/scenario; no live runtime or independent review |
+| Master Control Register (#8) | Documentation-only; current head has no checks | Post-update CI NOT VERIFIED |
+| Intelligence subprojects (#9) | Documentation-only; no checks returned | Owner/reviewer and canonical factor/domain counts unresolved |
+| StudyCore / Jassim | Original study workflow documented | Two distinct official bibliographic records require separate source IDs and chapter-level study |
+| Market X / SP1 dashboard | Local static prototype | 21 KPI baselines UNKNOWN; no authenticated live telemetry |
+| SSD-MGT / DisasterVanguard | Design and scenario documents | No authorized live hazard feeds/backtesting; human escalation required; no guaranteed forecast |
+| WebVerse | Proposed research/crawl scope | Source permissions, terms, licensing and provenance required |
+| Device/Battery/User | QZ-DEV-001 PROPOSED | Model/region/build and all device telemetry UNKNOWN / NOT CONNECTED |
+
+**Highest-value next action:** an authorized repository owner verifies effective branch protections and appoints a genuinely independent security/application reviewer for PR #2 SR-10 and PR #4's approval/evidence trust boundary. Do not expand code or integrate either ACS specification before that review and an approved offline mapping/test plan. For QZ-DEV-001, the next action is only to wait for voluntary non-sensitive model/region/build evidence; no device action is requested or implied.
+
+### K. Change log and release state
+
+- **2026-11-01 — v1.1-draft:** refreshed exact PR heads/diffs/reviews/check-runs; corrected branch divergence; added current CI evidence graph; revalidated Actions lock coverage; compared OWASP and Microsoft ACS separately; reconciled Jassim Sultan's 2023 and 2024 bibliographic records; expanded the existing Device/Battery/User workstream with IDs, source register, risk/test/rollback and timeline controls.
+- **Rollback:** revert this documentation-only commit on the PR #8 feature branch. No code, workflow, permission, secret, device or production state is changed by this addendum.
+
+**Final decision: PRODUCTION HOLD / NOT APPROVED.** Exact-head CI is green for the five implementation PRs only. Independent review, trusted identity/authorization, source authenticity, staging acceptance, recovery/rollback and formal release approval remain outstanding.
