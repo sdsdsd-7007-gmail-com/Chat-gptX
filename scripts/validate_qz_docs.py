@@ -48,6 +48,26 @@ def check_csv(relative: str) -> None:
     except (OSError, csv.Error) as exc:
         ERRORS.append(f"{relative}: CSV parse error: {exc}")
 
+def check_offline_test_cases(relative: str) -> None:
+    path = require_file(relative)
+    if not path.is_file():
+        return
+    text = path.read_text(encoding="utf-8")
+    import re
+
+    case_ids = re.findall(r"^\\|\\s*(T-(?:ACP|CVPR|WSA)-\\d{2})\\s*\\|", text, re.MULTILINE)
+    if len(case_ids) != 12:
+        ERRORS.append(
+            f"{relative}: expected 12 offline acceptance cases; found {len(case_ids)}"
+        )
+    if len(set(case_ids)) != len(case_ids):
+        ERRORS.append(f"{relative}: duplicate offline acceptance case IDs")
+    for case_id in case_ids:
+        row = next(line for line in text.splitlines() if case_id in line)
+        if "NOT RUN" not in row:
+            ERRORS.append(f"{relative}: {case_id} must remain explicitly NOT RUN")
+
+
 def check_svg(relative: str) -> None:
     path = require_file(relative)
     if not path.is_file():
