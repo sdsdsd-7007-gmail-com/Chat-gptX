@@ -1,7 +1,7 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 1.3-draft  
+**Version:** 1.4-draft  
 **Review date:** 2026-11-01  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
@@ -1187,3 +1187,25 @@ For every test, record: `test_id`, `status` (NOT RUN / PASS / FAIL / BLOCKED), `
 - Preserved historical evidence and previous version records.
 - No application code, workflow permissions, secrets, runtime configuration or deployment target changed.
 - Release status remains **PRODUCTION HOLD**.
+
+
+## 14.14 Execution tracker linkage — 2026-11-01
+
+The controlled execution record for QZ-AT-001 through QZ-AT-023 is maintained separately at `docs/evidence/QZ-AT-EXECUTION-RECORD-001.csv`.
+
+- Tracker commit: `d0ebb32de9efbc41ff1e873c911d27840d6db1e5`.
+- Tracker blob SHA at read-back: `367b18a947d3a7c6407a6e6db32c1d3f8396ff45`.
+- Structure verified: 1 header row and 23 test rows; all 23 statuses are `NOT RUN`.
+- Required evidence fields include environment/build/configuration identifiers, execution time, executor role, independent witness, fixture/evidence references, observed result, deviation and reviewer disposition.
+- Test execution is not evidenced. No staging environment was accessed and no test result is claimed.
+
+**Control rule:** update a test from NOT RUN only after authorized execution and retention of its evidence. PASS requires the defined expected result and the required independent review. BLOCKED, skipped, incomplete or unreviewed cases are not PASS.
+
+**Release gate:** staging acceptance remains closed until all required tests are evidenced and independently reviewed. Production remains **HOLD**.
+
+### Version 1.4-draft change record
+
+- Linked the 23-case execution tracker to the master register.
+- Recorded the tracker commit and read-back blob identity.
+- Preserved the NOT RUN status and production hold.
+- No code, secrets, permissions, runtime settings, integrations or deployment targets changed.
