@@ -1,8 +1,8 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 1.0-draft  
-**Review date:** 2026-10-30  
+**Version:** 1.1-draft  
+**Review date:** 2026-11-01  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
@@ -600,3 +600,143 @@ The CI-only portfolio snapshot remains 51 workflow attempts: 36 success, 4 failu
 **PRODUCTION HOLD / NOT APPROVED.** No merge, deployment, production write, secret access, purchase, repository-admin policy change, external partnership or staging execution occurred.
 
 **Highest-value next action:** an authorized repository owner verifies effective protections and appoints a genuinely independent security/application reviewer for PR #2 SR-10 and PR #4's caller-supplied approval/evidence boundary. After that review, define the trusted authorization/evidence service and approve a non-production staging scope before running the 23 QZ acceptance tests and 14 Agent Authority tests with retained recovery/rollback evidence. No additional autonomous code expansion is justified until those trust boundaries are independently assessed.
+
+
+---
+
+## 14. Evidence refresh and operating-model upgrade — 2026-11-01
+
+**Document version:** 1.1-draft  
+**Change class:** documentation-only; append-only evidence and operating-model update  
+**Repository target:** existing PR #8 feature branch  
+**Production posture:** HOLD — unchanged  
+**No merge, deployment, credential change, production write, purchase, or external integration was performed by this update.**
+
+### 14.1 What changed in this revision
+
+This revision adds a dated research refresh and a more explicit target operating model. It does not overwrite the earlier historical snapshots; older statements remain valid only for their stated observation dates.
+
+New evidence reviewed:
+- OpenAI's practical agent-building guidance recommends using agents where contextual judgment and unstructured inputs justify them, and keeping workflow execution within explicit guardrails. Deterministic software remains preferable for simple, stable procedures.
+- OpenAI's guardrails and human-review guidance distinguishes automated input/output/tool checks from human approval before side effects. Approval must pause the same run and be bound to the proposed tool action.
+- OpenAI's agent-evaluation guidance recommends traces for debugging and repeatable datasets/evaluation runs for regression measurement.
+- Microsoft's secure agentic-systems guidance emphasizes unique identities, least privilege, explicit action schemas, isolated agent services, runtime monitoring and deterministic human checkpoints.
+- The Canadian Centre for Cyber Security recommends bounded objectives, human oversight, fail-safe defaults, sandboxing, phased autonomy, monitoring, independent evidence checks and rollback.
+
+**Design conclusion:** QQQ should be a governed workflow platform with modular intelligence components, not an unrestricted collection of autonomous agents. Use deterministic orchestration and policy for control; use models for bounded interpretation, synthesis and recommendations.
+
+### 14.2 Scheduled automation state — checked 2026-11-01
+
+The three existing ChatGPT scheduled workflows were privately rechecked by their task identifiers. All three were enabled. Their latest recorded run state was **IN_PROGRESS** at the time of the check; the tool did not confirm completion of those runs.
+
+| Existing workflow | Enabled | Latest recorded run | What this proves |
+|---|---|---|---|
+| QQQ Evidence & Study Review | YES | IN_PROGRESS | The scheduled task exists and is enabled; this run was not yet confirmed complete |
+| QZ Unified Autopilot | YES | IN_PROGRESS | The scheduled task exists and is enabled; this run was not yet confirmed complete |
+| MARKET X Unified Morning Picture | YES | IN_PROGRESS | The scheduled task exists and is enabled; this run was not yet confirmed complete |
+
+Preserve the existing schedules unless the owner requests a change. The Automations scheduler supports daily, weekly, monthly and one-time schedules; it does not provide an hourly or continuous 24/7 execution cadence. These three tasks are scheduled workflows, **not** proof of an always-on cloud service. Their previous completed report text is historical evidence and must not be represented as the result of the currently in-progress run.
+
+### 14.3 Target 24/7 architecture — design, not deployed
+
+A genuine continuous service requires infrastructure beyond a scheduled prompt:
+
+1. **Control plane:** canonical project registry, policy versions, environment boundaries and approval routing.
+2. **Durable orchestrator:** persisted finite-state machine, immutable run IDs, checkpoints, idempotent step execution, bounded retries, cancellation, deadlines and resumable work.
+3. **Queue and worker layer:** durable queue, independently restartable workers, concurrency limits, dead-letter handling and back-pressure.
+4. **Identity and policy gateway:** distinct workload identity per agent/service, least-privilege scopes, short-lived credentials, revocation, action allowlists and server-side authorization.
+5. **Human approval service:** authenticated reviewer, exact action/version/target binding, expiry, one-time use, rejection/timeout fail-closed behavior and audit record.
+6. **Evidence/data layer:** source registry, timestamps, provenance, data classification, retention rules, freshness policy and immutable references.
+7. **Observability:** correlated logs, metrics and traces for every run, model call, tool call, approval, denial, retry and outcome.
+8. **Reliability layer:** health checks, alerting, backups, tested restore, disaster recovery, capacity limits and documented incident response.
+9. **Evaluation layer:** representative test datasets, trace graders, regression gates, adversarial fixtures and release-specific acceptance tests.
+10. **Reporting layer:** read-only project dashboards with explicit VERIFIED / REPORTED / ESTIMATED / STALE / UNKNOWN / NOT CONNECTED labels.
+
+No cloud host, queue, policy service, live telemetry adapter, external alert destination or disaster-recovery environment is verified as connected by this revision. Availability targets, RTO and RPO must be selected by an accountable owner after service criticality and cost are understood; do not invent numerical SLOs.
+
+### 14.4 Execution contract — durable and fail-closed
+
+Every run must persist:
+- immutable `run_id`, task ID, parent/child run relationship and idempotency key;
+- initiating principal, agent/service identity, policy version and exact permission scope;
+- approved objective, explicit exclusions, environment and resource boundaries;
+- source references, retrieval timestamps, classification and freshness result;
+- step state, attempt count, start/end timestamps, tool request/response references and validation outcome;
+- approval request, authenticated reviewer, action digest, decision, expiry and revocation result where applicable;
+- resource/time budgets, cancellation reason, terminal state and recovery pointer.
+
+Required behavior:
+- Persist state before and after each side-effecting step.
+- Retry only safe/idempotent operations; use bounded exponential backoff with jitter and a maximum attempt/deadline budget.
+- Treat timeout after a possible side effect as an unknown outcome; reconcile before retrying.
+- Reject duplicate run/action IDs and detect replay.
+- Stop and escalate on missing identity, invalid scope, stale/contradictory evidence, failed validation, unavailable approval, policy uncertainty or exhausted budgets.
+- Keep model-generated content and retrieved documents untrusted; neither can grant permissions or rewrite policy.
+- Require human approval for production writes, access/permission changes, purchases, financial actions, public communications, destructive operations and other high-impact or difficult-to-reverse actions.
+- Separate proposing, approving, executing and independently verifying where risk warrants separation of duties.
+- Preserve audit records outside the write authority of the agent being monitored.
+
+### 14.5 Graduated autonomy model
+
+| Level | Allowed behavior | Release condition |
+|---|---|---|
+| L0 — Observe | Read approved sources; produce cited summaries | Source access and privacy approval |
+| L1 — Analyze | Validate, compare, calculate and recommend | Reproducible methods and evaluation set |
+| L2 — Prepare | Draft proposed changes, reports, PRs or actions without applying them | Scope checks and reviewable diff |
+| L3 — Approved execution | Execute one explicitly approved, bounded action | Authenticated approval bound to exact action and target |
+| L4 — Bounded low-risk automation | Execute pre-approved, reversible low-risk tasks under deterministic policy | Independent risk assessment, negative tests, monitoring and rollback proof |
+
+No agent may promote itself to a higher level. Autonomy is assigned by the system owner and policy, not inferred from model confidence or task repetition. High-impact and irreversible actions remain approval-gated.
+
+### 14.6 Release gates and acceptance sequence
+
+| Priority | Work | Acceptance evidence | State |
+|---|---|---|---|
+| P0 | Independent review of PR #2 SR-10 replay-ledger trust boundary | Reviewer verifies issuer identity, signed decision, trusted policy evaluation, expiry, revocation and replay resistance | OPEN |
+| P0 | Independent review of PR #4 approval/apply boundary | Authenticated reviewer and role; exact proposal/action binding; server-side enforcement; negative tests | OPEN |
+| P0 | Verify effective repository protections | Authorized owner evidence for required reviews, required exact-head checks, CODEOWNERS, bypass limits and stale-review handling | UNVERIFIED |
+| P0 | Obtain current exact-head CI and review metadata | Current PR head SHA, matching push workflow/job checkout SHA, raw result and review record | RECHECK REQUIRED |
+| P0 | Approve a non-production staging environment | Named owner, scope, data class, service identities, stop conditions, rollback and reviewer | NOT PROVIDED |
+| P0 | Execute QZ-AT-001–023 | Test-by-test evidence, exact build, environment, reviewer and result | NOT RUN |
+| P0 | Execute AA-001–014 | Trusted identity/policy fixtures, negative tests, logs and independent acceptance | PROPOSED — NOT RUN |
+| P1 | Establish DIIP freshness and trusted-clock policy | Domain-specific freshness SLA, future-date rejection, clock-skew allowance and tests | OPEN |
+| P1 | Add durable orchestration and recovery prototype | Restart/resume, duplicate delivery, timeout-after-side-effect, dead-letter and restore tests | DESIGN ONLY |
+| P1 | Establish telemetry and alerting | Authenticated source, run correlation, alert delivery test, retention and incident runbook | NOT CONNECTED |
+| P1 | Verify dashboard usability | Deterministic interaction, keyboard/accessibility, empty/error/stale states and export tests | NOT VERIFIED |
+| P2 | Establish real KPI baselines | Named owner, authorized source, unit, denominator, observation window and baseline | UNKNOWN / NOT CONNECTED |
+
+**Release rule:** no merge or production promotion solely because documentation is improved or predecessor CI passed. Revalidate exact current heads, obtain independent reviews and run authorized staging acceptance on the candidate integration commit. Keep production HOLD until formal release approval and recovery evidence exist.
+
+### 14.7 Metrics and graph requirements
+
+Do not create progress percentages from project names, document counts or estimated effort. Each observation must include metric ID, definition, numerator/denominator, unit, scope, source, UTC timestamp, exact software version, sample size and limitations.
+
+Recommended time-series:
+- completed acceptance cases / applicable cases by dated run;
+- unique open P0/P1 blockers by dated snapshot;
+- workflow duration p50/p90 by workflow and environment;
+- failed, retried and recovered runs by workflow;
+- evidence freshness compliance by source class;
+- approval wait time and rejection/expiry rates;
+- verified restore and rollback outcomes.
+
+Do not combine unlike test suites into one score. Distinguish NOT RUN from FAIL, UNKNOWN from zero, and historical from live. Do not publish a trend line until at least two comparable, dated observations exist for the same metric and scope.
+
+### 14.8 Version-control policy
+
+Use semantic document versions:
+- MAJOR: approved change to architecture, control model or compatibility contract;
+- MINOR: additive capability, subsystem or acceptance criteria;
+- PATCH: correction, clarification or non-breaking evidence refresh.
+
+Every change must record document ID, version, date, authoring/approval roles, change summary, source evidence, affected sections, tests/review status and rollback reference. Keep changes on feature branches and review them through pull requests. Never overwrite historical evidence; append a dated correction or superseding record. A version label is not a release approval.
+
+### 14.9 Research sources added 2026-11-01
+
+1. OpenAI, *A practical guide to building agents*, 15 January 2026: https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/
+2. OpenAI API documentation, *Guardrails and human review*: https://developers.openai.com/api/docs/guides/agents/guardrails-approvals
+3. OpenAI API documentation, *Evaluate agent workflows*: https://developers.openai.com/api/docs/guides/agent-evals
+4. Microsoft Learn, *Secure autonomous agentic AI systems*: https://learn.microsoft.com/en-us/security/zero-trust/sfi/secure-agentic-systems
+5. Canadian Centre for Cyber Security, *Careful adoption of agentic AI*: https://www.cyber.gc.ca/en/guidance/careful-adoption-agentic-ai
+
+**Revision outcome:** the target operating model and evidence requirements are now more explicit. This remains a documentation and design improvement only. It does not claim continuous execution, live integrations, passed staging tests, independent review, production readiness or deployment.
