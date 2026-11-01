@@ -1,7 +1,7 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 1.4-draft  
+**Version:** 1.5-draft  
 **Review date:** 2026-11-01  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
@@ -1209,3 +1209,25 @@ The controlled execution record for QZ-AT-001 through QZ-AT-023 is maintained se
 - Recorded the tracker commit and read-back blob identity.
 - Preserved the NOT RUN status and production hold.
 - No code, secrets, permissions, runtime settings, integrations or deployment targets changed.
+
+
+## 14.15 Independent review packet linkage — 2026-11-01
+
+A reusable review checklist and findings template is maintained at `docs/reviews/QZ-INDEPENDENT-REVIEW-PACKET-001.md`.
+
+- Review packet commit: `f908de7208341aca6ff0de3dc2602c9507272542`.
+- Review packet blob SHA at read-back: `9b4164bd339286a0804f6294a61ffbe4e577fee9`.
+- Checklist structure verified: 15 review checks.
+- Review disposition remains `NOT REVIEWED`; no independent reviewer has been appointed or recorded.
+- This packet does not constitute an independent review, security assessment, approval, or release authorization.
+
+**Required next evidence:** an authorized reviewer independent of the change author must identify the exact commit and review scope, record evidence for each applicable check, document findings and provide a signed/approved disposition through the organization's trusted process.
+
+**Release gate:** the 23 acceptance tests remain `NOT RUN`; staging acceptance is not established; production remains **HOLD**.
+
+### Version 1.5-draft change record
+
+- Linked the independent review packet to the master register.
+- Recorded the packet commit and read-back blob identity.
+- Preserved the distinction between a prepared review template and a completed independent review.
+- No code, permissions, secrets, runtime configuration, staging environment or production target changed.
