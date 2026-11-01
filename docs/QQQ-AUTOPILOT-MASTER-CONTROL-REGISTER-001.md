@@ -1427,3 +1427,16 @@ All three schedules remain enabled. No duplicate run was launched.
 **Register consistency correction:** the QQQ automation report identified that earlier internal PR-head and automation-state references were stale. This addendum is the current status snapshot and supersedes earlier conflicting snapshots in this file. Prior review packets tied to older register versions remain historical and must not be treated as approval of this version.
 
 **Release decision:** staging acceptance remains NOT RUN; independent review remains outstanding; production remains HOLD / NOT APPROVED. No merge, deployment, source-code change, permission change, secret change, device operation or staging test was performed by this update.
+
+
+### P. v114.1 research expansion — 2026-11-01
+
+Added a new research/design increment with three workstreams: QZ Agent Control Plane (QZ-ACP), Cryptographic Visibility & PQC Readiness (QZ-CVPR), and Workflow Supply-Chain Assurance (QZ-WSA). This is not an activation or production release.
+
+- Design: https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/feature/qz-intelligence-subprojects-v1/docs/qz-intelligence/V114_1_RESEARCH_EXPANSION_AND_CONTROL_DESIGN.md
+- Workstream graph: https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/feature/qz-intelligence-subprojects-v1/docs/qz-intelligence/V114_1_RESEARCH_WORKSTREAMS.svg
+- Research register updated in Google Sheets, V114 Concept Plan rows 31–37.
+- Official research references include NIST agent identity principles, OWASP Agent Control Standard, GitHub secure-use/lockfile guidance and NIST NCCoE PQC inventory guidance.
+
+No new tests were run; no runtime integration, crypto scan, production credential or workflow mutation was performed. P0 governance remains open. Production remains HOLD.
+
