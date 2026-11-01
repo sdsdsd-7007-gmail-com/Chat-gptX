@@ -1,7 +1,7 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 1.6-draft  
+**Version:** 1.7-draft  
 **Review date:** 2026-11-01  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
@@ -1345,3 +1345,11 @@ The threat model covers identity spoofing, self-approval, replay, scope/environm
 **Evidence discipline:** the 14 threat cases are documented, not proven mitigated. The 12 backlog packages are planning items, not completed work. The 23 acceptance cases are not executed. No independent review is evidenced. No runtime code, workflow policy, credentials, production configuration, staging environment or deployment target was changed by this documentation update.
 
 **Disposition remains: PRODUCTION HOLD / NOT APPROVED.**
+
+### I. Defensive trusted-approval test plan — 2026-11-01
+
+A 14-case synthetic test design has been added at `docs/security/QZ-TRUSTED-APPROVAL-TEST-PLAN-001.md`, mapped one-to-one to threat model TM-01 through TM-14. It covers forged identity, self-approval, replay/concurrency, scope mismatch, changed proposal, expiry/revocation, stale configuration, dependency outage, key rotation, audit redaction, partial commit, environment crossing, bounded load and unsafe evidence references.
+
+**Execution state: 0/14 executed; 0 PASS; 0 FAIL.** The plan requires synthetic fixtures, an isolated authorized environment, exact build/source identification and an independent witness. It does not authorize production testing. Missing evidence is NOT VERIFIED, not PASS.
+
+The test plan is design documentation only. No test harness was run and no application code, runtime configuration, credentials, workflow policy, staging environment or deployment target was changed. Production remains HOLD / NOT APPROVED.
