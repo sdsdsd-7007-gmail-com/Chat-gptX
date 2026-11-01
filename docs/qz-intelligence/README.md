@@ -60,6 +60,8 @@ The initial domain/relationship/country design has been extended with a governed
 - [Technology and standards horizon scan — 2026-10-29](TECHNOLOGY_AND_STANDARDS_HORIZON_SCAN.md)
 - [Agentic workflow version/advisory review — 2026-10-29](AGENTIC_WORKFLOW_VERSION_REVIEW_2026-10-29.md)
 - [Phase 0 current-state audit and P0 remediation register — 2026-11-01](PHASE0_CURRENT_STATE_AUDIT_2026-11-01.md)
+- [v114.1 research expansion and control design — 2026-11-01](V114_1_RESEARCH_EXPANSION_AND_CONTROL_DESIGN.md)
+- [v114.1 research workstreams graph — SVG](V114_1_RESEARCH_WORKSTREAMS.svg)
 - [QZ/ASSD performance and progress report with graphs](reports/QZ_ASSD_Performance_Progress_Report_2026-10-29.md)
 - [CI duration trend (SVG)](reports/CI_DURATION_TREND.svg)
 - [CI outcome distribution (SVG)](reports/CI_OUTCOME_DISTRIBUTION.svg)
