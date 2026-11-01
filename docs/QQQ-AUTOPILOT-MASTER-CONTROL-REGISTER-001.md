@@ -1,7 +1,7 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 1.1-draft  
+**Version:** 1.2-draft  
 **Review date:** 2026-11-01  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
@@ -21,7 +21,7 @@ The repository already contains several useful strands:
 - QQQ v53.2 inventory, StudyCore, next-cycle intelligence/recommendation contracts, and validation hardening (PR #5);
 - QQQ v100 engineering vision, DIIP and recommendation contracts, security threat-to-test matrix, and synthetic supply-chain cost model (PR #7).
 
-They are not yet a single reviewed release. The active repository has five engineering drafts: PR #1 → PR #2 is a Project Q/Project Z trust-and-telemetry chain; PR #5 → PR #7 is the QQQ/QQQ-ISP chain; PR #4 is a separate QZ/ASSD validator/autopilot branch; PR #8 is this documentation-only register. PR #4 and PR #5 have reported successful CI on their current heads; PR #1 and PR #2 also have successful current-head CI records; and PR #7 has a successful workflow run on its current head (run #112, commit `92edeac6f416ca28f8f1dac964cf24036d74cbe4`). However, none has an independent review recorded in the latest inspection. PR #4, #5, #7, #1 and #2 remain open drafts; PR #8 is also open/draft. No pull request was merged or deployment performed as part of this register.
+They are not yet a single reviewed release. The active repository has five engineering drafts: PR #1 → PR #2 is a Project Q/Project Z trust-and-telemetry chain; PR #5 → PR #7 is the QQQ/QQQ-ISP chain; PR #4 is a separate QZ/ASSD validator/autopilot branch; PR #8 is this documentation-only register. PR #4 and PR #5 have reported successful CI on their current heads; PR #1 and PR #2 also have successful current-head CI records; and PR #7's historical run #127 passed 57/57 on head `adf69686c1365a445a53bc1b951a90625c07fbbc`; see the 2026-11-01 evidence refresh below. However, none has an independent review recorded in the latest inspection. PR #4, #5, #7, #1 and #2 remain open drafts; PR #8 is also open/draft. No pull request was merged or deployment performed as part of this register.
 
 **Non-negotiable rule:** intelligence proposes; policy evaluates; authorization permits; execution acts; independent evidence verifies.
 
@@ -49,7 +49,7 @@ The labels “Q”, “Z”, “AS”, “ASSD”, “autopilot”, “v53”, a
 
 ## 3. Repository integration and pull-request register
 
-Inspection date: 2026-10-29. Recheck these facts before any merge because branch heads and workflow states can change.
+Historical snapshot from 2026-10-29. The rows below are superseded where noted in Section 14.11; use the dated refresh as the current evidence record.
 
 | PR | Branch role and current evidence | Release blockers | Recommendation |
 |---|---|---|---|
@@ -57,15 +57,15 @@ Inspection date: 2026-10-29. Recheck these facts before any merge because branch
 | [#2 — Project Q policy v1.2 provenance and approval lifecycle hardening](https://github.com/sdsdsd7007-uxx/Chat-gptX/pull/2) | Open/draft, based on PR #1's branch; current head `2c1068f2c94ef8edb5d72f6eb238a5aa6ff385a7`. Exact-head push run #162 (`40628239392`) passed: Project Q 57/57 and Project Z 28/28 (85/85 total), plus a synthetic benchmark smoke test. PR-event run #163 (`40628240801`) succeeded on a merge-result commit, not a head-only checkout. | Critical trust-boundary issue SR-10 remains: replay-ledger helper accepts caller-supplied `GateDecision` and does not authenticate it. No independently operated trust bundle/key service, identity proofing, fresh revocation, trusted time, independent recovery-evidence verifier or independent review; repository protections were reported unconfigured/unverified in Issue #3. | Keep draft. Do not expose the SQLite replay helper as an authorization API. Resolve SR-10 and the governance/recovery gates; configure and verify repository protections. |
 | [#4 — QZ ASSD telemetry validation and governed autopilot](https://github.com/sdsdsd7007-uxx/Chat-gptX/pull/4) | Open/draft. Current head `8aa8c07e4f2628b3b19fc52556b8a9a86e7603d2`. Exact-head push run #125 (`40854041493`) succeeded: 39/39 on Ubuntu 24.04 and 39/39 on Ubuntu 26.04; PR run #126 (`40854049426`) also succeeded. Added test mutates stored proposal fingerprint and copies it into approval; apply still rejects and config remains unchanged. | Test-level proposal-content integrity is now covered by a recomputed SHA-256 fingerprint and mutation tests. This is not a digital signature and does not authenticate caller-supplied reviewer identity/authority or prove evidence source truth. Lockfile not generated; 23 staging tests QZ-AT-001–023 not run; no independent review, live adapters or recovery/rollback evidence. | Keep draft / production HOLD. Obtain independent review; implement trusted reviewer authentication/authorization and evidence provenance; pilot reviewed official actions.lock and freshness checks; run approved staging tests and verify recovery/rollback. |
 | [#5 — QQQ v53.2 framework, SP1 pilot and validation hardening](https://github.com/sdsdsd7007-uxx/Chat-gptX/pull/5) | Open/draft. Head `6ff8a503875ec100932f684cd925837accacf992`. Exact-head push run #91 (`40692654829`) passed 22/22; PR-event run #92 (`40692666176`) also succeeded. A same-SHA push check #93 (`40693845311`) on the stacked PR #7 branch also passed 22/22. Local HTML checks found no duplicate IDs and no missing literal `getElementById` targets. | Headless Chromium click-through/visual test timed out; UI interaction/layout remain unverified; no independent review; branch relationship to PR #4 requires careful integration. | Keep draft. Re-run or replace browser verification with a deterministic smoke test, then inspect the report/artifact. |
-| [#7 — QQQ v100 engineering vision](https://github.com/sdsdsd7007-uxx/Chat-gptX/pull/7) | Open/draft. Head `92edeac6f416ca28f8f1dac964cf24036d74cbe4`. PR #7 is 15 commits ahead and 0 behind PR #5's head. Current-head workflow run #112 completed successfully (exact SHA above). | No independent review; registry says 12 domain entries while some narrative says “eight-project network”; simulation inputs are synthetic/offline. | Keep draft. Reconcile the registry terminology and obtain independent review before release. |
-| [#8 — QZ AUTOPILOT master control register](https://github.com/sdsdsd7007-uxx/Chat-gptX/pull/8) | Open/draft; documentation-only; current head `0e1036f80a67ef890eadac767b29d3890d90d89e`; zero check-runs and zero combined statuses; no workflow file in its tree; no review. | Needs review for factual accuracy and consistency with source documents; no production or live telemetry claims allowed. | Use as the canonical integration register after review; do not mistake documentation consolidation for merging or deploying the code. |
-| [#9 — QZ Intelligence subprojects](https://github.com/sdsdsd7007-uxx/Chat-gptX/pull/9) | Open/draft; documentation-only; current head `d86125aaac403d6c195bbbb6aa0330d4b972a0a3`; 27 changed files; zero check-runs and zero combined statuses; no workflow file in its tree; no review. | Proposed factor/country/relationship and v114 materials still need owner-approved inventory, source/rights review, independent review and acceptance evidence. | Keep proposals distinct from active services; reconcile canonical counts before adopting or activating any subproject. |
+| [#7 — QQQ v100 engineering vision](https://github.com/sdsdsd7007-uxx/Chat-gptX/pull/7) | Open/draft. Current head `adf69686c1365a445a53bc1b951a90625c07fbbc`. Historical exact-head push run #127 passed 57/57 on this SHA; the 2026-11-01 evidence refresh records this as prior verified CI, not a newly executed run. | No independent review; registry says 12 domain entries while some narrative says “eight-project network”; simulation inputs are synthetic/offline. | Keep draft. Reconcile the registry terminology and obtain independent review before release. |
+| [#8 — QZ AUTOPILOT master control register](https://github.com/sdsdsd7007-uxx/Chat-gptX/pull/8) | Open/draft; documentation-only; current head `f1426e9bfe8d22c23dd2b27f306ac88941c23569`; no PR-triggered run or combined status was returned by the latest connector query; post-update CI remains NOT VERIFIED. | Needs review for factual accuracy and consistency with source documents; no production or live telemetry claims allowed. | Use as the canonical integration register after review; do not mistake documentation consolidation for merging or deploying the code. |
+| [#9 — QZ Intelligence subprojects](https://github.com/sdsdsd7007-uxx/Chat-gptX/pull/9) | Open/draft; documentation-only; current head `91ecca4756fe787b821280ff9b4e88c1756c13d0`; no PR-triggered run or combined status was returned by the latest connector query; CI remains NOT VERIFIED. | Proposed factor/country/relationship and v114 materials still need owner-approved inventory, source/rights review, independent review and acceptance evidence. | Keep proposals distinct from active services; reconcile canonical counts before adopting or activating any subproject. |
 
 ### Branch topology finding
 
 - PR #2 is a **stacked change over PR #1**. Comparing PR #1 head `a65228ff3d1d06c9cd8341e23858649335449039` with PR #2 head `2c1068f2c94ef8edb5d72f6eb238a5aa6ff385a7` returned **ahead by 72, behind by 0**. Preserve the #1 → #2 sequence, while treating PR #2's replay-ledger trust-boundary issue as an independent blocker.
-- PR #7 is a **stacked change over PR #5**. Merging it to its current base incorporates its changes into PR #5's feature branch, not directly into `main`.
-- A comparison of the PR #4 head with the PR #5 head returned **diverged** (33 commits ahead and 16 behind from the specified comparison). Their changes overlap in telemetry/schema/validation areas.
+- PR #7 is a **stacked change over PR #5**. The 2026-11-01 comparison recorded PR #7 as 16 commits ahead and 0 behind PR #5; merging it to its current base incorporates its changes into PR #5's feature branch, not directly into `main`.
+- The 2026-11-01 comparison recorded PR #4 and PR #5 as **diverged** (PR #4: 17 commits ahead and 33 behind PR #5 in that comparison). Their changes overlap in telemetry/schema/validation areas.
 - These are two stacks (#1→#2 and #5→#7), plus independent PR #4 and documentation-only PR #8. They do not form one safe linear chain. Create a temporary integration branch from the agreed base, integrate overlapping telemetry/schema changes deliberately, run the full combined test suite, inspect the complete diff, then choose a release sequence. Do not rewrite branch bases or merge the PRs blindly.
 - Repository Issue #3 records branch protection/rulesets and independent review as unresolved at its last update. A fresh branch-protection API read in this inspection returned HTTP 403, so the current protection state is **UNVERIFIED** from this connection—not newly confirmed either enabled or disabled. An authorized repository owner must inspect, apply and verify the controls.
 - PR #8 creates documentation only. It is intentionally not a merge of the implementation changes from PR #1, #2, #4, #5 or #7.
@@ -1045,3 +1045,66 @@ No battery performance chart is plotted until real, dated, comparable observatio
 - **Rollback:** revert this documentation-only commit on the PR #8 feature branch. No code, workflow, permission, secret, device or production state is changed by this addendum.
 
 **Final decision: PRODUCTION HOLD / NOT APPROVED.** Exact-head CI is green for the five implementation PRs only. Independent review, trusted identity/authorization, source authenticity, staging acceptance, recovery/rollback and formal release approval remain outstanding.
+
+
+## 14.11 Live repository and scheduled-workflow revalidation — 2026-11-01
+
+**Purpose:** supersede stale commit references in the historical Section 3 snapshot without erasing the audit trail. This is a documentation/evidence refresh only.
+
+### A. Current pull-request heads
+
+Fresh PR metadata reads returned the following heads and states:
+
+| PR | Current head SHA | State | Draft | Merged |
+|---|---|---|---|---|
+| #1 | `a65228ff3d1d06c9cd8341e23858649335449039` | OPEN | YES | NO |
+| #2 | `2c1068f2c94ef8edb5d72f6eb238a5aa6ff385a7` | OPEN | YES | NO |
+| #4 | `8aa8c07e4f2628b3b19fc52556b8a9a86e7603d2` | OPEN | YES | NO |
+| #5 | `6ff8a503875ec100932f684cd925837accacf992` | OPEN | YES | NO |
+| #7 | `adf69686c1365a445a53bc1b951a90625c07fbbc` | OPEN | YES | NO |
+| #8 | `f1426e9bfe8d22c23dd2b27f306ac88941c23569` | OPEN | YES | NO |
+| #9 | `91ecca4756fe787b821280ff9b4e88c1756c13d0` | OPEN | YES | NO |
+
+No PR was merged. The PR #8 head above is the documentation branch currently holding this register.
+
+### B. Exact-head CI evidence ledger
+
+The latest recorded evidence review on 2026-11-01 reported:
+
+| PR | Exact-head workflow evidence | Result | Interpretation |
+|---|---|---|---|
+| #1 | Push run #35, run ID `40607551562`, exact head `a65228ff...` | 42/42 PASS | Contract/CI evidence only |
+| #2 | Push run #162, run ID `40628239392`, exact head `2c1068f2...` | 85/85 PASS | Contract/CI evidence only |
+| #4 | Push run #125, run ID `40854041493`, exact head `8aa8c07e...` | 39/39 PASS on Ubuntu 24.04 and 39/39 on Ubuntu 26.04 | Contract/CI evidence only |
+| #5 | Push run #91, run ID `40692654829`, exact head `6ff8a503...` | 22/22 PASS | Contract/CI evidence only |
+| #7 | Push run #127, run ID `41037055729`, exact head `adf69686...` | 57/57 PASS | Contract/CI evidence only |
+| #8 | No PR-triggered workflow run or combined status returned for current head | NOT VERIFIED | Documentation PR; CI evidence absent |
+| #9 | No PR-triggered workflow run or combined status returned for current head | NOT VERIFIED | Documentation PR; CI evidence absent |
+
+**Coverage:** 5/5 implementation PRs have recorded successful exact-head CI (100% implementation CI evidence coverage); 5/7 total PRs have such evidence (71.4%). Neither figure is overall project completion, security assurance, approval, staging acceptance or production readiness. The connector's commit-workflow query returns PR-triggered runs only; therefore an empty result is recorded as “no PR-triggered run returned,” not proof that no push-triggered run exists.
+
+### C. Review and release governance
+
+All seven PRs remain drafts and unmerged. The current review gate remains open: independent reviewers have not been appointed/recorded in the existing governance evidence. Issues #3 and #6 remain open and continue to describe unresolved repository-protection, trusted-reviewer, identity/authorization, staging and recovery gates. Branch-protection effectiveness remains **UNVERIFIED** through the available connection. No request for a reviewer was sent because no qualified independent reviewer identity was supplied; no review or approval was fabricated.
+
+### D. Scheduled workflow verification
+
+Three existing daily workflows were re-read on 2026-11-01. All were enabled and their latest recorded runs were completed:
+
+| Workflow | Latest recorded completion (UTC) | Status |
+|---|---|---|
+| QQQ Evidence & Study Review | 02:03:07 | COMPLETED |
+| QZ Unified Autopilot | 01:59:49 | COMPLETED |
+| MARKET X Unified Morning Picture | 01:59:50 | COMPLETED |
+
+All use the Africa/Kampala timezone. The latest MARKET X peek returned no attached result body; therefore its run completion is recorded, but its report content is **NOT VERIFIED**. These are scheduled task executions, not evidence of a continuously hosted 24/7 service, live device telemetry or uninterrupted cloud autopilot.
+
+### E. Corrective action and release decision
+
+- Historical Section 3 values are retained as dated snapshots; the current head table in this section takes precedence for present-state references.
+- Exact-head CI is credited only to the five implementation PRs listed above.
+- PR #8 and #9 remain NOT VERIFIED for CI.
+- Independent review, repository protections, trusted authorization, staging acceptance, recovery/rollback evidence and formal release approval remain outstanding.
+- No workflow, source code, secrets, permissions, device settings, production services or deployment targets were changed by this update.
+
+**Version 1.2-draft decision: DOCUMENTATION REFRESHED / PRODUCTION HOLD.**
