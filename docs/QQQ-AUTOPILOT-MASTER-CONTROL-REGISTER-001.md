@@ -1,7 +1,7 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 1.7-draft  
+**Version:** 1.8-draft  
 **Review date:** 2026-11-01  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
@@ -1353,3 +1353,11 @@ A 14-case synthetic test design has been added at `docs/security/QZ-TRUSTED-APPR
 **Execution state: 0/14 executed; 0 PASS; 0 FAIL.** The plan requires synthetic fixtures, an isolated authorized environment, exact build/source identification and an independent witness. It does not authorize production testing. Missing evidence is NOT VERIFIED, not PASS.
 
 The test plan is design documentation only. No test harness was run and no application code, runtime configuration, credentials, workflow policy, staging environment or deployment target was changed. Production remains HOLD / NOT APPROVED.
+
+### J. Trusted-approval traceability matrix — 2026-11-01
+
+Added `docs/security/QZ-TRUSTED-APPROVAL-TRACEABILITY-MATRIX-001.md` to connect all 14 threat cases to their defensive test designs, the 12 implementation work packages and candidate coverage in the existing 23-case QZ baseline suite.
+
+The matrix identifies additional approval-specific coverage needs, including signing-key revocation/rotation, alias-based self-approval, concurrent replay, transaction fault injection, environment separation and audit-canary scanning. These are coverage requirements, not tests already implemented or executed.
+
+**Evidence status:** 14 threats mapped; 14 defensive test designs mapped; all 12 backlog packages referenced; baseline execution remains 0/23 and approval-specific execution remains 0/14. Independent review and staging authorization remain pending. No code or runtime controls changed. Production remains HOLD / NOT APPROVED.
