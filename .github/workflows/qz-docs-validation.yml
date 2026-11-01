@@ -26,5 +26,8 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Run validator unit tests (positive and negative fixtures)
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+
       - name: Validate QZ research documents, CSV and architecture SVG
         run: python3 scripts/validate_qz_docs.py
