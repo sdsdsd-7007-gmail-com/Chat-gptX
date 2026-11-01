@@ -1,7 +1,7 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 1.8-draft  
+**Version:** 1.9-draft  
 **Review date:** 2026-11-01  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
@@ -1361,3 +1361,19 @@ Added `docs/security/QZ-TRUSTED-APPROVAL-TRACEABILITY-MATRIX-001.md` to connect 
 The matrix identifies additional approval-specific coverage needs, including signing-key revocation/rotation, alias-based self-approval, concurrent replay, transaction fault injection, environment separation and audit-canary scanning. These are coverage requirements, not tests already implemented or executed.
 
 **Evidence status:** 14 threats mapped; 14 defensive test designs mapped; all 12 backlog packages referenced; baseline execution remains 0/23 and approval-specific execution remains 0/14. Independent review and staging authorization remain pending. No code or runtime controls changed. Production remains HOLD / NOT APPROVED.
+
+### K. Automation and repository state snapshot — 2026-11-01
+
+A fresh read-only check of the three scheduled automation records and PR #8 was performed.
+
+| Workflow | Enabled at observation | Latest run record | Latest run completion |
+|---|---|---|---|
+| QQQ Evidence & Study Review | YES | `37dd40ed-65b4-8320-a54f-9531c920d781` — IN_PROGRESS | No completion timestamp |
+| QZ Unified Autopilot | NO | `6b390ebd-8ac8-8320-b6f6-ec0496740d3a` — IN_PROGRESS | No completion timestamp |
+| MARKET X Unified Morning Picture | YES | `27dee23b-355c-8330-8fed-e9d9ad133605` — IN_PROGRESS | No completion timestamp |
+
+The latest completed QQQ and QZ result records predate these in-progress run records. MARKET X has no completed result body returned in this observation. An in-progress record is not proof of successful completion. The QZ schedule record remains present, but its enabled flag is false. No enable/disable or schedule changes were made.
+
+PR #8 remains OPEN / DRAFT / UNMERGED at the register's latest commit `2887dfb6cafcba0875822bdaeee148ea02e3deec`. The exact-head workflow-run query returned no workflow runs and the combined commit-status query returned no statuses. CI is NOT VERIFIED for this head.
+
+This is a timestamped observation, not a guarantee of continuing state. Recheck before operational decisions. No production or runtime changes were made; Production HOLD remains in force.
