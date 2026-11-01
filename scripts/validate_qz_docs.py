@@ -91,6 +91,9 @@ def main() -> int:
     check_csv(
         "docs/qz-intelligence/V114_1_ACCEPTANCE_EVIDENCE_REGISTER.csv"
     )
+    check_offline_test_cases(
+        "docs/qz-intelligence/V114_1_OFFLINE_VALIDATION_AND_METRIC_DICTIONARY.md"
+    )
     check_svg("docs/qz-intelligence/V114_1_RESEARCH_WORKSTREAMS.svg")
 
     if ERRORS:
