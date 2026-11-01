@@ -83,6 +83,45 @@ class ValidatorTests(unittest.TestCase):
         validator.check_csv("evidence/V114_1_ACCEPTANCE_EVIDENCE_REGISTER.csv")
         self.assertTrue(any("header does not match" in error for error in validator.ERRORS))
 
+
+    def test_duplicate_csv_header_fails(self) -> None:
+        header = EVIDENCE_HEADER.copy()
+        header[-1] = header[0]
+        rows = [header] + [
+            [case_id, "workstream", "evidence", "PROPOSED NOT RUN", "TBD", "TBD", "NOT VERIFIED"]
+            for case_id in EVIDENCE_IDS
+        ]
+        self.write_csv(rows)
+        validator.check_csv("evidence/V114_1_ACCEPTANCE_EVIDENCE_REGISTER.csv")
+        self.assertTrue(any("duplicate CSV header names" in error for error in validator.ERRORS))
+
+    def test_inconsistent_csv_row_width_fails(self) -> None:
+        rows = [EVIDENCE_HEADER] + [
+            [case_id, "workstream", "evidence", "PROPOSED NOT RUN", "TBD", "TBD", "NOT VERIFIED"]
+            for case_id in EVIDENCE_IDS
+        ]
+        rows[1] = rows[1][:-1]
+        self.write_csv(rows)
+        validator.check_csv("evidence/V114_1_ACCEPTANCE_EVIDENCE_REGISTER.csv")
+        self.assertTrue(any("columns; expected" in error for error in validator.ERRORS))
+
+    def test_blank_evidence_id_fails(self) -> None:
+        rows = [EVIDENCE_HEADER] + [
+            [case_id, "workstream", "evidence", "PROPOSED NOT RUN", "TBD", "TBD", "NOT VERIFIED"]
+            for case_id in EVIDENCE_IDS
+        ]
+        rows[1][0] = ""
+        self.write_csv(rows)
+        validator.check_csv("evidence/V114_1_ACCEPTANCE_EVIDENCE_REGISTER.csv")
+        self.assertTrue(any("blank ID" in error for error in validator.ERRORS))
+
+    def test_unexpected_offline_case_fails(self) -> None:
+        ids = sorted(validator.EXPECTED_OFFLINE_CASE_IDS)
+        ids[-1] = "T-WSA-99"
+        self.write_cases(ids)
+        validator.check_offline_test_cases("offline.md")
+        self.assertTrue(any("unexpected=" in error for error in validator.ERRORS))
+
     def write_cases(self, ids: list[str], status: str = "NOT RUN") -> None:
         path = self.root / "offline.md"
         path.write_text(
