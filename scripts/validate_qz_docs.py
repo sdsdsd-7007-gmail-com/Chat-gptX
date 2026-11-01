@@ -100,6 +100,7 @@ def main() -> int:
         return 1
     print("QZ documentation validation: PASS")
     print("Checked: research design, Phase 0 audit, acceptance/evidence register, architecture SVG")
+    print("Offline acceptance cases: 12 unique; all explicitly NOT RUN")
     print("Scope: structural checks only; no runtime, security, integration or production tests.")
     return 0
 
