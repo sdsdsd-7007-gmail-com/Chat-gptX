@@ -3,7 +3,7 @@
 **Prepared:** 2026-11-01  
 **Integration branch:** `integration/qz-docs-v1141-unified`  
 **Source:** PR #11 documentation pack + PR #12 validator, workflow and tests  
-**Status:** Integration candidate; CI on this combined branch pending  
+**Status:** Combined-head CI passed on 2026-11-01; independent review and release gates remain open  
 **Release decision:** PRODUCTION HOLD
 
 ## Integration decision
@@ -14,8 +14,9 @@ This branch starts from PR #11 to preserve its broader documentation pack. The o
 
 - PR #11 documentation validation workflow: successful on its inspected head.
 - PR #12 validator workflow: successful on its inspected head; 12 unit tests and structural validation passed.
-- PR #12's previous CI evidence is source-branch evidence only. It does not certify this newly combined branch.
-- The unified branch must receive its own fresh CI run before it can be considered validated.
+- PR #12's previous CI evidence is source-branch evidence only and was not treated as certification of this combined branch.
+- Fresh combined-head CI passed on head `00c574357ac254e08911acad5bc23e716c3c62d2` (workflow run #42 / run ID `41319679875`).
+- The run completed the validator unit tests and structural validation of QZ research documents, CSV and architecture SVG. This is structural CI evidence only.
 
 ## Acceptance and safety boundaries
 
@@ -26,9 +27,8 @@ This branch starts from PR #11 to preserve its broader documentation pack. The o
 
 ## Required next steps
 
-1. Run the unified branch workflow and inspect every job and log.
-2. Resolve any failures without weakening negative tests or acceptance constraints.
-3. Request independent review of the complete combined diff.
-4. Confirm branch protection and required status checks with repository administration.
-5. Execute approved offline acceptance scenarios in an isolated environment and attach raw evidence.
-6. Keep production on HOLD until every release gate is explicitly approved.
+1. Keep the combined-head CI evidence linked to the exact commit and rerun it after every subsequent change.
+2. Request independent review of the complete combined diff.
+3. Confirm branch protection and required status checks with repository administration.
+4. Execute approved offline acceptance scenarios in an isolated environment and attach raw evidence.
+5. Keep production on HOLD until every release gate is explicitly approved.
