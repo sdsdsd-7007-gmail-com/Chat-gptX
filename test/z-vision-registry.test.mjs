@@ -58,7 +58,7 @@ test("integration architecture preserves the six Z pillars and release boundary"
   for (const pillar of ["Global Scanning", "Market X", "SDX", "Risk & Resilience", "Tech & Innovation", "The Impact"]) {
     assert.ok(doc.includes(pillar), "missing pillar: " + pillar);
   }
-  assert.match(doc, /Production decision:\s*HOLD/);
+  assert.match(doc, /Production decision:\\*\\*\\s*HOLD/);
   assert.match(doc, /Model output is a proposal/);
   assert.match(doc, /Missing evidence is UNKNOWN/);
 });
