@@ -1,7 +1,7 @@
 # Project Q / QZ Release Readiness Audit — 2026-11-02
 
 **Report ID:** QZ-RRA-2026-11-02  
-**Version:** 1.6.0  
+**Version:** 1.7.0  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Audit branch:** `feature/qz-autopilot-master-control-register-001`  
 **Audit date:** 2026-11-02  
@@ -45,8 +45,8 @@ PR #13 is a consolidated QZ v114.1 documentation/validator candidate. Its exact 
 | #12 | QZ v114.1 focused validator tests and evidence pack | `main` → `feature/qz-v1141-clean-validation-pr` | Open, draft, unmerged; 0 reviews | PASS; 12 validator tests plus structural checks on `3bc9f5bb69215bc6bb6a04b12d77f9495064f960`. |
 | #13 | QZ v114.1 unified documentation validator integration | `main` → `integration/qz-docs-v1141-unified` | Open, ready for review, unmerged; 0 reviews | PASS; 12 validator tests and structural documentation validation on `1a1a90f2a76aebb446573f1af26961c45b34a728`. |
 | #14 | Z Vision six-pillar strategic crosswalk, registries and QQQ integration | `feature/qqq-isp-study-megaengine-v100-vision` → `feature/z-vision-qqq-integration-v1` | Open, ready for review, unmerged; 0 reviews | PASS; exact-head telemetry contract workflow on `7b1fe7af5f3638a074ef6ba1b5c6ff507b34dbf9`; PR body reports five new registry/architecture contract tests passed. |
-| #15 | OMEGA X v7.1/v10.0 PostgreSQL, observer-controller and backup design assurance | `feature/z-vision-qqq-integration-v1` → `feature/omega-x-v7-v10-assurance-hardening-v1` | Open, ready for review, unmerged; 0 reviews | PASS; exact-head telemetry and YAML/SQL validation checks on `eba14a3f0021d368ce552cafe4c95a0f9f431e36`; PR body reports disposable PostgreSQL 18.6 integrity, tenant-isolation and audit-privilege smoke tests. |
-| #16 | QQQ OMEGA X federation, Project Q assurance and master integration architecture | `feature/omega-x-v7-v10-assurance-hardening-v1` → `feature/omega-x-v13-v15-assurance-v1` | Open, ready for review, unmerged; 0 reviews; current GitHub mergeable hint: true | PASS; exact-head `telemetry-contract-tests` on updated head `d174f350c34ac51d96bb94de6b7e2d390472546b`. Master architecture v1.1.0-draft is included in this commit. |
+| #15 | OMEGA X v7.1/v10.0 PostgreSQL, observer-controller and backup design assurance | `feature/z-vision-qqq-integration-v1` → `feature/omega-x-v7-v10-assurance-hardening-v1` | Open, ready for review, unmerged; 0 reviews | PASS; exact head `fed1fde79f29c531749873c109a5dc86800b8b6f`; PostgreSQL 18.6 migration and smoke suite include new quality-aware metric-velocity regression coverage. Run [41454354290](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/41454354290). |
+| #16 | QQQ OMEGA X federation, Project Q assurance and master integration architecture | `feature/omega-x-v7-v10-assurance-hardening-v1` → `feature/omega-x-v13-v15-assurance-v1` | Open, ready for review, unmerged; 0 submitted reviews; GitHub mergeable hint true (not approval) | PASS; exact current PR head `f870b019c0fa7f46c9202d0f3a8adbff2ac4a07e`. Catalogue validator and positive/negative tests passed on both push run [41455630436](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/41455630436) and PR run [41455634755](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/41455634755). The PR base SHA is still `eba14a3f0021d368ce552cafe4c95a0f9f431e36`, behind PR #15 head `fed1fde79f29c531749873c109a5dc86800b8b6f`; parent refresh and revalidation remain required. Master architecture v1.3.0-draft and six-view country catalogue are included. |
 
 Evidence links for the most recent integrated documentation candidate:
 - [PR #13](https://github.com/sdsdsd7007-uxx/Chat-gptX/pull/13)
@@ -228,3 +228,53 @@ The compared files do not overlap with PR #14's eight listed Z Vision files, and
 The current PR #15 base SHA matches PR #14's current head, and PR #16 base SHA matches PR #15's current head. Updating the parent branch will therefore require a sequential refresh and revalidation of each child.
 
 **Current classification:** PARENT-BASE RECONCILIATION REQUIRED / NO MERGE / PRODUCTION HOLD.
+
+
+## 10. 2026-11-02 addendum — OMEGA X metric-quality correctness
+
+### 10.1 Defect found
+Review of `omega.metric_velocity` found that the original view applied `LAG` to every observation, allowing STALE, CONFLICTED, UNKNOWN or REJECTED records to influence a derived velocity. The previous view also did not expose both evidence references for the resulting rate.
+
+### 10.2 Correction and regression test
+PR #15 now ranks observations deterministically for each tenant / metric / object / period endpoint, keeps only the latest endpoint record when its quality state is VALID, and calculates rates only across successive valid endpoints. The view includes elapsed seconds, current and previous evidence IDs, confidence and quality state.
+
+The PostgreSQL smoke suite adds three synthetic observations: valid value 10, stale value 100, then valid value 20. It asserts that the stale point is excluded, the result is based on the two valid points over 86,400 seconds, evidence provenance is preserved, and no rate is emitted for the stale endpoint.
+
+### 10.3 Exact-head validation
+PR #15 exact head: `fed1fde79f29c531749873c109a5dc86800b8b6f`.
+
+Workflow run [41454354290](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/41454354290) completed successfully. The job applied the migration to a disposable PostgreSQL 18.6 database and completed referential-integrity, metric, tenant-isolation and audit-privilege smoke tests. This is CI evidence only, not a production database test.
+
+## 11. 2026-11-02 addendum — QQQ 1,000-candidate portfolio and catalogue controls
+
+### 11.1 Catalogue reconciliation
+The current CSV contains exactly 1,000 ordered unique action IDs, ten portfolios of 100 each, 24 domain families of 40 records (960 records) plus 40 cross-domain control records. The latest catalogue also represents all six subproject views, including QQQ-SP06 country federation. The operating-level distribution is STRATEGIC 300, CONCEPTUAL 300 and TACTICAL 400; ten lifecycle stages contain 100 candidates each.
+
+Every row remains NOT_REQUESTED_OR_GRANTED, UNASSIGNED, UNRANKED and PROPOSED_NOT_SCHEDULED_NOT_EXECUTED. No action is represented as authorized, scheduled or completed. Country-specific scope remains conditional on local scope, source rights and local review; global templates require local governance/legal review.
+
+### 11.2 Automated validation added
+PR #16 includes:
+- `scripts/validate_qqq_action_catalogue.py` for strict schema, blank/extra-field rejection, ordered unique IDs, 10×100 portfolio totals, 24×40 domain coverage, cross-domain controls, 300/300/400 operating-level coverage, 10×100 lifecycle coverage, six-subproject/workstream routing, country-scope allocation and unapproved/unexecuted state enforcement;
+- `tests/test_qqq_action_catalogue.py` positive and negative contract tests, including duplicate ID, broad permission, approval-state drift, execution-state drift, portfolio count and country-workstream routing cases;
+- `.github/workflows/qqq-action-catalogue-validation.yml` with read-only contents permission, immutable checkout pin and PR-targeted validation.
+
+### 11.3 Exact-head CI evidence
+PR #16 exact head at the inspected snapshot: `f870b019c0fa7f46c9202d0f3a8adbff2ac4a07e`.
+
+Both the push and pull-request catalogue validation runs completed successfully:
+- [41455630436](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/41455630436)
+- [41455634755](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/41455634755)
+
+Both runs execute the same catalogue contract suite; they are two event-context validations, not two independent sets of unique tests. The separate Project QZ ASSD run [41455630289](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/41455630289) was still in progress at the time of this audit update and is not counted as passed here.
+
+### 11.4 Integration and release position
+The PR dependency chain remains #7 → #14 → #15 → #16. PR #14's recorded base SHA still predates the current PR #7 head; PR #15's base is the current recorded PR #14 head; PR #16's recorded base SHA `eba14a3f0021d368ce552cafe4c95a0f9f431e36` predates PR #15's new head `fed1fde79f29c531749873c109a5dc86800b8b6f`. Refresh each child in order, inspect the net diff, and rerun every inherited and local workflow on the exact refreshed head.
+
+The inspected PR review lists for #15 and #16 contain zero submitted reviews. No independent approval is inferred from the author, CI, or mergeability hint.
+
+**Updated decision: DESIGN / CONTROL VALIDATION ADVANCED · INTEGRATION REFRESH REQUIRED · INDEPENDENT REVIEW PENDING · PRODUCTION NO-GO / HOLD.**
+
+### 11.5 Version history
+| Version | Date | Change |
+|---|---|---|
+| 1.7.0 | 2026-11-02 | Added OMEGA quality-aware metric-velocity defect/fix and PostgreSQL 18.6 regression evidence; added 1,000-candidate catalogue validator, positive/negative tests, six-subproject count reconciliation, PR-event CI evidence and parent-refresh blockers. |
