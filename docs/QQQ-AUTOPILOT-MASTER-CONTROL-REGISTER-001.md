@@ -1,7 +1,7 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.4-draft  
+**Version:** 2.5-draft  
 **Review date:** 2026-11-02  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
@@ -1560,8 +1560,8 @@ Workbook cells were not changed in this cycle. The next workbook update should c
 
 ## 14.13 Live repository and QQQ OMEGA X integration refresh — 2026-11-02
 
-**Revision:** 2.4-draft  
-**Source audit:** [QZ-RRA-2026-11-02 v1.5.0](reviews/RELEASE_READINESS_AUDIT_2026-11-02.md)  
+**Revision:** 2.5-draft  
+**Source audit:** [QZ-RRA-2026-11-02 v1.6.0](reviews/RELEASE_READINESS_AUDIT_2026-11-02.md)  
 **Master architecture:** [PROJECT Q+ ↔ QQQ v1.1.0-draft](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/feature/omega-x-v13-v15-assurance-v1/docs/PROJECT-QPLUS-QQQ-MASTER-INTEGRATION-AUTOPILOT-ARCHITECTURE.md)  
 **Release decision:** PRODUCTION HOLD
 
@@ -1626,3 +1626,30 @@ Next controlled actions:
 6. Verify a real staging environment and deployment target before considering any production change.
 
 No PR was merged; no branch rule was changed; no database migration was applied to a live environment; no S3 job, cluster federation, Odoo write, municipal sensor control or background autopilot was activated. This register records design and CI evidence only.
+
+
+## 14.14 Parent-branch drift and stacked integration gate — 2026-11-02
+
+**Source:** Read-only GitHub PR metadata and commit comparison.  
+**Updated audit:** [QZ-RRA-2026-11-02 v1.6.0](reviews/RELEASE_READINESS_AUDIT_2026-11-02.md)  
+**Decision:** NO MERGE until parent refresh and exact-candidate validation.
+
+### Finding
+
+PR #7's current head is `ff29bba7b346001eaa294473f7b6f840874b39b0`. PR #14's recorded base SHA is `6a00f910123bb28a00cf9a66fa944e5d33f05bee`. A GitHub compare reports the current #7 head is two commits ahead of that recorded PR #14 base. The two changed files are:
+- `src/qqq-recommendation-contract.mjs`
+- `test/qqq-recommendation-contract.test.mjs`
+
+The current PR #7 head has successful Node contract and telemetry checks; its Node job log reports 61 tests. PR #14's own exact-head checks remain green on its recorded head, and GitHub currently reports it mergeable, but those checks do not test a refreshed combined candidate that includes the two newer #7 commits.
+
+### Required order
+
+1. Refresh PR #14 from the exact current PR #7 head; inspect the new diff and conflicts.
+2. Run inherited QQQ contracts plus Z Vision registry/architecture tests on the refreshed #14 candidate.
+3. Refresh PR #15 from the resulting #14 head; rerun YAML/SQL and disposable PostgreSQL tests.
+4. Refresh PR #16 from the resulting #15 head; rerun integration checks and inspect the final net diff.
+5. Preserve independent review, owner-verified branch protection, acceptance and rollback gates.
+
+No dedicated pull-request-branch refresh operation was available through the connected workflow. Do not force-move a branch or merge a stale base as a substitute; use a reviewed GitHub update-branch workflow or a controlled maintainer rebase/merge, then revalidate each new head.
+
+**Status:** PARENT-BASE RECONCILIATION REQUIRED / CHILD PRS READY FOR REVIEW / NO MERGE / PRODUCTION HOLD.
