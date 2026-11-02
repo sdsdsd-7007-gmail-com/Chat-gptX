@@ -84,3 +84,9 @@ This is a starter implementation and documentation/prototype workspace, not a de
 Live status remains **UNKNOWN** unless a current, direct health check and fresh heartbeat prove otherwise. Production remains **HOLD / NOT APPROVED** until accountable owners and independent reviewers are assigned, permissions are reviewed, current-head CI and staging tests pass, backup/restore and rollback are demonstrated, live telemetry is connected and verified, and an authorized approver signs off.
 
 Financial impact must be classified as forecast, estimated, attributed or realized. A value must not be described as realized unless reconciled to an approved source of record. Do not claim zero latency, zero risk, 100% accuracy, complete web coverage or a cryptographic certification without a defined method and reproducible evidence.
+
+
+## OMEGA X v15 — Federation strategy review
+- [Multi-region federation decision and readiness gates](docs/QQQ-OMEGA-X-V15-FEDERATION-STRATEGY-REVIEW.md)
+
+The federation review is a design and pre-flight artifact only. It does not configure Istio, attach remote clusters, change routes, or establish live cross-region synchronization.
