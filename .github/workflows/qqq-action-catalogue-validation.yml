@@ -23,5 +23,8 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Run positive and negative catalogue contract tests
+        run: python3 -m unittest discover -s tests -p 'test_qqq_action_catalogue.py' -v
+
       - name: Validate action catalogue structure and governance states
         run: python3 scripts/validate_qqq_action_catalogue.py
