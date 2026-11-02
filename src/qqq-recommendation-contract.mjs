@@ -119,7 +119,7 @@ export function validateRecommendationSet(input) {
         if (option.evidence_state === 'BLOCKED' && option.gate !== 'HOLD') {
           errors.push(prefix + ' BLOCKED evidence requires HOLD gate');
         }
-        if (option.owner_role && option.reviewer_role &&
+        if (nonEmptyString(option.owner_role) && nonEmptyString(option.reviewer_role) &&
             option.owner_role.trim().toLowerCase() === option.reviewer_role.trim().toLowerCase()) {
           errors.push(prefix + ' owner_role and reviewer_role must be distinct roles');
         }
