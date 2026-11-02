@@ -407,32 +407,56 @@ JOIN omega.metric_definition AS d
   ON d.tenant_id = o.tenant_id AND d.metric_id = o.metric_id
 ORDER BY o.tenant_id, o.metric_id, o.object_id, o.period_end DESC, o.observed_at DESC;
 
--- Velocity is derived from successive observations in the metric's declared unit per second.
--- Consumers must state the measurement window and must not present it as a unitless score.
+-- Velocity uses only the latest VALID observation for each measurement endpoint.
+-- The result is a change rate in the declared metric unit per elapsed second, not a unitless score.
 CREATE VIEW omega.metric_velocity
 WITH (security_invoker = true)
 AS
-WITH ordered AS (
+WITH ranked AS (
     SELECT o.tenant_id, o.metric_id, o.object_id, d.metric_code, d.unit,
-           o.period_end, o.observed_value,
-           LAG(o.period_end) OVER (
-               PARTITION BY o.tenant_id, o.metric_id, o.object_id
-               ORDER BY o.period_end
-           ) AS previous_period_end,
-           LAG(o.observed_value) OVER (
-               PARTITION BY o.tenant_id, o.metric_id, o.object_id
-               ORDER BY o.period_end
-           ) AS previous_value
+           o.observation_id, o.period_start, o.period_end, o.observed_value,
+           o.evidence_id, o.confidence, o.quality_state, o.observed_at,
+           ROW_NUMBER() OVER (
+               PARTITION BY o.tenant_id, o.metric_id, o.object_id, o.period_end
+               ORDER BY o.observed_at DESC, o.observation_id DESC
+           ) AS endpoint_rank
     FROM omega.metric_observation AS o
     JOIN omega.metric_definition AS d
       ON d.tenant_id = o.tenant_id AND d.metric_id = o.metric_id
+),
+valid_observations AS (
+    SELECT tenant_id, metric_id, object_id, metric_code, unit,
+           observation_id, period_start, period_end, observed_value,
+           evidence_id, confidence, quality_state
+    FROM ranked
+    WHERE endpoint_rank = 1
+      AND quality_state = 'VALID'
+),
+ordered AS (
+    SELECT v.*,
+           LAG(v.period_end) OVER (
+               PARTITION BY v.tenant_id, v.metric_id, v.object_id
+               ORDER BY v.period_end, v.observation_id
+           ) AS previous_period_end,
+           LAG(v.observed_value) OVER (
+               PARTITION BY v.tenant_id, v.metric_id, v.object_id
+               ORDER BY v.period_end, v.observation_id
+           ) AS previous_value,
+           LAG(v.evidence_id) OVER (
+               PARTITION BY v.tenant_id, v.metric_id, v.object_id
+               ORDER BY v.period_end, v.observation_id
+           ) AS previous_evidence_id
+    FROM valid_observations AS v
 )
 SELECT tenant_id, metric_id, object_id, metric_code, unit,
-       period_end,
+       period_end, previous_period_end,
+       EXTRACT(EPOCH FROM (period_end - previous_period_end)) AS elapsed_seconds,
        (observed_value - previous_value)
-       / NULLIF(EXTRACT(EPOCH FROM (period_end - previous_period_end)), 0) AS value_per_second
+       / NULLIF(EXTRACT(EPOCH FROM (period_end - previous_period_end)), 0) AS value_per_second,
+       evidence_id, previous_evidence_id, confidence, quality_state
 FROM ordered
-WHERE previous_period_end IS NOT NULL;
+WHERE previous_period_end IS NOT NULL
+  AND period_end > previous_period_end;
 
 -- RLS: absent app.tenant_id returns NULL and therefore exposes no tenant rows.
 -- app.tenant_id must be set transaction-locally by a trusted authenticated gateway.
