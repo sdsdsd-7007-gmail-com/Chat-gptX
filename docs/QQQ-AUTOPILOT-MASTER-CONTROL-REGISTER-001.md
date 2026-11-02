@@ -1653,3 +1653,25 @@ The current PR #7 head has successful Node contract and telemetry checks; its No
 No dedicated pull-request-branch refresh operation was available through the connected workflow. Do not force-move a branch or merge a stale base as a substitute; use a reviewed GitHub update-branch workflow or a controlled maintainer rebase/merge, then revalidate each new head.
 
 **Status:** PARENT-BASE RECONCILIATION REQUIRED / CHILD PRS READY FOR REVIEW / NO MERGE / PRODUCTION HOLD.
+
+## 14.15 QQQ unified 1,000-action and country portfolio architecture — 2026-11-02
+
+**Design record:** [QQQ-PORTFOLIO-1000-001 v1.0.0-draft](qz-intelligence/QQQ-1000-ACTION-AND-COUNTRY-PORTFOLIO-ARCHITECTURE-001.md)  
+**Status:** PROPOSED — architecture review only; not approved for execution  
+**Production:** HOLD
+
+The new design reconciles existing registry axes rather than adding duplicate project counts: PR #9's 24 proposed factor families, PR #14's 20 ZP project records, 12 logical engines and 16 KPI definitions, PR #9's relationship/country templates, StudyCore's logical units and PR #16's Q+ ↔ QQQ master architecture.
+
+It defines:
+- Strategic, conceptual and tactical layers with explicit outputs and decision boundaries.
+- Shared logical engines for factor/element intelligence, relationships, discovery/search, research/StudyCore, DIIP/evidence integrity, experimentation, recommendations, authority, bounded workflows, KPI/benefits learning and country adaptation. These map to the existing engine taxonomy; they are not a decision to deploy duplicate services.
+- A typed relationship graph that distinguishes dependency, flow, statistical association and causal hypothesis.
+- A finite 1,000-slot planning envelope: 20 existing ZP project records × 10 action families × 5 lifecycle gates. Slots remain UNINSTANTIATED until scope, evidence, owner role, acceptance and authorization are defined. The aspirational “one trillion / infinity actions” is translated into bounded, budgeted improvement cycles; it is not an unbounded execution instruction.
+- Country templates keyed by ISO 3166-1, with a Uganda reference-source map based on official NPA and MoICT&NG sources. Country entries are catalogue shells, not government mandates, live integrations or activated services.
+- A proposed A0–A3 permission model with external authenticated approval; no full-permission/root mode and no model self-authorization.
+- Ten prioritized planning actions and phased acceptance gates.
+
+**Current blockers remain:** parent-base drift in the #5→#7→#14→#15→#16 stack; independent reviews; owner verification of branch protection; trusted identity/approval and evidence-provenance services; approved source adapters; acceptance; recovery/rollback; formal release approval.
+
+This is one documentation improvement. No new engine was deployed, no country project was activated, no permission was granted, no external data or personal data was connected, no financial or production action was taken.
+
