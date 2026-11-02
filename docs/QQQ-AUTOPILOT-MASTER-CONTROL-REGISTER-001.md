@@ -1,7 +1,7 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.2-draft  
+**Version:** 2.3-draft  
 **Review date:** 2026-11-02  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
@@ -1573,9 +1573,9 @@ Thirteen relevant pull requests are currently open and unmerged: #1, #2, #4, #5,
 
 | PR | Scope | Exact head | Configured CI | Disposition |
 |---|---|---|---|---|
-| #14 | Z Vision six pillars, QQQ crosswalk, registries, bounded autonomy and offline tests | `7b1fe7af5f3638a074ef6ba1b5c6ff507b34dbf9` | PASS — telemetry-contract-tests; PR body reports 5 new registry/architecture tests | Draft; no independent review |
-| #15 | OMEGA X v7.1/v10.0 PostgreSQL schema, tenant RLS, observer controller and suspended backup design | `eba14a3f0021d368ce552cafe4c95a0f9f431e36` | PASS — telemetry-contract-tests and YAML/SQL validation | Draft; no independent review |
-| #16 | OMEGA X v15 federation, v25–v28 autonomy/S3 assurance, Project Q telemetry/Realm-X assurance and master integration | `d174f350c34ac51d96bb94de6b7e2d390472546b` | PASS — telemetry-contract-tests, run [41446395259](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/41446395259) | Draft; no independent review |
+| #14 | Z Vision six pillars, QQQ crosswalk, registries, bounded autonomy and offline tests | `7b1fe7af5f3638a074ef6ba1b5c6ff507b34dbf9` | PASS — telemetry-contract-tests; PR body reports 5 new registry/architecture tests | Ready for review; no independent review |
+| #15 | OMEGA X v7.1/v10.0 PostgreSQL schema, tenant RLS, observer controller and suspended backup design | `eba14a3f0021d368ce552cafe4c95a0f9f431e36` | PASS — telemetry-contract-tests and YAML/SQL validation | Ready for review; no independent review |
+| #16 | OMEGA X v15 federation, v25–v28 autonomy/S3 assurance, Project Q telemetry/Realm-X assurance and master integration | `d174f350c34ac51d96bb94de6b7e2d390472546b` | PASS — telemetry-contract-tests, run [41446395259](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/41446395259) | Ready for review; no independent review |
 
 The current branch dependency chain is:
 
@@ -1596,7 +1596,7 @@ The architecture is a design artifact, not an operational deployment or a grant 
 
 ### D. PR #13 documentation validator
 
-PR #13 was moved from draft to ready-for-review after its exact-head configured workflow checks passed. The retrieved logs show 12 validator tests and structural documentation validation succeeded. The PR remains unreviewed and unmerged; no reviewer was recorded in the inspected snapshot.
+PR #13 is ready for review after its exact-head configured workflow checks passed. The retrieved logs show 12 validator tests and structural documentation validation succeeded. PRs #8, #14, #15 and #16 were also marked ready for review after their configured exact-head checks passed. All remain unreviewed and unmerged; no reviewer was recorded in the inspected snapshots.
 
 ### E. Repository governance
 
