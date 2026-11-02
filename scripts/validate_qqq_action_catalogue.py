@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the QQQ 1,000-action candidate catalogue without executing it."""
+"""Validate the QQQ action catalogue structure and its non-execution guardrails."""
 from __future__ import annotations
 
 import csv
@@ -10,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOGUE = ROOT / "docs" / "QQQ-1000-ACTION-CANDIDATE-CATALOGUE-v1.csv"
+
 EXPECTED_FIELDS = [
     "action_id", "portfolio_id", "portfolio_name", "subproject_view",
     "canonical_workstream", "domain_id", "domain_name", "operating_level",
@@ -30,7 +31,7 @@ STAGES = {
     "STRATEGIC_FRAMING", "MODEL_AND_DECOMPOSE", "DISCOVER_AND_SOURCE",
     "VALIDATE_DATA", "ANALYZE_RELATIONSHIPS", "RESEARCH_AND_TEST",
     "RECOMMEND_OPTIONS", "PLAN_AUTHORIZED_ACTION", "VERIFY_AND_MONITOR",
-    "LEARN_AND_IMPROVE",
+    "COUNTRY_FEDERATION_AND_LEARNING",
 }
 SUBPROJECT_ROUTING = {
     "QQQ-SP01": "QQQ-FACTOR-01",
@@ -38,38 +39,44 @@ SUBPROJECT_ROUTING = {
     "QQQ-SP03": "QQQ-RSRCH-03",
     "QQQ-SP04": "QQQ-RSRCH-03",
     "QQQ-SP05": "QQQ-ACT-04",
+    "QQQ-SP06": "QQQ-COUNTRY-05",
 }
+BROAD_PERMISSION_PATTERN = re.compile(
+    r"\b(root|admin|full[ _-]?access|unrestricted|all permissions)\b",
+    flags=re.IGNORECASE,
+)
 
 
 def fail(message: str) -> None:
     raise ValueError(message)
 
 
-def main() -> None:
-    if not CATALOGUE.is_file():
-        fail(f"catalogue not found: {CATALOGUE.relative_to(ROOT)}")
-
-    with CATALOGUE.open("r", encoding="utf-8-sig", newline="") as handle:
+def load_rows(path: Path = CATALOGUE) -> list[dict[str, str]]:
+    if not path.is_file():
+        fail(f"catalogue not found: {path}")
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         fields = reader.fieldnames or []
         if fields != EXPECTED_FIELDS:
             fail(f"header mismatch; expected {EXPECTED_FIELDS}, got {fields}")
         rows = list(reader)
-
-    if len(rows) != 1000:
-        fail(f"expected exactly 1,000 candidate rows, got {len(rows)}")
-
     for number, row in enumerate(rows, start=2):
         if None in row:
             fail(f"row {number}: unexpected extra CSV fields")
         missing = [field for field in EXPECTED_FIELDS if not (row.get(field) or "").strip()]
         if missing:
             fail(f"row {number}: blank required fields: {', '.join(missing)}")
+    return rows
+
+
+def validate_rows(rows: list[dict[str, str]]) -> None:
+    if len(rows) != 1000:
+        fail(f"expected exactly 1,000 candidate rows, got {len(rows)}")
 
     ids = [row["action_id"] for row in rows]
     if len(set(ids)) != 1000:
         fail("action_id values are not unique")
-    expected_ids = [f"QQQ-ACT-{n:04d}" for n in range(1, 1001)]
+    expected_ids = [f"QQQ-ACT-{number:04d}" for number in range(1, 1001)]
     if ids != expected_ids:
         fail("action_id sequence must be QQQ-ACT-0001 through QQQ-ACT-1000 in order")
 
@@ -87,21 +94,28 @@ def main() -> None:
     domain_rows = [row for row in rows if row["domain_id"] in DOMAIN_IDS]
     core_rows = [row for row in rows if row["domain_id"].startswith("CORE-")]
     if len(domain_rows) != 960 or len(core_rows) != 40 or len(domain_rows) + len(core_rows) != 1000:
-        fail(f"expected 960 domain rows + 40 cross-domain controls; got {len(domain_rows)} + {len(core_rows)}")
+        fail(
+            "expected 960 domain rows + 40 cross-domain controls; "
+            f"got {len(domain_rows)} + {len(core_rows)}"
+        )
     domain_counts = Counter(row["domain_id"] for row in domain_rows)
     if set(domain_counts) != DOMAIN_IDS or any(count != 40 for count in domain_counts.values()):
         fail(f"each of the 24 canonical domains must have exactly 40 candidates: {dict(domain_counts)}")
     if any(row["domain_name"] != "Cross-domain control" for row in core_rows):
         fail("CORE rows must be labelled 'Cross-domain control'")
+
     for portfolio_id, items in by_portfolio.items():
         core_count = sum(item["domain_id"].startswith("CORE-") for item in items)
         if core_count != 4:
             fail(f"{portfolio_id}: expected 4 cross-domain controls, got {core_count}")
+        per_domain = Counter(item["domain_id"] for item in items if item["domain_id"] in DOMAIN_IDS)
+        if set(per_domain) != DOMAIN_IDS or any(count != 4 for count in per_domain.values()):
+            fail(f"{portfolio_id}: each canonical domain must have exactly 4 candidates")
 
     level_counts = Counter(row["operating_level"] for row in rows)
     if dict(level_counts) != LEVEL_COUNTS:
         fail(f"operating-level distribution mismatch: {dict(level_counts)}")
-    if set(row["lifecycle_stage"] for row in rows) != STAGES:
+    if {row["lifecycle_stage"] for row in rows} != STAGES:
         fail("unexpected lifecycle-stage set")
     stage_counts = Counter(row["lifecycle_stage"] for row in rows)
     if any(stage_counts[stage] != 100 for stage in STAGES):
@@ -122,19 +136,35 @@ def main() -> None:
             fail(f"{row['action_id']}: priority must remain UNRANKED until assessed")
         if row["execution_status"] != "PROPOSED_NOT_SCHEDULED_NOT_EXECUTED":
             fail(f"{row['action_id']}: candidate must not be presented as executed")
-        permission_text = (row["default_access_mode"] + " " + row["permission_candidate"]).lower()
-        if re.search(r"\\b(root|admin|full[ _-]?access|unrestricted|all permissions)\\b", permission_text):
+
+        permission_text = f"{row['default_access_mode']} {row['permission_candidate']}"
+        if BROAD_PERMISSION_PATTERN.search(permission_text):
             fail(f"{row['action_id']}: broad or unrestricted permission language is prohibited")
+
+    subprojects = {row["subproject_view"] for row in rows}
+    if subprojects != set(SUBPROJECT_ROUTING):
+        fail(f"all six subproject views must be represented: {sorted(subprojects)}")
+    if any(
+        row["portfolio_id"] == "QQQ-PORT-J"
+        and (row["subproject_view"] != "QQQ-SP06" or row["canonical_workstream"] != "QQQ-COUNTRY-05")
+        for row in rows
+    ):
+        fail("Portfolio J must route country-federation candidates through QQQ-SP06 / QQQ-COUNTRY-05")
 
     country_specific = sum(row["country_scope_rule"].startswith("Country-specific") for row in rows)
     global_templates = sum(row["country_scope_rule"].startswith("Global design template") for row in rows)
     if country_specific != 960 or global_templates != 40:
         fail(f"country-scope distribution mismatch: country-specific={country_specific}, global={global_templates}")
 
+
+def main() -> None:
+    rows = load_rows()
+    validate_rows(rows)
     print(
         "QQQ action catalogue: PASS | 1,000 unique ordered IDs | 10 portfolios × 100 | "
         "24 domains × 40 + 40 cross-domain controls | strategic/conceptual/tactical 300/300/400 | "
-        "10 lifecycle stages × 100 | approval/owner/priority/execution states remain unapproved and unexecuted"
+        "10 lifecycle stages × 100 | six subproject routes | approval/owner/priority/execution "
+        "states remain unapproved and unexecuted"
     )
 
 
