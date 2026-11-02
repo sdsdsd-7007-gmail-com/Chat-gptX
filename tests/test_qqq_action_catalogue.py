@@ -1,0 +1,59 @@
+"""Negative and positive contract tests for the QQQ candidate catalogue."""
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from validate_qqq_action_catalogue import load_rows, validate_rows  # noqa: E402
+
+
+class CatalogueValidationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.rows = [row.copy() for row in load_rows()]
+
+    def test_current_catalogue_passes(self) -> None:
+        validate_rows(self.rows)
+
+    def test_duplicate_action_id_is_rejected(self) -> None:
+        self.rows[1]["action_id"] = self.rows[0]["action_id"]
+        with self.assertRaisesRegex(ValueError, "not unique"):
+            validate_rows(self.rows)
+
+    def test_unrestricted_permission_language_is_rejected(self) -> None:
+        self.rows[0]["permission_candidate"] = "full access"
+        with self.assertRaisesRegex(ValueError, "broad or unrestricted"):
+            validate_rows(self.rows)
+
+    def test_changed_proposal_cannot_be_marked_approved(self) -> None:
+        self.rows[0]["approval_status"] = "AUTHORIZED"
+        with self.assertRaisesRegex(ValueError, "must not imply approval"):
+            validate_rows(self.rows)
+
+    def test_catalogue_cannot_claim_execution(self) -> None:
+        self.rows[0]["execution_status"] = "EXECUTED"
+        with self.assertRaisesRegex(ValueError, "must not be presented as executed"):
+            validate_rows(self.rows)
+
+    def test_country_portfolio_must_use_country_workstream(self) -> None:
+        country_row = next(row for row in self.rows if row["portfolio_id"] == "QQQ-PORT-J")
+        country_row["canonical_workstream"] = "QQQ-ACT-04"
+        with self.assertRaisesRegex(ValueError, "invalid subproject/workstream route"):
+            validate_rows(self.rows)
+
+    def test_every_portfolio_has_expected_candidate_count(self) -> None:
+        self.rows.pop()
+        with self.assertRaisesRegex(ValueError, "expected exactly 1,000"):
+            validate_rows(self.rows)
+
+    def test_noncanonical_subproject_is_rejected(self) -> None:
+        self.rows[0]["subproject_view"] = "QQQ-SP-UNKNOWN"
+        with self.assertRaisesRegex(ValueError, "invalid subproject/workstream route"):
+            validate_rows(self.rows)
+
+
+if __name__ == "__main__":
+    unittest.main()
