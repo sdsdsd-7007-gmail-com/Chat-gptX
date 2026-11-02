@@ -121,3 +121,9 @@ Financial impact must be classified as forecast, estimated, attributed or realiz
 - [Multi-region federation decision and readiness gates](docs/QQQ-OMEGA-X-V15-FEDERATION-STRATEGY-REVIEW.md)
 
 The federation review is a design and pre-flight artifact only. It does not configure Istio, attach remote clusters, change routes, or establish live cross-region synchronization.
+
+
+## OMEGA X v25–v28 — autonomy and backup assurance
+- [v25–v28 autonomy, capacity, background-execution and S3 safety review](docs/QQQ-OMEGA-X-V25-V28-AUTONOMY-AND-S3-SAFETY-REVIEW.md)
+
+The review corrects unsupported live-status claims, calculates the resource requests implied by the submitted manifests, and blocks the unsafe S3 mirror-delete backup pattern. It is documentation only; it does not establish or launch background agents or production services.
