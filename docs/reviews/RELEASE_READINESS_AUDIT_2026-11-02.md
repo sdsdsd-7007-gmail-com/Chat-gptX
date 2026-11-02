@@ -10,7 +10,7 @@
 
 ## 1. Executive result
 
-The repository currently has thirteen relevant pull requests: #1, #2, #4, #5, #7, #8, #9, #11, #12, #13, #14, #15 and #16. All thirteen are **OPEN / UNMERGED**; twelve remain draft and PR #13 is ready for review. The current review inventory returned **zero submitted reviews** for all thirteen PRs, and no qualified independent reviewer is assigned/requested in the inspected PR snapshots.
+The repository currently has thirteen relevant pull requests: #1, #2, #4, #5, #7, #8, #9, #11, #12, #13, #14, #15 and #16. All thirteen are **OPEN / UNMERGED**; eight remain draft and PRs #8, #13, #14, #15 and #16 are ready for review. The current review inventory returned **zero submitted reviews** for all thirteen PRs, and no qualified independent reviewer is assigned/requested in the inspected PR snapshots.
 
 Configured CI is green on the current heads inspected. This is useful evidence, but the workflows have different scopes: unit/contract tests, documentation structure checks and offline validators do not establish production readiness, independent security approval, live integrations, staging acceptance or operational reliability.
 
@@ -39,14 +39,14 @@ PR #13 is a consolidated QZ v114.1 documentation/validator candidate. Its exact 
 | #4 | QZ / ASSD telemetry validation and governed-autopilot foundation | `main` → `feature/qz-assd-foundation` | Open, draft, unmerged; 0 reviews | PASS; 39/39 on Ubuntu 24.04 and 39/39 on Ubuntu 26.04. Exact head `8aa8c07e4f2628b3b19fc52556b8a9a86e7603d2`. |
 | #5 | QQQ v53.2 framework, SP1 pilot and validation hardening | `main` → `feature/qz-hardening-recommendations` | Open, draft, unmerged; 0 reviews | PASS; 22/22 tests recorded. Exact head `6ff8a503875ec100932f684cd925837accacf992`. Browser visual/click-through test previously timed out; visual verification remains open. |
 | #7 | QQQ-ISP Study MegaEngine v100 engineering vision and contracts | PR #5 branch → `feature/qqq-isp-study-megaengine-v100-vision` | Open, draft, unmerged; 0 reviews | PASS; exact-head Node contract suite 59/59 plus telemetry contract workflow success. Exact head `6a00f910123bb28a00cf9a66fa944e5d33f05bee`. |
-| #8 | QQQ/QZ autopilot master control register and release-readiness records | `main` → `feature/qz-autopilot-master-control-register-001` | Open, draft, unmerged; 0 reviews | PASS; two documentation-validation checks on head `c570b98deafc279ce215ca89a9cb1f0c2300d255`. |
+| #8 | QQQ/QZ autopilot master control register and release-readiness records | `main` → `feature/qz-autopilot-master-control-register-001` | Open, ready for review, unmerged; 0 reviews | PASS; two documentation-validation checks on current head `1ca358009d3d90bfc30ae0c587558a9c28c632eb`; 11 Markdown/CSV files checked. |
 | #9 | QZ factor, relationship and country sub-project architecture | `main` → `feature/qz-intelligence-subprojects-v1` | Open, draft, unmerged; 0 reviews | PASS; documentation validation on head `9f00d287796fcc8263a0ea69a06543094ab94d19` (22 Markdown, 2 CSV, 6 SVG reported in the execution record). |
 | #11 | Read-only QZ documentation validation gate | `main` → `feature/qz-docs-validation-gates-v1` | Open, draft, unmerged; 0 reviews | PASS; exact-head documentation validation on `39fcf500463788908bf1cd07ff669234f8286451`. |
 | #12 | QZ v114.1 focused validator tests and evidence pack | `main` → `feature/qz-v1141-clean-validation-pr` | Open, draft, unmerged; 0 reviews | PASS; 12 validator tests plus structural checks on `3bc9f5bb69215bc6bb6a04b12d77f9495064f960`. |
 | #13 | QZ v114.1 unified documentation validator integration | `main` → `integration/qz-docs-v1141-unified` | Open, ready for review, unmerged; 0 reviews | PASS; 12 validator tests and structural documentation validation on `1a1a90f2a76aebb446573f1af26961c45b34a728`. |
-| #14 | Z Vision six-pillar strategic crosswalk, registries and QQQ integration | `feature/qqq-isp-study-megaengine-v100-vision` → `feature/z-vision-qqq-integration-v1` | Open, draft, unmerged; 0 reviews | PASS; exact-head telemetry contract workflow on `7b1fe7af5f3638a074ef6ba1b5c6ff507b34dbf9`; PR body reports five new registry/architecture contract tests passed. |
-| #15 | OMEGA X v7.1/v10.0 PostgreSQL, observer-controller and backup design assurance | `feature/z-vision-qqq-integration-v1` → `feature/omega-x-v7-v10-assurance-hardening-v1` | Open, draft, unmerged; 0 reviews | PASS; exact-head telemetry and YAML/SQL validation checks on `eba14a3f0021d368ce552cafe4c95a0f9f431e36`; PR body reports disposable PostgreSQL 18.6 integrity, tenant-isolation and audit-privilege smoke tests. |
-| #16 | QQQ OMEGA X federation, Project Q assurance and master integration architecture | `feature/omega-x-v7-v10-assurance-hardening-v1` → `feature/omega-x-v13-v15-assurance-v1` | Open, draft, unmerged; 0 reviews; current GitHub mergeable hint: true | PASS; exact-head `telemetry-contract-tests` on updated head `d174f350c34ac51d96bb94de6b7e2d390472546b`. Master architecture v1.1.0-draft is included in this commit. |
+| #14 | Z Vision six-pillar strategic crosswalk, registries and QQQ integration | `feature/qqq-isp-study-megaengine-v100-vision` → `feature/z-vision-qqq-integration-v1` | Open, ready for review, unmerged; 0 reviews | PASS; exact-head telemetry contract workflow on `7b1fe7af5f3638a074ef6ba1b5c6ff507b34dbf9`; PR body reports five new registry/architecture contract tests passed. |
+| #15 | OMEGA X v7.1/v10.0 PostgreSQL, observer-controller and backup design assurance | `feature/z-vision-qqq-integration-v1` → `feature/omega-x-v7-v10-assurance-hardening-v1` | Open, ready for review, unmerged; 0 reviews | PASS; exact-head telemetry and YAML/SQL validation checks on `eba14a3f0021d368ce552cafe4c95a0f9f431e36`; PR body reports disposable PostgreSQL 18.6 integrity, tenant-isolation and audit-privilege smoke tests. |
+| #16 | QQQ OMEGA X federation, Project Q assurance and master integration architecture | `feature/omega-x-v7-v10-assurance-hardening-v1` → `feature/omega-x-v13-v15-assurance-v1` | Open, ready for review, unmerged; 0 reviews; current GitHub mergeable hint: true | PASS; exact-head `telemetry-contract-tests` on updated head `d174f350c34ac51d96bb94de6b7e2d390472546b`. Master architecture v1.1.0-draft is included in this commit. |
 
 Evidence links for the most recent integrated documentation candidate:
 - [PR #13](https://github.com/sdsdsd7007-uxx/Chat-gptX/pull/13)
@@ -143,7 +143,7 @@ The new QQQ/OMEGA X branch chain is:
 
 This is a stacked pull-request sequence, not six independent candidates. Review the net diff and ancestry at each parent boundary. Do not merge PR #14, #15 or #16 out of order. PR #16's current GitHub `mergeable=true` hint is not independent review, release approval or a guarantee that the final integration has no hidden governance blockers.
 
-PR #13 is now **ready for review**, after the exact-head validator tests and structure checks passed. It still has zero submitted reviews and no reviewer request in the inspected snapshot. PRs #14–#16 remain draft with zero submitted reviews.
+PRs #8, #13, #14, #15 and #16 are now **ready for review**, after their configured exact-head checks passed. All five still have zero submitted reviews and no reviewer request in the inspected snapshot. PRs #1, #2, #4, #5, #7, #9, #11 and #12 remain draft.
 
 ### 8.3 Architecture consolidation completed
 
@@ -161,7 +161,7 @@ The architecture revision is design-only. It is not deployed and confers no prod
 ### 8.4 Updated release position
 
 **Repository design and documentation:** advancing.  
-**Exact-head configured CI:** PASS for the current PR #14, #15 and #16 heads recorded above.  
+**Exact-head configured CI:** PASS for the current PR #8, #14, #15 and #16 heads recorded above; PR #13 remains green on its integration head.  
 **Independent review:** BLOCKED — zero reviews across all thirteen PRs.  
 **Branch protection:** owner/admin verification remains required; the integration cannot read the detailed branch-protection endpoint.  
 **Live PostgreSQL / Kubernetes / Istio / S3 / Odoo / GIS / municipal telemetry:** NOT VERIFIED / NOT ACTIVATED.  
