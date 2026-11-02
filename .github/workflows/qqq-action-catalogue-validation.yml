@@ -1,0 +1,27 @@
+name: QQQ Action Catalogue Validation
+
+on:
+  push:
+    branches:
+      - feature/omega-x-v13-v15-assurance-v1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qqq-action-catalogue-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-catalogue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate action catalogue structure and governance states
+        run: python3 scripts/validate_qqq_action_catalogue.py
