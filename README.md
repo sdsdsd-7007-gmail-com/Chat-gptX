@@ -155,3 +155,12 @@ This review records the missing metric fields as MISSING, distinguishes release/
 - [PROJECT Q+ ↔ QQQ master integration and governed autopilot blueprint](docs/PROJECT-QPLUS-QQQ-MASTER-INTEGRATION-AUTOPILOT-ARCHITECTURE.md)
 
 The master review reconciles the submitted version labels, distinguishes design proposals from deployed releases, and defines a four-autopilot model with bounded authority, evidence-based SRE, Odoo integration controls, versioning rules and staged release gates. Documentation only; no background service or production system was activated or modified.
+
+## Project QQQ — Omni-recursive equilibrium, water/energy and OT assurance
+- [Omni-recursive equilibrium, water/energy and ZKP/OT assurance review](docs/PROJECT-QQQ-OMNI-RECURSIVE-EQUILIBRIUM-WATER-ENERGY-OT-ASSURANCE-REVIEW.md)
+
+This review separates digital governance, water treatment, energy systems and OT/ICS security. It corrects the scope of ISO 24591, distinguishes aquaporin/graphene research from verified treatment performance, and requires independent water-quality evidence, bounded ZKP claims and read-only/operator-governed OT integration.
+
+
+## PROJECT Q+ ↔ QQQ — master integration and governed autopilot
+- [PROJECT Q+ ↔ QQQ master integration and governed autopilot architecture](docs/PROJECT-QPLUS-QQQ-MASTER-INTEGRATION-AUTOPILOT-ARCHITECTURE.md)
