@@ -1,7 +1,7 @@
 # QQQ — 1,000 Candidate Action Portfolio & Country Federation Blueprint
 
 **Document ID:** QQQ-ACT-CATALOGUE-001  
-**Version:** 1.0.0-draft  
+**Version:** 1.1.0-draft  
 **Review date:** 2026-11-02  
 **Status:** PROPOSED / NOT SCHEDULED / NOT EXECUTED / NOT APPROVED  
 **Companion register:** docs/QQQ-1000-ACTION-CANDIDATE-CATALOGUE-v1.csv
