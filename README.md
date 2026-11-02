@@ -21,6 +21,16 @@ This repository contains a small, dependency-free foundation for validating tele
 - [QQQ Next-Cycle Steering Charter](docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md)
 - [Intelligence + Recommendation Engine Contract](docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md)
 
+
+## Z Vision — strategic navigation and impact
+- [THE Z VISION × QQQ integration architecture](docs/Z-VISION-QQQ-INTEGRATION-v1.md)
+- [Z Vision project registry](docs/Z-VISION-SUBPROJECT-REGISTRY-v1.csv)
+- [Z Vision engine registry](docs/Z-VISION-ENGINE-REGISTRY-v1.csv)
+- [Z Vision KPI dictionary](docs/Z-VISION-KPI-DICTIONARY-v1.csv)
+- [Z Vision change log](docs/Z-VISION-CHANGELOG.md)
+
+The Z layer maps the six pillars to QQQ capabilities. The registers are proposed design artifacts; they do not assert that engines are online or that autopilots are running.
+
 ## Study & Knowledge Assimilation
 - [QQQ-Study & Knowledge Assimilation Core](docs/QQQ-STUDY-KNOWLEDGE-CORE.md)
 - [QQQ-ISP-JassimSultan-Leadership Project](docs/QQQ-ISP-JASSIMSULTAN-LEADERSHIP.md)
