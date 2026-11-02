@@ -10,7 +10,7 @@
 
 Create a bounded, traceable QQQ portfolio of exactly 1,000 distinct candidate records: ten portfolios with 100 candidates each. The catalogue is a backlog seed, not evidence that 1,000 actions have been performed, approved, staffed, funded, scheduled or automated. The trillion/infinity horizon is an extensible design metaphor, not a literal execution quota.
 
-The catalogue contains 24 domain factor families × 40 domain-scoped candidates (960), plus 40 cross-domain control candidates. The ten 100-item portfolios follow the action lifecycle, avoiding arbitrary bulk generation while ensuring each domain receives end-to-end coverage.
+The catalogue contains 24 domain factor families × 40 domain-scoped candidates (960), plus 40 cross-domain control candidates. The ten 100-item portfolios follow the action lifecycle, avoiding arbitrary bulk generation while ensuring each domain receives end-to-end coverage. Portfolio J is explicitly routed through QQQ-SP06 / QQQ-COUNTRY-05 so country-local source, indicator, comparability, ownership and learning work has dedicated candidates.
 
 All 1,000 rows are PROPOSED_NOT_SCHEDULED_NOT_EXECUTED; owners are UNASSIGNED; priorities are UNRANKED; approvals are NOT_REQUESTED_OR_GRANTED. No blanket permissions are created.
 
@@ -42,7 +42,7 @@ Keep twelve logical control units inside these canonical workstreams: U01 Scope 
 | G | Recommendations & options | 96 | 4 | 100 |
 | H | Governed action planning | 96 | 4 | 100 |
 | I | Monitoring, verification & reporting | 96 | 4 | 100 |
-| J | Learning & continuous improvement | 96 | 4 | 100 |
+| J | Country federation & continuous learning | 96 | 4 | 100 |
 | **Total** |  | **960** | **40** | **1,000** |
 
 The 24 domain families reuse the existing QZ factor registry: STR-01, ECO-02, MKT-03, FIN-04, GEO-05, DIP-06, ERP-07, PUR-08, INV-09, LOG-10, PRD-11, CUS-12, PPL-13, QUA-14, AI-15, DAT-16, SEC-17, RSK-18, LEG-19, TEC-20, RES-21, SUS-22, GOV-23 and EDU-24. These are proposed registry scopes, not a claim that 24 live engine services exist.
