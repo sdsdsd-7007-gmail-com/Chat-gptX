@@ -1,0 +1,46 @@
+"""Negative and positive tests for the QQQ 1,000-slot planning catalogue."""
+from __future__ import annotations
+
+import csv
+import unittest
+
+from scripts.validate_qqq_1000_catalog import CATALOG_PATH, validate_rows
+
+
+class CatalogueValidationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with CATALOG_PATH.open(encoding="utf-8", newline="") as handle:
+            cls.rows = list(csv.DictReader(handle))
+
+    def test_full_catalogue_is_valid(self):
+        self.assertEqual(validate_rows(self.rows), [])
+
+    def test_duplicate_action_id_is_rejected(self):
+        rows = [dict(row) for row in self.rows]
+        rows[-1]["action_id"] = rows[0]["action_id"]
+        self.assertTrue(any("unique" in error for error in validate_rows(rows)))
+
+    def test_missing_slot_is_rejected(self):
+        errors = validate_rows(self.rows[:-1])
+        self.assertTrue(any("expected 1000" in error for error in errors))
+        self.assertTrue(any("full project" in error for error in errors))
+
+    def test_unapproved_slot_cannot_be_marked_approved(self):
+        rows = [dict(row) for row in self.rows]
+        rows[0]["approval_status"] = "APPROVED"
+        self.assertTrue(any("NOT_REQUESTED" in error for error in validate_rows(rows)))
+
+    def test_planning_slot_cannot_be_marked_executable(self):
+        rows = [dict(row) for row in self.rows]
+        rows[0]["execution_authorized"] = "TRUE"
+        self.assertTrue(any("FALSE" in error for error in validate_rows(rows)))
+
+    def test_unassigned_roles_must_not_be_invented(self):
+        rows = [dict(row) for row in self.rows]
+        rows[0]["independent_reviewer"] = "Imagined Reviewer"
+        self.assertTrue(any("UNASSIGNED" in error for error in validate_rows(rows)))
+
+
+if __name__ == "__main__":
+    unittest.main()
