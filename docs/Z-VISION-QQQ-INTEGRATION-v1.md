@@ -420,3 +420,28 @@ This is a design crosswalk, not a claim of certification or compliance. Applicab
 | Version | Date | Change | State |
 |---|---|---|---|
 | 1.0.0-draft | 2026-11-02 | First governed Z Vision to QQQ integration architecture; six pillars; engine reuse map; evidence classes; project register; autopilot tiers; KPI and release gates | Proposed; review required |
+
+
+## 18. Corrections and current-source checks for the earlier project transcript
+
+These corrections are important because the transcript contains earlier estimates and historical claims that should not become permanent system facts:
+
+- **Ethiopian volcano chronology:** the earlier statement that Dubbi's 1861 eruption was the latest Ethiopian eruption is superseded. The Smithsonian Global Volcanism Program currently lists Hayli Gubbi's last known eruption as 2025 CE and records the explosive eruption on 23 November 2025 as VEI 4. Dubbi 1861 remains a historical eruption, not the latest known Ethiopian eruption in the current GVP record. Refresh the source before each operational hazard briefing: https://volcano.si.edu/volcano.cfm?vn=221091
+- **Earthquake magnitude:** the Richter scale is not the modern default for large teleseismic events. USGS states it currently reports earthquake magnitudes using Moment Magnitude; intensity is a separate, location-dependent description of shaking and damage: https://www.usgs.gov/faqs/how-are-earthquakes-recorded-how-are-earthquakes-measured-how-magnitude-earthquake-determined
+- **Tsunami:** model it as an ocean-displacement hazard, not as a weather storm. Link its possible triggers and cascading coastal impacts while keeping it distinct from atmospheric hazards.
+- **East / west distance:** approximately half the equatorial circumference is a reference calculation only. It is not a measured distance between unnamed extreme points. Require endpoints, route/geodesic method, datum and units.
+- **Time references:** UTC is the canonical machine timestamp; local civil time is represented with IANA time-zone identifiers. The International Date Line is not a fixed straight line and is not identical to UTC.
+- **Prophetic chronology:** the transcript's estimates (including a single 5,000-year Adam-to-Muhammad interval) must remain attributed historical / theological estimates, not universal verified chronology. Store ranges and disagreement where sources differ.
+
+### 18.1 Standards currency check — 2026-11-02
+
+Standards and frameworks need a currency field and periodic review date. At this review:
+
+- NIST says AI RMF 1.0 is being revised and notes its 7 April 2026 concept note for a Trustworthy AI in Critical Infrastructure profile. Treat AI RMF 1.0 as a useful current reference while monitoring the revision and profile work: https://www.nist.gov/itl/ai-risk-management-framework
+- ISO/IEC 42001:2023 is a published AI management-system standard for establishing, maintaining and continually improving an AI management system: https://www.iso.org/standard/42001
+- ISO 31000:2018 was confirmed current in 2023, but ISO/CD 31000 Edition 3 is under development in 2026. Do not cite the committee draft as a published replacement: https://www.iso.org/standard/31000 and https://www.iso.org/standard/88574.html
+- ISO 22301:2019 has Amendment 1:2024; ISO/CD 22301 Edition 3 is under development in 2026. The published 2019 edition plus amendment remains the applicable published reference until a replacement is published: https://www.iso.org/standard/75106.html and https://www.iso.org/standard/93606.html
+- The OGC STAC 1.1.0 Community Standard supports standardized metadata and querying of spatiotemporal Earth-observation assets: https://www.ogc.org/standards/stac/
+- UNDRR / UN Early Warnings for All uses four interdependent pillars: risk knowledge; detection/monitoring/forecasting; warning dissemination/communication; and preparedness/response: https://www.undrr.org/implementing-sendai-framework/sendai-framework-action/early-warnings-for-all
+
+These are currency observations, not a statement that QQQ complies with or is certified to any standard.
