@@ -118,3 +118,9 @@ This review treats the 18-panel, 195+ country-node, 0.9 ms, 43.5% CPU reduction,
 - [Autopilot v1.5.0 and Pinnacle Harmonization assurance review](docs/PROJECT-Q-AUTOPILOT-V1-5-0-PINNACLE-HARMONIZATION-ASSURANCE-REVIEW.md)
 
 This review records the missing metric fields as MISSING, distinguishes release/version claims from verified deployment, and defines acceptance evidence for eBPF, io_uring, TimescaleDB, CMARE ingestion/DLQ, HMAC webhooks, POA-04 scheduling, and service-specific SLOs. It does not activate an autopilot or modify production resources.
+
+## Project Q Master Framework — v55.0, v1000.0, v∞.1 and v∞.2
+- [Master framework version reconciliation and governed autopilot assurance review](docs/PROJECT-Q-MASTER-V55-V1000-INFINITY-AUTOPILOT-ASSURANCE-REVIEW.md)
+- [PROJECT Q+ ↔ QQQ master integration and governed autopilot blueprint](docs/PROJECT-QPLUS-QQQ-MASTER-INTEGRATION-AUTOPILOT-ARCHITECTURE.md)
+
+The master review reconciles the submitted version labels, distinguishes design proposals from deployed releases, and defines a four-autopilot model with bounded authority, evidence-based SRE, Odoo integration controls, versioning rules and staged release gates. Documentation only; no background service or production system was activated or modified.
