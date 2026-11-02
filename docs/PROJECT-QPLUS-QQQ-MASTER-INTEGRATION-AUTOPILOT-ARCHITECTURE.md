@@ -1,8 +1,9 @@
 # PROJECT Q+ ↔ QQQ — Master Integration and Governed Autopilot Architecture
 
 **Document ID:** PROJECT-QPLUS-QQQ-AUTOPILOT-MASTER  
-**Version:** 1.0.0-draft  
+**Version:** 1.1.0-draft  
 **Review date:** 2026-11-02  
+**Revision note:** 1.1.0-draft — integrates the Z Vision six-pillar navigation layer, canonical QQQ engine registry, OMEGA X database/observer/backup assurance, federation pre-flight and S3 safety findings. Documentation and offline verification only.  
 **Evidence anchor proposed:** EV-20261102  
 **Parent architecture:** Project Q → QQQ → QZ → Z / SDX  
 **Proposed domains:** PROJECT Q+, LASTA-X, XC-PRIME, QQQ, EV-20261102  
@@ -394,3 +395,187 @@ This integration blueprint is governed alongside the Project Q Master Framework 
 - `docs/PROJECT-Q-MASTER-V55-V1000-INFINITY-AUTOPILOT-ASSURANCE-REVIEW.md`
 
 That review is the version-reconciliation and maturity baseline. Its autonomy levels, evidence labels, Odoo controls, SLO definitions and release gates apply to this integration design. It does not assert that PROJECT Q+, LASTA-X, XC-PRIME or the four autopilots are deployed.
+
+
+## 17. Strategic navigation layer — Z Vision × QQQ
+
+Z Vision is the strategic navigation and impact layer for QQQ. It is not a second operating system, a parallel data platform or an autonomous authority. Reuse the existing QQQ contracts, engines and control planes; add capability adapters only where a distinct data contract, owner, trust boundary or measured workload requires one.
+
+| Z capability pillar | Strategic question | QQQ capability mapping | Expected decision output |
+|---|---|---|---|
+| Global Scanning | What is changing inside and outside the organization, country or domain? | QQQ-OmniExplore, DIIP, source catalogue and factor registry | Dated environment scan, source coverage, trends and uncertainty |
+| Market X | What do customers, markets, competitors and economic signals indicate? | QQQ-CP / NextGen router, DIIP, authorized market and operational adapters | Segment insight, opportunity/risk assessment and evidence-linked options |
+| SDX | Which strategic choices, capabilities, initiatives and budgets are aligned? | QQQ-Mega-Core, Build-Ops/R&D, QQQ-StudyCore and governed action portfolio | Strategy-to-capability map, initiative owner, KPI and review cadence |
+| Risk & Resilience | What can fail, who/what is exposed, and how do we prepare and recover? | SSD-MGT, BioShield-X, AP-SEC-02, AP-LEDGER-03 and recovery assurance | Risk register, preparedness options, incident evidence and recovery plan |
+| Tech & Innovation | Which technologies create measurable value and are safe to adopt? | OmniExplore, QQQ-AI-EvalLab, Build-Ops/R&D and controlled experiments | Comparative evaluation, cost/risk analysis and staged adoption proposal |
+| The Impact | What changed for people, customers, operations, environment and sustainability? | DIIP, measured outcome ledger and KPI dictionary | Baseline-to-outcome assessment with attribution limits |
+
+Four cross-cutting Z capabilities remain shared functions rather than new ungoverned agents:
+- Z Ecosystem — adapter and stakeholder registry.
+- Ripple Effects & Interconnections — relationship graph and dependency analysis.
+- Strategic Wisdom — source-grounded decision rationale, assumptions and learning.
+- Z Formula — a mnemonic for alignment and value, not a calibrated scientific or financial equation.
+
+Canonical expression: **Z = Market X + SDX + Data + Wisdom**. Quantified decisions still require named variables, units, baselines, provenance, uncertainty and validation.
+
+### 17.1 Evidence classes
+
+Keep the following knowledge classes distinct: EMPIRICAL_SCIENCE, HISTORICAL_RECORD, SCRIPTURE, THEOLOGICAL_INTERPRETATION, POLICY_AND_LAW, MARKET_AND_OPERATIONAL, HYPOTHESIS, MODEL_INFERENCE and USER_PROJECT_INTENT. A link between knowledge classes does not make their evidentiary standards interchangeable. In particular, religious or theological interpretation must not be presented as an empirically measured hazard, scientific mechanism or historical date without independent evidence.
+
+## 18. Canonical QQQ capability registry and sub-project crosswalk
+
+Retain the QQQ v53.2 inventory as the canonical engine taxonomy: **5 strategic pathways, 12 engine domains and 5 cross-cutting features**. These are design counts, not counts of deployed services. Do not create a duplicate microservice for every label.
+
+The five user-defined QQQ functional workstreams map into the existing engine domains as follows:
+
+| Functional workstream | Primary responsibility | Reused QQQ engine domains | Required outputs |
+|---|---|---|---|
+| QQQ-FACTOR-01 — Factor & Element Intelligence | Catalogue variables, evidence, units, quality, dependencies and uncertainty | QQQ-DIIP; OmniExplore; ASREM; relevant domain engines | Versioned factor records, source links, definitions and uncertainty |
+| QQQ-REL-02 — Relations & Network Intelligence | Maintain entity, relationship, dependency and feedback maps | QQQ-Mega-Core; ASREM; Comms / interoperability; data-plane graph capabilities where justified | Traceable relationship records, dependency map and impact hypotheses |
+| QQQ-RSRCH-03 — Research & Discovery | Search, study, compare, test and synthesize evidence | OmniExplore; OmniMind / StudyCore; QQQ-AI-EvalLab; Build-Ops/R&D | Research reports, reproducible experiments and ranked recommendations |
+| QQQ-ACT-04 — Governed Action Portfolio | Prioritize, schedule and verify bounded actions | QQQ-Mega-Core; EN2 bounded autonomy; Build-Ops/R&D; four governed autopilots | Action envelopes, approvals, execution receipts, postconditions and rollback |
+| QQQ-COUNTRY-05 — Country & Municipal Intelligence | National/regional GIS, environmental and municipal information | SSD-MGT; QQQ-CP / NextGen routing; DIIP; Comms and approved spatial adapters | Country registry, geographic indicators, advisory dashboards and data-quality reports |
+
+The following are cross-cutting control capabilities, not permission to instantiate eleven additional agents or independent services:
+
+| Control capability | Primary control plane / owner | Minimum proof |
+|---|---|---|
+| QQQ-GOV-06 — Governance & AI Trust | AP-SEC-02 and accountable service owner | Authenticated identities, policy version, scoped decision and audit |
+| QQQ-DATA-07 — Data Quality & Knowledge | DIIP, source catalogue and data steward | Schema tests, lineage, freshness, reconciliation and quality results |
+| QQQ-PLAT-08 — Platform & Integration | Comms / interoperability and platform owner | Versioned API/event contracts and authenticated integration tests |
+| QQQ-OBS-09 — Observability & Reliability | AP-MESH-01, OpenTelemetry-compatible telemetry and SRE owner | Correlated logs, metrics, traces, alert and incident evidence |
+| QQQ-VER-10 — Version & Configuration Control | Build-Ops/R&D and repository owner | Immutable commit/artifact identity, change review, CI and rollback reference |
+| QQQ-ASSURE-11 — Independent Assurance | AP-COMP-04 and non-author reviewer | Exact-head review, test evidence, findings and recorded disposition |
+
+**Registry rule:** every component has one canonical ID, one accountable owner, one source of truth and a defined lifecycle. Aliases are mapped to the canonical ID; duplicate engine names do not create duplicate authorities or credentials.
+
+## 19. OMEGA X persistence, controller and backup boundaries
+
+The v7.1/v10.0 engineering increment contributes testable design artifacts, not production services.
+
+### 19.1 Database baseline
+
+The PostgreSQL migration and smoke test are non-production artifacts. Their design direction is retained subject to review:
+- normalized relational keys and tenant-scoped foreign-key relationships;
+- explicit typed managed objects and evidence/assumption relationships;
+- timestamped metric observations rather than silently mutable snapshots;
+- decision assessments, reviewed institutional memory and audit metadata;
+- row-level security that denies access when the trusted tenant context is absent.
+
+A database session setting supplied by an untrusted caller is not, by itself, a trustworthy tenant identity. Tenant context must be established by an authenticated gateway/service boundary. Test both missing-tenant and cross-tenant access paths, as well as privileged role bypass behavior. Do not treat a passing disposable-database smoke test as proof of production isolation, backup, availability or performance.
+
+### 19.2 Observe-first controller
+
+The first controller mode is read-only observation:
+- no broad API token or cluster mutation permission;
+- separate ServiceAccounts and privileges for observer and backup;
+- non-root, read-only filesystem, dropped capabilities, seccomp, resource bounds and health probes;
+- event/alert-driven bounded reconciliation rather than unbounded millisecond polling;
+- no automatic node reboot, workload isolation, policy mutation or broad remediation;
+- every later allowlisted remediation requires a distinct policy, idempotency key, budget, postcondition, audit event and rollback.
+
+Kubernetes-native reconciliation should handle ordinary desired-state repair where appropriate. An agent-generated diagnosis is an observation/recommendation, not proof of root cause or authority to mutate a cluster.
+
+### 19.3 Backup safety
+
+The proposed backup CronJob remains **suspended / non-deployable** until a real source path, workload identity, destination, retention policy, encryption/key custody, versioning and restore procedure are defined and tested. The reviewed `aws s3 sync ... --delete` pattern is rejected for this design: a missing or incomplete source can cause destination deletions. Prefer a separately designed versioned/snapshot-based backup flow with explicit retention and a restore test. Do not run the supplied master scripts or enable the CronJob as-is.
+
+## 20. Multi-region federation and cross-country boundaries
+
+OMEGA X v15 federation is a pre-flight design only. No remote cluster, cloud account or service-mesh connection is verified.
+
+Before any federation proposal:
+1. Inventory only explicitly authorized cluster contexts, owners, namespaces and service endpoints.
+2. Select the Istio topology (multi-primary or primary-remote) and network model (shared or separate) using actual reachability and trust evidence.
+3. Verify unique cluster identities, mesh identity, CA roots, gateway exposure, service CIDRs, firewall boundaries and certificate lifecycle.
+4. Test one non-production cluster pair with narrowly exposed services.
+5. Measure request success/error rate, regional RTT p50/p95/p99, packet loss, RPO and RTO; test partition, failover and failback.
+6. Obtain independent review and signed release authorization before production promotion.
+
+Country projects are separate governance and data domains. A global QQQ registry does not imply central access to national data, public-service infrastructure, municipal OT/ICS or personal records. Apply local legal, privacy, residency and public-authority requirements. GIS and sensor telemetry start read-only; physical infrastructure control is outside the authority of this architecture.
+
+## 21. Claim and evidence maturity rules
+
+Use the following lifecycle consistently across documents, dashboards, registers, PR descriptions and reports:
+
+| State | Meaning | Minimum evidence |
+|---|---|---|
+| USER-SUPPLIED | Narrative or intended outcome supplied by a project stakeholder | Preserved source and attribution |
+| DESIGNED | Specification or architecture exists | Versioned document, owner and scope |
+| IMPLEMENTED | Versioned code/configuration exists | Repository commit and artifact identity |
+| STATIC-VALIDATED | Schema/YAML/SQL or structural checks passed | Exact commit, validator version and log |
+| CI-TESTED | Defined automated tests passed | Exact head SHA, workflow run, job and test summary |
+| STAGING-VERIFIED | Controlled integration ran in a named isolated/staging environment | Environment identity, test data, raw results and reviewer |
+| ONLINE-VERIFIED | A fresh authenticated health check/heartbeat proves the service is currently running | Endpoint identity, timestamp, telemetry and owner |
+| DEGRADED / FAILED | A measured threshold breach or reproducible failure exists | Raw measurements, incident and scope |
+| HOLD | Any mandatory owner, permission, safety, review or release gate remains open | Explicit blocker and accountable resolver |
+
+UNKNOWN is not PASS. A green documentation/contract test does not imply runtime readiness. A desired replica count does not prove Pods or physical nodes are online. A version label, cloud folder ID or dashboard badge is not a deployment receipt. A claimed background autopilot requires a real scheduler/workload identity, execution history, heartbeat, trace, stop control and recovery proof.
+
+## 22. KPI, release and version integration
+
+### 22.1 Required measurable indicators
+
+Every operational KPI must define its numerator, denominator, unit, baseline, target, observation window, source, owner, freshness rule and response playbook.
+
+| Domain | Minimum measures |
+|---|---|
+| Factors/data | Coverage, missingness, freshness, validation failures and lineage completeness |
+| Relationships | Verified edge coverage, unresolved conflicts and dependency-change impact |
+| Research | Source coverage, evidence-quality assessment, reproducibility and reviewer acceptance |
+| Actions | Approved/attempted/verified counts, failed/rolled-back counts and unauthorized-action count |
+| Autonomy | Bounded tasks within policy, approval compliance, stop/cancel success and retry ceiling |
+| Platform | Request volume, queue age, errors, saturation and cost per verified outcome |
+| Reliability | Availability window, latency p50/p95/p99, incident rate, recovery time and successful restore rate |
+| Country/GIS | Geographic coverage, source quality, timestamp freshness and country-level access compliance |
+| Impact | Baseline-to-outcome change, attribution confidence, affected population/service and sustainability measures |
+
+Security, privacy, public safety and recovery are hard gates. Do not average a critical failure away with a weighted performance score. Do not claim zero latency, zero error, five-nines uptime, unlimited capacity or complete autonomy without a precise scope and reproducible measurement.
+
+### 22.2 Integration order
+
+1. Canonicalize the registry, identity model, event envelope and source/evidence references.
+2. Pass offline schema, SQL, YAML, validator and contract tests on exact commits.
+3. Complete independent code, security, database-isolation and backup-design reviews.
+4. Validate read-only observation and tenant isolation in disposable environments using synthetic data.
+5. Test backup restore, rollback, bounded cancellation and failure handling before enabling any writer.
+6. Add one narrowly scoped, reversible canary action only after approved staging evidence.
+7. Consider cross-region or country integration separately, with named owners and legal/privacy review.
+8. Promote only an exact artifact digest with required independent approval, current CI, signed release record and monitoring/rollback evidence.
+
+### 22.3 Version control
+
+The master architecture uses semantic document versions independently from product/version claims:
+- MAJOR: incompatible changes to governance, identity, event envelope or core architecture;
+- MINOR: backward-compatible capabilities, integrations and registry additions;
+- PATCH: corrections, evidence refreshes and editorial fixes.
+
+Every release records the prior version, exact commit, changed components, tests, review decision, known limitations and rollback reference. A proposed architecture version does not automatically change the implementation version or production deployment.
+
+## 23. Version 1.1.0 integration record
+
+| Item | Evidence / location | Current classification |
+|---|---|---|
+| Z Vision six-pillar crosswalk | `docs/Z-VISION-QQQ-INTEGRATION-v1.md` and registry CSVs in PR #14's branch | Design proposal; offline contract tests pass on the reviewed PR head |
+| QQQ v53.2 engine taxonomy | `docs/QQQ-MEGA-ENGINE-v53.2-MASTER-INVENTORY.md` on the QQQ v53.2 branch | Design inventory; service runtime not verified |
+| OMEGA X v7.1/v10.0 schema and observe-only controller | `db/migrations/0001_omega_core.sql`, `db/tests/0001_omega_core_smoke.sql`, `k8s/omega/observer-deployment.yaml` and assurance review | Static/CI/disposable-DB evidence only; no real cluster/database deployment |
+| OMEGA X v15 federation | `docs/QQQ-OMEGA-X-V15-FEDERATION-STRATEGY-REVIEW.md` | Pre-flight design; no federation activated |
+| OMEGA X v25–v28 autonomy and S3 backup | `docs/QQQ-OMEGA-X-V25-V28-AUTONOMY-AND-S3-SAFETY-REVIEW.md` | Safety review; supplied delete-based backup pattern rejected |
+| Project Q v197, v203 and v55/v1000/∞ assurance | Corresponding `PROJECT-Q-*-ASSURANCE-REVIEW.md` documents | Claims classified; live status not verified |
+| Master integration blueprint | This document, version 1.1.0-draft | Design-only; no production authority |
+
+These related artifacts reside on a stacked pull-request path (#14 → #15 → #16) and remain review candidates. Their existence on feature branches is not the same as integration into `main`. The exact-head checks reported for each PR establish only the scope of the named workflows; they do not replace independent review or staging acceptance.
+
+### 23.1 Current release decision
+
+**ARCHITECTURE:** consolidated design proposal.  
+**REPOSITORY:** work exists on open feature/integration branches.  
+**CI:** selected exact-head contract, static and disposable-database checks passed as recorded in the respective PRs.  
+**INDEPENDENT REVIEW:** not recorded.  
+**BRANCH PROTECTION:** owner/admin verification still required.  
+**LIVE DATABASE / KUBERNETES / ISTIO / S3 / GIS / MUNICIPAL TELEMETRY:** not verified or activated.  
+**PRODUCTION:** NO-GO / HOLD.
+
+No cluster, database, cloud account, Odoo tenant, municipal sensor, S3 bucket or production service was accessed or changed by this architecture revision.
+
+**Release principle:** integrate the designs; do not infer deployment. Test the boundaries; do not grant self-expanding authority. Promote one evidence-backed capability at a time.
