@@ -133,3 +133,9 @@ The review corrects unsupported live-status claims, calculates the resource requ
 - [Project Q v197.0 telemetry and sovereignty-claims review](docs/PROJECT-Q-STATUS-V197-TELEMETRY-ASSURANCE-REVIEW.md)
 
 The supplied v197.0 narrative is classified as claims/register material, not live telemetry. Odoo, WebSocket, PQC key-rotation, agent, water-sensor and background-daemon claims require direct evidence. The review does not grant root access or activate services.
+
+
+## Project Omega v203.0 — Supreme Excellence Matrix assurance
+- [Project Omega v203.0 assurance review](docs/PROJECT-OMEGA-V203-SUPREME-EXCELLENCE-ASSURANCE-REVIEW.md)
+
+The v203.0 matrix is treated as a proposed governance and capability framework. Live autonomy, zero-error performance, root access, PQC compliance and infinite action claims remain unverified until supported by direct evidence and independent review.
