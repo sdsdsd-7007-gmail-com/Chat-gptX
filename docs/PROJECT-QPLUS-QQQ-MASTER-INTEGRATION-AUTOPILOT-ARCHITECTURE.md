@@ -387,3 +387,10 @@ No autopilot daemon was started. No 24/7 background activity is claimed. No toke
 **Observe with evidence. Decide with policy. Act within bounds. Verify the outcome. Preserve the record. Improve through reviewed versions.**
 
 The best autopilot is not one that can do anything without a person. It is one that reliably performs the safe, predefined work, stops when the conditions exceed its authority, and gives accountable people the evidence needed to decide what happens next.
+
+
+## Related master-version reconciliation
+This integration blueprint is governed alongside the Project Q Master Framework v55.0 / v1000.0 / v∞.1 / v∞.2 assurance review:
+- `docs/PROJECT-Q-MASTER-V55-V1000-INFINITY-AUTOPILOT-ASSURANCE-REVIEW.md`
+
+That review is the version-reconciliation and maturity baseline. Its autonomy levels, evidence labels, Odoo controls, SLO definitions and release gates apply to this integration design. It does not assert that PROJECT Q+, LASTA-X, XC-PRIME or the four autopilots are deployed.
