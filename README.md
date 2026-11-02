@@ -96,3 +96,9 @@ The federation review is a design and pre-flight artifact only. It does not conf
 - [v25–v28 autonomy, capacity, background-execution and S3 safety review](docs/QQQ-OMEGA-X-V25-V28-AUTONOMY-AND-S3-SAFETY-REVIEW.md)
 
 The review corrects unsupported live-status claims, calculates the resource requests implied by the submitted manifests, and blocks the unsafe S3 mirror-delete backup pattern. It is documentation only; it does not establish or launch background agents or production services.
+
+
+## Project Q — v197.0 status and telemetry assurance
+- [Project Q v197.0 telemetry and sovereignty-claims review](docs/PROJECT-Q-STATUS-V197-TELEMETRY-ASSURANCE-REVIEW.md)
+
+The supplied v197.0 narrative is classified as claims/register material, not live telemetry. Odoo, WebSocket, PQC key-rotation, agent, water-sensor and background-daemon claims require direct evidence. The review does not grant root access or activate services.
