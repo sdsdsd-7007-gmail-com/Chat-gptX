@@ -32,3 +32,19 @@ This branch starts from PR #11 to preserve its broader documentation pack. The o
 3. Confirm branch protection and required status checks with repository administration.
 4. Execute approved offline acceptance scenarios in an isolated environment and attach raw evidence.
 5. Keep production on HOLD until every release gate is explicitly approved.
+
+
+## Current-head revalidation — 2026-11-02
+
+This subsection supersedes the earlier statement that run #42 was the latest combined-head evidence. It does not remove the historical record above.
+
+- **PR #13 live head inspected:** `1a1a90f2a76aebb446573f1af26961c45b34a728`.
+- **Base SHA inspected:** `2c05d6678054cd9848e6615817ae5e09f0075fcd` (`main`).
+- **Push workflow:** run #45 / ID `41320186307`, event `push`, completed `success` on the exact head above.
+- **Pull-request workflow:** run #46 / ID `41320190586`, event `pull_request`, completed `success` on the exact same head.
+- Both jobs, named `validate-project-docs`, completed successfully. Their logs each show all 12 validator unit tests passed and `QZ documentation validation: PASS`.
+- The validator's twelve offline acceptance scenarios remain **NOT RUN**. The workflow verifies the validator and document structure; it does not execute those acceptance scenarios or establish runtime security, integration readiness, staging acceptance, recovery/rollback or production readiness.
+- Independent review: **NOT RECORDED** at this inspection. Effective branch-protection enforcement: **NOT VERIFIED**.
+- Evidence scope is limited to the exact SHA, workflow runs and job logs identified above. Any later commit requires new exact-head CI evidence.
+
+**Disposition:** combined documentation validator CI **VERIFIED PASS** on the identified PR #13 head; acceptance and release gates remain open; **PRODUCTION HOLD**.
