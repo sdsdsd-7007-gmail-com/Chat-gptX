@@ -1,7 +1,7 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.3-draft  
+**Version:** 2.4-draft  
 **Review date:** 2026-11-02  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
@@ -1560,14 +1560,14 @@ Workbook cells were not changed in this cycle. The next workbook update should c
 
 ## 14.13 Live repository and QQQ OMEGA X integration refresh — 2026-11-02
 
-**Revision:** 2.2-draft  
-**Source audit:** [QZ-RRA-2026-11-02 v1.4.0](reviews/RELEASE_READINESS_AUDIT_2026-11-02.md)  
+**Revision:** 2.4-draft  
+**Source audit:** [QZ-RRA-2026-11-02 v1.5.0](reviews/RELEASE_READINESS_AUDIT_2026-11-02.md)  
 **Master architecture:** [PROJECT Q+ ↔ QQQ v1.1.0-draft](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/feature/omega-x-v13-v15-assurance-v1/docs/PROJECT-QPLUS-QQQ-MASTER-INTEGRATION-AUTOPILOT-ARCHITECTURE.md)  
 **Release decision:** PRODUCTION HOLD
 
 ### A. Current relevant PR inventory
 
-Thirteen relevant pull requests are currently open and unmerged: #1, #2, #4, #5, #7, #8, #9, #11, #12, #13, #14, #15 and #16. PR #13 is ready for review; the other twelve remain drafts. The inspected submitted-review inventory is zero for all thirteen PRs.
+Thirteen relevant pull requests are currently open and unmerged: #1, #2, #4, #5, #7, #8, #9, #11, #12, #13, #14, #15 and #16. PRs #8, #13, #14, #15 and #16 are ready for review; the remaining eight are drafts. The inspected submitted-review inventory is zero for all thirteen PRs.
 
 ### B. New QQQ / Z Vision / OMEGA X stack
 
