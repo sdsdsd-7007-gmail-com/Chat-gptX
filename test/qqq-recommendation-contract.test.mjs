@@ -156,3 +156,19 @@ test('rejects oversized recommendation sets before iterating options', () => {
   assert.equal(result.valid, false);
   assert.ok(result.errors.some((error) => error.includes('at most 100 options')));
 });
+
+test('fails closed on non-string owner role without throwing', () => {
+  const result = validateRecommendationSet(set({
+    recommendations: [option({ owner_role: 123 })]
+  }));
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some((error) => error.includes('owner_role must be a non-empty string')));
+});
+
+test('fails closed on non-string reviewer role without throwing', () => {
+  const result = validateRecommendationSet(set({
+    recommendations: [option({ reviewer_role: { name: 'reviewer' } })]
+  }));
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some((error) => error.includes('reviewer_role must be a non-empty string')));
+});
