@@ -1,9 +1,9 @@
 # QQQ — 1,000 Candidate Action Portfolio & Country Federation Blueprint
 
 **Document ID:** QQQ-ACT-CATALOGUE-001  
-**Version:** 1.1.0-draft  
+**Version:** 1.2.0-draft  
 **Review date:** 2026-11-02  
-**Status:** PROPOSED / NOT SCHEDULED / NOT EXECUTED / NOT APPROVED  
+**Status:** PROPOSED / NOT SCHEDULED / NOT EXECUTED / NOT APPROVED · catalogue validation passed on PR merge preview  
 **Companion register:** docs/QQQ-1000-ACTION-CANDIDATE-CATALOGUE-v1.csv
 
 ## 1. Executive decision
@@ -208,3 +208,13 @@ Graphs must use actual dated observations only; show missing periods as gaps; se
 | Merge / deployment / production | NOT PERFORMED / HOLD |
 
 **Release principle:** discover broadly, model carefully, test with synthetic data, authorize narrowly, execute reversibly, verify independently and learn continuously. Infinity means extensible governed improvement—not unbounded or unsupervised action.
+
+
+## 13. Catalogue validation evidence — 2026-11-02
+
+GitHub Actions workflow run **41455634755** (job **125311479101**) completed successfully on PR #16 merge-preview commit `a04982fd33c68c05cf40f70a7b3b8acd1ff0798c`, which included PR #16 head `f870b019c0fa7f46c9202d0f3a8adbff2ac4a07e` and base branch head `fed1fde79f29c531749873c109a5dc86800b8b6f`.
+
+- Positive/negative contract tests: **8 passed, 0 failed**.
+- Catalogue validator: **PASS**, including 1,000 unique ordered records, 10 × 100 portfolio counts, domain and control totals, operating-level distribution, lifecycle stage counts, all six subproject routes, country federation routing through SP06, and approval/owner/priority/execution guardrails.
+
+This validates the catalogue structure and test fixtures on the PR merge preview. It does not approve, assign, fund, schedule or execute any candidate, and does not establish production readiness.
