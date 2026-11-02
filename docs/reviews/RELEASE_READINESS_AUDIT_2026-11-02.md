@@ -1,7 +1,7 @@
 # Project Q / QZ Release Readiness Audit — 2026-11-02
 
 **Report ID:** QZ-RRA-2026-11-02  
-**Version:** 1.5.0  
+**Version:** 1.6.0  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Audit branch:** `feature/qz-autopilot-master-control-register-001`  
 **Audit date:** 2026-11-02  
@@ -38,7 +38,7 @@ PR #13 is a consolidated QZ v114.1 documentation/validator candidate. Its exact 
 | #2 | Project Q provenance and approval-lifecycle hardening | `project-q/controlled-foundation` → `project-q/security-hardening-q-sec-02` | Open, draft, unmerged; 0 reviews | PASS; 85/85 tests plus synthetic benchmark smoke test recorded. Exact head `2c1068f2c94ef8edb5d72f6eb238a5aa6ff385a7`. |
 | #4 | QZ / ASSD telemetry validation and governed-autopilot foundation | `main` → `feature/qz-assd-foundation` | Open, draft, unmerged; 0 reviews | PASS; 39/39 on Ubuntu 24.04 and 39/39 on Ubuntu 26.04. Exact head `8aa8c07e4f2628b3b19fc52556b8a9a86e7603d2`. |
 | #5 | QQQ v53.2 framework, SP1 pilot and validation hardening | `main` → `feature/qz-hardening-recommendations` | Open, draft, unmerged; 0 reviews | PASS; 22/22 tests recorded. Exact head `6ff8a503875ec100932f684cd925837accacf992`. Browser visual/click-through test previously timed out; visual verification remains open. |
-| #7 | QQQ-ISP Study MegaEngine v100 engineering vision and contracts | PR #5 branch → `feature/qqq-isp-study-megaengine-v100-vision` | Open, draft, unmerged; 0 reviews | PASS; exact-head Node contract suite 59/59 plus telemetry contract workflow success. Exact head `6a00f910123bb28a00cf9a66fa944e5d33f05bee`. |
+| #7 | QQQ-ISP Study MegaEngine v100 engineering vision and contracts | PR #5 branch → `feature/qqq-isp-study-megaengine-v100-vision` | Open, draft, unmerged; 0 reviews | PASS; latest exact head `ff29bba7b346001eaa294473f7b6f840874b39b0`; Node contract workflow reports 61 tests with successful conclusion, plus telemetry contract checks. Runs [41446650773](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/41446650773) and [41446651054](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/41446651054). |
 | #8 | QQQ/QZ autopilot master control register and release-readiness records | `main` → `feature/qz-autopilot-master-control-register-001` | Open, ready for review, unmerged; 0 reviews | PASS; two documentation-validation checks on current head `1ca358009d3d90bfc30ae0c587558a9c28c632eb`; 11 Markdown/CSV files checked. |
 | #9 | QZ factor, relationship and country sub-project architecture | `main` → `feature/qz-intelligence-subprojects-v1` | Open, draft, unmerged; 0 reviews | PASS; documentation validation on head `9f00d287796fcc8263a0ea69a06543094ab94d19` (22 Markdown, 2 CSV, 6 SVG reported in the execution record). |
 | #11 | Read-only QZ documentation validation gate | `main` → `feature/qz-docs-validation-gates-v1` | Open, draft, unmerged; 0 reviews | PASS; exact-head documentation validation on `39fcf500463788908bf1cd07ff669234f8286451`. |
@@ -206,3 +206,25 @@ PR #7 remains open, draft and unmerged, based on `feature/qz-hardening-recommend
 | Version | Date | Change |
 |---|---|---|
 | 1.5.0 | 2026-11-02 | Added second-order validator finding, fail-closed role-type correction, two regression tests and exact-head dual-workflow evidence (61/61 each). |
+
+
+## 9. Parent-base drift release gate
+
+A fresh PR metadata and commit comparison found that the PR #7 parent branch advanced after PR #14 was created.
+
+- PR #7 current head: `ff29bba7b346001eaa294473f7b6f840874b39b0`.
+- PR #14 recorded base SHA: `6a00f910123bb28a00cf9a66fa944e5d33f05bee`.
+- Compare result: PR #7 current head is **2 commits ahead** of PR #14's recorded base; no commits are behind and the compare reports `ahead`.
+- The two changed files are `src/qqq-recommendation-contract.mjs` and `test/qqq-recommendation-contract.test.mjs`.
+- PR #7's new head has successful exact-head Node contract and telemetry checks. The Node job log reports 61 tests.
+- PR #14's exact-head tests are still green on its existing head, but they do not verify a refreshed combined candidate containing the newer PR #7 commits.
+
+The compared files do not overlap with PR #14's eight listed Z Vision files, and GitHub currently reports PR #14 mergeable. This is not proof that the final stacked merge candidate has been tested. Refresh and revalidate the stack in dependency order:
+
+1. Refresh PR #14 against the exact current PR #7 head; inspect the resulting diff and run full inherited QQQ + Z Vision checks.
+2. Refresh PR #15 against the resulting PR #14 head; rerun YAML/SQL validation and disposable PostgreSQL integration tests.
+3. Refresh PR #16 against the resulting PR #15 head; rerun integration checks and inspect the final net diff.
+
+The current PR #15 base SHA matches PR #14's current head, and PR #16 base SHA matches PR #15's current head. Updating the parent branch will therefore require a sequential refresh and revalidation of each child.
+
+**Current classification:** PARENT-BASE RECONCILIATION REQUIRED / NO MERGE / PRODUCTION HOLD.
