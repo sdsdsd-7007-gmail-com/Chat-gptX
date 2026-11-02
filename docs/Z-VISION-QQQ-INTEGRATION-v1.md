@@ -67,6 +67,8 @@ This preserves the QQQ three-pillar idea: Q1 Intelligence & Foresight; Q2 / Z Op
 
 ## 4. Target architecture
 
+The companion editable vector map is [Z-VISION-QQQ-ARCHITECTURE-v1.svg](Z-VISION-QQQ-ARCHITECTURE-v1.svg). It shows the Q → QZ → Z flow; QQQ governance; the six Z pillars; cross-cutting engines; and the bounded autopilot tiers.
+
 The architecture is expressed as logical layers. They may start as modules in one repository or service; they are not a mandate to deploy 20 microservices.
 
 ### A. Governance and identity plane
