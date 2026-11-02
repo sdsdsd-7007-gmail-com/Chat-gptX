@@ -23,6 +23,7 @@ This repository contains a small, dependency-free foundation for validating tele
 
 ## Z Vision — strategic navigation and impact
 - [THE Z VISION × QQQ integration architecture](docs/Z-VISION-QQQ-INTEGRATION-v1.md)
+- [Z Vision × QQQ architecture map (SVG)](docs/Z-VISION-QQQ-ARCHITECTURE-v1.svg)
 - [Z Vision project registry](docs/Z-VISION-SUBPROJECT-REGISTRY-v1.csv)
 - [Z Vision engine registry](docs/Z-VISION-ENGINE-REGISTRY-v1.csv)
 - [Z Vision KPI dictionary](docs/Z-VISION-KPI-DICTIONARY-v1.csv)
