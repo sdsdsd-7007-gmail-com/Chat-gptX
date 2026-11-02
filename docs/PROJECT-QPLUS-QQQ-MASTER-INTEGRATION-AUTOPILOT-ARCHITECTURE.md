@@ -1,7 +1,7 @@
 # PROJECT Q+ ↔ QQQ — Master Integration and Governed Autopilot Architecture
 
 **Document ID:** PROJECT-QPLUS-QQQ-AUTOPILOT-MASTER  
-**Version:** 1.1.0-draft  
+**Version:** 1.2.0-draft  
 **Review date:** 2026-11-02  
 **Revision note:** 1.1.0-draft — integrates the Z Vision six-pillar navigation layer, canonical QQQ engine registry, OMEGA X database/observer/backup assurance, federation pre-flight and S3 safety findings. Documentation and offline verification only.  
 **Evidence anchor proposed:** EV-20261102  
@@ -579,3 +579,111 @@ These related artifacts reside on a stacked pull-request path (#14 → #15 → #
 No cluster, database, cloud account, Odoo tenant, municipal sensor, S3 bucket or production service was accessed or changed by this architecture revision.
 
 **Release principle:** integrate the designs; do not infer deployment. Test the boundaries; do not grant self-expanding authority. Promote one evidence-backed capability at a time.
+
+
+## 24. Three-level intelligence operating model and governed action portfolio
+
+**Version:** 1.2.0-draft  
+**Status:** PROPOSED — architecture extension only; not activated or independently approved.
+
+This section consolidates the requested strategic, conceptual and tactical levels with the existing canonical QQQ workstreams. It does not create duplicate services or change the authority model in Section 7.
+
+### 24.1 Three connected levels
+
+| Level | Decision focus | Canonical responsibilities | Required outputs |
+|---|---|---|---|
+| **Strategic** | Why, where and what matters most | North-star outcomes; portfolio and country priorities; value/risk appetite; governance; resource allocation; strategic alignment and review | Approved objectives, outcome measures, priority portfolio, decision records and review cadence |
+| **Conceptual** | How the system and knowledge fit together | Factor ontology; relationship model; research methodology; StudyCore knowledge model; evidence/event/recommendation contracts; country taxonomy; interfaces and control boundaries | Versioned architecture, schemas, factor/relationship definitions, source policy, models and acceptance criteria |
+| **Tactical** | What is done and how the result is proved | Authorized source acquisition; analysis; experiments; tests; work queues; dashboards; approval workflow; bounded execution; rollback and verification | Action envelopes, test results, evidence records, dated metrics, exceptions and verified outcomes |
+
+The levels form a feedback loop: tactical results update conceptual knowledge only after validation; material learning informs strategic review; strategic decisions revise conceptual priorities and tactical backlogs through versioned change control.
+
+### 24.2 Canonical intelligence workstreams
+
+Use the following six user-facing subproject labels as navigation and ownership views, mapped onto the five canonical QQQ functional workstreams already defined in Section 18. Do not instantiate duplicate engines solely because a new label is introduced.
+
+| Proposed subproject view | Canonical workstream | Units / engines | Required deliverable |
+|---|---|---|---|
+| **QQQ-SP01 — Factor & Element Intelligence** | QQQ-FACTOR-01 | Factor registry; element decomposition; source/provenance; data quality; units and measurement; specialist analysis; uncertainty and impact | Versioned factor records with definitions, indicators, sources, dependencies, quality and review state |
+| **QQQ-SP02 — Relationship Intelligence** | QQQ-REL-02 | Dependency graph; statistical association; causal-hypothesis evaluation; network analysis; temporal/geographic links; feedback; conflict reconciliation; independent verification | Evidence-linked relationship records, graph snapshots, confidence, counterevidence and unresolved conflicts |
+| **QQQ-SP03 — Exploration & Discovery** | QQQ-RSRCH-03 | Objective framing; permitted-source discovery; gap detection; horizon scanning; novelty/duplicate checks; opportunity and risk discovery | Dated discovery register with source lineage, relevance, freshness and research questions |
+| **QQQ-SP04 — Research, Study & Testing** | QQQ-RSRCH-03 | Source appraisal; literature review; StudyCore; hypothesis and method design; synthetic/offline experiments; validation; reproducibility; independent review | Source-linked study records, methods, test evidence, limitations and reproducible findings |
+| **QQQ-SP05 — Recommendation & Governed Action** | QQQ-ACT-04 | Alternatives analysis; value/risk/dependency ranking; recommendation record; policy decision; human approval; bounded executor; postcondition verifier; rollback | Decision-ready recommendations and, only when separately authorized, execution receipts and verified outcomes |
+| **QQQ-SP06 — Country Intelligence Federation** | QQQ-COUNTRY-05 | Country profile; national/domain factor units; official-source register; local indicator dictionary; cross-country comparability; geographic relationships; local review | Country-scoped evidence, dated indicators, local risk/opportunity analysis and reviewed recommendations |
+
+**Separation of duties:** exploration discovers; research evaluates; recommendation compares options; the policy/authorization boundary decides whether execution is permitted; an independent verifier evaluates the outcome. A model or subproject cannot approve its own consequential action.
+
+### 24.3 Standard factor and element unit
+
+Every factor family and each material child element uses the same minimum record and lifecycle:
+
+1. Stable canonical ID, parent ID, name, definition and scope.
+2. Domain, country/jurisdiction scope and strategic/conceptual/tactical mapping.
+3. Indicator definition, numerator/denominator where relevant, unit, period and aggregation method.
+4. Source owner, reference, publication date, observation period, retrieval time, revision and permission basis.
+5. Data-quality state: completeness, validity, consistency, duplication, freshness and known bias.
+6. Dependencies and relationship IDs, with direction/mechanism supported by evidence or explicitly marked as a hypothesis.
+7. Findings, counterevidence, assumptions, uncertainty and confidence method.
+8. Risk, opportunity, affected stakeholders and materiality.
+9. Owner and independent reviewer when assigned; approval requirement and next review date.
+10. Version history, change rationale, acceptance criteria and retirement/supersession state.
+
+Lifecycle: **PROPOSED → DEFINED → SOURCED → VALIDATED → ANALYZED → REVIEWED → ACTIVE-IN-REGISTER → SUPERSEDED**. “Active in register” means an accepted record, not an online service.
+
+### 24.4 Country federation pattern
+
+Use a shared template with locally governed content. Canonical identifier format: `QQQ-COUNTRY-{ISO3}-{DOMAIN}-{NNN}`; retain existing QZ country aliases as mapped identifiers rather than creating a second registry. Uganda (`UGA`) is a proposed first pilot, not a claim of government participation or live data integration.
+
+Each country instance should cover, where relevant: national strategy and governance; economy and finance; trade and industry; agriculture and food security; health; education and skills; employment; technology and AI; energy; transport and infrastructure; environment and climate; disaster resilience; law and regulation; international relations; markets; people and productivity; and sustainable development.
+
+Country comparison requires harmonized definitions, units, currencies, fiscal/calendar periods, denominators, revisions and jurisdiction caveats. Prefer official national sources for country facts and authoritative international sources for comparable series. Preserve missingness; never infer a country value from another country's data. Local legal, public-service and safety decisions require qualified local review and accountable human authorization.
+
+### 24.5 Bounded 1,000-candidate action portfolio
+
+Create a versioned catalogue of **1,000 candidate actions**, organized as ten portfolios of 100 candidates each:
+
+| Portfolio | Candidate focus |
+|---|---|
+| A | Strategy, governance and institutional alignment |
+| B | Factors, elements and measurement |
+| C | Relationships, dependencies and networks |
+| D | Exploration, discovery and horizon scanning |
+| E | Research, StudyCore and experimentation |
+| F | Data quality, evidence and assurance |
+| G | Technology, AI and innovation |
+| H | Security, risk and resilience |
+| I | Country intelligence and local development |
+| J | Operations, productivity, quality and sustainable impact |
+
+These are catalogue capacity targets, not 1,000 completed tasks. Generate, retain or schedule an action only when it has a distinct objective and evidence-backed value. Deduplicate, rank, defer or retire low-value and superseded candidates. The requested trillion-scale horizon is an extensibility metaphor, not a task quota or authorization for unbounded execution.
+
+Every candidate has a stable ID, parent workstream, objective, evidence references, priority rationale, dependencies, estimated resources, risk and uncertainty, accountable owner (if assigned), independent reviewer requirement, acceptance criteria, authorization class, budget/deadline, cancellation condition, rollback/stop condition and verification method. Keep estimates separate from measured outcomes.
+
+### 24.6 Shared action lifecycle and permissions
+
+Use the governed lifecycle: **DISCOVERED → EVALUATED → RECOMMENDED → REVIEW_REQUIRED → AUTHORIZED → EXECUTED → VERIFIED → LEARNED**, with explicit terminal or holding states **REJECTED, DEFERRED, EXPIRED, REVOKED, BLOCKED, ROLLED_BACK**.
+
+Apply the autonomy and authorization levels already defined in Section 7. Default to read-only research and analysis. Synthetic testing must be isolated and use synthetic data. Non-production writes require scoped approval. Production, financial, procurement, personal-data, security, legal, external-communication and physical-world actions require separate accountable human authorization and any applicable independent review. No permission is inherited merely through synchronization, and no engine may self-promote its authority.
+
+### 24.7 Acceptance gates and reporting
+
+Before a workstream or country module is accepted, require:
+- canonical ID and registry reconciliation;
+- named accountable owner and independent reviewer, or an explicit unassigned status;
+- versioned schemas and positive/negative tests;
+- source permission, provenance, freshness and data-quality checks;
+- documented uncertainty, counterevidence and failure modes;
+- relationship validation that distinguishes correlation from causation;
+- bounded budgets, deadlines, cancellation, retry ceilings and idempotency;
+- authorization and self-approval negative tests;
+- rollback/recovery evidence for any state-changing capability;
+- exact-commit CI and independent review;
+- dashboard definitions with unit, denominator, baseline, source and observation period.
+
+Report **VERIFIED, REPORTED, ESTIMATED, STALE, UNKNOWN, NOT CONNECTED, PENDING, NOT RUN** distinctly. Graph only actual dated observations; show gaps instead of zero-filling; separate actuals, targets, forecasts and synthetic examples. A CI duration is not application latency, and a passing offline contract test is not staging or production acceptance.
+
+### 24.8 Version and integration record
+
+This is a backward-compatible architecture/documentation extension: **1.2.0-draft**. It does not alter the software runtime, schemas, permissions, branch protection, schedules, connectors or production state. The canonical five workstreams and 12 engine domains in Section 18 remain authoritative; this section adds a three-level operating model and maps the six requested views onto those existing workstreams.
+
+**Disposition:** DESIGN EXTENSION READY FOR REVIEW · IMPLEMENTATION NOT CLAIMED · INDEPENDENT REVIEW PENDING · PRODUCTION HOLD.
