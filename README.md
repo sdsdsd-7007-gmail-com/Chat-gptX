@@ -32,6 +32,19 @@ This repository contains a small, dependency-free foundation for validating tele
 
 The Z layer maps the six pillars to QQQ capabilities. The registers are proposed design artifacts; they do not assert that engines are online or that autopilots are running.
 
+
+## QQQ OMEGA X — v7.0 / v10.0 engineering review
+- [Independent engineering review and hardening plan](docs/QQQ-OMEGA-X-V7-1-V10-0-ASSURANCE-REVIEW.md)
+- [PostgreSQL 18.6 core migration](db/migrations/0001_omega_core.sql)
+- [PostgreSQL integration smoke test](db/tests/0001_omega_core_smoke.sql)
+- [Observe-only Kubernetes controller template](k8s/omega/observer-deployment.yaml)
+- [Suspended backup CronJob template](k8s/omega/backup-cronjob.yaml)
+- [Artifact validator](scripts/validate_omega_artifacts.py)
+- [Omega engineering CI workflow](.github/workflows/omega-engineering-validation.yml)
+
+The Omega package is an engineering proposal with CI-tested database and manifest templates. It does not attest to a connected Kubernetes cluster, active self-healing, OPA enforcement, multi-region failover or S3 backups. The observer has no Kubernetes API token; the backup job is suspended by default.
+
+
 ## Study & Knowledge Assimilation
 - [QQQ-Study & Knowledge Assimilation Core](docs/QQQ-STUDY-KNOWLEDGE-CORE.md)
 - [QQQ-ISP-JassimSultan-Leadership Project](docs/QQQ-ISP-JASSIMSULTAN-LEADERSHIP.md)
