@@ -1,0 +1,71 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: omega-backup
+  namespace: omega-system
+  labels:
+    app.kubernetes.io/name: omega-backup
+    app.kubernetes.io/part-of: qqq-omega-x
+spec:
+  schedule: "0 2 * * *"
+  timeZone: "Etc/UTC"
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: omega-backup
+        spec:
+          serviceAccountName: omega-backup-sa
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10002
+            runAsGroup: 10002
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup-runner
+              # Replace with a reviewed backup image pinned by immutable SHA-256 digest.
+              image: ghcr.io/REPLACE_ORG/omega-backup-runner@sha256:REPLACE_WITH_VERIFIED_64_HEX_DIGEST
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: OMEGA_BACKUP_MODE
+                  value: "verify-after-upload"
+                - name: OMEGA_BACKUP_BUCKET
+                  value: "REPLACE_WITH_APPROVED_BUCKET"
+                - name: OMEGA_BACKUP_PREFIX
+                  value: "qqq-omega/"
+                - name: AWS_REGION
+                  value: "REPLACE_WITH_APPROVED_REGION"
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                runAsNonRoot: true
+                runAsUser: 10002
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir:
+                medium: Memory
+                sizeLimit: 64Mi
