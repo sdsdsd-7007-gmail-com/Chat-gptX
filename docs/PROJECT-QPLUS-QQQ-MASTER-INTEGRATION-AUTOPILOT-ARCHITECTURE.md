@@ -1,9 +1,9 @@
 # PROJECT Q+ ↔ QQQ — Master Integration and Governed Autopilot Architecture
 
 **Document ID:** PROJECT-QPLUS-QQQ-AUTOPILOT-MASTER  
-**Version:** 1.2.0-draft  
+**Version:** 1.3.0-draft  
 **Review date:** 2026-11-02  
-**Revision note:** 1.1.0-draft — integrates the Z Vision six-pillar navigation layer, canonical QQQ engine registry, OMEGA X database/observer/backup assurance, federation pre-flight and S3 safety findings. Documentation and offline verification only.  
+**Revision note:** 1.3.0-draft — adds the 1,000-candidate governed action catalogue, country federation blueprint and explicit links to the catalogue CSV; no runtime or production activation.
 **Evidence anchor proposed:** EV-20261102  
 **Parent architecture:** Project Q → QQQ → QZ → Z / SDX  
 **Proposed domains:** PROJECT Q+, LASTA-X, XC-PRIME, QQQ, EV-20261102  
@@ -687,3 +687,51 @@ Report **VERIFIED, REPORTED, ESTIMATED, STALE, UNKNOWN, NOT CONNECTED, PENDING, 
 This is a backward-compatible architecture/documentation extension: **1.2.0-draft**. It does not alter the software runtime, schemas, permissions, branch protection, schedules, connectors or production state. The canonical five workstreams and 12 engine domains in Section 18 remain authoritative; this section adds a three-level operating model and maps the six requested views onto those existing workstreams.
 
 **Disposition:** DESIGN EXTENSION READY FOR REVIEW · IMPLEMENTATION NOT CLAIMED · INDEPENDENT REVIEW PENDING · PRODUCTION HOLD.
+
+
+## 25. Version 1.3.0-draft — 1,000 candidate action portfolio and country federation
+
+**Status:** DOCUMENTATION / CATALOGUE ONLY · NOT SCHEDULED · NOT EXECUTED · NOT APPROVED.
+
+The detailed specification is in `docs/QQQ-1000-ACTION-PORTFOLIO-AND-COUNTRY-FEDERATION-v1.md`; the machine-readable register is `docs/QQQ-1000-ACTION-CANDIDATE-CATALOGUE-v1.csv`.
+
+### 25.1 Catalogue reconciliation
+
+The CSV contains exactly 1,000 candidate rows at generation time, organized as ten portfolios (A–J) of 100 each: 960 domain-scoped candidates (24 existing factor families × 40 lifecycle patterns) and 40 cross-domain controls. Candidate status is `PROPOSED_NOT_SCHEDULED_NOT_EXECUTED`; owner `UNASSIGNED`; priority `UNRANKED`; approval `NOT_REQUESTED_OR_GRANTED`. Repository/CI validation remains pending until checks run against the exact resulting head.
+
+The ten portfolios cover strategy and governance; factor/element models; discovery; data quality and evidence; relationships and analysis; research and testing; recommendations; governed action planning; verification/reporting; and learning/continuous improvement. This is a bounded candidate catalogue, not 1,000 completed tasks or a promise that all candidates should be executed.
+
+### 25.2 Subproject routing and levels
+
+The six user-facing views route to the existing canonical workstreams without creating duplicate services:
+- QQQ-SP01 Factor & Element → QQQ-FACTOR-01.
+- QQQ-SP02 Relationship Intelligence → QQQ-REL-02.
+- QQQ-SP03 Exploration & Discovery → QQQ-RSRCH-03.
+- QQQ-SP04 Research, Study & Testing → QQQ-RSRCH-03.
+- QQQ-SP05 Recommendation & Governed Action → QQQ-ACT-04.
+- QQQ-SP06 Country Intelligence Federation → QQQ-COUNTRY-05.
+
+Strategic owns outcomes, priorities, decision rights and risk appetite. Conceptual owns ontology, factor/relationship definitions, indicators, evidence contracts and interoperability. Tactical owns authorized discovery, analysis, synthetic tests, recommendation packets, bounded actions, verification and reporting. Feedback between levels requires validation, review and versioned change control.
+
+### 25.3 Country federation
+
+Use `QQQ-COUNTRY-{ISO3}` as the country root and reuse the same six views under a locally governed source, indicator, factor, relationship, risk and recommendation registry. Uganda (`UGA`) is proposed as the first research template only; it is not a government partnership, official endorsement or live data connection.
+
+The UGA starter maps to the Uganda National Data Strategy launch (20 October 2026), the Digital Transformation Roadmap and the e-Government Interoperability Framework Reference Architecture. Those public documents inform a research template; any implementation still requires current primary-source review, local legal/privacy assessment, local owners and separate authorization. No sensitive institutional or personal data is in scope.
+
+### 25.4 Framework crosswalk and authority
+
+Use versioned crosswalks for NIST AI RMF / AI Agent Standards Initiative / agent identity design tenets, OWASP Agentic Applications Top 10 / Agent Control Standard, Singapore IMDA Model AI Governance Framework for Agentic AI, ISO/IEC 42001 and 23894, OECD Digital Government Policy Framework, NIST CSF 2.0, ISO/IEC 27001 and ISO 31000. A crosswalk is not implementation, certification or legal compliance; record mapping, implementation, testing and independent review as separate states.
+
+Retain the existing A0–A4 authority model. No blanket/full permissions are granted. Model output is a proposal, never authorization. Every future consequential action must have authenticated identity, deterministic policy approval, exact-scope human authorization, bounded budget/time/scope, cancellation and recovery controls, and independent postcondition verification. No agent self-promotes or approves its own consequential action.
+
+### 25.5 Release status
+
+**DESIGN / CATALOGUE:** added to this feature branch.  
+**CSV count:** 1,000 rows generated and portfolio counts checked by the generation process.  
+**EXACT-HEAD CI / repository-side schema validation:** PENDING / NOT VERIFIED.  
+**ACCOUNTABLE OWNERS / INDEPENDENT REVIEW:** UNASSIGNED / PENDING.  
+**APPROVALS / AUTOMATION / SCHEDULES / LIVE CONNECTORS:** NOT GRANTED / NOT ACTIVATED / NOT VERIFIED.  
+**MERGE / DEPLOYMENT / PRODUCTION:** NOT PERFORMED / HOLD.
+
+Only promote candidates through the action lifecycle after evidence, ownership, review, funding/resource decisions and exact-scope approval exist. The infinity horizon means extensible governed improvement, not unbounded autonomous execution.
