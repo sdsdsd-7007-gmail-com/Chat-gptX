@@ -164,3 +164,5 @@ This review separates digital governance, water treatment, energy systems and OT
 
 ## PROJECT Q+ ↔ QQQ — master integration and governed autopilot
 - [PROJECT Q+ ↔ QQQ master integration and governed autopilot architecture](docs/PROJECT-QPLUS-QQQ-MASTER-INTEGRATION-AUTOPILOT-ARCHITECTURE.md)
+- [QQQ 1,000-action candidate catalogue (CSV)](docs/QQQ-1000-ACTION-CANDIDATE-CATALOGUE-v1.csv)
+- [QQQ 1,000-action portfolio and country federation blueprint](docs/QQQ-1000-ACTION-PORTFOLIO-AND-COUNTRY-FEDERATION-v1.md)
