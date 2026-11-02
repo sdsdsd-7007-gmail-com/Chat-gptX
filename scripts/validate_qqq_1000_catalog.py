@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Validate the QQQ 1,000-slot planning catalogue without activating actions."""
+from __future__ import annotations
+
+import csv
+import sys
+from pathlib import Path
+from typing import Iterable, Mapping
+
+ROOT = Path(__file__).resolve().parents[1]
+CATALOG_PATH = ROOT / "docs/qz-intelligence/QQQ-1000-ACTION-CATALOGUE-001.csv"
+PROJECT_IDS = {f"ZP-{i:02d}" for i in range(1, 21)}
+FAMILY_IDS = {f"F{i:02d}" for i in range(1, 11)}
+GATE_IDS = {f"G{i:02d}" for i in range(1, 6)}
+EXPECTED_COUNT = len(PROJECT_IDS) * len(FAMILY_IDS) * len(GATE_IDS)
+EXPECTED_COLUMNS = {
+    "action_id", "project_id", "project_name", "project_scope",
+    "action_family_id", "action_family", "lifecycle_gate_id",
+    "lifecycle_gate", "primary_level", "candidate_recommendation",
+    "required_evidence", "acceptance_criteria", "owner_role",
+    "independent_reviewer", "action_status", "approval_status",
+    "execution_authorized", "evidence_status", "notes",
+}
+
+
+def validate_rows(rows: Iterable[Mapping[str, str]]) -> list[str]:
+    records = list(rows)
+    errors: list[str] = []
+    if len(records) != EXPECTED_COUNT:
+        errors.append(f"expected {EXPECTED_COUNT} slots, found {len(records)}")
+
+    ids = [row.get("action_id", "") for row in records]
+    if len(set(ids)) != len(ids):
+        errors.append("action_id values must be unique")
+
+    projects = {row.get("project_id", "") for row in records}
+    families = {row.get("action_family_id", "") for row in records}
+    gates = {row.get("lifecycle_gate_id", "") for row in records}
+    if projects != PROJECT_IDS:
+        errors.append("project_id set must be exactly ZP-01 through ZP-20")
+    if families != FAMILY_IDS:
+        errors.append("action_family_id set must be exactly F01 through F10")
+    if gates != GATE_IDS:
+        errors.append("lifecycle_gate_id set must be exactly G01 through G05")
+
+    expected_ids = {
+        f"QQQ-ACT-{project_id}-{family_id}-{gate_id}"
+        for project_id in PROJECT_IDS
+        for family_id in FAMILY_IDS
+        for gate_id in GATE_IDS
+    }
+    if set(ids) != expected_ids:
+        errors.append("action_id set does not match the full project × family × gate product")
+
+    per_project: dict[str, int] = {}
+    for index, row in enumerate(records, start=2):
+        for column in EXPECTED_COLUMNS:
+            if not row.get(column, "").strip():
+                errors.append(f"row {index}: {column} must not be empty")
+                break
+        project_id = row.get("project_id", "")
+        per_project[project_id] = per_project.get(project_id, 0) + 1
+        if row.get("action_status") != "UNINSTANTIATED":
+            errors.append(f"row {index}: action_status must remain UNINSTANTIATED")
+        if row.get("approval_status") != "NOT_REQUESTED":
+            errors.append(f"row {index}: approval_status must remain NOT_REQUESTED")
+        if row.get("execution_authorized") != "FALSE":
+            errors.append(f"row {index}: execution_authorized must remain FALSE")
+        if row.get("owner_role") != "UNASSIGNED":
+            errors.append(f"row {index}: owner_role must remain UNASSIGNED until assigned")
+        if row.get("independent_reviewer") != "UNASSIGNED":
+            errors.append(f"row {index}: independent_reviewer must remain UNASSIGNED until appointed")
+        if row.get("evidence_status") != "UNKNOWN":
+            errors.append(f"row {index}: evidence_status must remain UNKNOWN until assessed")
+        if row.get("primary_level") not in {"Strategic", "Conceptual", "Tactical"}:
+            errors.append(f"row {index}: invalid primary_level")
+    if any(count != 50 for count in per_project.values()):
+        errors.append("each of the 20 projects must contain exactly 50 planning slots")
+    return errors
+
+
+def main() -> int:
+    if not CATALOG_PATH.is_file():
+        print(f"FAIL: catalogue not found: {CATALOG_PATH}", file=sys.stderr)
+        return 1
+    with CATALOG_PATH.open(encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle)
+        if set(reader.fieldnames or []) != EXPECTED_COLUMNS:
+            print("FAIL: catalogue columns do not match the required schema", file=sys.stderr)
+            return 1
+        errors = validate_rows(reader)
+    if errors:
+        for error in errors:
+            print(f"FAIL: {error}", file=sys.stderr)
+        return 1
+    print(
+        "PASS: 1,000 unique planning slots; 20 projects × 10 action families × "
+        "5 lifecycle gates; all remain uninstantiated, unapproved and unauthorized."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
