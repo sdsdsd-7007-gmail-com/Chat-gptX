@@ -1,7 +1,7 @@
 # Project Q / QZ Release Readiness Audit — 2026-11-02
 
 **Report ID:** QZ-RRA-2026-11-02  
-**Version:** 1.4.0  
+**Version:** 1.5.0  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Audit branch:** `feature/qz-autopilot-master-control-register-001`  
 **Audit date:** 2026-11-02  
@@ -168,3 +168,41 @@ The architecture revision is design-only. It is not deployed and confers no prod
 **Production:** NO-GO — HOLD.
 
 This addendum supersedes the ten-PR inventory in earlier audit snapshots. It does not erase their historical context.
+
+
+## 9. 2026-11-02 addendum — QQQ v100 fail-closed validator hardening
+
+### 9.1 New defect found by code review
+
+A second-order review of PR #7's recommendation-set validator found that malformed JSON types for `owner_role` or `reviewer_role` could throw a TypeError during the distinct-role comparison. This bypassed the validator's normal structured-error return path. It was not covered by the preceding 59-test suite.
+
+### 9.2 Correction and regression coverage
+
+The role comparison now executes only when both values pass the `nonEmptyString` predicate. Invalid types are reported as validation errors rather than causing the validator to throw.
+
+Two regression tests were added:
+- numeric `owner_role` returns `valid: false` and an owner-role type error without throwing;
+- object-valued `reviewer_role` returns `valid: false` and a reviewer-role type error without throwing.
+
+### 9.3 Exact-head CI evidence
+
+Latest PR #7 head: `ff29bba7b346001eaa294473f7b6f840874b39b0`.
+
+| Workflow | Run ID | Result |
+|---|---:|---|
+| QQQ v100 Node Contract Tests | `41446650773` | 61 passed, 0 failed |
+| QZ telemetry contract tests | `41446651054` | 61 passed, 0 failed |
+
+Both workflows completed successfully on the exact same head. They execute the same 61-test suite; this is not 122 unique tests. Run logs were retrieved and inspected.
+
+### 9.4 Updated PR #7 disposition
+
+PR #7 remains open, draft and unmerged, based on `feature/qz-hardening-recommendations`. No independent review has been recorded. The latest test result improves code confidence but does not resolve PR ancestry review, independent review, branch protection, full integration, security, staging, acceptance or recovery gates.
+
+**Production remains NO-GO — HOLD.** No merge, branch-protection change, release, environment activation or deployment was performed.
+
+### 9.5 Version history
+
+| Version | Date | Change |
+|---|---|---|
+| 1.5.0 | 2026-11-02 | Added second-order validator finding, fail-closed role-type correction, two regression tests and exact-head dual-workflow evidence (61/61 each). |
