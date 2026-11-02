@@ -144,3 +144,8 @@ The v203.0 matrix is treated as a proposed governance and capability framework. 
 - [Realm-X Generation 12.1 and QQQ telemetry assurance review](docs/PROJECT-Q-REALMX-OMEGA50-GENERATION-12-1-TELEMETRY-ASSURANCE-REVIEW.md)
 
 This review treats the 18-panel, 195+ country-node, 0.9 ms, 43.5% CPU reduction, 1,024 msg/s, zero-loss, eBPF/io_uring, TimescaleDB, HMAC and background-autopilot statements as user-supplied claims until instrumented evidence and reproducible tests are attached. It defines measurable KPIs, data-integrity checks, cryptographic webhook controls and staged release gates. Documentation only; no runtime was enabled or modified.
+
+## Project Q — Autopilot v1.5.0 and Pinnacle Harmonization assurance
+- [Autopilot v1.5.0 and Pinnacle Harmonization assurance review](docs/PROJECT-Q-AUTOPILOT-V1-5-0-PINNACLE-HARMONIZATION-ASSURANCE-REVIEW.md)
+
+This review records the missing metric fields as MISSING, distinguishes release/version claims from verified deployment, and defines acceptance evidence for eBPF, io_uring, TimescaleDB, CMARE ingestion/DLQ, HMAC webhooks, POA-04 scheduling, and service-specific SLOs. It does not activate an autopilot or modify production resources.
