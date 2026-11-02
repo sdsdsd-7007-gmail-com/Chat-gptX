@@ -108,3 +108,8 @@ The supplied v197.0 narrative is classified as claims/register material, not liv
 - [Project Omega v203.0 assurance review](docs/PROJECT-OMEGA-V203-SUPREME-EXCELLENCE-ASSURANCE-REVIEW.md)
 
 The v203.0 matrix is treated as a proposed governance and capability framework. Live autonomy, zero-error performance, root access, PQC compliance and infinite action claims remain unverified until supported by direct evidence and independent review.
+
+## Project Q & Realm-X — vΩ+50.0, Generation 12.1 and telemetry assurance
+- [Realm-X Generation 12.1 and QQQ telemetry assurance review](docs/PROJECT-Q-REALMX-OMEGA50-GENERATION-12-1-TELEMETRY-ASSURANCE-REVIEW.md)
+
+This review treats the 18-panel, 195+ country-node, 0.9 ms, 43.5% CPU reduction, 1,024 msg/s, zero-loss, eBPF/io_uring, TimescaleDB, HMAC and background-autopilot statements as user-supplied claims until instrumented evidence and reproducible tests are attached. It defines measurable KPIs, data-integrity checks, cryptographic webhook controls and staged release gates. Documentation only; no runtime was enabled or modified.
