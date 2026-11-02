@@ -742,3 +742,23 @@ Only promote candidates through the action lifecycle after evidence, ownership, 
 The candidate catalogue is guarded by `scripts/validate_qqq_action_catalogue.py`, with positive and negative contract tests in `tests/test_qqq_action_catalogue.py` and the read-only GitHub Actions workflow `.github/workflows/qqq-action-catalogue-validation.yml`. The checks cover exact row count and ordered IDs; portfolio/domain/core distribution; operating-level and lifecycle-stage distribution; six-subproject routing; country-scoped portfolio routing; and non-approval/non-execution guardrails. The validator rejects broad permission language.
 
 The workflow has been added to the feature branch. Its exact-head run result must be read back before claiming PASS. A code-level validator and passing fixture tests do not constitute independent review or release approval.
+
+
+### 25.7 Validation and parent-ref evidence — 2026-11-02
+
+**QQQ catalogue validation**
+- Workflow run **41455634755** (run #11), job **125311479101**, completed successfully.
+- The job checked out PR merge-preview commit `a04982fd33c68c05cf40f70a7b3b8acd1ff0798c`, which merged PR #16 head `f870b019c0fa7f46c9202d0f3a8adbff2ac4a07e` into base branch head `fed1fde79f29c531749873c109a5dc86800b8b6f`.
+- All **8 positive/negative Python contract tests passed**.
+- The catalogue validator reported **PASS** for 1,000 ordered unique IDs; 10 portfolios × 100; 24 domains × 40 plus 40 cross-domain controls; 300/300/400 strategic/conceptual/tactical distribution; 10 lifecycle stages × 100; all six subproject routes; and unapproved/unexecuted status controls.
+- This is merge-preview CI evidence containing the recorded PR head. The combined commit-status API returned no status contexts; do not label that API response as an all-checks PASS.
+
+**Selected parent-stack validation**
+- PR #7 run **41446659868**: merge-preview workflow succeeded; its Node contract suite reports **61/61 passing**.
+- PR #14 run **41437375090**: workflow succeeded; its Node contract suite reports **64/64 passing**.
+- PR #15 run **41454354290**: merge-preview workflow succeeded on a preview merging PR #15 head `fed1fde79f29c531749873c109a5dc86800b8b6f` into PR #14 head `7b1fe7af5f3638a074ef6ba1b5c6ff507b34dbf9`; Kubernetes YAML and SQL invariants passed, the migration applied to a disposable PostgreSQL 18.6 CI database, and the database smoke tests passed.
+
+**Parent-ref reconciliation**
+Read-only compare results now show the live base refs aligned with their parent heads: PR #14's base ref equals PR #7 head; PR #15's base ref equals PR #14 head; PR #16's base ref equals PR #15 head. The earlier recorded drift is therefore resolved in the current refs; no rebase, merge or base retarget was performed.
+
+**Still open:** no submitted review was returned for PRs #7, #14, #15 or #16; exact combined status contexts were empty in the inspected responses; owner/admin branch-protection confirmation remains outstanding. PR #7 is still draft. Production remains HOLD.
