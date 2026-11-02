@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: omega-observer
+  namespace: omega-system
+  labels:
+    app.kubernetes.io/name: omega-observer
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: omega-observer
+  ports:
+    - name: webhook
+      port: 8080
+      targetPort: health
+      protocol: TCP
+    - name: metrics
+      port: 9090
+      targetPort: metrics
+      protocol: TCP
