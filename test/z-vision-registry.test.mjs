@@ -62,3 +62,11 @@ test("integration architecture preserves the six Z pillars and release boundary"
   assert.match(doc, /Model output is a proposal/);
   assert.match(doc, /Missing evidence is UNKNOWN/);
 });
+
+test("Z architecture SVG exposes the Q-to-Z flow and six pillars", async () => {
+  const svg = await readFile(new URL("Z-VISION-QQQ-ARCHITECTURE-v1.svg", root), "utf8");
+  assert.match(svg, /<svg[^>]+viewBox="0 0 1600 1080"/);
+  for (const label of ["PROJECT Q", "QZ / Q&amp;Z", "PROJECT Z", "GLOBAL SCANNING", "MARKET X", "SDX", "RISK &amp; RESILIENCE", "TECH &amp; INNOVATION", "THE IMPACT", "BOUNDED AUTOPILOT"]) {
+    assert.ok(svg.includes(label), "architecture map is missing: " + label);
+  }
+});
