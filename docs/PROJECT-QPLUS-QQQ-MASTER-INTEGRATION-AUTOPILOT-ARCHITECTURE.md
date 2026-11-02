@@ -1,9 +1,9 @@
 # PROJECT Q+ ↔ QQQ — Master Integration and Governed Autopilot Architecture
 
 **Document ID:** PROJECT-QPLUS-QQQ-AUTOPILOT-MASTER  
-**Version:** 1.3.0-draft  
+**Version:** 1.4.0-draft  
 **Review date:** 2026-11-02  
-**Revision note:** 1.3.0-draft — adds the 1,000-candidate governed action catalogue, country federation blueprint and explicit links to the catalogue CSV; no runtime or production activation.
+**Revision note:** 1.4.0-draft — adds dedicated QQQ-SP06 country-federation candidates, catalogue validator and positive/negative tests; no runtime or production activation.
 **Evidence anchor proposed:** EV-20261102  
 **Parent architecture:** Project Q → QQQ → QZ → Z / SDX  
 **Proposed domains:** PROJECT Q+, LASTA-X, XC-PRIME, QQQ, EV-20261102  
@@ -689,7 +689,7 @@ This is a backward-compatible architecture/documentation extension: **1.2.0-draf
 **Disposition:** DESIGN EXTENSION READY FOR REVIEW · IMPLEMENTATION NOT CLAIMED · INDEPENDENT REVIEW PENDING · PRODUCTION HOLD.
 
 
-## 25. Version 1.3.0-draft — 1,000 candidate action portfolio and country federation
+## 25. Version 1.4.0-draft — 1,000 candidate action portfolio and country federation
 
 **Status:** DOCUMENTATION / CATALOGUE ONLY · NOT SCHEDULED · NOT EXECUTED · NOT APPROVED.
 
@@ -699,7 +699,7 @@ The detailed specification is in `docs/QQQ-1000-ACTION-PORTFOLIO-AND-COUNTRY-FED
 
 The CSV contains exactly 1,000 candidate rows at generation time, organized as ten portfolios (A–J) of 100 each: 960 domain-scoped candidates (24 existing factor families × 40 lifecycle patterns) and 40 cross-domain controls. Candidate status is `PROPOSED_NOT_SCHEDULED_NOT_EXECUTED`; owner `UNASSIGNED`; priority `UNRANKED`; approval `NOT_REQUESTED_OR_GRANTED`. Repository/CI validation remains pending until checks run against the exact resulting head.
 
-The ten portfolios cover strategy and governance; factor/element models; discovery; data quality and evidence; relationships and analysis; research and testing; recommendations; governed action planning; verification/reporting; and learning/continuous improvement. This is a bounded candidate catalogue, not 1,000 completed tasks or a promise that all candidates should be executed.
+The ten portfolios cover strategy and governance; factor/element models; discovery; data quality and evidence; relationships and analysis; research and testing; recommendations; governed action planning; monitoring/verification/reporting; and country federation with continuous learning. Portfolio J has dedicated QQQ-SP06 / QQQ-COUNTRY-05 candidates. This is a bounded candidate catalogue, not 1,000 completed tasks or a promise that all candidates should be executed.
 
 ### 25.2 Subproject routing and levels
 
@@ -729,9 +729,16 @@ Retain the existing A0–A4 authority model. No blanket/full permissions are gra
 
 **DESIGN / CATALOGUE:** added to this feature branch.  
 **CSV count:** 1,000 rows generated and portfolio counts checked by the generation process.  
-**EXACT-HEAD CI / repository-side schema validation:** PENDING / NOT VERIFIED.  
+**CATALOGUE VALIDATOR / POSITIVE-NEGATIVE TESTS:** ADDED; exact-head workflow result PENDING / NOT VERIFIED.  
 **ACCOUNTABLE OWNERS / INDEPENDENT REVIEW:** UNASSIGNED / PENDING.  
 **APPROVALS / AUTOMATION / SCHEDULES / LIVE CONNECTORS:** NOT GRANTED / NOT ACTIVATED / NOT VERIFIED.  
 **MERGE / DEPLOYMENT / PRODUCTION:** NOT PERFORMED / HOLD.
 
 Only promote candidates through the action lifecycle after evidence, ownership, review, funding/resource decisions and exact-scope approval exist. The infinity horizon means extensible governed improvement, not unbounded autonomous execution.
+
+
+### 25.6 Catalogue validation controls
+
+The candidate catalogue is guarded by `scripts/validate_qqq_action_catalogue.py`, with positive and negative contract tests in `tests/test_qqq_action_catalogue.py` and the read-only GitHub Actions workflow `.github/workflows/qqq-action-catalogue-validation.yml`. The checks cover exact row count and ordered IDs; portfolio/domain/core distribution; operating-level and lifecycle-stage distribution; six-subproject routing; country-scoped portfolio routing; and non-approval/non-execution guardrails. The validator rejects broad permission language.
+
+The workflow has been added to the feature branch. Its exact-head run result must be read back before claiming PASS. A code-level validator and passing fixture tests do not constitute independent review or release approval.
