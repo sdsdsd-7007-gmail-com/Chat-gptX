@@ -10,11 +10,11 @@ export async function recoverKey({keyId,recoveryManifest,approvals,requesterId,a
   if(approvals.length<2||ids.some(id=>typeof id!=='string'||!id)||new Set(ids).size!==ids.length||ids.includes(requesterId)||approvals.some(a=>a.role!=='RECOVERY_APPROVER'||a.verified!==true))return{valid:false,reason:'TWO_DISTINCT_INDEPENDENT_RECOVERY_APPROVALS_REQUIRED'};
   if(!iso(key.validUntil)||at>=key.validUntil)return{valid:false,reason:'KEY_EXPIRED_CANNOT_BE_RECOVERED'};
   try {
-    const restored=await recoveryProvider.restoreKeyReference({keyId,backupId:recoveryManifest.backupId});
-    if(!restored||restored.keyId!==keyId||restored.privateMaterialReturned===true||restored.status!=='STAGED')return{valid:false,reason:'RECOVERY_PROVIDER_RETURNED_INVALID_STAGED_REFERENCE'};
+    const restored=await recoveryProvider.restoreKeyReference({keyId,backupId:recoveryManifest.backupId,expectedArtifactSha256:recoveryManifest.artifactSha256,requireImmutableVersion:true});
+    if(!restored||restored.keyId!==keyId||restored.privateMaterialReturned===true||restored.status!=='STAGED'||typeof restored.objectVersionId!=='string'||!restored.objectVersionId||restored.artifactSha256!==recoveryManifest.artifactSha256||restored.immutable!==true)return{valid:false,reason:'RECOVERY_PROVIDER_RETURNED_UNBOUND_OR_MUTABLE_BACKUP'};
     const update=await keyDirectory.setKeyStatus(keyId,'PENDING_REVALIDATION',{at,approvals:ids,recoveryReference:restored.referenceId});
     if(!update||update.accepted!==true)return{valid:false,reason:'RECOVERY_STATUS_UPDATE_NOT_CONFIRMED'};
-    return{valid:true,status:'PENDING_REVALIDATION',referenceId:restored.referenceId,productionUse:false};
+    return{valid:true,status:'PENDING_REVALIDATION',referenceId:restored.referenceId,objectVersionId:restored.objectVersionId,artifactSha256:restored.artifactSha256,productionUse:false};
   } catch { return {valid:false,reason:'RECOVERY_PROVIDER_FAILED'}; }
 }
 export async function emergencyRevokeKey({keyId,incidentId,actorId,at,approvals,keyDirectory,auditSink}={}) {
