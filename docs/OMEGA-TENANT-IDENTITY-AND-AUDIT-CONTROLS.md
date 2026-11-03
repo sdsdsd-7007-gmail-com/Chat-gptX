@@ -14,14 +14,14 @@ The previous smoke test selected Tenant A in app.tenant_id and checked a cross-t
 
 ## 2. New migration sequence
 
-Apply in order in a fresh isolated database:
+Apply in order in a fresh isolated database on a **disposable PostgreSQL cluster**. Do not run this smoke suite on a shared PostgreSQL cluster: it creates, drops and recreates cluster-wide roles such as `omega_login_a`, which can affect other databases on the same cluster:
 
 1. db/migrations/0001_omega_core.sql — original normalized schema and initial RLS baseline.
 2. db/tests/0001_omega_core_smoke.sql — baseline relational and metric smoke tests.
 3. db/migrations/0002_authenticated_tenant_binding.sql — replaces the initial tenant policies with authenticated-login binding and adds append-only audit triggers.
 4. db/tests/0002_authenticated_tenant_binding_smoke.sql — negative tenant-substitution, isolation and audit mutation tests.
 
-**Operational rule:** run migration 0002 as a PostgreSQL superuser. It creates a dedicated policy-owner role and transfers protected object ownership; ordinary CREATEROLE is insufficient for this operation. Fail early rather than allowing a partially privileged migration attempt. Do not provision or connect application roles between steps 1 and 3. The 0001 GUC policy is a transitional baseline, not an approved runtime authorization boundary. Do not expose the database until 0002 and its configuration are reviewed and installed.
+**Operational rule:** run migration 0002 as a PostgreSQL superuser. It creates a dedicated policy-owner role and transfers protected object ownership; ordinary CREATEROLE is insufficient for this operation. Fail early rather than allowing a partially privileged migration attempt. The isolated `NOLOGIN` `omega_app_ci` role created by the baseline smoke test is a test-only fixture and is permitted before step 3. Do not provision or connect real application login roles until migration 0002 and its configuration are installed and reviewed. Run all role-creation/drop/recreation smoke tests only on the disposable PostgreSQL cluster described above. The 0001 GUC policy is a transitional baseline, not an approved runtime authorization boundary. Do not expose the database until 0002 and its configuration are reviewed and installed.
 
 ## 3. Identity model
 
