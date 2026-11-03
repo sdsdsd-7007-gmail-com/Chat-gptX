@@ -87,7 +87,7 @@ A sourced report has been added: [QZ/ASSD Performance & Progress-over-Time Repor
 - Sample: 51 workflow attempts from `feature/qz-assd-foundation`, 2026-10-28 through 2026-10-29 UTC.
 - Outcomes: 36 success, 4 failure, 11 cancelled.
 - Success among non-cancelled attempts: 36/40 = 90.0%.
-- Observed run-start-to-final-update duration: p50 11 seconds, p90 15 seconds, max 17 seconds.
+- Observed run-start-to-final-update duration across 51 attempts: p50 11 seconds, p95 16 seconds, p99 17 seconds, maximum 17 seconds. Percentiles use the nearest-rank method (rank = ceil(p × n)) on whole-second durations.
 - Interpretation: these are CI workflow metrics only. Production request latency, end-to-end agent quality, cost, customer satisfaction, source freshness of a live system and savings remain NOT CONNECTED or UNKNOWN.
 
 See [CI_DURATION_TREND.svg](reports/CI_DURATION_TREND.svg), [CI_OUTCOME_DISTRIBUTION.svg](reports/CI_OUTCOME_DISTRIBUTION.svg) and [raw CI run history](reports/CI_RUN_HISTORY_2026-10-29.csv).
