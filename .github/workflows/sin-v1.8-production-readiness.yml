@@ -1,0 +1,36 @@
+name: SIN v1.8 Production Readiness Contracts
+on:
+  pull_request:
+    branches: [sin-v1.7-rebased-20261104]
+    paths:
+      - 'src/sin/production-adapter-preflight.mjs'
+      - 'test/sin-v1.8-production-adapter-preflight.test.mjs'
+      - '.github/workflows/sin-v1.8-production-readiness.yml'
+      - 'docs/SIN-v1.8-PRODUCTION-INTEGRATION-READINESS.md'
+  push:
+    branches: [sin-v1.8-production-integration-readiness]
+    paths:
+      - 'src/sin/production-adapter-preflight.mjs'
+      - 'test/sin-v1.8-production-adapter-preflight.test.mjs'
+      - '.github/workflows/sin-v1.8-production-readiness.yml'
+      - 'docs/SIN-v1.8-PRODUCTION-INTEGRATION-READINESS.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sin-v1.8-production-readiness-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  contract-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact commit without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Record Node runtime
+        run: node --version
+      - name: Run SIN v1.8 fail-closed contract tests
+        run: node --test test/sin-v1.8-production-adapter-preflight.test.mjs
