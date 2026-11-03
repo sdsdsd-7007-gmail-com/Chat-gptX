@@ -10,7 +10,15 @@ v1.5 established trust/KMS, external checkpoint, recovery and evidence contracts
 ## Signed approval attestation
 `verifySignedApproval` verifies Ed25519 signature, exact action/resource/role/scope, active identity, active key, key-subject binding, key fingerprint, key validity and a maximum ten-minute approval lifetime. A nonce store must atomically consume each nonce; absent/unavailable/replayed nonce storage fails closed. `verifyDistinctApprovalSet` enforces minimum count, distinct approvers and requester separation.
 
-The signature is over canonical JSON containing key ID, algorithm and complete approval payload. Approvals are scoped to one action and one resource. Reuse for another operation is rejected.
+The signature is over the UTF-8 bytes of the exact string returned by `canonicalize({ keyId, algorithm, payload })`, where `algorithm` is `Ed25519`. The canonicalization contract is:
+- Accept only `null`, strings, booleans, finite numbers, arrays, and plain JSON objects (ordinary or null prototype).
+- Serialize strings, keys, booleans, null, and finite numbers using ECMAScript `JSON.stringify` behavior; numbers therefore use the runtime's ECMAScript number-to-string representation.
+- Preserve array order and serialize arrays without whitespace. Reject sparse arrays and arrays with custom enumerable properties.
+- For objects, include own enumerable string-keyed properties only, sorted in ascending JavaScript string order (UTF-16 code-unit order); serialize each key and value recursively with no insignificant whitespace.
+- Reject undefined values, non-finite numbers, non-plain objects, symbol keys, and accessor properties. Do not apply Unicode normalization.
+- The signed envelope is exactly the object with the three members `keyId`, `algorithm`, and `payload`; encode the resulting canonical string as UTF-8 before Ed25519 signing or verification.
+
+Independent signers MUST implement these byte-level rules exactly and use cross-language test vectors before integration. Approvals are scoped to one action and one resource. Reuse for another operation is rejected.
 
 ## Integration boundaries
 Adapters remain interfaces exercised with deterministic test doubles. The nonce store's atomicity, independent identity proofing, KMS/HSM custody, revocation propagation, and external audit retention are not established by local tests. Production adoption must use separately administered services, workload identity, monitored network boundaries, and failure-tested service-level objectives.
