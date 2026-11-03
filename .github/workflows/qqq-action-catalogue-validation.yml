@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - feature/omega-x-v13-v15-assurance-v1
+      - feature/qqq-iam-synthetic-reference-harness-v1
   pull_request:
     branches:
       - feature/omega-x-v7-v10-assurance-hardening-v1
+      - feature/omega-x-v13-v15-assurance-v1
   workflow_dispatch:
 
 permissions:
