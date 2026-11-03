@@ -1,9 +1,9 @@
 # PROJECT Q+ ↔ QQQ — Master Integration and Governed Autopilot Architecture
 
 **Document ID:** PROJECT-QPLUS-QQQ-AUTOPILOT-MASTER  
-**Version:** 1.5.0-draft  
+**Version:** 1.6.0-draft  
 **Review date:** 2026-11-03  
-**Revision note:** 1.5.0-draft — adds a NIST ten-agent-identity-tenet control-to-test crosswalk, QQQ-specific supplemental controls and a static validation gate; no identity runtime or production activation.
+**Revision note:** 1.6.0-draft — adds a synthetic, dependency-free reference model and CI tests for identity binding, delegated-scope attenuation, zero standing privilege and short-lived/revocable grants; no production identity runtime or activation.
 **Evidence anchor proposed:** EV-20261102  
 **Parent architecture:** Project Q → QQQ → QZ → Z / SDX  
 **Proposed domains:** PROJECT Q+, LASTA-X, XC-PRIME, QQQ, EV-20261102  
@@ -829,3 +829,15 @@ The matrix and its test scenarios remain:
 - Owner state: `UNASSIGNED`.
 
 No identity provider, credentials, keys, policy engine, ACS middleware hook, runtime monitoring service, scheduler, live connector, human approval or additional permission was created or activated. No production, staging, institutional or personal data was accessed. No branch was merged or retargeted. Independent review and repository owner/admin confirmation remain required; production stays **HOLD**.
+
+
+## 17. Synthetic IAM reference harness — v1.6.0-draft
+
+A dependency-free synthetic reference model now exercises a limited subset of NIST agent-identity design controls:
+
+- distinct synthetic identity binding across issuer, subject, workload, environment and configuration;
+- child delegation scopes constrained to the parent grant;
+- deny-by-default behavior when no active task grant exists;
+- audience-bound, time-bounded and revocable synthetic grants/delegations.
+
+The implementation and test boundaries are documented in `docs/QQQ-IAM-SYNTHETIC-AUTHORIZATION-REFERENCE-HARNESS-v1.md`. CI runs the positive and negative fixture suite. This is a deterministic reference model only: it does not authenticate cryptographic identities, issue or validate real credentials, enforce policy at a service boundary, create immutable audit evidence, or prove production security. NIST tenets 05–10 remain design-mapped but are not implemented by this harness. Production remains HOLD.
