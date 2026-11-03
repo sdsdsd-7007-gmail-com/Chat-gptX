@@ -21,7 +21,7 @@ Translate a human-approved values charter into observable operating rules and te
 4. Analysis and model-generated content.
 5. Monitoring, independent evidence, correction and lessons learned.
 
-A lower layer cannot override a higher layer. A generated explanation or claim of values alignment is not authorization evidence.
+Layers 1–3 constrain all analysis and actions. Layer 4 produces non-authoritative analysis and model-generated content. Layer 5 is a control and feedback stage, not a lower authority layer. Independent evidence and correction can invalidate an analysis-derived recommendation, require escalation, or block approval and execution. Layer 5 cannot grant authorization. A generated explanation or claim of values alignment is not authorization evidence.
 
 ## Source and cultural integrity
 The “Rahmah lil-'Alamin” library and religious/cultural references need a source register, edition/translation, context, intended audience, permitted use, qualified reviewer and correction pathway. Preserve source fidelity; do not present a generated paraphrase as universal consensus. AMAOG and SIONS remain non-canonical until an accountable owner confirms their definitions, interfaces and decision rights.
