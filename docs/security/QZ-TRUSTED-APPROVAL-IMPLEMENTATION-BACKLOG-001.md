@@ -40,8 +40,9 @@ This backlog converts the proposed trusted-approval design into reviewable work 
 | Adapter failure and failover | QZ-AT-019, QZ-AT-020 |
 | Recovery and rollback | QZ-AT-021, QZ-AT-022 |
 | End-to-end release evidence | QZ-AT-023 |
+| Tenant identity, pooler isolation and audit immutability | QZ-AT-024 |
 
-The existing 23 tests are a baseline. The implementation team must add approval-specific negative and concurrency tests where the existing test descriptions do not fully exercise the new design. Do not claim traceability alone proves coverage.
+The existing 24 tests are the baseline. The implementation team must add approval-specific negative and concurrency tests where the existing test descriptions do not fully exercise the new design. Do not claim traceability alone proves coverage.
 
 ## Suggested sequencing and dependencies
 
@@ -58,7 +59,7 @@ The existing 23 tests are a baseline. The implementation team must add approval-
 Use evidence-based counts only:
 - Work packages completed: 0/12 at publication.
 - Work packages independently accepted: 0/12.
-- Baseline staging tests executed: 0/23 at publication.
+- Baseline staging tests executed: 0/24 at publication.
 - Approval-specific additional tests: scope not yet finalized.
 - Production release: HOLD.
 
