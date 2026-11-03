@@ -13,12 +13,15 @@ export function isVerifiedApprovalSet(value){return Array.isArray(value)&&verifi
  * sources. nonceStore.consume must atomically reject previously consumed nonces.
  * No caller-supplied "verified" boolean is trusted.
  */
-export async function verifySignedApproval({attestation,expectedAction,expectedResourceId,requiredRole,requiredScope,at,keyDirectory,identityProvider,nonceStore}={}) {
+export async function verifySignedApproval({attestation,expectedAction,expectedResourceId,requiredRole,requiredScope,expectedManifestId,expectedBackupId,expectedArtifactSha256,at,keyDirectory,identityProvider,nonceStore}={}) {
   if(!attestation||!attestation.payload||!attestation.signature||!['getKey'].every(m=>typeof keyDirectory?.[m]==='function')||
     typeof identityProvider?.getPrincipal!=='function'||typeof nonceStore?.consume!=='function')return{valid:false,reason:'APPROVAL_TRUST_ADAPTERS_REQUIRED'};
   const p=attestation.payload, s=attestation.signature;
   if(![p.approverId,p.action,p.resourceId,p.role,p.scope,p.nonce,p.issuedAt,p.expiresAt,s.keyId,s.algorithm,s.value].every(v=>typeof v==='string'&&v.length>0)||s.algorithm!=='Ed25519'||!iso(at)||!iso(p.issuedAt)||!iso(p.expiresAt))return{valid:false,reason:'INVALID_APPROVAL_ATTESTATION'};
-  if(p.action!==expectedAction||p.resourceId!==expectedResourceId||p.role!==requiredRole||p.scope!==requiredScope)return{valid:false,reason:'APPROVAL_CLAIM_MISMATCH'};
+  if(p.action!==expectedAction||p.resourceId!==expectedResourceId||p.role!==requiredRole||p.scope!==requiredScope||
+    (expectedManifestId!==undefined&&p.manifestId!==expectedManifestId)||
+    (expectedBackupId!==undefined&&p.backupId!==expectedBackupId)||
+    (expectedArtifactSha256!==undefined&&p.artifactSha256!==expectedArtifactSha256))return{valid:false,reason:'APPROVAL_CLAIM_MISMATCH'};
   const issued=Date.parse(p.issuedAt),expires=Date.parse(p.expiresAt),now=Date.parse(at);
   if(issued>now||expires<=now||expires<=issued||expires-issued>10*60*1000)return{valid:false,reason:'APPROVAL_OUTSIDE_ALLOWED_TIME_WINDOW'};
   try {
@@ -38,7 +41,7 @@ export async function verifySignedApproval({attestation,expectedAction,expectedR
   } catch { return {valid:false,reason:'APPROVAL_TRUST_PROVIDER_FAILURE'}; }
 }
 
-export async function verifyDistinctApprovalSet({attestations,minimum=2,requesterId,expectedAction,expectedResourceId,requiredRole,requiredScope,at,keyDirectory,identityProvider,nonceStore,trustedClock}={}) {
+export async function verifyDistinctApprovalSet({attestations,minimum=2,requesterId,expectedAction,expectedResourceId,requiredRole,requiredScope,expectedManifestId,expectedBackupId,expectedArtifactSha256,at,keyDirectory,identityProvider,nonceStore,trustedClock}={}) {
   if(!Array.isArray(attestations)||!Number.isSafeInteger(minimum)||minimum<1)return{valid:false,reason:'INVALID_APPROVAL_SET'};
   if(attestations.length<minimum)return{valid:false,reason:'INSUFFICIENT_DISTINCT_APPROVALS'};
   const declaredIds=attestations.map(a=>a?.payload?.approverId);
@@ -50,7 +53,7 @@ export async function verifyDistinctApprovalSet({attestations,minimum=2,requeste
   if(!iso(trustedAt))return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE'};
   const results=[];
   for(const attestation of attestations){
-    const result=await verifySignedApproval({attestation,expectedAction,expectedResourceId,requiredRole,requiredScope,at:trustedAt,keyDirectory,identityProvider,nonceStore});
+    const result=await verifySignedApproval({attestation,expectedAction,expectedResourceId,requiredRole,requiredScope,expectedManifestId,expectedBackupId,expectedArtifactSha256,at:trustedAt,keyDirectory,identityProvider,nonceStore});
     if(!result.valid)return{valid:false,reason:result.reason};
     if(result.approverId===requesterId)return{valid:false,reason:'REQUESTER_CANNOT_APPROVE'};
     if(results.some(r=>r.approverId===result.approverId))return{valid:false,reason:'DUPLICATE_APPROVER'};
@@ -65,16 +68,34 @@ export async function verifyDistinctApprovalSet({attestations,minimum=2,requeste
 import { recoverKey, emergencyRevokeKey } from './key-recovery.mjs';
 import { verifySignedRecoveryManifest } from './recovery-manifest.mjs';
 
-/** Signed-attestation gate for the v1.5 recovery state machine. */
-export async function recoverKeyWithSignedApprovals({attestations,requesterId,keyId,at:untrustedCallerTime,trust,recoveryManifestEnvelope,backupBytes,recoveryManifestTrust,recoveryProvider,keyDirectory}={}) {
+/** Signed-attestation gate for the v1.7 recovery state machine. */
+export async function recoverKeyWithSignedApprovals({attestations,requesterId:callerRequesterId,keyId,at:untrustedCallerTime,trust,recoveryManifestEnvelope,backupBytes,recoveryManifestTrust,recoveryProvider,keyDirectory}={}) {
+  const authenticatedActorId=trust?.authenticatedPrincipal?.subjectId;
+  if(typeof authenticatedActorId!=='string'||!authenticatedActorId)
+    return{valid:false,reason:'AUTHENTICATED_ACTOR_REQUIRED',stage:'TRUST_BOUNDARY'};
+  if(callerRequesterId!==undefined&&callerRequesterId!==authenticatedActorId)
+    return{valid:false,reason:'ACTOR_CONTEXT_MISMATCH',stage:'TRUST_BOUNDARY'};
   let trustedAt;
   try { trustedAt=await trust?.trustedClock?.now?.(); } catch { return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE',stage:'TRUST_BOUNDARY'}; }
   if(!iso(trustedAt))return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE',stage:'TRUST_BOUNDARY'};
+  let activeActor;
+  try { activeActor=await trust?.identityProvider?.getPrincipal?.(authenticatedActorId); } catch { return{valid:false,reason:'AUTHENTICATED_ACTOR_LOOKUP_FAILED',stage:'TRUST_BOUNDARY'}; }
+  if(!activeActor||activeActor.subjectId!==authenticatedActorId||activeActor.status!=='ACTIVE')
+    return{valid:false,reason:'AUTHENTICATED_ACTOR_NOT_ACTIVE',stage:'TRUST_BOUNDARY'};
   const manifest=await verifySignedRecoveryManifest({...recoveryManifestTrust,envelope:recoveryManifestEnvelope,backupBytes,at:trustedAt});
   if(!manifest.valid||manifest.manifest.keyId!==keyId)return{valid:false,reason:manifest.reason||'RECOVERY_MANIFEST_KEY_MISMATCH',stage:'MANIFEST_VERIFICATION'};
-  const authorization=await verifyDistinctApprovalSet({attestations,minimum:2,requesterId,expectedAction:'RECOVER_KEY',expectedResourceId:keyId,requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at:trustedAt,keyDirectory:trust?.keyDirectory,identityProvider:trust?.identityProvider,nonceStore:trust?.nonceStore,trustedClock:{now:async()=>trustedAt}});
+  const issuerId=manifest.manifest.issuerId;
+  if(issuerId===authenticatedActorId)
+    return{valid:false,reason:'MANIFEST_ISSUER_MUST_BE_INDEPENDENT_OF_REQUESTER',stage:'MANIFEST_VERIFICATION'};
+  let targetKey;
+  try { targetKey=await trust?.keyDirectory?.getKey?.(keyId); } catch { return{valid:false,reason:'RECOVERY_TARGET_KEY_LOOKUP_FAILED',stage:'TRUST_BOUNDARY'}; }
+  if(!targetKey||!Array.isArray(targetKey.backupCustodianIds)||!targetKey.backupCustodianIds.includes(issuerId))
+    return{valid:false,reason:'MANIFEST_ISSUER_NOT_AUTHORIZED_FOR_TARGET_KEY',stage:'MANIFEST_VERIFICATION'};
+  const authorization=await verifyDistinctApprovalSet({attestations,minimum:2,requesterId:authenticatedActorId,expectedAction:'RECOVER_KEY',expectedResourceId:keyId,requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',expectedManifestId:manifest.manifest.manifestId,expectedBackupId:manifest.manifest.backupId,expectedArtifactSha256:manifest.manifest.artifactSha256,at:trustedAt,keyDirectory:trust?.keyDirectory,identityProvider:trust?.identityProvider,nonceStore:trust?.nonceStore,trustedClock:{now:async()=>trustedAt}});
   if(!authorization.valid)return{valid:false,reason:authorization.reason,stage:'AUTHORIZATION'};
-  return recoverKey({keyId,recoveryManifest:manifest.manifest,approvals:authorization.approvals,requesterId,at:trustedAt,recoveryProvider,keyDirectory});
+  if(authorization.approvals.some(a=>a.approverId===issuerId))
+    return{valid:false,reason:'MANIFEST_ISSUER_CANNOT_APPROVE',stage:'AUTHORIZATION'};
+  return recoverKey({keyId,recoveryManifest:manifest.manifest,approvals:authorization.approvals,requesterId:authenticatedActorId,at:trustedAt,recoveryProvider,keyDirectory});
 }
 
 /** Signed-attestation gate for emergency revocation.
