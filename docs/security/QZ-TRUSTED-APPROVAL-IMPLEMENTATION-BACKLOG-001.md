@@ -14,7 +14,7 @@ This backlog converts the proposed trusted-approval design into reviewable work 
 | AP-01 | Threat model and trust boundaries | Security architect | Assets, actors, trust boundaries, abuse cases and mitigations reviewed independently | Approved threat model and findings | NOT STARTED |
 | AP-02 | Identity-provider integration design | Identity/platform owner | Reviewer identity originates from a trusted issuer; issuer, audience, subject and authentication context are validated | Architecture decision record and negative tests | NOT STARTED |
 | AP-03 | Authorization policy | Policy owner | Role, action, environment, resource and separation-of-duties scope are explicit and least-privilege | Versioned policy and policy tests | NOT STARTED |
-| AP-04 | Approval assertion contract | Application/security architect | Assertion binds unique ID, proposal digest, config version, target, action, policy version, issuer, audience, issued-at and expiry | Reviewed schema and signed test fixtures | NOT STARTED |
+| AP-04 | Approval assertion contract | Application/security architect | Assertion binds unique approval ID, requester issuer/subject in the proposal digest, distinct authenticated reviewer subject, config version, target, action, policy version, issuer, audience, issued-at and expiry | Reviewed schema and signed test fixtures | NOT STARTED |
 | AP-05 | Signature verification | Security/platform owner | Maintained library verifies trusted issuer and approved algorithms; key rotation and invalid-signature cases fail closed | Code review, key-rotation tests and exact-head CI | NOT STARTED |
 | AP-06 | Replay and revocation store | Data/platform owner | One-time approval consumption is atomic; duplicate and concurrent requests cannot apply twice; revocation is enforced | Concurrency tests and durable-state evidence | NOT STARTED |
 | AP-07 | Atomic mutation boundary | Application owner | Re-read current config; validate digest, scope, version, allowlist and base value; no partial write on failure | Transaction tests and fault injection in staging | NOT STARTED |
@@ -22,7 +22,7 @@ This backlog converts the proposed trusted-approval design into reviewable work 
 | AP-09 | Failure-mode and recovery tests | QA/platform owner | Identity, policy, signing, replay-store and audit-store outages fail closed; recovery is reconciled | Staging test evidence and independent witness | NOT STARTED |
 | AP-10 | Independent security review | Independent reviewer | Reviewer is not an author; findings have severity, evidence and disposition | Review record with exact commit and scope | NOT STARTED |
 | AP-11 | Staging acceptance | QA lead | Relevant baseline QZ-AT tests plus approval-specific negative/concurrency cases pass with retained evidence | Completed execution records | NOT STARTED |
-| AP-12 | Release decision | Release manager and separate approver | All critical findings closed; exact-head CI and staging evidence reviewed; explicit approval recorded | Signed release decision and rollback evidence | NOT STARTED |
+| AP-12 | Release decision | Release manager and separate approver | All release-blocking findings closed; no BLOCKED or NOT VERIFIED release-gate tests; exact-head CI and authorized staging evidence reviewed; independent review completed; separate authorized approval recorded. No waiver may bypass legal, safety, identity, authorization, evidence-integrity or data-loss gates. | Signed release decision and rollback evidence | NOT STARTED |
 
 ## Traceability to existing QZ acceptance tests
 
