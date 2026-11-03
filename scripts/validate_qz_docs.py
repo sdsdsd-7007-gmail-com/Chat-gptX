@@ -33,7 +33,7 @@ def check_csv(relative: str) -> None:
         return
     try:
         with path.open(encoding="utf-8-sig", newline="") as handle:
-            rows = list(csv.reader(handle))
+            rows = list(csv.reader(handle, strict=True))
         if not rows:
             ERRORS.append(f"{relative}: CSV is empty")
             return
@@ -54,7 +54,7 @@ def check_svg(relative: str) -> None:
         return
     try:
         root = ET.parse(path).getroot()
-        if not root.tag.endswith("svg"):
+        if root.tag != "{http://www.w3.org/2000/svg}svg":
             ERRORS.append(f"{relative}: root element is not SVG")
     except (OSError, ET.ParseError) as exc:
         ERRORS.append(f"{relative}: SVG/XML parse error: {exc}")
