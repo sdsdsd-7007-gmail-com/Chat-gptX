@@ -31,13 +31,13 @@ test('rejects altered manifest claims and backup bytes',async()=>{
 });
 test('rejects inactive/untrusted issuer identity and key',async()=>{
  assert.equal((await verifySignedRecoveryManifest({...args,identityProvider:{getPrincipal:async()=>({subjectId:'custodian-1',status:'DISABLED',roles:['BACKUP_CUSTODIAN'],scopes:['SIN:BACKUP_MANIFEST']})}})).reason,'RECOVERY_MANIFEST_ISSUER_NOT_AUTHORIZED');
- assert.equal((await verifySignedRecoveryManifest({...args,keyDirectory:{getKey:async()=>({...await keyDirectory.getKey('custodian-key-1'),status:'REVOKED'})}})).reason,'RECOVERY_MANIFEST_SIGNING_KEY_NOT_TRUSTED');
+ assert.equal((await verifySignedRecoveryManifest({...args,keyDirectory:{getKey:async()=>{const key=await keyDirectory.getKey('custodian-key-1');return{...key,status:'REVOKED'};}}})).reason,'RECOVERY_MANIFEST_SIGNING_KEY_NOT_TRUSTED');
 });
 test('rejects expired, future-issued and overlong manifests',async()=>{
  assert.equal((await verifySignedRecoveryManifest({...args,envelope:envelope({expiresAt:'2026-11-04T09:59:59.000Z'})})).reason,'RECOVERY_MANIFEST_OUTSIDE_VALIDITY');
  assert.equal((await verifySignedRecoveryManifest({...args,envelope:envelope({issuedAt:'2026-11-04T10:01:00.000Z'})})).reason,'RECOVERY_MANIFEST_OUTSIDE_VALIDITY');
  assert.equal((await verifySignedRecoveryManifest({...args,envelope:envelope({expiresAt:'2026-11-05T10:00:01.000Z'})})).reason,'RECOVERY_MANIFEST_OUTSIDE_VALIDITY');
 });
-test('fails closed when independent trust sources are absent',async()=>{
+test('rejects a signature whose key identifier differs from the signed payload',async()=>{\n const bad=envelope(); bad.signature.keyId='different-key';\n assert.equal((await verifySignedRecoveryManifest({...args,envelope:bad})).reason,'RECOVERY_MANIFEST_SIGNATURE_INVALID');\n});\ntest('fails closed when independent trust sources are absent',async()=>{
  assert.equal((await verifySignedRecoveryManifest({...args,keyDirectory:undefined})).reason,'RECOVERY_MANIFEST_TRUST_ADAPTERS_REQUIRED');
 });
