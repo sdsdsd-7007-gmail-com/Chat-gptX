@@ -10,7 +10,7 @@
 
 - **51 workflow attempts** observed between 2026-10-28T09:08:55Z and 2026-10-29T10:00:25Z.
 - **36 success, 4 failure, 11 cancelled.** Success among completed non-cancelled attempts is **90.0% (36/40)**. Cancelled is tracked separately and is not counted as a failure.
-- Observed run-start-to-final-update latency: **p50 11s; p90 15s; maximum 17s**. Durations are rounded to whole seconds and describe GitHub Actions workflow runs, not production inference, research, tool calls, end-to-end agent work, or business operations.
+- Observed run-start-to-final-update duration: **p50 11s; p95 16s; p99 17s; maximum 17s**. Percentiles use the nearest-rank method (rank = ceil(p × n)) across 51 whole-second observations. These are GitHub Actions workflow timings, not production inference, research, tool calls, end-to-end agent work, or business operations.
 - Latest exact-head run on the PR #4 branch: [push run #125](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/40854041493) succeeded in about 11 seconds; the matching [pull-request run #126](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/40854049426) succeeded in about 9 seconds.
 - Production remains **HOLD**. Passing CI does not satisfy independent review, trusted authorization, staging acceptance, recovery/rollback proof or release approval.
 
@@ -84,7 +84,7 @@ Official GitHub documentation says workflow dependency lockfiles pin actions and
 
 ## Conclusion
 
-The observed QZ/ASSD validation pipeline is fast at the run level (p50 11s, p90 15s), and the latest PR #4 exact-head push/pull-request runs passed. The next optimization is not blindly reducing seconds: classify failed/cancelled attempts, harden action pinning and introduce genuine timestamped application telemetry. Keep speed, evidence quality, security and recovery as a joint acceptance gate.
+The observed QZ/ASSD validation pipeline has a run-level duration snapshot (p50 11s, p95 16s, p99 17s), and the latest PR #4 exact-head push/pull-request runs passed. The next optimization is not blindly reducing seconds: classify failed/cancelled attempts, harden action pinning and introduce genuine timestamped application telemetry. Keep speed, evidence quality, security and recovery as a joint acceptance gate.
 
 ## Sources
 
