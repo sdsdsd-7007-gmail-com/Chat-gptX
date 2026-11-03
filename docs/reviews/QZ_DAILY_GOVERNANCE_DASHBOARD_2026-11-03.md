@@ -11,9 +11,9 @@
 |---|---:|---|
 | Open PRs returned by live listing | 16 | VERIFIED |
 | PR #15 current head | `d0e5874942f245622cb8aeff766b2f4594b4b840` | VERIFIED |
-| PR #15 latest code/test head with completed CI | `bfffe3ce7589e788e6896d14423fd7258987e697` | VERIFIED |
+| PR #15 latest documentation-updated head | `d0e5874942f245622cb8aeff766b2f4594b4b840` | VERIFIED |
 | PR #15 CI run 41712731775 | 1 job, success | VERIFIED |
-| PR #15 documentation-updated head run 41713477748 | In progress at last read | PENDING |
+| PR #15 documentation-updated head run 41713477748 | Completed success, job 126187312680 | VERIFIED |
 | PR #16 parent drift vs #15 | 4 commits behind / 50 ahead | VERIFIED |
 | Submitted independent reviews on #15 | 0 | VERIFIED |
 | Submitted independent reviews on #16 | 0 | VERIFIED |
@@ -71,3 +71,11 @@ This snapshot records repository and CI states, not application runtime or busin
 **CONTROLLED DOCUMENTATION / TEST DEVELOPMENT MAY CONTINUE. PRODUCTION HOLD.**
 
 No PR merged, no deployment performed, no branch protection or IAM changed, no credentials/secrets touched, and no external system or user device accessed.
+
+
+## 8. Follow-up observations — 2026-11-03
+
+- PR #8 register snapshot `965be309fd9d595aa0decc5a753dbdf0704c1e47`: Documentation Validation run `41713996143`, job `126189092137`, SUCCESS (catalogue invariants, positive/negative tests, Markdown/CSV structure).
+- PR #15 documentation-updated head `d0e5874942f245622cb8aeff766b2f4594b4b840`: Engineering Validation run `41713477748`, job `126187312680`, SUCCESS (disposable PostgreSQL 18.6, migration and smoke tests).
+- Independent reviewer request posted on PR #15 comment `6614818723`; no reviewer identity was supplied or assigned. Parent drift warning posted on PR #16 comment `6614819505`.
+- This dashboard update and the crosswalk update create later documentation commits on PR #8. Their resulting exact head must be read from live PR metadata and its newly triggered CI; do not reuse the prior run as evidence for a later SHA.
