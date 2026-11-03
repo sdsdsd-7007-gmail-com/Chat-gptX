@@ -4,6 +4,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'src/sin/evidence-integrity.mjs'
       - 'src/sin/trust-governance.mjs'
       - 'src/sin/audit-chain.mjs'
       - 'test/sin-v1.4-governance.test.mjs'
