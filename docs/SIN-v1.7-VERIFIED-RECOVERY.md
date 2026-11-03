@@ -16,8 +16,9 @@ Close the v1.6 recovery-manifest trust gap. The prior recovery path accepted a c
 - canonical Ed25519 signature over key ID, algorithm and complete payload;
 - active, in-validity signing key whose subject matches the issuer and whose SPKI fingerprint matches the trust directory;
 - independently active issuer identity with `BACKUP_CUSTODIAN` role and `SIN:BACKUP_MANIFEST` scope;
-- issue/expiry window no longer than 24 hours;
+- issue/expiry window no longer than 24 hours, evaluated using the trusted-clock adapter at the recovery integration boundary (caller-supplied time is not trusted);
 - byte-for-byte backup digest verification.
+- the restore provider must return an immutable object version whose reported artifact digest exactly matches the verified manifest digest; otherwise recovery fails closed.
 
 No caller-supplied integrity boolean is trusted by the v1.7 signed recovery entry point. Any missing adapter, provider exception, invalid signature, disabled issuer, revoked/expired key or backup digest mismatch fails closed.
 
@@ -28,7 +29,7 @@ The v1.7 suite covers valid signed manifests, changed claims, backup tampering, 
 ## Remaining security boundaries
 
 - Adapters and cryptographic keys in tests are deterministic fixtures, not production identity or key custody.
-- Backup bytes are supplied to the verifier by the caller; production must fetch them through an independently authorized immutable backup service and bind object version/retention metadata.
+- Backup bytes are supplied to the verifier by the caller; production must fetch them through an independently authorized immutable backup service and bind object version/retention metadata. The restore-provider response is now required to echo the verified digest and immutable object-version identifier.
 - The legacy low-level `recoverKey` function remains a lower-level state-machine primitive. Production integrations MUST call `recoverKeyWithSignedApprovals` with verified manifest inputs and must not expose the primitive directly.
 - No live KMS/HSM, authoritative identity provider, atomic replay datastore, external WORM audit store, trusted timestamp, live evidence API or production dashboard is connected.
 - No operational recovery, key rotation, revocation propagation, restore, failover or disaster-recovery drill has been performed against production infrastructure.
