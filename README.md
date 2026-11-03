@@ -33,16 +33,19 @@ This repository contains a small, dependency-free foundation for validating tele
 The Z layer maps the six pillars to QQQ capabilities. The registers are proposed design artifacts; they do not assert that engines are online or that autopilots are running.
 
 
-## QQQ OMEGA X — v7.0 / v10.0 engineering review
+## QQQ OMEGA X — v7.1 / v10.0 engineering assurance
 - [Independent engineering review and hardening plan](docs/QQQ-OMEGA-X-V7-1-V10-0-ASSURANCE-REVIEW.md)
 - [PostgreSQL 18.6 core migration](db/migrations/0001_omega_core.sql)
-- [PostgreSQL integration smoke test](db/tests/0001_omega_core_smoke.sql)
+- [Authenticated tenant-binding and audit hardening migration](db/migrations/0002_authenticated_tenant_binding.sql)
+- [Baseline relational / metric smoke test](db/tests/0001_omega_core_smoke.sql)
+- [Tenant identity and append-only audit smoke test](db/tests/0002_authenticated_tenant_binding_smoke.sql)
+- [Tenant identity, role provisioning and audit-control design](docs/OMEGA-TENANT-IDENTITY-AND-AUDIT-CONTROLS.md)
 - [Observe-only Kubernetes controller template](k8s/omega/observer-deployment.yaml)
 - [Suspended backup CronJob template](k8s/omega/backup-cronjob.yaml)
 - [Artifact validator](scripts/validate_omega_artifacts.py)
 - [Omega engineering CI workflow](.github/workflows/omega-engineering-validation.yml)
 
-The Omega package is an engineering proposal with CI-tested database and manifest templates. It does not attest to a connected Kubernetes cluster, active self-healing, OPA enforcement, multi-region failover or S3 backups. The observer has no Kubernetes API token; the backup job is suspended by default.
+The Omega package is an engineering proposal with CI-tested database and manifest templates. Migration 0002 replaces the initial app.tenant_id RLS context with a session_user-to-tenant identity map and adds audit mutation triggers. It requires distinct authenticated database login identities per tenant (or an independently reviewed equivalent trusted identity bridge); it is not suitable for a shared login identity across multiple tenants. The CI simulation is not production identity-provider, connection-pooler or staging evidence. No Kubernetes cluster is connected, active self-healing or OPA enforcement is enabled, multi-region failover is not deployed, and the backup CronJob remains suspended. Production remains HOLD.
 
 
 ## Study & Knowledge Assimilation
