@@ -16,7 +16,13 @@ function fixture(overrides={}) {
  const nonceStore={consume:async({nonce})=>{if(used.has(nonce))return{accepted:false};used.add(nonce);return{accepted:true};}};
  return {...{keyDirectory,identityProvider,nonceStore},...overrides};
 }
-function signedManifest(backupBytes='backup-data') {\n const payload={contract:'SIN-RECOVERY-MANIFEST-v1',manifestId:'manifest-42',keyId:'key-42',backupId:'backup-1',artifactSha256:createHash('sha256').update(backupBytes).digest('hex'),issuerId:'reviewer-a',signingKeyId:'key-reviewer-a',issuedAt:'2026-11-04T09:00:00.000Z',expiresAt:'2026-11-04T11:00:00.000Z'};\n const keyId='key-reviewer-a',algorithm='Ed25519';\n const value=sign(null,Buffer.from(canonicalize({keyId,algorithm,payload})),pair.privateKey).toString('base64');\n return {payload,signature:{keyId,algorithm,value}};\n}\nfunction attestation(approverId,nonce,claims={}) {
+function signedManifest(backupBytes='backup-data') {
+ const payload={contract:'SIN-RECOVERY-MANIFEST-v1',manifestId:'manifest-42',keyId:'key-42',backupId:'backup-1',artifactSha256:createHash('sha256').update(backupBytes).digest('hex'),issuerId:'reviewer-a',signingKeyId:'key-reviewer-a',issuedAt:'2026-11-04T09:00:00.000Z',expiresAt:'2026-11-04T11:00:00.000Z'};
+ const keyId='key-reviewer-a',algorithm='Ed25519';
+ const value=sign(null,Buffer.from(canonicalize({keyId,algorithm,payload})),pair.privateKey).toString('base64');
+ return {payload,signature:{keyId,algorithm,value}};
+}
+function attestation(approverId,nonce,claims={}) {
  const payload={approverId,action:'RECOVER_KEY',resourceId:'key-42',role:'RECOVERY_APPROVER',scope:'SIN:KEY_RECOVERY',nonce,issuedAt:'2026-11-04T09:59:00.000Z',expiresAt:'2026-11-04T10:05:00.000Z',...claims};
  const keyId='key-'+approverId,algorithm='Ed25519';
  const value=sign(null,Buffer.from(canonicalize({keyId,algorithm,payload})),pair.privateKey).toString('base64');
