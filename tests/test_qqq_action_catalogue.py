@@ -28,6 +28,14 @@ class CatalogueValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "broad or unrestricted"):
             validate_rows(self.rows)
 
+    def test_full_permissions_language_is_rejected(self) -> None:
+        for phrase in ("full permissions", "full_permissions", "all-permissions"):
+            with self.subTest(phrase=phrase):
+                rows = [row.copy() for row in self.rows]
+                rows[0]["permission_candidate"] = phrase
+                with self.assertRaisesRegex(ValueError, "broad or unrestricted"):
+                    validate_rows(rows)
+
     def test_changed_proposal_cannot_be_marked_approved(self) -> None:
         self.rows[0]["approval_status"] = "AUTHORIZED"
         with self.assertRaisesRegex(ValueError, "must not imply approval"):
