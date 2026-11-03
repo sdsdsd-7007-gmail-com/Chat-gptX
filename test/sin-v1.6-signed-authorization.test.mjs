@@ -14,7 +14,7 @@ function fixture(overrides={}) {
  const keyDirectory={getKey:async keyId=>({keyId,subjectId:keyId.replace('key-',''),status:'ACTIVE',algorithm:'Ed25519',validFrom:'2026-01-01T00:00:00.000Z',validUntil:'2027-01-01T00:00:00.000Z',publicKeyPem,fingerprint})};
  const identityProvider={getPrincipal:async id=>principals.find(p=>p.subjectId===id)};
  const nonceStore={consume:async({nonce})=>{if(used.has(nonce))return{accepted:false};used.add(nonce);return{accepted:true};}};
- return {...{keyDirectory,identityProvider,nonceStore,trustedClock:{now:async()=>at}},...overrides};
+ return {...{keyDirectory,identityProvider,nonceStore,trustedClock:{now:async()=>at},authenticatedPrincipal:{subjectId:'operator'}},...overrides};
 }
 function signedManifest(backupBytes='backup-data') {
  const payload={contract:'SIN-RECOVERY-MANIFEST-v1',manifestId:'manifest-42',keyId:'key-42',backupId:'backup-1',artifactSha256:createHash('sha256').update(backupBytes).digest('hex'),issuerId:'reviewer-a',signingKeyId:'key-reviewer-a',issuedAt:'2026-11-04T09:00:00.000Z',expiresAt:'2026-11-04T11:00:00.000Z'};
@@ -91,6 +91,24 @@ test('recovery rejects a restore provider that does not bind an immutable object
  assert.equal(result.reason,'RECOVERY_PROVIDER_RETURNED_UNBOUND_OR_MUTABLE_BACKUP');
 });
 
+test('emergency revocation requires server-authenticated actor context',async()=>{
+ const base=fixture();let changed=false;
+ const result=await emergencyRevokeWithSignedApproval({attestation:attestation('reviewer-a','auth-actor-1',{action:'EMERGENCY_REVOKE',role:'INCIDENT_COMMANDER',scope:'SIN:KEY_REVOCATION'}),actorId:'operator',keyId:'key-42',incidentId:'incident-auth',at,trust:{...base,authenticatedPrincipal:undefined},keyDirectory:{setKeyStatus:async()=>{changed=true;return{accepted:true};}},auditSink:{append:async()=>({accepted:true,recordId:'audit'})}});
+ assert.equal(result.reason,'AUTHENTICATED_ACTOR_REQUIRED');
+ assert.equal(changed,false);
+});
+test('emergency revocation rejects a caller actor ID that differs from authenticated context',async()=>{
+ const base=fixture();let changed=false;
+ const result=await emergencyRevokeWithSignedApproval({attestation:attestation('reviewer-a','auth-actor-2',{action:'EMERGENCY_REVOKE',role:'INCIDENT_COMMANDER',scope:'SIN:KEY_REVOCATION'}),actorId:'reviewer-b',keyId:'key-42',incidentId:'incident-auth',at,trust:base,keyDirectory:{setKeyStatus:async()=>{changed=true;return{accepted:true};}},auditSink:{append:async()=>({accepted:true,recordId:'audit'})}});
+ assert.equal(result.reason,'ACTOR_CONTEXT_MISMATCH');
+ assert.equal(changed,false);
+});
+test('emergency revocation records the authenticated actor in its audit event',async()=>{
+ const base=fixture();let recorded;
+ const result=await emergencyRevokeWithSignedApproval({attestation:attestation('reviewer-a','auth-actor-3',{action:'EMERGENCY_REVOKE',role:'INCIDENT_COMMANDER',scope:'SIN:KEY_REVOCATION'}),actorId:'operator',keyId:'key-42',incidentId:'incident-auth',at,trust:base,keyDirectory:{setKeyStatus:async(_id,_status,metadata)=>{assert.equal(metadata.actorId,'operator');return{accepted:true};}},auditSink:{append:async(record)=>{recorded=record;return{accepted:true,recordId:'audit'}}}});
+ assert.equal(result.status,'REVOKED');
+ assert.equal(recorded.actorId,'operator');
+});
 test('emergency revocation requires signed incident commander attestation and audit receipt',async()=>{
  const base=fixture();
  const att=attestation('reviewer-a','wrap-e1',{action:'EMERGENCY_REVOKE',role:'INCIDENT_COMMANDER',scope:'SIN:KEY_REVOCATION'});
