@@ -32,7 +32,7 @@ The intelligence layer must not grant itself privileges, approve its own high-im
 Minimum fields: `task_id`, `parent_task_id`, `requester_id`, `agent_workload_id`, `purpose`, `scope`, `environment`, `policy_version`, `created_at`, `deadline`, `budget`, `data_classification`, `allowed_tools`, `approval_requirement`, `idempotency_key`, `status`.
 
 ### 3.2 Evidence record
-Minimum fields: `evidence_id`, `claim_id`, `source_uri`, `source_owner`, `retrieved_at`, `published_at`, `observation_period`, `source_revision_or_hash`, `quoted_or_extracted_span`, `transformation`, `freshness_status`, `confidence`, `permission_basis`, `reviewer`.
+Minimum fields for the canonical versioned Evidence record: `evidence_schema_version`, `evidence_id`, `claim_id`, `source_uri`, `source_owner`, `retrieved_at`, `published_at`, `observation_period`, `source_revision_or_hash`, `quoted_or_extracted_span`, `transformation`, `evidence_status`, `freshness_status`, `confidence`, `permission_basis`, `reviewer`. `evidence_status` describes support/verification quality; `freshness_status` describes age/availability. Do not combine them. Every output, event and `source_references` collection reuses this same record schema or references its immutable `evidence_id` and version.
 
 Never fill missing source fields with invented values. If a public source does not expose a revision/hash or publication time, record that limitation explicitly.
 
