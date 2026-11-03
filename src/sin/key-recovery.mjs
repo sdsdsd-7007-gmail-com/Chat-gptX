@@ -1,9 +1,11 @@
+import { isVerifiedRecoveryManifest, isVerifiedApprovalSet } from './assurance-capabilities.mjs';
 const iso=v=>typeof v==='string'&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString()===v;
 export async function recoverKey({keyId,recoveryManifest,approvals,requesterId,at,recoveryProvider,keyDirectory}={}) {
   if(typeof keyId!=='string'||!keyId||!iso(at)||!recoveryManifest||!Array.isArray(approvals)||!recoveryProvider||typeof recoveryProvider.restoreKeyReference!=='function'||!keyDirectory||typeof keyDirectory.getKey!=='function'||typeof keyDirectory.setKeyStatus!=='function')return{valid:false,reason:'INVALID_RECOVERY_REQUEST'};
   const key=await keyDirectory.getKey(keyId).catch(()=>null);
   if(!key||!['SUSPENDED','LOST'].includes(key.status))return{valid:false,reason:'KEY_NOT_RECOVERABLE'};
-  if(recoveryManifest.keyId!==keyId||recoveryManifest.backupId==null||recoveryManifest.integrityVerified!==true)return{valid:false,reason:'RECOVERY_MANIFEST_NOT_VERIFIED'};
+  if(!isVerifiedRecoveryManifest(recoveryManifest)||recoveryManifest.keyId!==keyId||recoveryManifest.backupId==null)return{valid:false,reason:'RECOVERY_MANIFEST_NOT_VERIFIED'};
+  if(!isVerifiedApprovalSet(approvals))return{valid:false,reason:'SIGNED_RECOVERY_APPROVAL_SET_REQUIRED'};
   const ids=approvals.map(a=>a?.approverId);
   if(approvals.length<2||ids.some(id=>typeof id!=='string'||!id)||new Set(ids).size!==ids.length||ids.includes(requesterId)||approvals.some(a=>a.role!=='RECOVERY_APPROVER'||a.verified!==true))return{valid:false,reason:'TWO_DISTINCT_INDEPENDENT_RECOVERY_APPROVALS_REQUIRED'};
   if(!iso(key.validUntil)||at>=key.validUntil)return{valid:false,reason:'KEY_EXPIRED_CANNOT_BE_RECOVERED'};
@@ -17,7 +19,7 @@ export async function recoverKey({keyId,recoveryManifest,approvals,requesterId,a
 }
 export async function emergencyRevokeKey({keyId,incidentId,actorId,at,approvals,keyDirectory,auditSink}={}) {
   if(![keyId,incidentId,actorId].every(v=>typeof v==='string'&&v)||!iso(at)||!Array.isArray(approvals)||!keyDirectory||typeof keyDirectory.setKeyStatus!=='function'||!auditSink||typeof auditSink.append!=='function')return{valid:false,reason:'INVALID_EMERGENCY_REVOCATION_INPUT'};
-  if(approvals.length<1||!approvals.every(a=>a?.verified===true&&a.role==='INCIDENT_COMMANDER'&&a.approverId!==actorId))return{valid:false,reason:'INDEPENDENT_INCIDENT_AUTHORIZATION_REQUIRED'};
+  if(!isVerifiedApprovalSet(approvals)||approvals.length<1||!approvals.every(a=>a?.verified===true&&a.role==='INCIDENT_COMMANDER'&&a.approverId!==actorId))return{valid:false,reason:'SIGNED_INDEPENDENT_INCIDENT_AUTHORIZATION_REQUIRED'};
   try {
     const result=await keyDirectory.setKeyStatus(keyId,'REVOKED',{incidentId,actorId,at,emergency:true});
     if(!result||result.accepted!==true)return{valid:false,reason:'REVOCATION_NOT_CONFIRMED'};
