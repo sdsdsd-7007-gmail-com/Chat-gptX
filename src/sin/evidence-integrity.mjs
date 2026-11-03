@@ -29,6 +29,13 @@ export function canonicalize(value) {
     if (Object.keys(value).some((key) => !/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length)) {
       throw new TypeError('Arrays must not contain custom enumerable properties');
     }
+    const ownKeys = Reflect.ownKeys(value);
+    if (ownKeys.some((key) => typeof key === 'symbol')) throw new TypeError('Symbol keys are not canonical evidence values');
+    for (const key of ownKeys) {
+      if (key === 'length') continue;
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || descriptor.get || descriptor.set) throw new TypeError('Accessor properties are not canonical evidence values');
+    }
     return '[' + value.map(canonicalize).join(',') + ']';
   }
   if (!isPlainObject(value)) throw new TypeError('Evidence must contain only plain JSON objects and arrays');

@@ -1,0 +1,69 @@
+import { createHash, createPublicKey, verify as verifySignature } from 'node:crypto';
+import { canonicalize } from './evidence-integrity.mjs';
+
+const iso=v=>typeof v==='string'&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString()===v;
+const digest=key=>createHash('sha256').update(key.export({type:'spki',format:'der'})).digest('hex');
+
+/**
+ * Verifies a one-use, short-lived approval against independent identity and key
+ * sources. nonceStore.consume must atomically reject previously consumed nonces.
+ * No caller-supplied "verified" boolean is trusted.
+ */
+export async function verifySignedApproval({attestation,expectedAction,expectedResourceId,requiredRole,requiredScope,at,keyDirectory,identityProvider,nonceStore}={}) {
+  if(!attestation||!attestation.payload||!attestation.signature||!['getKey'].every(m=>typeof keyDirectory?.[m]==='function')||
+    typeof identityProvider?.getPrincipal!=='function'||typeof nonceStore?.consume!=='function')return{valid:false,reason:'APPROVAL_TRUST_ADAPTERS_REQUIRED'};
+  const p=attestation.payload, s=attestation.signature;
+  if(![p.approverId,p.action,p.resourceId,p.role,p.scope,p.nonce,p.issuedAt,p.expiresAt,s.keyId,s.algorithm,s.value].every(v=>typeof v==='string'&&v.length>0)||s.algorithm!=='Ed25519'||!iso(at)||!iso(p.issuedAt)||!iso(p.expiresAt))return{valid:false,reason:'INVALID_APPROVAL_ATTESTATION'};
+  if(p.action!==expectedAction||p.resourceId!==expectedResourceId||p.role!==requiredRole||p.scope!==requiredScope)return{valid:false,reason:'APPROVAL_CLAIM_MISMATCH'};
+  const issued=Date.parse(p.issuedAt),expires=Date.parse(p.expiresAt),now=Date.parse(at);
+  if(issued>now||expires<=now||expires<=issued||expires-issued>10*60*1000)return{valid:false,reason:'APPROVAL_OUTSIDE_ALLOWED_TIME_WINDOW'};
+  try {
+    const key=await keyDirectory.getKey(s.keyId);
+    if(!key||key.keyId!==s.keyId||key.status!=='ACTIVE'||key.algorithm!=='Ed25519')return{valid:false,reason:'APPROVAL_KEY_NOT_ACTIVE'};
+    if(!iso(key.validFrom)||!iso(key.validUntil)||now<Date.parse(key.validFrom)||now>=Date.parse(key.validUntil))return{valid:false,reason:'APPROVAL_KEY_OUTSIDE_VALIDITY'};
+    const principal=await identityProvider.getPrincipal(p.approverId);
+    if(!principal||principal.subjectId!==p.approverId||principal.status!=='ACTIVE'||!Array.isArray(principal.roles)||!principal.roles.includes(requiredRole)||!Array.isArray(principal.scopes)||!principal.scopes.includes(requiredScope))return{valid:false,reason:'APPROVER_IDENTITY_OR_SCOPE_INVALID'};
+    if(key.subjectId!==p.approverId)return{valid:false,reason:'APPROVER_KEY_SUBJECT_MISMATCH'};
+    const publicKey=createPublicKey(key.publicKeyPem);
+    if(publicKey.asymmetricKeyType!=='ed25519'||digest(publicKey)!==key.fingerprint)return{valid:false,reason:'APPROVAL_KEY_FINGERPRINT_INVALID'};
+    const sig=Buffer.from(s.value,'base64');
+    if(sig.length!==64||sig.toString('base64')!==s.value||!verifySignature(null,Buffer.from(canonicalize({keyId:s.keyId,algorithm:s.algorithm,payload:p}),'utf8'),publicKey,sig))return{valid:false,reason:'APPROVAL_SIGNATURE_INVALID'};
+    const consumed=await nonceStore.consume({nonce:p.nonce,approverId:p.approverId,action:p.action,resourceId:p.resourceId,expiresAt:p.expiresAt});
+    if(!consumed||consumed.accepted!==true)return{valid:false,reason:'APPROVAL_NONCE_REPLAY_OR_STORE_FAILURE'};
+    return{valid:true,approverId:p.approverId,role:p.role,scope:p.scope,action:p.action,resourceId:p.resourceId,keyId:s.keyId,attestationSha256:createHash('sha256').update(canonicalize(attestation)).digest('hex')};
+  } catch { return {valid:false,reason:'APPROVAL_TRUST_PROVIDER_FAILURE'}; }
+}
+
+export async function verifyDistinctApprovalSet({attestations,minimum=2,requesterId,expectedAction,expectedResourceId,requiredRole,requiredScope,at,keyDirectory,identityProvider,nonceStore}={}) {
+  if(!Array.isArray(attestations)||!Number.isSafeInteger(minimum)||minimum<1)return{valid:false,reason:'INVALID_APPROVAL_SET'};
+  // Reject incomplete sets before consuming any one-use approval nonce.
+  if(attestations.length<minimum)return{valid:false,reason:'INSUFFICIENT_DISTINCT_APPROVALS'};
+  const results=[];
+  for(const attestation of attestations){
+    const result=await verifySignedApproval({attestation,expectedAction,expectedResourceId,requiredRole,requiredScope,at,keyDirectory,identityProvider,nonceStore});
+    if(!result.valid)return{valid:false,reason:result.reason};
+    if(result.approverId===requesterId)return{valid:false,reason:'REQUESTER_CANNOT_APPROVE'};
+    if(results.some(r=>r.approverId===result.approverId))return{valid:false,reason:'DUPLICATE_APPROVER'};
+    results.push(result);
+  }
+  if(results.length<minimum)return{valid:false,reason:'INSUFFICIENT_DISTINCT_APPROVALS'};
+  return{valid:true,approvals:results};
+}
+
+import { recoverKey, emergencyRevokeKey } from './key-recovery.mjs';
+
+/** Signed-attestation gate for the v1.5 recovery state machine. */
+export async function recoverKeyWithSignedApprovals({attestations,requesterId,keyId,at,trust,recoveryManifest,recoveryProvider,keyDirectory}={}) {
+  const authorization=await verifyDistinctApprovalSet({attestations,minimum:2,requesterId,expectedAction:'RECOVER_KEY',expectedResourceId:keyId,requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...trust});
+  if(!authorization.valid)return{valid:false,reason:authorization.reason,stage:'AUTHORIZATION'};
+  const approvals=authorization.approvals.map(a=>({approverId:a.approverId,role:a.role,verified:true,attestationSha256:a.attestationSha256}));
+  return recoverKey({keyId,recoveryManifest,approvals,requesterId,at,recoveryProvider,keyDirectory});
+}
+
+/** Signed-attestation gate for emergency revocation; approval must be independent of actor. */
+export async function emergencyRevokeWithSignedApproval({attestation,actorId,keyId,incidentId,at,trust,keyDirectory,auditSink}={}) {
+  const authorization=await verifyDistinctApprovalSet({attestations:[attestation],minimum:1,requesterId:actorId,expectedAction:'EMERGENCY_REVOKE',expectedResourceId:keyId,requiredRole:'INCIDENT_COMMANDER',requiredScope:'SIN:KEY_REVOCATION',at,...trust});
+  if(!authorization.valid)return{valid:false,reason:authorization.reason,stage:'AUTHORIZATION'};
+  const approvals=authorization.approvals.map(a=>({approverId:a.approverId,role:a.role,verified:true,attestationSha256:a.attestationSha256}));
+  return emergencyRevokeKey({keyId,incidentId,actorId,at,approvals,keyDirectory,auditSink});
+}
