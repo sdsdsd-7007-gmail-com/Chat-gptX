@@ -9,6 +9,9 @@ on:
       - 'test/sin-v1.7-recovery-manifest.test.mjs'
       - 'docs/SIN-v1.7-VERIFIED-RECOVERY.md'
       - '.github/workflows/sin-v1.7-verified-recovery.yml'
+      - 'test/sin-v1.7-recovery-manifest.test.mjs'
+      - 'docs/SIN-v1.7-VERIFIED-RECOVERY.md'
+      - '.github/workflows/sin-v1.7-verified-recovery.yml'
       - '.github/workflows/sin-v1.6-signed-authorization.yml'
       - 'docs/SIN-v1.6-SIGNED-AUTHORIZATION.md'
       - 'docs/evidence-api-contract.md'
@@ -40,4 +43,4 @@ jobs:
       - name: Record Node runtime
         run: node --version
       - name: Run cross-system and signed-authorization tests
-        run: node --test test/sin-v1.5-cross-system.test.mjs test/sin-v1.6-signed-authorization.test.mjs test/sin-v1.7-recovery-manifest.test.mjs
+        run: node --test test/sin-v1.5-cross-system.test.mjs test/sin-v1.6-signed-authorization.test.mjs test/sin-v1.7-recovery-manifest.test.mjs test/sin-v1.7-recovery-manifest.test.mjs
