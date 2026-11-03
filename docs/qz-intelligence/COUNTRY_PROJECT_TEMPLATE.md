@@ -1,12 +1,12 @@
 # Country Intelligence Project Template
 **Template ID:** QZ-COUNTRY-TEMPLATE-001  
 **Status:** PROPOSED  
-Use ISO 3166-1 alpha-3 country codes, with explicit handling for territories and disputed classifications.
+Assign each jurisdiction an immutable internal `jurisdiction_id` (UUID) once; never derive identity from a mutable external code and never reuse an ID. Treat ISO 3166-1 alpha-3 as a versioned alias with source, valid-from/valid-to dates, and predecessor/successor links. Model territories and disputed classifications explicitly without collapsing distinct legal/geographic entities.
 
 ## Naming convention
-QZ-COUNTRY-{ISO3}-{DOMAIN}-{NNN}
+QZ-COUNTRY-{JURISDICTION-ID}-{DOMAIN}-{NNN}
 
-Examples of proposed identifiers: QZ-COUNTRY-UGA-ECON-001, QZ-COUNTRY-UGA-TRADE-001 and QZ-COUNTRY-KEN-ECON-001. These are not deployed project records.
+The portfolio and project key use the immutable internal jurisdiction ID. Store ISO3 separately as a versioned alias. Example pattern: QZ-COUNTRY-{UUID}-ECON-001. These are proposed identifiers, not deployed project records.
 
 ## Country module catalogue
 | Module | Research scope | Preferred source classes |
@@ -29,12 +29,12 @@ Examples of proposed identifiers: QZ-COUNTRY-UGA-ECON-001, QZ-COUNTRY-UGA-TRADE-
 | Regional relations | Agreements and cross-border dependencies | Foreign affairs/trade authorities and regional bodies |
 
 ## Minimum country metadata
-Country key and jurisdiction caveats; project owner and independent reviewer; scope and data classification; source register with publisher, reference, publication date, observation period, retrieval time, revision and units; indicator dictionary; legal context; risk register; uncertainty and data gaps; recommendation log; model version and review schedule.
+`jurisdiction_id`; versioned country/code aliases and jurisdiction caveats; project owner and independent reviewer; scope and data classification; source register with publisher, reference, publication date, observation period, retrieval time, revision and units; indicator dictionary; legal context; risk register; uncertainty and data gaps; recommendation log; model version and review schedule.
 
 ## Evidence and comparability rules
 1. Prefer official national sources for country facts; use international sources for comparisons.
 2. Separate publication date from the period measured.
-3. Mark findings VERIFIED, REPORTED, ESTIMATED, STALE, UNKNOWN or NOT CONNECTED.
+3. Record `evidence_status` (VERIFIED, REPORTED, ESTIMATED, CONFLICTED, UNKNOWN) separately from `freshness_status` (CURRENT, STALE, NOT_CONNECTED, UNKNOWN).
 4. Preserve revisions and series breaks; do not splice incompatible definitions.
 5. Harmonize units, currency basis, population denominator, fiscal year and methodology before comparisons.
 6. Missing data is not zero; disclose coverage bias.
