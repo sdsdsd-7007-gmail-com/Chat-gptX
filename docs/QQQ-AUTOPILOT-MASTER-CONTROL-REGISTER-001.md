@@ -1,9 +1,9 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.7-draft  
+**Version:** 2.8-draft  
 **Review date:** 2026-11-03  
-**Revision note:** 2.7-draft — 2026-11-03 live PR/branch/CI reconciliation, QZ validator lineage, OMEGA tenant-context assurance and version-drift refresh; documentation only, production HOLD.  
+**Revision note:** 2.8-draft — 2026-11-03 live 16-PR inventory, OMEGA exact-head CI evidence, parent-stack drift, global evidence crosswalk and dated governance dashboard; documentation only, production HOLD.  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
@@ -2030,3 +2030,16 @@ A fresh GitHub API read after the earlier stack-alignment report found a new PR 
 **Independent review refresh:** review submissions remain zero on PR #2, #4, #15 and #16. Mergeability flags are not approvals. PRs remain open and unmerged.
 
 **Release disposition:** PRODUCTION HOLD / NOT APPROVED. Staging acceptance remains 0/24; AA-001–014 remain PROPOSED / NOT RUN; no qualified independent review, owner branch-protection/signature-policy read-back, staging execution, production tenant/pooler proof, recovery/rollback evidence or formal release authorization has been supplied. No production action is authorized by this status correction.
+
+
+## 14.19 — Global evidence crosswalk and daily dashboard — 2026-11-03
+
+Companion records added on this branch:
+- `docs/reviews/QZ_GLOBAL_EVIDENCE_VERSION_CROSSWALK_2026-11-03.md` — live inventory of 16 open PRs, exact head/base SHAs, ancestry, CI scope and release states.
+- `docs/reviews/QZ_DAILY_GOVERNANCE_DASHBOARD_2026-11-03.md` — dated QZ/QQQ governance observations, OMEGA CI and review blockers. Market X market research is not duplicated.
+
+The live PR listing includes #17, #18 and #19 in addition to the earlier 13-PR portfolio. PR #14 head equals PR #15 base. PR #16 is based on the earlier #15 ancestor `9418a586f6e48d3653ee3f24e71486a7872038be`; comparison against current #15 head `d0e5874942f245622cb8aeff766b2f4594b4b840` reports 50 ahead / 4 behind from that common ancestor. Overlapping workflow and README changes require maintainer-led review; no blind merge, rebase or retarget.
+
+PR #15 code/test head `bfffe3ce7589e788e6896d14423fd7258987e697` passed Engineering Validation run `41712731775`, job `126185032564`, on disposable PostgreSQL 18.6. The RLS catalog assertion covers all 18 tenant-scoped tables. Documentation-updated head `d0e5874942f245622cb8aeff766b2f4594b4b840` triggered run `41713477748`, which was IN_PROGRESS at last observation; status remains PENDING until completed logs are inspected.
+
+No independent review was obtained. Submitted review lists for #15 and #16 were empty. No qualified reviewer identity was supplied. The review documents are author-led. Staging is NOT APPROVED; production remains HOLD. No PR merged, no branch retarget/rebase performed, and no production or IAM settings changed.
