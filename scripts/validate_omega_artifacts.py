@@ -127,6 +127,9 @@ def validate_sql() -> None:
 
     required_security = [
         "CREATE TABLE omega.tenant_database_role",
+        "database_role_oid oid NOT NULL",
+        "binding.database_role_oid =",
+        "must be run by a PostgreSQL superuser",
         "CREATE OR REPLACE FUNCTION omega.current_tenant_id()",
         "SECURITY DEFINER",
         "SET search_path = pg_catalog, omega, pg_temp",
