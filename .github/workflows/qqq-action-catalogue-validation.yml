@@ -31,3 +31,9 @@ jobs:
 
       - name: Validate action catalogue structure and governance states
         run: python3 scripts/validate_qqq_action_catalogue.py
+
+      - name: Run NIST agent identity matrix positive and negative contract tests
+        run: python3 -m unittest discover -s tests -p 'test_qqq_agent_identity_matrix.py' -v
+
+      - name: Validate NIST tenet coverage and design-only states
+        run: python3 scripts/validate_qqq_agent_identity_matrix.py
