@@ -12,7 +12,7 @@ v114.0 is a concept track aligned to the existing Dropbox PROJECT Q & Z v121.0 a
 - [Existing CI duration trend](reports/CI_DURATION_TREND.svg)
 - [Existing CI outcome mix](reports/CI_OUTCOME_DISTRIBUTION.svg)
 
-The inventory graph shows documented record counts across artifact versions. It does not measure operational performance. The CI graph covers GitHub Actions workflow timing only: 51 attempts, 36 success, 4 failure, 11 cancelled; non-cancelled success 90%; p50 11s and p90 15s. Application/runtime latency remains NOT CONNECTED.
+The inventory graph shows documented record counts across artifact versions. It does not measure operational performance. The CI graph covers GitHub Actions workflow timing only: 51 attempts, 36 success, 4 failure, 11 cancelled; non-cancelled success 90%; p50 11s, p95 16s and p99 17s (nearest-rank method). Application/runtime latency remains NOT CONNECTED.
 
 ## Proposed pillars
 - **MD-SIU:** source-backed multi-perspective analysis, scenarios, independent challenge and calibration.
