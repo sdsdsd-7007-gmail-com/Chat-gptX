@@ -1,7 +1,7 @@
 # QQQ IAM — Synthetic Authorization Reference Harness
 
 **Document ID:** QQQ-IAM-SYNTHETIC-HARNESS-001  
-**Version:** 1.0.0-draft  
+**Version:** 1.1.0-draft  
 **Parent:** Project Q → QQQ → QZ → Z / SDX  
 **Related control matrix:** `docs/QQQ-AGENT-IDENTITY-AUTHORIZATION-CONTROL-MATRIX-v1.md`  
 **Status:** SYNTHETIC REFERENCE MODEL · TESTED IN CI · NOT A PRODUCTION SECURITY CONTROL  
@@ -11,10 +11,11 @@
 
 Provide a small, deterministic, dependency-free reference model that exercises four authorization invariants using synthetic fixture values:
 
-1. **Distinct identity binding:** issuer, subject, workload, environment and configuration must match the request.
+1. **Distinct identity binding:** issuer, subject, workload, environment, configuration and tenant must match the request.
 2. **Delegation attenuation:** a child delegation cannot contain scopes outside its parent's grant.
 3. **Least / zero standing privilege:** no active grant means deny; a grant only authorizes its explicit audience and scope.
 4. **Short-lived and revocable authorization:** grants and delegations are valid only within their time window and while not revoked.
+5. **Tenant isolation:** identity, request, direct grants, parent grants and delegated authority must all resolve to the same explicit tenant; missing or cross-tenant context is denied.
 
 The model is deliberately narrow. It makes policy outcomes inspectable and repeatable without connecting to an identity provider, cloud account, secrets store, database, network service or live agent.
 
@@ -24,7 +25,7 @@ The model is deliberately narrow. It makes policy outcomes inspectable and repea
 - Tests: `tests/test_qqq_iam_synthetic_reference_model.py`
 - CI workflow: `.github/workflows/qqq-action-catalogue-validation.yml`
 
-The test suite includes positive cases and negative cases for missing or mismatched identity, wrong issuer, absent standing grant, wrong subject/audience, expired/revoked grant, ungranted scope, valid bounded delegation, delegation scope expansion, revoked parent grant, expired delegation and ambiguous authority paths.
+The test suite includes positive and negative cases for identity binding, wrong issuer, missing tenant context, cross-tenant request/grant/delegation, absent standing grant, wrong subject/audience, expired/revoked grant, ungranted and wildcard scopes, valid bounded delegation, delegation scope expansion, revoked parent grant, expired delegation and ambiguous authority paths.
 
 ## 3. Important limitations
 
@@ -35,7 +36,7 @@ This is **not**:
 - proof of NIST conformity, certification or production readiness;
 - evidence that human approval, monitoring or immutable audit controls are implemented.
 
-The fixture uses plain synthetic strings and caller-supplied integer time. It does not protect itself from a malicious caller, validate cryptographic digests, prove token provenance, prevent replay in a distributed system, or create an immutable audit record. A passing test means only that this reference function behaves as specified for the supplied fixtures.
+The fixture uses plain synthetic strings and caller-supplied integer time. It does not protect itself from a malicious caller, validate cryptographic digests, prove token provenance, prevent replay in a distributed system, enforce isolation in a real database/service, or create an immutable audit record. Tenant checks are fixture-level invariants only. A passing test means only that this reference function behaves as specified for the supplied fixtures.
 
 ## 4. Required next engineering gates
 
