@@ -95,3 +95,19 @@ Before any staging or production consideration:
 - PostgreSQL 18 — SET command: https://www.postgresql.org/docs/18/sql-set.html
 - PostgreSQL 18 — current_setting and set_config: https://www.postgresql.org/docs/18/functions-admin.html
 - PostgreSQL 18 — row security policies: https://www.postgresql.org/docs/18/ddl-rowsecurity.html
+
+
+## 9. Exact-head RLS catalogue coverage — 2026-11-03
+
+The smoke suite now includes a catalog-level assertion over all 18 tenant-scoped tables. At the exact PR #15 head `bfffe3ce7589e788e6896d14423fd7258987e697`, it verifies RLS and FORCE RLS are enabled, exactly one policy exists per table, the policy is named `tenant_isolation`, its command covers all operations, and both USING and WITH CHECK expressions reference `omega.current_tenant_id()`. This also detects extra permissive policies that could widen access through PostgreSQL's policy-combination behavior.
+
+Exact-head GitHub Actions evidence:
+- Workflow: QQQ OMEGA X Engineering Validation
+- Run: [41712731775](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/41712731775)
+- Job: `validate` (126185032564)
+- Result: **SUCCESS**
+- Completed steps include Kubernetes/SQL invariants, migration to disposable PostgreSQL 18.6, baseline smoke tests, authenticated tenant-binding migration and tenant/audit smoke tests.
+
+The CI result is scoped to this disposable PostgreSQL 18.6 workflow and this exact commit. It does not test a real identity provider, production pooler, runtime role graph in the target deployment, network gateway, staging environment or production. The catalog assertion is automated structural coverage, not an independent security review.
+
+**Current disposition:** synthetic CI controls PASS at the stated exact head; independent PostgreSQL/security review NOT OBTAINED; deployment NOT APPROVED; production HOLD.
