@@ -25,7 +25,7 @@ test('accepts signed manifest only when independent issuer, active key and backu
  assert.equal(result.manifest.integrityVerified,true);
 });
 test('rejects altered manifest claims and backup bytes',async()=>{
- const changed=envelope({backupId:'attacker-backup'});
+ const changed=envelope(); changed.payload.backupId='attacker-backup';
  assert.equal((await verifySignedRecoveryManifest({...args,envelope:changed})).reason,'RECOVERY_MANIFEST_SIGNATURE_INVALID');
  assert.equal((await verifySignedRecoveryManifest({...args,backupBytes:Buffer.from('different-backup')})).reason,'DIGEST_MISMATCH');
 });
