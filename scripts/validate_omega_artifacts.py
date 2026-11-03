@@ -132,7 +132,8 @@ def validate_sql() -> None:
     ]
     for fragment in required_security:
         check(fragment in security_sql, f"tenant-security migration missing design element: {fragment}")
-    check("current_setting" not in security_sql,
+    executable_security_sql = re.sub(r"(?m)^\\s*--.*$", "", security_sql)
+    check("current_setting" not in executable_security_sql,
           "hardened tenant policy must not rely on a client-writable session GUC")
     check("uuid-ossp" not in baseline_sql + security_sql,
           "unneeded uuid-ossp extension must not be installed")
