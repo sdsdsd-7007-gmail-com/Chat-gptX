@@ -84,3 +84,14 @@ test('rejects incomplete approval sets without consuming any nonce',async()=>{
  assert.equal(result.reason,'INSUFFICIENT_DISTINCT_APPROVALS');
  assert.deepEqual(consumed,[]);
 });
+
+test('canonicalization rejects symbol keys and accessor properties in arrays',()=>{
+ const withSymbol=[1];
+ withSymbol[Symbol('metadata')]='ignored';
+ assert.throws(()=>canonicalize(withSymbol),/Symbol keys/);
+ let accessorReads=0;
+ const withAccessor=[];
+ Object.defineProperty(withAccessor,'0',{enumerable:true,configurable:true,get(){accessorReads+=1;return 7;}});
+ assert.throws(()=>canonicalize(withAccessor),/Accessor properties/);
+ assert.equal(accessorReads,0);
+});
