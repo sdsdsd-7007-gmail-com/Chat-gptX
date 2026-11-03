@@ -283,7 +283,7 @@ The inspected PR review lists for #15 and #16 contain zero submitted reviews. No
 ## 12. 2026-11-02 addendum — parent-stack refresh completed and revalidated
 
 ### 12.1 Controlled feature-branch reconciliation
-The three child branches have now been refreshed in dependency order using explicit two-parent merge commits, preserving each child branch's prior work and importing only the reviewed parent changes. The changes were made with expected-head ref checks; no force push was used.
+The three child branches have now been refreshed in dependency order using explicit two-parent merge commits, preserving each child branch's prior work and importing only the selected parent changes. The changes were made with expected-head ref checks; no force push was used.
 
 | Integration edge | Parent head | Child before | Refresh merge commit |
 |---|---|---|---|
