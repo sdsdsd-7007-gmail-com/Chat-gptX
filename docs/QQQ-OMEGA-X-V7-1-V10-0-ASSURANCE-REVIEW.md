@@ -271,7 +271,7 @@ These are reference practices, not a claim that QQQ or any deployment is certifi
 | 1.0.1-draft | 2026-11-02 | Added PostgreSQL core schema, observer-only and suspended-backup templates, static validation and PostgreSQL CI tests | CI / independent review required |
 
 
-## 13. 2026-11-03 exact-head assurance update
+## 13. Historical assurance update at `bfffe3ce` — superseded
 
 **Review independence clarification:** this repository document is an author-led engineering assurance review and design assessment. It is not an independent third-party security review, and no independent reviewer approval is recorded.
 
@@ -293,3 +293,16 @@ Still NOT VERIFIED:
 - staging acceptance and rollback.
 
 **Disposition:** exact-head synthetic CI PASS for the named workflow; independent review NOT OBTAINED; staging NOT APPROVED; production HOLD.
+
+
+## 16. 2026-11-04 tenant identity hardening update
+
+The earlier tenant identity map stored only the PostgreSQL login role name. That was insufficient to distinguish a dropped role from a later role recreated with the same name. Migration 0002 now stores the catalog role OID and requires both role name and OID to match before resolving a tenant. The smoke test drops and recreates a mapped login under the same name and requires the new login to resolve no tenant and see no tenant rows.
+
+Migration 0002 now fails early unless executed by a PostgreSQL superuser, because the protected policy-owner role and ownership transfer cannot be safely established by an ordinary CREATEROLE executor under the no-membership policy.
+
+The Kubernetes static validator now rejects extra regular containers, init containers and ephemeral containers in the current single-container observer and backup templates, rather than validating only the first regular container.
+
+These are source-level remediation commits. Exact-head CI and independent review are pending for the updated branch. The previous CI PASS statements above remain historical evidence for their stated SHAs only.
+
+**Disposition:** remediation implemented; current-head CI PENDING; independent PostgreSQL/security review NOT OBTAINED; staging NOT APPROVED; production HOLD.
