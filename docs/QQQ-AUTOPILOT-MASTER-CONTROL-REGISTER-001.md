@@ -1,8 +1,8 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.5-draft  
-**Review date:** 2026-11-02  
+**Version:** 2.6-draft  
+**Review date:** 2026-11-03  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
@@ -1702,3 +1702,91 @@ The workbook CI Evidence Log received QZ-CI-0017 for this exact-head run. The No
 **Remaining:** independent architecture review; reconcile the catalogue IDs against the source PR #14 registry and PR #9/PR #16 many-to-many crosswalk; validate each country/jurisdiction source set and applicable local review; instantiate no action slot until a scoped task card has evidence, acceptance criteria, owner/reviewer roles and separate authority. No permissions were granted. No country module or engine was deployed. No production data, personal data or external system was accessed.
 
 **Release decision: PRODUCTION HOLD.**
+
+
+## 14.17 Daily evidence refresh — 2026-11-03
+
+**Snapshot:** 2026-11-03, Africa/Kampala. **Classification:** verified repository/CI facts, reported external governance issue, recommendations, and authorization kept separate. This section is a bounded daily audit; it does not authorize execution, merge, deployment, data access, or permission changes.
+
+### Live pull-request and ancestry reconciliation
+
+All scoped PRs remain **OPEN / UNMERGED**. Draft state: #1, #2, #4, #5, #7, #9, #11, #12. Ready-for-review state: #8, #13, #14, #15, #16. Submitted reviews: **0 across 13 PRs**. Review threads: **0 across 13 PRs**. Issues #3 and #6 remain open.
+
+| PR | Base SHA | Current head SHA | Current branch |
+|---|---|---|---|
+| #1 | main: 2c05d6678054cd9848e6615817ae5e09f0075fcd | a65228ff3d1d06c9cd8341e23858649335449039 | project-q/controlled-foundation |
+| #2 | #1: a65228ff3d1d06c9cd8341e23858649335449039 | 2c1068f2c94ef8edb5d72f6eb238a5aa6ff385a7 | project-q/security-hardening-q-sec-02 |
+| #4 | main: 2c05d6678054cd9848e6615817ae5e09f0075fcd | 8aa8c07e4f2628b3b19fc52556b8a9a86e7603d2 | feature/qz-assd-foundation |
+| #5 | main: 2c05d6678054cd9848e6615817ae5e09f0075fcd | 6ff8a503875ec100932f684cd925837accacf992 | feature/qz-hardening-recommendations |
+| #7 | #5: 6ff8a503875ec100932f684cd925837accacf992 | ff29bba7b346001eaa294473f7b6f840874b39b0 | feature/qqq-isp-study-megaengine-v100-vision |
+| #8 | main: 2c05d6678054cd9848e6615817ae5e09f0075fcd | 7c4a1cbead0427b197084d3804a811076fa805db | feature/qz-autopilot-master-control-register-001 |
+| #9 | main: 2c05d6678054cd9848e6615817ae5e09f0075fcd | 9f00d287796fcc8263a0ea69a06543094ab94d19 | feature/qz-intelligence-subprojects-v1 |
+| #11 | main: 2c05d6678054cd9848e6615817ae5e09f0075fcd | 39fcf500463788908bf1cd07ff669234f8286451 | feature/qz-docs-validation-gates-v1 |
+| #12 | main: 2c05d6678054cd9848e6615817ae5e09f0075fcd | 3bc9f5bb69215bc6bb6a04b12d77f9495064f960 | feature/qz-v1141-clean-validation-pr |
+| #13 | main: 2c05d6678054cd9848e6615817ae5e09f0075fcd | 126e3e5570e6fa8ae3349bb926ff2908319b2dd1 | integration/qz-docs-v1141-unified |
+| #14 | #7: ff29bba7b346001eaa294473f7b6f840874b39b0 | 4e454e2e9420ebc4da583d9c25a0e9f82652be7e | feature/z-vision-qqq-integration-v1 |
+| #15 | #14: 4e454e2e9420ebc4da583d9c25a0e9f82652be7e | 90572c4d975d6230f1af4694b6226628b4110a8f | feature/omega-x-v7-v10-assurance-hardening-v1 |
+| #16 | #15: 90572c4d975d6230f1af4694b6226628b4110a8f | aed973ee945f691b2eccbffa8d727ab8ab5cf652 | feature/omega-x-v13-v15-assurance-v1 |
+
+The live base SHAs now match the intended #1 → #2 and #5 → #7 → #14 → #15 → #16 parent chains exactly. The prior workbook statement that #14 was based on an older #7 head is stale and superseded. No branch refresh, rebase, merge, force-update, or PR state change was performed. PRs #4, #8, #9, #11, #12 and #13 remain separate workstreams; review overlapping documentation as net diffs and do not merge them blindly.
+
+### Exact-head push CI evidence
+
+The following run metadata was read from GitHub Actions for the current head SHA; job status and raw job logs were checked for the scope shown. These are CI results only, not staging or production evidence.
+
+| PR | Exact-head push run | Head SHA | Observed result |
+|---|---|---|---|
+| #1 | #35 / 40607551562 | a65228ff3d1d06c9cd8341e23858649335449039 | PASS; 17 Project Q + 25 Project Z tests (42 total); synthetic benchmark only |
+| #2 | #162 / 40628239392 | 2c1068f2c94ef8edb5d72f6eb238a5aa6ff385a7 | PASS; 57 Project Q + 28 Project Z tests (85 total); synthetic benchmark only |
+| #4 | #125 / 40854041493 | 8aa8c07e4f2628b3b19fc52556b8a9a86e7603d2 | PASS; 39/39 on Ubuntu 24.04 and 39/39 on Ubuntu 26.04 |
+| #5 | #91 / 40692654829 | 6ff8a503875ec100932f684cd925837accacf992 | PASS; 22/22 Node contract tests |
+| #7 | #10 / 41446650773 | ff29bba7b346001eaa294473f7b6f840874b39b0 | PASS; 61/61 offline Node contract tests |
+| #8 | #43 / 41457084064 | 7c4a1cbead0427b197084d3804a811076fa805db | PASS; canonical 1,000-slot validator, 6 positive/negative tests, 13 Markdown/CSV files |
+| #9 | #3 / 41271386475 | 9f00d287796fcc8263a0ea69a06543094ab94d19 | PASS; 22 Markdown, 2 CSV and 6 SVG files structurally checked |
+| #11 | #8 / 41266171896 | 39fcf500463788908bf1cd07ff669234f8286451 | PASS; documentation/CSV/SVG structural validation |
+| #12 | #40 / 41268033517 | 3bc9f5bb69215bc6bb6a04b12d77f9495064f960 | PASS; 12 positive/negative validator tests and structural validation |
+| #13 | #47 / 41449382338 | 126e3e5570e6fa8ae3349bb926ff2908319b2dd1 | PASS; 12 validator tests and structural validation |
+| #14 | #204 / 41456225072 | 4e454e2e9420ebc4da583d9c25a0e9f82652be7e | PASS; 66/66 generic inherited QZ telemetry-contract tests; no dedicated PR-specific workflow file |
+| #15 | #10 / 41456390547 | 90572c4d975d6230f1af4694b6226628b4110a8f | PASS; YAML and SQL design invariants plus disposable PostgreSQL 18.6 migration/smoke tests |
+| #16 | #18 / 41456761522 | aed973ee945f691b2eccbffa8d727ab8ab5cf652 | PASS; 8 catalogue tests and 1,000-candidate catalogue governance validation |
+
+Matching PR-event runs were also observed for the current heads where configured. A successful test run proves only the checks actually executed. PR #14 receives generic inherited validation, not a dedicated Z Vision integration suite. No production test, live adapter, staging acceptance, restore, rollback, independent review, or release approval is evidenced by these runs.
+
+### Registry and catalogue reconciliation
+
+- PR #9 factor registry: **24 proposed factor families**. Relationship Intelligence and the country template are separate logical registry axes.
+- PR #14: **20 proposed ZP project records**, **12 proposed logical ZE engines**, and **16 proposed KPI definitions**.
+- StudyCore: **8 proposed logical study units**, not eight deployed services.
+- PR #8 canonical action catalogue: blob-level CSV validation confirms exactly **1,000 unique Cartesian slots = 20 ZP project IDs × 10 action-family IDs × 5 lifecycle gates**, with 50 slots per project. Every row remains `UNINSTANTIATED`, approval `NOT_REQUESTED`, `execution_authorized=FALSE`, evidence `UNKNOWN`, owner `UNASSIGNED`, reviewer `UNASSIGNED`.
+- PR #16 contains a separate **1,000-row candidate catalogue**: 10 portfolio groupings, 24 domain groups plus 40 cross-domain controls, and 10 lifecycle stages, with a distinct strategic/conceptual/tactical distribution. It is a different candidate taxonomy and identifier scheme, not an extension of the PR #8 20×10×5 slot product. Keep the catalogues separate; require a reviewed crosswalk and explicit architecture decision before adoption. Do not add their counts together.
+- No project, factor, engine, KPI, relationship edge, StudyCore unit, country shell or candidate slot was activated or deployed by this review.
+
+### Security, authority and supply-chain review
+
+- PR #2 SR-10 remains a trust-boundary issue: caller-supplied `GateDecision` is not trusted authorization.
+- PR #4 R-22 remains a trust-boundary issue: a SHA-256 content fingerprint is not reviewer authentication or source truth; caller-supplied approval still requires an external trusted identity/policy/approval boundary.
+- Inspected workflows use `contents: read`. PR #1/#2, #7/#8/#9/#11/#12/#13 and #15/#16 use full-SHA action pins and `persist-credentials: false`. PR #4/#5 use mutable `actions/checkout@v7` and `actions/setup-node@v7` tags and omit `persist-credentials: false`; harden only through a reviewed change with verified upstream SHAs.
+- No `pull_request_target`, `workflow_run`, remote `jobs.<id>.uses`, `secrets.*`, `id-token: write`, artifact upload/download, or cache use was found in the inspected feature-branch workflows. The main `.github/workflows` directory lookup returned 404, so a complete main/default-branch workflow inventory is **NOT VERIFIED**.
+- GitHub Actions workflow lockfiles became GA on 2026-10-28. Upstream `github/gh-actions-lock` issue #179 remains open (last updated 2026-10-21) and reports that remote reusable workflow calls can be omitted from `actions.lock` while `--verify` passes. No remote reusable calls were found in the inspected files, but the inventory is incomplete. Do not enable repository-wide lockfile enforcement or treat a lockfile as a security review.
+- PR #15's disposable CI database smoke test passes, but the migration's tenant RLS policy relies on a transaction-local `app.tenant_id` set by a trusted gateway; the inspected migration does not provision runtime roles/grants or the gateway. The audit-event append-only property is documented by a table comment but not enforced by a trigger/role boundary in this migration. Require independent review of trusted tenant context, role grants, append-only enforcement and metric time-order semantics before staging.
+- PR #15's CI uses a literal test-only PostgreSQL credential and the `postgres:18.6` image tag in an ephemeral service; this is not a production credential or deployment. Pin/review CI dependencies and image provenance before release.
+- The PR #2 branch contains CODEOWNERS patterns assigned to the repository owner and weekly Dependabot coverage for GitHub Actions and pip under `/project_q`; this is not evidence of independent review or comprehensive ecosystem coverage.
+- Effective branch protection remains **UNVERIFIED**: the branch-protection API read returned HTTP 403 and the repository rulesets endpoint returned an empty list. An authorized repository owner must verify effective repository/organization rules and required reviews/checks. No protection setting was changed.
+
+### Uganda country-reference research refresh
+
+- The official NPA NDP IV PDF is dated **March 2025** and covers FY2025/26–FY2029/30. Its goal concerns higher household incomes, monetisation and employment; its five strategic objectives cover productivity/value addition, human capital, private-sector jobs, sustainable infrastructure and governance. Its Digital Transformation Programme focuses on connectivity, digital innovation/entrepreneurship, affordability of devices/services, digital skills, cybersecurity/data protection, and policy/regulatory coordination.
+- MoICT lists the Uganda National Data Strategy as launched **2026-10-20**. Its official launch account describes three pillars—data governance, data infrastructure and strategic data utilisation—with people/culture and research/innovation/entrepreneurship as supporting areas; implementation is described through a National Data Steering Committee and National Data Office. The reported five-year UGX 1.6T figure is an estimate, not proof of appropriation or released funding.
+- A material institutional issue must remain open: contemporaneous reporting says UBOS challenged the strategy's statutory fit with the UBOS Act. This review did not retrieve an authoritative legal determination or the complete UBOS statement. Treat the objection as **REPORTED**, make no legal conclusion, and do not assume the proposed National Data Office can displace UBOS's statutory role. No government data sharing, integration or partnership should be proposed as authorized until qualified Ugandan legal/institutional review clarifies mandates and agreements.
+- MoICT's strategy page lists GIRA on 2025-12-10, while the retrieved PDF cover says 2021-09-09. Preserve both listing/publication and document-cover dates. GIRA describes legal, organisational, semantic and technical interoperability and references TOGAF/EIRA.
+- Uganda's Updated National Information Security Framework 2026 was announced by MoICT on 2026-07-16; the Ministry called on MDAs to work with NITA-U on cybersecurity assessments. PDPO's official resources include 2026 compliance and registration guidance under the Data Protection and Privacy Act, Cap. 97. Obtain qualified local review before applying these requirements to a specific system.
+- ISO 3166-1:2020 was confirmed current in 2025. Country/jurisdiction shells must use current ISO Maintenance Agency data with retrieval date and preserve alpha-2, alpha-3 and numeric identifiers; do not assume a fixed country count or treat all territories/reserved codes as sovereign states.
+- Latest public Market X indicators checked: UBOS October 2026 CPI headline figure **5.8%**, published 2026-11-02; UBOS September 2026 PPI M&U index **128.31**, published 2026-11-01; MoFPED September 2026 report published 2026-10-27 reports PMI **53.0**; BoU's October 2026 monetary policy statement raised CBR to **12.0%** at its 2026-10-14 special meeting. These are dated public observations, not live quotes, connected feeds, or approved KPI baselines.
+
+### Workbook and execution-state reconciliation
+
+The workbook's 2026-11-01/02 dashboard text contained stale PR #7/#8/#14–#16 head and ancestry statements. The live ancestry and exact-head results above supersede those statements. QZ acceptance tests QZ-AT-001–023 remain **0/23 NOT RUN**; Agent Authority tests AA-001–014 remain **14/14 PROPOSED — NOT RUN**; KPI baselines remain **UNKNOWN**; device model/CSC/build and battery/thermal metrics remain **UNKNOWN / NOT CONNECTED**. Historical CI performance statistics are CI-only and must not be presented as production latency or business outcomes.
+
+**Decision:** PRODUCTION HOLD. No independent approval, trusted authorization, staging data adapter, qualified legal review, recovery/rollback proof, or formal release approval was created by this run.
+
+**Next bounded action:** obtain qualified independent review of PR #2 SR-10, PR #4 R-22 and PR #15 tenant/audit controls; in parallel, an authorized repository owner must verify effective branch protections. Keep Uganda data-sharing proposals on HOLD pending local institutional/legal clarification.
