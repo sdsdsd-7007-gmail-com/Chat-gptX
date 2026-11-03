@@ -120,3 +120,12 @@ test('recovery rejects a missing immutable restore reference before status trans
  assert.equal(result.reason,'RECOVERY_PROVIDER_RETURNED_UNBOUND_OR_MUTABLE_BACKUP');
  assert.equal(changed,false);
 });
+
+test('verified approval snapshots cannot be mutated after verification',async()=>{
+ const args={attestations:[attestation('reviewer-a','freeze-a'),attestation('reviewer-b','freeze-b')],minimum:2,requesterId:'operator',expectedAction:'RECOVER_KEY',expectedResourceId:'key-42',requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...fixture()};
+ const result=await verifyDistinctApprovalSet(args);
+ assert.equal(result.valid,true);
+ assert.equal(Object.isFrozen(result.approvals),true);
+ assert.equal(result.approvals.every(Object.isFrozen),true);
+ assert.throws(()=>result.approvals.push({approverId:'forged'}),TypeError);
+});
