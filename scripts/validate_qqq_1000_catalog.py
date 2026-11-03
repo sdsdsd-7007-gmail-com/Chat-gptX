@@ -59,6 +59,13 @@ def validate_rows(rows: Iterable[Mapping[str, str]]) -> list[str]:
                 errors.append(f"row {index}: {column} must not be empty")
                 break
         project_id = row.get("project_id", "")
+        family_id = row.get("action_family_id", "")
+        gate_id = row.get("lifecycle_gate_id", "")
+        expected_row_id = f"QQQ-ACT-{project_id}-{family_id}-{gate_id}"
+        if row.get("action_id", "") != expected_row_id:
+            errors.append(
+                f"row {index}: action_id does not match row identity; expected {expected_row_id}"
+            )
         per_project[project_id] = per_project.get(project_id, 0) + 1
         if row.get("action_status") != "UNINSTANTIATED":
             errors.append(f"row {index}: action_status must remain UNINSTANTIATED")
