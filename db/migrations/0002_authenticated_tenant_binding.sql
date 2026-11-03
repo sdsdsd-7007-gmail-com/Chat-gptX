@@ -95,7 +95,8 @@ BEGIN
 END;
 $function$;
 
-ALTER FUNCTION omega.reject_audit_event_mutation() OWNER TO omega_policy_owner;
+-- Keep this trigger function owned by the migration/schema owner so that the
+-- migration executor can create the triggers; PUBLIC execution is still revoked.
 REVOKE ALL PRIVILEGES ON FUNCTION omega.reject_audit_event_mutation() FROM PUBLIC;
 
 CREATE TRIGGER audit_event_no_update_delete
