@@ -10,7 +10,7 @@
 
 ## 1. Executive result
 
-The repository currently has thirteen relevant pull requests: #1, #2, #4, #5, #7, #8, #9, #11, #12, #13, #14, #15 and #16. All thirteen are **OPEN / UNMERGED**; eight remain draft and PRs #8, #13, #14, #15 and #16 are ready for review. The current review inventory returned **zero submitted reviews** for all thirteen PRs, and no qualified independent reviewer is assigned/requested in the inspected PR snapshots.
+The repository had thirteen relevant pull requests in this 2026-11-02 historical snapshot: #1, #2, #4, #5, #7, #8, #9, #11, #12, #13, #14, #15 and #16. All thirteen are **OPEN / UNMERGED**; eight remain draft and PRs #8, #13, #14, #15 and #16 are ready for review. The current review inventory returned **zero submitted reviews** for all thirteen PRs, and no qualified independent reviewer is assigned/requested in the inspected PR snapshots.
 
 Configured CI is green on the current heads inspected. This is useful evidence, but the workflows have different scopes: unit/contract tests, documentation structure checks and offline validators do not establish production readiness, independent security approval, live integrations, staging acceptance or operational reliability.
 
@@ -69,7 +69,7 @@ GitHub's `mergeable=true` field is only a mergeability hint. It does not prove i
 ## 5. Material release blockers
 
 ### 5.1 Independent review
-- Zero submitted PR reviews are recorded across all ten PRs.
+- Zero submitted PR reviews are recorded across all thirteen PRs.
 - No qualified, non-author reviewer is assigned or requested in the current snapshots.
 - The author/implementation agent cannot manufacture an independent approval.
 - Required: a reviewer with relevant engineering/security expertise, exact PR head SHA, scope, conflicts declaration, findings and recorded disposition.
@@ -318,3 +318,7 @@ No PR was merged into `main`; no production deployment, live database migration,
 | Version | Date | Change |
 |---|---|---|
 | 1.8.0 | 2026-11-02 | Refreshed PR #14 → #15 → #16 parent stack with three expected-head merge commits, verified zero-behind comparisons and exact-head CI across catalogue, QZ and PostgreSQL/OMEGA checks. |
+
+## Historical SHA interpretation
+
+This audit is dated 2026-11-02. Every branch SHA, run association and PR count above is a historical observation from that date, not a live current-head assertion. For any later decision, retrieve the live PR head SHA and require a workflow run that checks out that exact SHA. Do not carry a historical PASS forward to a newer commit.
