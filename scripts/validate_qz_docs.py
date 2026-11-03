@@ -9,6 +9,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ERRORS: list[str] = []
+EXPECTED_EVIDENCE_REGISTER_HEADER = [
+    "ID", "Workstream", "Acceptance Evidence", "Status", "Owner", "Independent Reviewer", "Last Verified"
+]
 
 def require_file(relative: str) -> Path:
     path = ROOT / relative
@@ -36,6 +39,14 @@ def check_csv(relative: str) -> None:
             rows = list(csv.reader(handle, strict=True))
         if not rows:
             ERRORS.append(f"{relative}: CSV is empty")
+            return
+        if rows[0] != EXPECTED_EVIDENCE_REGISTER_HEADER:
+            ERRORS.append(
+                f"{relative}: expected evidence-register header {EXPECTED_EVIDENCE_REGISTER_HEADER!r}; got {rows[0]!r}"
+            )
+            return
+        if len(rows) < 2:
+            ERRORS.append(f"{relative}: evidence register must contain at least one data row")
             return
         width = len(rows[0])
         if width == 0:
