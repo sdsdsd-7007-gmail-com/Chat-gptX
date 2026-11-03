@@ -1,8 +1,9 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.6-draft  
+**Version:** 2.7-draft  
 **Review date:** 2026-11-03  
+**Revision note:** 2.7-draft — 2026-11-03 live PR/branch/CI reconciliation, QZ validator lineage, OMEGA tenant-context assurance and version-drift refresh; documentation only, production HOLD.  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
@@ -1824,3 +1825,83 @@ Obtain qualified independent review of the exact current heads for PR #2 SR-10, 
 - PostgreSQL's official documentation states that custom two-part option names are accepted as placeholders, and that many runtime parameters can be set by any user; `set_config` is the function that sets the parameter for a session/transaction. Therefore a client-writable custom GUC must not be treated as an authenticated tenant identity by itself. The actual exposure depends on runtime connectivity and gateway/principal boundaries, which are not deployed or evidenced here. Sources: https://www.postgresql.org/docs/current/runtime-config-custom.html and https://www.postgresql.org/docs/current/config-setting.html.
 - The current smoke test checks an attempted cross-tenant insert while the context is set to Tenant A and checks empty-context fail-closed behavior. It does not test tenant-context substitution (for example, the same application role changing the GUC to Tenant B) followed by SELECT/UPDATE/DELETE access checks. Treat this as an unresolved Critical/P0 assurance gap, not as evidence that a production system is exposed.
 - Before staging, qualified independent database/security review must establish a tenant identity binding that ordinary application SQL cannot self-select or override, and add negative tests for context substitution, tenant reads/writes, role inheritance/bypass and transaction-pool reset behavior. No production gateway, roles, grants or migration were changed by this review.
+
+
+## 14.18 — Daily evidence reconciliation — 2026-11-03 (13:15 EAT)
+
+**Snapshot boundary:** GitHub live metadata and workflow evidence re-read at 13:15 Africa/Kampala. This addendum supersedes older embedded head/status claims only where it explicitly identifies a newer SHA. The pre-update PR #8 head was `f066f6b9fadad8d8170b57f2275b13925f61a7de`; the resulting documentation commit SHA is intentionally not self-embedded and must be read from the live PR after this write.
+
+### A. Live portfolio and exact-head CI
+
+Dynamic open-PR discovery returned 13 open PRs; all remain OPEN and UNMERGED. Exact live heads, base refs and current-head-associated Actions runs:
+
+| PR | Base ref @ SHA | Live head SHA | Draft | Current-head Actions evidence |
+|---|---|---|---|---|
+| #1 | `main@2c05d6678054cd9848e6615817ae5e09f0075fcd` | `a65228ff3d1d06c9cd8341e23858649335449039` | Yes | Push #35 / `40607551562` SUCCESS; PR #36 / `40607559878` SUCCESS |
+| #2 | `project-q/controlled-foundation@a65228ff3d1d06c9cd8341e23858649335449039` | `2c1068f2c94ef8edb5d72f6eb238a5aa6ff385a7` | Yes | Push #162 / `40628239392` SUCCESS; PR #163 / `40628240801` SUCCESS |
+| #4 | `main@2c05d6678054cd9848e6615817ae5e09f0075fcd` | `0392deeddb5351d50a9cb03a6376ac19489e67df` | Yes | Push #210 / `41604839463` SUCCESS (Ubuntu 24.04 + 26.04); PR #211 / `41604847065` SUCCESS |
+| #5 | `main@2c05d6678054cd9848e6615817ae5e09f0075fcd` | `6ff8a503875ec100932f684cd925837accacf992` | Yes | Push #93 / `40693845311` SUCCESS; PR #92 / `40692666176` SUCCESS |
+| #7 | `feature/qz-hardening-recommendations@6ff8a503875ec100932f684cd925837accacf992` | `ff29bba7b346001eaa294473f7b6f840874b39b0` | Yes | Node push #10 / `41446650773` SUCCESS; QZ push #183 / `41446651054` SUCCESS; Node PR #11 / `41446659868` SUCCESS |
+| #8 | `main@2c05d6678054cd9848e6615817ae5e09f0075fcd` | `f066f6b9fadad8d8170b57f2275b13925f61a7de` (pre-update) | No | Push #49 / `41606042729` SUCCESS; PR #50 / `41606050563` SUCCESS |
+| #9 | `main@2c05d6678054cd9848e6615817ae5e09f0075fcd` | `9f00d287796fcc8263a0ea69a06543094ab94d19` | Yes | Push #3 / `41271386475` SUCCESS; PR #4 / `41271391703` SUCCESS |
+| #11 | `main@2c05d6678054cd9848e6615817ae5e09f0075fcd` | `39fcf500463788908bf1cd07ff669234f8286451` | Yes | Push #8 / `41266171896` SUCCESS; PR #9 / `41266175841` SUCCESS |
+| #12 | `main@2c05d6678054cd9848e6615817ae5e09f0075fcd` | `3bc9f5bb69215bc6bb6a04b12d77f9495064f960` | Yes | Push #40 / `41268033517` SUCCESS; PR #41 / `41268037674` SUCCESS |
+| #13 | `main@2c05d6678054cd9848e6615817ae5e09f0075fcd` | `126e3e5570e6fa8ae3349bb926ff2908319b2dd1` | No | Push #47 / `41449382338` SUCCESS; PR #48 / `41449390587` SUCCESS |
+| #14 | `feature/qqq-isp-study-megaengine-v100-vision@ff29bba7b346001eaa294473f7b6f840874b39b0` | `4e454e2e9420ebc4da583d9c25a0e9f82652be7e` | No | Push #204 / `41456225072` SUCCESS; no PR-event run returned in this inspection |
+| #15 | `feature/z-vision-qqq-integration-v1@4e454e2e9420ebc4da583d9c25a0e9f82652be7e` | `90572c4d975d6230f1af4694b6226628b4110a8f` | No | OMEGA push #10 / `41456390547` SUCCESS; QZ push #205 / `41456390570` SUCCESS; PR #11 / `41456398575` SUCCESS |
+| #16 | `feature/omega-x-v7-v10-assurance-hardening-v1@90572c4d975d6230f1af4694b6226628b4110a8f` | `0ac7da7551a65fd001a42fcd81435243affe4bfd` | No | Catalogue push #22 / `41591704513` SUCCESS; telemetry push #209 / `41591704329` SUCCESS; PR #23 / `41591710865` and PR #14 / `41591710867` SUCCESS (PR-event/merge-preview checks) |
+
+All returned Actions check runs for these heads were completed with conclusion SUCCESS. The classic combined commit-status endpoint returned zero status contexts for the inspected heads; that empty response is NOT VERIFIED and is not counted as a PASS. PR-event checks are recorded separately from push checks because the former may validate a merge-preview commit.
+
+### B. Review, repository governance and Issues
+
+- Submitted review count: **0 across all 13 open PRs**.
+- Review-thread count: **0 across all 13 open PRs**.
+- Issues **#3 and #6 remain OPEN**; their existing comments retain prior review, trust-boundary and release-gate findings.
+- Branch metadata reports `protected=false` for `main` and the inspected feature branches; the visible rulesets endpoint returned an empty list. The detailed `main` branch-protection endpoint returned HTTP 403. Effective protection and required-review enforcement therefore remain **NOT VERIFIED**; no protection setting was changed.
+
+### C. Branch and integration topology — rechecked, not a merge plan
+
+| Comparison | Live relationship |
+|---|---|
+| #1 → #2 | #2 is 72 commits ahead of #1; #1 is an ancestor |
+| #4 ↔ #5 | Diverged from `7cdfed34c49c1a6ace14d6ba55b8d9fd4fb0719b`; #5 is 33 commits ahead and #4 is 18 commits ahead of #5 |
+| #5 → #7 | #7 is 22 commits ahead; #5 is an ancestor |
+| #7 → #14 | #14 is 15 commits ahead; #7 is an ancestor and the current base ref is aligned |
+| #14 → #15 | #15 is 17 commits ahead; #14 is an ancestor and the current base ref is aligned |
+| #15 → #16 | #16 is 41 commits ahead; #15 is an ancestor and the current base ref is aligned |
+| #9 ↔ #13 | Diverged from `837bebfa87a7300a3afc7d57119491eb9c00177d`; #13 is 13 commits ahead and #9 is 2 commits ahead of #13 |
+| #11 → #13 | #13 is 7 commits ahead of #11; #11 is an ancestor |
+| #12 ↔ #13 | Diverged from main `2c05d6678054cd9848e6615817ae5e09f0075fcd`; #13 is 59 commits ahead and #12 is 19 commits ahead of #13 |
+
+PR #13 is based on PR #11's broader documentation branch and contains copied validator/test files whose blob SHAs match PR #12 (`c948d1aa...` and `a1507824...`). The #12 commits are not ancestors of #13; compare reports divergence. Treat #13 as a separately tested integration candidate, not as a fast-forward merge of #12. No merge, rebase, force-update or base retarget was performed.
+
+### D. Re-read document and validator findings
+
+**PR #9 — QZ conceptual portfolio:** the 24 factor families remain proposed registry entries, not 24 deployed services. The 12-stage reusable factor-engine contract and separate Relationship Intelligence Engine remain the preferred modular model. The country template is a localization schema, not a government mandate or data connection. The opportunity portfolio, target architecture and progress report are dated 2026-10-29; the CI progress report's 51 attempts (36 success, 4 failure, 11 cancelled; p50 11s / p90 15s) are historical GitHub Actions measurements only and are not a current CI trend or application-performance series. The PR #9 workflow checked 22 Markdown, 2 CSV and 6 SVG files structurally; it does not validate all business semantics.
+
+**PR #12 / #13 — v114.1 validator:** current-head push and PR workflows passed. The 12 named positive/negative unit tests passed on each branch, and the structural validator passed. The 12 offline acceptance scenarios remain explicitly **NOT RUN**; no runtime security, integration, staging or production acceptance is implied. The PR #13 integration note still cites earlier head `1a1a90f...` and earlier runs #45/#46; the current live head and runs are listed above, so that embedded status is STALE until refreshed.
+
+**Inventory/ID reconciliation:** PR #8's validator reports 1,000 unique planning slots (20 projects × 10 action families × 5 lifecycle gates), all uninstantiated/unapproved/unauthorized; six catalogue tests passed. PR #16's separate validator reports 1,000 unique candidate IDs (10 portfolios × 100; 24 domains × 40 plus 40 cross-domain controls; 300/300/400 strategic/conceptual/tactical; 10 lifecycle stages × 100); nine tests passed. PR #14's 66-test suite confirms stable unique IDs in the 20-project, 12-engine and 16-KPI registries. PR #12/#13 tests enforce 10 unique evidence IDs and 12 unique offline case IDs. These are distinct ID namespaces and catalogue dimensions: do not sum the two 1,000-row inventories or treat them as 2,000 executable actions. Cross-registry uniqueness is not yet enforced by one global validator and remains **NOT VERIFIED**.
+
+**PR #14 — Z Vision:** document and changelog both remain `1.0.0-draft`; the six strategic pillars are mapped as proposed QQQ adapters. Current exact-head Node CI reports 66 pass / 0 fail. No live engine, service, feed or country integration is established.
+
+**PR #15 — OMEGA X:** the disposable PostgreSQL 18.6 CI migration and smoke tests pass, but the tenant isolation proof has a material trust-boundary gap. RLS policies use caller-visible custom setting `app.tenant_id`; the smoke test verifies tenant A visibility, cross-tenant insert rejection under tenant A context, and zero rows with missing context, but it does not test whether the application role can change its own context to tenant B. PostgreSQL 18 documentation states that arbitrary two-part custom settings are accepted as placeholders and session settings can be changed with `SET` / `set_config` where permitted. The current GUC is therefore not an authenticated tenant identity. Treat tenant isolation **NOT VERIFIED** until a trusted server-side identity-to-tenant binding is enforced and adversarial context-switch, pooled-connection reset, BYPASSRLS and role-boundary tests pass. This is a static design finding, not a demonstrated exploit. The audit-event append-only claim is also not globally enforced by a migration trigger; the smoke test only confirms the disposable CI role lacks UPDATE/DELETE on that table. See PostgreSQL 18 documentation: https://www.postgresql.org/docs/current/runtime-config-custom.html and https://www.postgresql.org/docs/current/config-setting.html.
+
+**PR #16 — Q+ / federation / OMEGA assurance:** architecture remains `1.4.0-draft` and design-only; the internal Section 24.8 still labels an extension `1.2.0-draft`, while Section 25.5 says catalogue CI is pending despite later historical Section 25.7 evidence. Current live head checks now supersede those older status statements. The federation review is pre-flight only; no cluster identities, topology, CA trust, service exports, RPO/RTO or failover evidence were supplied. The v25–v28 backup review explicitly warns against the proposed `aws s3 sync --delete` scripts; do not run them. PR #16's country root `QQQ-COUNTRY-{ISO3}` must map to PR #9's `QZ-COUNTRY-{ISO3}-{DOMAIN}-{NNN}` aliases without creating duplicate country registries.
+
+### E. Workflow and test-state distinctions
+
+- PR #1/#2 workflows use full-SHA checkout/setup-python pins and `persist-credentials: false`.
+- PR #4 now uses full-SHA checkout/setup-node pins and disables persisted checkout credentials.
+- PR #5 and the inherited PR #7 QZ validation workflow still use mutable `@v7` action tags, `ubuntu-latest`, and do not set `persist-credentials: false`. This is a supply-chain hardening candidate; refreshing #5 would affect its descendants, so do not update the stack without maintainer-led dependency reconciliation.
+- PR #8/#9/#11/#12/#13/#15/#16 inspected workflows use read-only `contents: read` permissions and full-SHA checkout pins; PR #15/#16 CI uses disposable PostgreSQL 18.6 with a mutable image tag, not a production database.
+- CI wall time is not application latency. The PR #9 10/29 progress report remains a historical snapshot and its CSV does not include today's current-head runs.
+
+### F. Release disposition and next bounded priority
+
+**Release: PRODUCTION HOLD / NOT APPROVED.** Exact-head Actions checks passed within their stated test scopes, but there are no independent reviews, no verified effective branch protection, no authorized staging acceptance, no recovery/rollback proof and no formal release approval. PR #12/#13 offline scenarios remain NOT RUN; PR #15 tenant isolation remains NOT VERIFIED; PR #16 federation/runtime remains NOT VERIFIED.
+
+**Next highest-value candidate (recommendation, not authorization):** have an independent database-security reviewer assess PR #15's tenant identity boundary and specify a non-forgeable transaction-context design plus adversarial tenant-switch tests before any staging integration. Do not modify the OMEGA migration or connect a live database in this review.
+
+**Change record:** 2.7-draft adds this dated evidence reconciliation only. It does not alter runtime code, schemas, permissions, branch protections, workflows, secrets, schedules, integrations, staging or production state.
