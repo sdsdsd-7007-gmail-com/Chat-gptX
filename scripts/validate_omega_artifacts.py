@@ -97,8 +97,9 @@ def validate_manifests() -> None:
 
 
 def validate_sql() -> None:
-    sql = (ROOT / "db" / "migrations" / "0001_omega_core.sql").read_text(encoding="utf-8")
-    required = [
+    baseline_sql = (ROOT / "db" / "migrations" / "0001_omega_core.sql").read_text(encoding="utf-8")
+    security_sql = (ROOT / "db" / "migrations" / "0002_authenticated_tenant_binding.sql").read_text(encoding="utf-8")
+    required_baseline = [
         "CREATE TABLE omega.tenant",
         "CREATE TABLE omega.managed_object",
         "FOREIGN KEY (tenant_id, object_id, object_type)",
@@ -110,15 +111,34 @@ def validate_sql() -> None:
         "CREATE TABLE omega.audit_event",
         "ENABLE ROW LEVEL SECURITY",
         "FORCE ROW LEVEL SECURITY",
-        "current_setting(''app.tenant_id'', true)",
         "WITH (security_invoker = true)",
         "CREATE VIEW omega.metric_velocity",
     ]
-    for fragment in required:
-        check(fragment in sql, f"migration missing required design element: {fragment}")
-    check("uuid-ossp" not in sql, "unneeded uuid-ossp extension must not be installed")
-    check("RECURSIVE_SYNC_MS" not in sql, "database migration must not add millisecond recursive polling")
-    print("PostgreSQL schema design invariants: PASS")
+    for fragment in required_baseline:
+        check(fragment in baseline_sql, f"baseline migration missing design element: {fragment}")
+
+    required_security = [
+        "CREATE TABLE omega.tenant_database_role",
+        "CREATE OR REPLACE FUNCTION omega.current_tenant_id()",
+        "SECURITY DEFINER",
+        "SET search_path = pg_catalog, omega, pg_temp",
+        "WHERE binding.database_role = session_user",
+        "REVOKE ALL PRIVILEGES ON TABLE omega.tenant_database_role FROM PUBLIC",
+        "DROP POLICY IF EXISTS tenant_isolation",
+        "CREATE POLICY tenant_isolation",
+        "omega.current_tenant_id()",
+        "CREATE TRIGGER audit_event_no_update_delete",
+        "CREATE TRIGGER audit_event_no_truncate",
+    ]
+    for fragment in required_security:
+        check(fragment in security_sql, f"tenant-security migration missing design element: {fragment}")
+    check("current_setting" not in security_sql,
+          "hardened tenant policy must not rely on a client-writable session GUC")
+    check("uuid-ossp" not in baseline_sql + security_sql,
+          "unneeded uuid-ossp extension must not be installed")
+    check("RECURSIVE_SYNC_MS" not in baseline_sql + security_sql,
+          "database migration must not add millisecond recursive polling")
+    print("PostgreSQL schema + authenticated tenant-binding + audit controls: PASS")
 
 
 if __name__ == "__main__":
