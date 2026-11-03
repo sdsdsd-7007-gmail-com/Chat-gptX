@@ -111,7 +111,7 @@ export function verifySignedEvidence({ envelope, artifactBytes, trustRegistry, n
   try {
     publicKey = createPublicKey(key.publicKeyPem);
     if (publicKey.asymmetricKeyType !== 'ed25519') return { valid: false, reason: 'TRUST_KEY_NOT_ED25519' };
-    verified = verifySignature(null, Buffer.from(canonicalize(envelope.payload), 'utf8'), publicKey, signatureBytes);
+    verified = verifySignature(null, Buffer.from(canonicalize({ keyId, algorithm, payload: envelope.payload }), 'utf8'), publicKey, signatureBytes);
   } catch {
     return { valid: false, reason: 'SIGNATURE_VERIFICATION_ERROR' };
   }
