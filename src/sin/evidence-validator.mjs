@@ -72,6 +72,19 @@ export function canTransition(from, to, evidence = []) {
   if (requiredResults.length === 0) return false;
   if (evidence.some((item) => !validateEvidenceRecord(item).valid)) return false;
 
+  const requiredType = {
+    IMPLEMENTED_UNVERIFIED: 'SOURCE',
+    UNIT_TESTED: 'TEST',
+    CONTRACT_VERIFIED: 'TEST',
+    INTEGRATION_TESTED_STAGING: 'STAGING',
+    SECURITY_REVIEWED: 'SECURITY',
+    OPERATIONALLY_APPROVED: 'APPROVAL',
+    RELEASED: 'APPROVAL'
+  }[to];
+  if (!requiredResults.some((item) => item.evidence_type === requiredType)) return false;
+  if (to === 'INTEGRATION_TESTED_STAGING' && !requiredResults.some((item) => item.environment === 'STAGING')) return false;
+  if (to === 'RELEASED' && !requiredResults.some((item) => item.environment === 'PRODUCTION')) return false;
+
   if (to === 'OPERATIONALLY_APPROVED') {
     return requiredResults.some((item) =>
       item.evidence_type === 'APPROVAL' &&
