@@ -15,7 +15,7 @@ test('Ed25519 signatures interoperate across PEM/DER and canonical property orde
  const a={alpha:1,beta:{x:true,y:'z'}},b={beta:{y:'z',x:true},alpha:1};
  assert.equal(canonicalize(a),canonicalize(b));
  const sig=sign(null,Buffer.from(canonicalize(a)),pair.privateKey);
- assert.equal(verify(null,Buffer.from(canonicalize(b)),createPublicKey(pair.publicKey.export({type:'spki',format:'der'})),sig),true);
+ assert.equal(verify(null,Buffer.from(canonicalize(b)),createPublicKey({key:pair.publicKey.export({type:'spki',format:'der'}),type:'spki',format:'der'}),sig),true);
  assert.equal(verify(null,Buffer.from(canonicalize({...b,alpha:2})),pair.publicKey,sig),false);
 });
 test('cross-environment vectors reject changed payloads and malformed public keys',()=>{
