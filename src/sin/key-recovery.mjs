@@ -2,7 +2,7 @@ import { isVerifiedRecoveryManifest } from './recovery-manifest.mjs';
 import { isVerifiedApprovalSet } from './signed-authorization.mjs';
 const iso=v=>typeof v==='string'&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString()===v;
 export async function recoverKey({keyId,recoveryManifest,approvals,requesterId,at,recoveryProvider,keyDirectory}={}) {
-  if(typeof keyId!=='string'||!keyId||!iso(at)||!recoveryManifest||!Array.isArray(approvals)||!recoveryProvider||typeof recoveryProvider.restoreKeyReference!=='function'||!keyDirectory||typeof keyDirectory.getKey!=='function'||typeof keyDirectory.setKeyStatus!=='function')return{valid:false,reason:'INVALID_RECOVERY_REQUEST'};
+  if(typeof keyId!=='string'||!keyId||typeof requesterId!=='string'||!requesterId||!iso(at)||!recoveryManifest||!Array.isArray(approvals)||!recoveryProvider||typeof recoveryProvider.restoreKeyReference!=='function'||!keyDirectory||typeof keyDirectory.getKey!=='function'||typeof keyDirectory.setKeyStatus!=='function')return{valid:false,reason:'INVALID_RECOVERY_REQUEST'};
   const key=await keyDirectory.getKey(keyId).catch(()=>null);
   if(!key||!['SUSPENDED','LOST'].includes(key.status))return{valid:false,reason:'KEY_NOT_RECOVERABLE'};
   if(!isVerifiedRecoveryManifest(recoveryManifest)||recoveryManifest.keyId!==keyId||recoveryManifest.backupId==null||!/^[a-f0-9]{64}$/.test(recoveryManifest.artifactSha256))return{valid:false,reason:'RECOVERY_MANIFEST_NOT_VERIFIED'};
@@ -13,7 +13,7 @@ export async function recoverKey({keyId,recoveryManifest,approvals,requesterId,a
   try {
     const restored=await recoveryProvider.restoreKeyReference({keyId,backupId:recoveryManifest.backupId,expectedArtifactSha256:recoveryManifest.artifactSha256,requireImmutableVersion:true});
     if(!restored||restored.keyId!==keyId||restored.privateMaterialReturned===true||restored.status!=='STAGED'||typeof restored.referenceId!=='string'||!restored.referenceId||typeof restored.objectVersionId!=='string'||!restored.objectVersionId||restored.artifactSha256!==recoveryManifest.artifactSha256||restored.immutable!==true)return{valid:false,reason:'RECOVERY_PROVIDER_RETURNED_UNBOUND_OR_MUTABLE_BACKUP'};
-    const update=await keyDirectory.setKeyStatus(keyId,'PENDING_REVALIDATION',{at,approvals:ids,recoveryReference:restored.referenceId,objectVersionId:restored.objectVersionId,artifactSha256:restored.artifactSha256});
+    const update=await keyDirectory.setKeyStatus(keyId,'PENDING_REVALIDATION',{at,actorId:requesterId,requesterId,approvals:ids,manifestId:recoveryManifest.manifestId,backupId:recoveryManifest.backupId,recoveryReference:restored.referenceId,objectVersionId:restored.objectVersionId,artifactSha256:restored.artifactSha256});
     if(!update||update.accepted!==true)return{valid:false,reason:'RECOVERY_STATUS_UPDATE_NOT_CONFIRMED'};
     return{valid:true,status:'PENDING_REVALIDATION',referenceId:restored.referenceId,objectVersionId:restored.objectVersionId,artifactSha256:restored.artifactSha256,productionUse:false};
   } catch { return {valid:false,reason:'RECOVERY_PROVIDER_FAILED'}; }
