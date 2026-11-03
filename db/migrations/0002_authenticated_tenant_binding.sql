@@ -20,6 +20,17 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'omega_policy_owner exists with unsafe role attributes';
     END IF;
+
+    -- No login/group role may inherit or SET ROLE to the policy owner.
+    IF EXISTS (
+        SELECT 1
+          FROM pg_catalog.pg_auth_members AS membership
+          JOIN pg_catalog.pg_roles AS granted_role
+            ON granted_role.oid = membership.roleid
+         WHERE granted_role.rolname = 'omega_policy_owner'
+    ) THEN
+        RAISE EXCEPTION 'omega_policy_owner must not be granted to any other role';
+    END IF;
 END;
 $policy_owner_role$;
 
