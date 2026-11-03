@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import sys
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +27,7 @@ class SyntheticIamReferenceModelTests(unittest.TestCase):
             workload_id="workload-01",
             environment="test",
             config_digest="sha256:fixture-config",
+            tenant_id="tenant-a",
         )
         self.request = AuthorizationRequest(
             subject=self.identity.subject,
@@ -35,14 +37,23 @@ class SyntheticIamReferenceModelTests(unittest.TestCase):
             config_digest=self.identity.config_digest,
             audience="qqq-test-api",
             scope="research:read",
+            tenant_id="tenant-a",
         )
-        self.grant = SyntheticGrant(
+        self.grant = self.make_grant(
             subject=self.identity.subject,
             audience="qqq-test-api",
             scopes=frozenset({"research:read"}),
             issued_at=90,
             expires_at=110,
         )
+
+    def make_grant(self, *args, **kwargs):
+        kwargs.setdefault("tenant_id", "tenant-a")
+        return SyntheticGrant(*args, **kwargs)
+
+    def make_delegation(self, *args, **kwargs):
+        kwargs.setdefault("tenant_id", "tenant-a")
+        return SyntheticDelegation(*args, **kwargs)
 
     def test_valid_bound_identity_and_live_grant_are_allowed(self) -> None:
         result = authorize(self.identity, self.request, self.now, grant=self.grant)
@@ -64,7 +75,7 @@ class SyntheticIamReferenceModelTests(unittest.TestCase):
     def test_workload_environment_or_configuration_mismatch_is_denied(self) -> None:
         identity = SyntheticIdentity(
             self.identity.issuer, self.identity.subject, "workload-other",
-            self.identity.environment, self.identity.config_digest,
+            self.identity.environment, self.identity.config_digest, self.identity.tenant_id,
         )
         self.assertEqual(
             authorize(identity, self.request, self.now, grant=self.grant).reason,
@@ -255,6 +266,47 @@ class SyntheticIamReferenceModelTests(unittest.TestCase):
                 parent_grant=parent, delegation=delegation,
             ).reason,
             "DELEGATION_SCOPE_TOO_BROAD",
+        )
+
+
+    def test_request_from_another_tenant_is_denied(self) -> None:
+        request = replace(self.request, tenant_id="tenant-b")
+        self.assertEqual(
+            authorize(self.identity, request, self.now, grant=self.grant).reason,
+            "IDENTITY_BINDING_MISMATCH",
+        )
+
+    def test_grant_from_another_tenant_is_denied(self) -> None:
+        grant = replace(self.grant, tenant_id="tenant-b")
+        self.assertEqual(
+            authorize(self.identity, self.request, self.now, grant=grant).reason,
+            "GRANT_TENANT_MISMATCH",
+        )
+
+    def test_delegation_from_another_tenant_is_denied(self) -> None:
+        parent = self.make_grant(
+            "agent:parent", "qqq-test-api", frozenset({"research:read"}), 90, 120,
+        )
+        delegation = replace(
+            self.make_delegation(
+                "agent:parent", self.identity.subject, "qqq-test-api",
+                frozenset({"research:read"}), 95, 105,
+            ),
+            tenant_id="tenant-b",
+        )
+        self.assertEqual(
+            authorize(
+                self.identity, self.request, self.now,
+                parent_grant=parent, delegation=delegation,
+            ).reason,
+            "DELEGATION_TENANT_MISMATCH",
+        )
+
+    def test_missing_tenant_context_fails_closed(self) -> None:
+        identity = replace(self.identity, tenant_id="")
+        self.assertEqual(
+            authorize(identity, self.request, self.now, grant=self.grant).reason,
+            "IDENTITY_INCOMPLETE",
         )
 
 
