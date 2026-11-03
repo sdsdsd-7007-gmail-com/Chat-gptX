@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { verifySignedEvidence } from './evidence-integrity.mjs';
 
 const transitions = {
   REQUESTED: new Set(['ACTIVE', 'REJECTED']),
@@ -43,14 +43,15 @@ export function authorizeReviewer({ reviewer, evidence, scope, at } = {}) {
   if (!Array.isArray(reviewer.scopes) || !reviewer.scopes.includes(scope)) return fail('REVIEWER_SCOPE_MISSING');
   if (reviewer.userId === evidence.ownerId) return fail('OWNER_CANNOT_REVIEW_OWN_EVIDENCE');
   if (!iso(reviewer.validFrom) || !iso(reviewer.validUntil) || at < reviewer.validFrom || at >= reviewer.validUntil) return fail('REVIEWER_AUTHORIZATION_OUTSIDE_VALIDITY');
-  if (reviewer.revokedAt && iso(reviewer.revokedAt) && reviewer.revokedAt <= at) return fail('REVIEWER_AUTHORIZATION_REVOKED');
+  if (reviewer.revokedAt !== undefined && (!iso(reviewer.revokedAt) || reviewer.revokedAt <= at)) return fail('REVIEWER_AUTHORIZATION_REVOKED');
   return { valid: true, reason: 'REVIEWER_AUTHORIZED_FOR_DECLARED_SCOPE', reviewerId: reviewer.userId, scope };
 }
 
-export function decideEvidence({ evidence, reviewer, scope, at, integrityResult, decision, rationale } = {}) {
+export function decideEvidence({ evidence, reviewer, scope, at, envelope, artifactBytes, trustRegistry, decision, rationale } = {}) {
   const auth = authorizeReviewer({ reviewer, evidence, scope, at });
   if (!auth.valid) return auth;
-  if (!integrityResult || integrityResult.valid !== true || integrityResult.scope !== 'CRYPTOGRAPHIC_INTEGRITY_ONLY') return fail('CRYPTOGRAPHIC_INTEGRITY_CHECK_REQUIRED');
+  const integrityResult = verifySignedEvidence({ envelope, artifactBytes, trustRegistry, now: at });
+  if (!integrityResult.valid) return fail('CRYPTOGRAPHIC_INTEGRITY_CHECK_FAILED:' + integrityResult.reason);
   if (!['APPROVE', 'REJECT', 'REQUEST_CHANGES'].includes(decision)) return fail('INVALID_EVIDENCE_DECISION');
   if (typeof rationale !== 'string' || rationale.trim().length < 12) return fail('REVIEW_RATIONALE_TOO_SHORT');
   return {
