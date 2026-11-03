@@ -1,9 +1,9 @@
 # PROJECT Q+ ↔ QQQ — Master Integration and Governed Autopilot Architecture
 
 **Document ID:** PROJECT-QPLUS-QQQ-AUTOPILOT-MASTER  
-**Version:** 1.6.0-draft  
+**Version:** 1.7.0-draft  
 **Review date:** 2026-11-03  
-**Revision note:** 1.6.0-draft — adds a synthetic, dependency-free reference model and CI tests for identity binding, delegated-scope attenuation, zero standing privilege and short-lived/revocable grants; no production identity runtime or activation.
+**Revision note:** 1.7.0-draft — extends the synthetic IAM reference model with explicit tenant binding across identities, requests, grants and delegated authority, plus cross-tenant negative tests; no production tenant-isolation enforcement or identity runtime.
 **Evidence anchor proposed:** EV-20261102  
 **Parent architecture:** Project Q → QQQ → QZ → Z / SDX  
 **Proposed domains:** PROJECT Q+, LASTA-X, XC-PRIME, QQQ, EV-20261102  
@@ -841,3 +841,8 @@ A dependency-free synthetic reference model now exercises a limited subset of NI
 - audience-bound, time-bounded and revocable synthetic grants/delegations.
 
 The implementation and test boundaries are documented in `docs/QQQ-IAM-SYNTHETIC-AUTHORIZATION-REFERENCE-HARNESS-v1.md`. CI runs the positive and negative fixture suite. This is a deterministic reference model only: it does not authenticate cryptographic identities, issue or validate real credentials, enforce policy at a service boundary, create immutable audit evidence, or prove production security. NIST tenets 05–10 remain design-mapped but are not implemented by this harness. Production remains HOLD.
+
+
+## 18. Tenant-bound synthetic authorization — v1.7.0-draft
+
+The synthetic IAM model now requires an explicit tenant identifier and denies missing or mismatched tenant context across identity/request binding, direct grants, parent grants and child delegations. Negative tests cover cross-tenant request, grant and delegation substitution. These checks validate only the deterministic fixture model; they do not prove database row-level security, API middleware isolation, tenant-bound cryptographic credentials, or production data separation. Those remain independent implementation and review gates. Production remains HOLD.
