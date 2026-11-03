@@ -13,7 +13,7 @@ v1.5 established trust/KMS, external checkpoint, recovery and evidence contracts
 The signature is over the UTF-8 bytes of the exact string returned by `canonicalize({ keyId, algorithm, payload })`, where `algorithm` is `Ed25519`. The canonicalization contract is:
 - Accept only `null`, strings, booleans, finite numbers, arrays, and plain JSON objects (ordinary or null prototype).
 - Serialize strings, keys, booleans, null, and finite numbers using ECMAScript `JSON.stringify` behavior; numbers therefore use the runtime's ECMAScript number-to-string representation.
-- Preserve array order and serialize arrays without whitespace. Reject sparse arrays and arrays with custom enumerable properties.
+- Preserve array order and serialize arrays without whitespace. Reject sparse arrays, custom enumerable properties, symbol keys, and accessor properties (excluding the built-in `length` property) before reading array elements.
 - For objects, include own enumerable string-keyed properties only, sorted in ascending JavaScript string order (UTF-16 code-unit order); serialize each key and value recursively with no insignificant whitespace.
 - Reject undefined values, non-finite numbers, non-plain objects, symbol keys, and accessor properties. Do not apply Unicode normalization.
 - The signed envelope is exactly the object with the three members `keyId`, `algorithm`, and `payload`; encode the resulting canonical string as UTF-8 before Ed25519 signing or verification.
