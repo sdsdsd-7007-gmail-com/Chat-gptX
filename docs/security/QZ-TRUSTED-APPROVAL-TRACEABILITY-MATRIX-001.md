@@ -56,7 +56,7 @@ Connect each documented threat to its defensive test case, implementation work p
 - Threats mapped: 14/14.
 - Defensive test designs mapped: 14/14.
 - Backlog packages referenced: 12/12.
-- Existing baseline suite: 23 cases; execution tracker currently records all as NOT RUN.
+- Existing baseline suite in this branch snapshot: 23 cases; the execution tracker records QZ-AT-001 through QZ-AT-023 as NOT RUN. No QZ-AT-024 is defined in the matching master register or CSV on this branch; any later 24th case must be added to all three artifacts and versioned together.
 - Approval-specific tests executed: 0/14.
 - Independent review: NOT PERFORMED.
 - Staging environment: NOT VERIFIED.
