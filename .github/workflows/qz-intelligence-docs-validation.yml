@@ -41,7 +41,7 @@ jobs:
               assert path.stat().st_size > 0, f"Empty file: {path}"
           for path in csv_files:
               with path.open(encoding="utf-8-sig", newline="") as handle:
-                  rows = list(csv.reader(handle))
+                  rows = list(csv.reader(handle, strict=True))
               assert rows and rows[0], f"Empty CSV: {path}"
               width = len(rows[0])
               assert len(set(rows[0])) == width, f"Duplicate CSV header: {path}"
@@ -49,6 +49,6 @@ jobs:
                   assert len(row) == width, f"{path}:{number}: expected {width} columns, got {len(row)}"
           for path in svg_files:
               parsed = ET.parse(path).getroot()
-              assert parsed.tag.endswith("svg"), f"Invalid SVG root: {path}"
+              assert parsed.tag == "{http://www.w3.org/2000/svg}svg", f"Invalid SVG root or namespace: {path}"
           print(f"PASS: {len(markdown)} Markdown, {len(csv_files)} CSV, {len(svg_files)} SVG files checked")
           PY
