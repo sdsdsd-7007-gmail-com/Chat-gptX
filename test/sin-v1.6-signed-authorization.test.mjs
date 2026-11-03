@@ -105,5 +105,9 @@ test('rejects incomplete approval sets before consuming one-use nonces',async()=
  const trust=fixture({nonceStore:{consume:async({nonce})=>{consumed.push(nonce);return{accepted:true};}}});
  const result=await verifyDistinctApprovalSet({attestations:[attestation('reviewer-a','incomplete-set')],minimum:2,requesterId:'operator',expectedAction:'RECOVER_KEY',expectedResourceId:'key-42',requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...trust});
  assert.equal(result.reason,'INSUFFICIENT_DISTINCT_APPROVALS');
+ const duplicate=await verifyDistinctApprovalSet({attestations:[attestation('reviewer-a','dup-set-1'),attestation('reviewer-a','dup-set-2')],minimum:2,requesterId:'operator',expectedAction:'RECOVER_KEY',expectedResourceId:'key-42',requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...trust});
+ assert.equal(duplicate.reason,'DUPLICATE_APPROVER');
+ const requester=await verifyDistinctApprovalSet({attestations:[attestation('operator','requester-1'),attestation('reviewer-b','requester-2')],minimum:2,requesterId:'operator',expectedAction:'RECOVER_KEY',expectedResourceId:'key-42',requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...trust});
+ assert.equal(requester.reason,'REQUESTER_CANNOT_APPROVE');
  assert.deepEqual(consumed,[]);
 });
