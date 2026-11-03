@@ -25,7 +25,7 @@ function fixture(overrides = {}, trustOverrides = {}) {
     decision: 'INDEPENDENT_REVIEW_RECORDED',
     ...overrides
   };
-  const signature = sign(null, Buffer.from(canonicalize(payload)), privateKey).toString('base64');
+  const signature = sign(null, Buffer.from(canonicalize({ keyId: 'review-key-01', algorithm: 'Ed25519', payload })), privateKey).toString('base64');
   const envelope = {
     payload,
     signature: { keyId: 'review-key-01', algorithm: 'Ed25519', value: signature }
