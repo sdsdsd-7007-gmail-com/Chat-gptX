@@ -1,4 +1,4 @@
-# QQQ OMEGA X v7.0 / v10.0 — Independent Engineering Review & Hardening Plan
+# QQQ OMEGA X v7.0 / v10.0 — Engineering Assurance Review & Hardening Plan
 
 **Document ID:** QQQ-OMEGA-ASSURANCE-001  
 **Design increment:** 1.0.0-draft  
@@ -269,3 +269,27 @@ These are reference practices, not a claim that QQQ or any deployment is certifi
 |---|---|---|---|
 | 1.0.0-draft | 2026-11-02 | Initial v7.0/v10.0 engineering review, risks, recommended operating model and source register | Review required |
 | 1.0.1-draft | 2026-11-02 | Added PostgreSQL core schema, observer-only and suspended-backup templates, static validation and PostgreSQL CI tests | CI / independent review required |
+
+
+## 13. 2026-11-03 exact-head assurance update
+
+**Review independence clarification:** this repository document is an author-led engineering assurance review and design assessment. It is not an independent third-party security review, and no independent reviewer approval is recorded.
+
+PR #15 exact head reviewed for this update: `bfffe3ce7589e788e6896d14423fd7258987e697`.
+
+The authenticated tenant-binding smoke test now adds catalog coverage for all 18 tenant-scoped tables, requiring RLS + FORCE RLS, exactly one expected `tenant_isolation` policy per table, an all-command policy, and both USING/WITH CHECK expressions to reference `omega.current_tenant_id()`.
+
+Exact-head workflow evidence: [run 41712731775](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/41712731775), job `validate` (126185032564), **SUCCESS**. The run applied migrations and executed smoke tests in a disposable PostgreSQL 18.6 CI database. This is synthetic CI evidence only.
+
+The previous app.tenant_id design is now historical: migration 0002 replaces the initial migration's client-writable GUC policy with a mapping from authenticated PostgreSQL `session_user` to one tenant. The CI substitution test demonstrates that changing `app.tenant_id` does not change the tenant resolved for the synthetic authenticated login.
+
+Still NOT VERIFIED:
+- independent review of SECURITY DEFINER ownership, search_path and privilege boundaries;
+- production identity-provider and login provisioning;
+- actual pooler/gateway/session-reuse behavior;
+- full runtime role inheritance, ownership and BYPASSRLS assessment in the intended deployment;
+- mapping lifecycle, revocation and active-session termination;
+- independently reviewed audit export, retention and restore controls;
+- staging acceptance and rollback.
+
+**Disposition:** exact-head synthetic CI PASS for the named workflow; independent review NOT OBTAINED; staging NOT APPROVED; production HOLD.
