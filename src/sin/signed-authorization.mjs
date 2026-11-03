@@ -37,6 +37,8 @@ export async function verifySignedApproval({attestation,expectedAction,expectedR
 
 export async function verifyDistinctApprovalSet({attestations,minimum=2,requesterId,expectedAction,expectedResourceId,requiredRole,requiredScope,at,keyDirectory,identityProvider,nonceStore,trustedClock}={}) {
   if(!Array.isArray(attestations)||!Number.isSafeInteger(minimum)||minimum<1)return{valid:false,reason:'INVALID_APPROVAL_SET'};
+  // Reject incomplete sets before consuming any one-use approval nonce.
+  if(attestations.length<minimum)return{valid:false,reason:'INSUFFICIENT_DISTINCT_APPROVALS'};
   let trustedAt;
   try { trustedAt=await trustedClock?.now?.(); } catch { return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE'}; }
   if(!iso(trustedAt))return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE'};
