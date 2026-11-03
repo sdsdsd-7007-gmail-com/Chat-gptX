@@ -238,4 +238,67 @@ BEGIN
 END;
 $audit_immutability$;
 
+
+-- Verify that every tenant-scoped table is protected, not only the table
+-- exercised above. Also reject extra permissive policies that could OR-widen
+-- access around tenant_isolation.
+DO $rls_catalog$
+DECLARE
+    expected_tables text[] := ARRAY[
+        'principal', 'source_record', 'evidence_record', 'managed_object',
+        'project', 'capability', 'capability_assessment', 'risk',
+        'assumption', 'assumption_evidence', 'decision_record',
+        'decision_option', 'decision_assessment', 'metric_definition',
+        'metric_observation', 'enterprise_memory', 'entity_relationship',
+        'audit_event'
+    ];
+    table_name text;
+    target_oid oid;
+    policy_count integer;
+    policy_name text;
+    policy_command "char";
+    policy_using text;
+    policy_check text;
+BEGIN
+    FOREACH table_name IN ARRAY expected_tables
+    LOOP
+        SELECT c.oid, c.relrowsecurity, c.relforcerowsecurity
+          INTO target_oid, STRICT
+          FROM pg_catalog.pg_class AS c
+          JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+         WHERE n.nspname = 'omega'
+           AND c.relname = table_name
+           AND c.relkind = 'r';
+
+        IF NOT (SELECT c.relrowsecurity AND c.relforcerowsecurity
+                  FROM pg_catalog.pg_class AS c WHERE c.oid = target_oid) THEN
+            RAISE EXCEPTION 'RLS and FORCE RLS must both be enabled on omega.%', table_name;
+        END IF;
+
+        SELECT count(*)
+          INTO policy_count
+          FROM pg_catalog.pg_policy AS p
+         WHERE p.polrelid = target_oid;
+        IF policy_count <> 1 THEN
+            RAISE EXCEPTION 'omega.% must have exactly one RLS policy; found %',
+                table_name, policy_count;
+        END IF;
+
+        SELECT p.polname, p.polcmd,
+               pg_catalog.pg_get_expr(p.polqual, p.polrelid),
+               pg_catalog.pg_get_expr(p.polwithcheck, p.polrelid)
+          INTO policy_name, policy_command, policy_using, policy_check
+          FROM pg_catalog.pg_policy AS p
+         WHERE p.polrelid = target_oid;
+
+        IF policy_name <> 'tenant_isolation' OR policy_command <> '*'
+           OR position('current_tenant_id' IN coalesce(policy_using, '')) = 0
+           OR position('current_tenant_id' IN coalesce(policy_check, '')) = 0 THEN
+            RAISE EXCEPTION 'omega.% has an unexpected tenant RLS policy definition',
+                table_name;
+        END IF;
+    END LOOP;
+END;
+$rls_catalog$;
+
 SELECT 'omega authenticated tenant binding and audit immutability tests: PASS' AS result;
