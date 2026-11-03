@@ -8,7 +8,7 @@ const at='2026-11-04T10:00:00.000Z';
 const pair=generateKeyPairSync('ed25519');
 const publicKeyPem=pair.publicKey.export({type:'spki',format:'pem'});
 const fingerprint=createHash('sha256').update(pair.publicKey.export({type:'spki',format:'der'})).digest('hex');
-const principals=['reviewer-a','reviewer-b','operator'].map(subjectId=>({subjectId,status:'ACTIVE',roles:['RECOVERY_APPROVER','INCIDENT_COMMANDER'],scopes:['SIN:KEY_RECOVERY','SIN:KEY_REVOCATION']}));
+const principals=['reviewer-a','reviewer-b','operator'].map(subjectId=>({subjectId,status:'ACTIVE',roles:['RECOVERY_APPROVER','INCIDENT_COMMANDER','BACKUP_CUSTODIAN'],scopes:['SIN:KEY_RECOVERY','SIN:KEY_REVOCATION','SIN:BACKUP_MANIFEST']}));
 function fixture(overrides={}) {
  const used=new Set();
  const keyDirectory={getKey:async keyId=>({keyId,subjectId:keyId.replace('key-',''),status:'ACTIVE',algorithm:'Ed25519',validFrom:'2026-01-01T00:00:00.000Z',validUntil:'2027-01-01T00:00:00.000Z',publicKeyPem,fingerprint})};
@@ -16,7 +16,7 @@ function fixture(overrides={}) {
  const nonceStore={consume:async({nonce})=>{if(used.has(nonce))return{accepted:false};used.add(nonce);return{accepted:true};}};
  return {...{keyDirectory,identityProvider,nonceStore},...overrides};
 }
-function attestation(approverId,nonce,claims={}) {
+function signedManifest(backupBytes='backup-data') {\n const payload={contract:'SIN-RECOVERY-MANIFEST-v1',manifestId:'manifest-42',keyId:'key-42',backupId:'backup-1',artifactSha256:createHash('sha256').update(backupBytes).digest('hex'),issuerId:'reviewer-a',signingKeyId:'key-reviewer-a',issuedAt:'2026-11-04T09:00:00.000Z',expiresAt:'2026-11-04T11:00:00.000Z'};\n const keyId='key-reviewer-a',algorithm='Ed25519';\n const value=sign(null,Buffer.from(canonicalize({keyId,algorithm,payload})),pair.privateKey).toString('base64');\n return {payload,signature:{keyId,algorithm,value}};\n}\nfunction attestation(approverId,nonce,claims={}) {
  const payload={approverId,action:'RECOVER_KEY',resourceId:'key-42',role:'RECOVERY_APPROVER',scope:'SIN:KEY_RECOVERY',nonce,issuedAt:'2026-11-04T09:59:00.000Z',expiresAt:'2026-11-04T10:05:00.000Z',...claims};
  const keyId='key-'+approverId,algorithm='Ed25519';
  const value=sign(null,Buffer.from(canonicalize({keyId,algorithm,payload})),pair.privateKey).toString('base64');
@@ -62,7 +62,7 @@ test('requires distinct non-requester approvals for two-person recovery',async()
 test('recovery state machine is gated by two cryptographically verified approvals',async()=>{
  const base=fixture();
  const keyDirectory={getKey:async id=>id==='key-42'?{status:'SUSPENDED',validUntil:'2027-01-01T00:00:00.000Z'}:base.keyDirectory.getKey(id),setKeyStatus:async()=>({accepted:true})};
- const args={attestations:[attestation('reviewer-a','wrap-r1'),attestation('reviewer-b','wrap-r2')],requesterId:'operator',keyId:'key-42',at,trust:{keyDirectory,identityProvider:base.identityProvider,nonceStore:base.nonceStore},recoveryManifest:{keyId:'key-42',backupId:'backup-1',integrityVerified:true},recoveryProvider:{restoreKeyReference:async()=>({keyId:'key-42',status:'STAGED',referenceId:'opaque-ref',privateMaterialReturned:false})},keyDirectory};
+ const args={attestations:[attestation('reviewer-a','wrap-r1'),attestation('reviewer-b','wrap-r2')],requesterId:'operator',keyId:'key-42',at,trust:{keyDirectory,identityProvider:base.identityProvider,nonceStore:base.nonceStore},recoveryManifestEnvelope:signedManifest(),backupBytes:'backup-data',recoveryManifestTrust:{keyDirectory:base.keyDirectory,identityProvider:base.identityProvider},recoveryProvider:{restoreKeyReference:async()=>({keyId:'key-42',status:'STAGED',referenceId:'opaque-ref',privateMaterialReturned:false})},keyDirectory};
  const result=await recoverKeyWithSignedApprovals(args);
  assert.equal(result.status,'PENDING_REVALIDATION');assert.equal(result.productionUse,false);
  const denied=await recoverKeyWithSignedApprovals({...args,attestations:[attestation('reviewer-a','wrap-r3')]});
