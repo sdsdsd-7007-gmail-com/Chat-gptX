@@ -46,7 +46,7 @@ Each row is a proposed project family, not proof of a running service. Assign an
 12. Performance & Resource — latency, cost, error, quality and workload.
 
 ## Required output contract
-Record project_id, run_id, version, scope, sources, observation_period, freshness, evidence_status, method, assumptions, findings, uncertainty, counterevidence, dependencies, recommendations, KPI references, owner, review_status and next_review.
+Record project_id, run_id, version, scope, `sources` and `source_references` as collections of the canonical, versioned Evidence record defined in TARGET_ARCHITECTURE_AND_INTEGRATION_MAP.md §3.2. Preserve evidence_id, schema_version, source URI/owner, retrieved and published times, observation period, source revision or content hash, extracted span, transformation, evidence_status, freshness_status, permission_basis, confidence and reviewer. Then record method, assumptions, findings, uncertainty, counterevidence, dependencies, recommendations, KPI references, owner, review_status and next_review.
 
 ## Quality gates
 - No material claim without traceable evidence or explicit uncertainty.
