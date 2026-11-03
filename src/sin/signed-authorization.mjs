@@ -37,8 +37,12 @@ export async function verifySignedApproval({attestation,expectedAction,expectedR
 
 export async function verifyDistinctApprovalSet({attestations,minimum=2,requesterId,expectedAction,expectedResourceId,requiredRole,requiredScope,at,keyDirectory,identityProvider,nonceStore,trustedClock}={}) {
   if(!Array.isArray(attestations)||!Number.isSafeInteger(minimum)||minimum<1)return{valid:false,reason:'INVALID_APPROVAL_SET'};
-  // Reject incomplete sets before consuming any one-use approval nonce.
+  // Reject incomplete, duplicate, or requester-containing sets before consuming any one-use nonce.
   if(attestations.length<minimum)return{valid:false,reason:'INSUFFICIENT_DISTINCT_APPROVALS'};
+  const declaredIds=attestations.map(a=>a?.payload?.approverId);
+  if(declaredIds.some(id=>typeof id!=='string'||!id))return{valid:false,reason:'INVALID_APPROVAL_SET'};
+  if(declaredIds.includes(requesterId))return{valid:false,reason:'REQUESTER_CANNOT_APPROVE'};
+  if(new Set(declaredIds).size!==declaredIds.length)return{valid:false,reason:'DUPLICATE_APPROVER'};
   let trustedAt;
   try { trustedAt=await trustedClock?.now?.(); } catch { return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE'}; }
   if(!iso(trustedAt))return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE'};
