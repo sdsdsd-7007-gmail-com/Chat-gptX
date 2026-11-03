@@ -8,6 +8,14 @@ BEGIN;
 
 DO $policy_owner_role$
 BEGIN
+    IF NOT coalesce(
+        (SELECT role_entry.rolsuper
+           FROM pg_catalog.pg_roles AS role_entry
+          WHERE role_entry.rolname = current_user),
+        false
+    ) THEN
+        RAISE EXCEPTION '0002_authenticated_tenant_binding.sql must be run by a PostgreSQL superuser';
+    END IF;
     IF NOT EXISTS (
         SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'omega_policy_owner'
     ) THEN
@@ -41,6 +49,7 @@ GRANT USAGE, CREATE ON SCHEMA omega TO omega_policy_owner;
 -- which remains the actual login identity across SET ROLE.
 CREATE TABLE omega.tenant_database_role (
     database_role name PRIMARY KEY,
+    database_role_oid oid NOT NULL,
     tenant_id     uuid NOT NULL REFERENCES omega.tenant (tenant_id) ON DELETE RESTRICT,
     created_at    timestamptz NOT NULL DEFAULT transaction_timestamp()
 );
@@ -61,6 +70,11 @@ AS $function$
     SELECT binding.tenant_id
       FROM omega.tenant_database_role AS binding
      WHERE binding.database_role = session_user
+       AND binding.database_role_oid = (
+           SELECT role_entry.oid
+             FROM pg_catalog.pg_roles AS role_entry
+            WHERE role_entry.rolname = session_user
+       )
 $function$;
 
 ALTER FUNCTION omega.current_tenant_id() OWNER TO omega_policy_owner;
