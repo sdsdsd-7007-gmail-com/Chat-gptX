@@ -22,3 +22,4 @@
 "QZ-AT-021","Recovery and restore","NOT RUN","","","","","","","","","","","","","","",""
 "QZ-AT-022","Rollback and kill-switch behavior","NOT RUN","","","","","","","","","","","","","","",""
 "QZ-AT-023","End-to-end acceptance and release-gate report","NOT RUN","","","","","","","","","","","","","","",""
+"QZ-AT-024","Deployment-specific tenant identity, pooler isolation and audit immutability","NOT RUN","","","","","","","","","","","","","","",""
