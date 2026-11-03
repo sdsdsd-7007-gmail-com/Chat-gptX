@@ -42,3 +42,9 @@ The v1.7 suite covers valid signed manifests, changed claims, backup tampering, 
 4. Execute concurrent replay, key rotation, revoked-issuer, backup tamper, partial restore, failover and audit-outage drills in isolated staging.
 5. Connect the evidence API and dashboard only after server-side authorization, freshness, redaction and audit checks pass.
 6. Record attributable reviewer disposition and signed operational approval before any release or production deployment.
+
+## Authenticated revocation actor binding
+
+The emergency-revocation entry point now requires `trust.authenticatedPrincipal.subjectId`, populated by server-side authentication middleware. A caller-supplied `actorId` is only accepted as a consistency assertion and is rejected when it differs from the authenticated subject. The authenticated subject is independently reloaded through the identity provider and must remain active. Approval independence checks and the key-status/audit event use this authenticated subject, not a request-supplied identity.
+
+The application integration must ensure `authenticatedPrincipal` is created from a validated session or token and is never copied from request-body or query parameters. The repository tests use a deterministic fixture; this is not a production identity integration.
