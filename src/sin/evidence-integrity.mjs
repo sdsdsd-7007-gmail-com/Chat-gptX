@@ -53,11 +53,10 @@ export function verifyArtifactDigest(artifactBytes, expectedDigest) {
 }
 
 function validUtcTimestamp(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) return false;
+  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(value)) return false;
   const parsed = new Date(value);
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString() === value.replace(/\.(\d)Z$/, '.$100Z').replace(/\.(\d{2})Z$/, '.$100Z');
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString() === value;
 }
-
 function validatePayload(payload) {
   if (!isPlainObject(payload)) return 'INVALID_PAYLOAD';
   for (const field of REQUIRED_FIELDS) {
