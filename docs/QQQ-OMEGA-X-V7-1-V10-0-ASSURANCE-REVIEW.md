@@ -200,14 +200,14 @@ The migration in this PR is a PostgreSQL 18.6 development baseline, not a blanke
 
 ## 11. RLS and database authority caveats
 
-The migration applies row-level security (RLS) to tenant-scoped tables. The example policy uses a transaction-local `app.tenant_id` context. This is fail-closed when the context is absent, but a custom PostgreSQL setting is not cryptographic identity: a caller with unrestricted SQL under the same application role could attempt to change it.
+Migration 0001 contains the original transaction-local `app.tenant_id` policy only as a transitional baseline. Migration 0002 replaces it with an authenticated `session_user` mapping. The tenant map stores both the PostgreSQL login role name and catalog OID; both must match the current login. This prevents a dropped-and-recreated role with the same name from inheriting the previous role's tenant mapping.
 
 Therefore:
-- Set tenant context only in a trusted, authenticated application gateway/transaction wrapper.
-- Do not expose raw SQL or arbitrary `SET` capability to untrusted users.
-- The application role must not own protected tables and must not have `SUPERUSER` or `BYPASSRLS`.
-- Use separate migration-owner and runtime roles; grant only required operations.
-- Test tenant isolation with the actual runtime role and connection pooler.
+- Apply migration 0002 as a PostgreSQL superuser; it creates and assigns ownership to a dedicated non-login policy-owner role.
+- Provision a distinct authenticated PostgreSQL login identity for each tenant, or design and independently review an equivalent trusted identity bridge.
+- Do not use a shared backend login for multiple tenants. Verify pooler/gateway behavior and session reuse in the actual deployment.
+- The application role must not own protected tables and must not have `SUPERUSER`, `BYPASSRLS`, policy-owner membership or identity-map access.
+- Keep provisioning, role replacement, mapping revocation and session termination under controlled administration. A recreated role must receive a new mapping only after explicit tenant authorization.
 - Do not grant UPDATE/DELETE on the audit ledger to the normal application role; forward audit evidence to a separately controlled retention system.
 
 ## 12. Test and release gates
