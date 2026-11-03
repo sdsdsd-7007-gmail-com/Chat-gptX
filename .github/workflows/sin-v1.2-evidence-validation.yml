@@ -1,0 +1,41 @@
+name: SIN v1.2 Evidence and Lifecycle Validation
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'src/sin/**'
+      - 'test/sin-evidence-validator.test.mjs'
+      - '.github/workflows/sin-v1.2-evidence-validation.yml'
+      - 'docs/SIN-v1.2-EVIDENCE-GOVERNANCE-AND-VERIFICATION-PLAN.md'
+  push:
+    branches:
+      - feature/sin-v1.2-evidence-governance
+    paths:
+      - 'src/sin/**'
+      - 'test/sin-evidence-validator.test.mjs'
+      - '.github/workflows/sin-v1.2-evidence-validation.yml'
+      - 'docs/SIN-v1.2-EVIDENCE-GOVERNANCE-AND-VERIFICATION-PLAN.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sin-v1.2-evidence-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evidence-lifecycle-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact commit without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Record Node runtime
+        run: node --version
+      - name: Run evidence and lifecycle tests
+        run: node --test test/sin-evidence-validator.test.mjs
