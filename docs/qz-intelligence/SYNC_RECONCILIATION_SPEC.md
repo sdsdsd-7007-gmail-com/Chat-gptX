@@ -48,3 +48,11 @@ Sources:
 
 ## Measures
 Anomaly detection coverage; unresolved mismatches per reconciliation checkpoint; duplicate logical updates; conflict resolution time; restore success; and p50/p95/p99 per adapter operation. Set targets only after approving the scope, denominator and workload.
+
+## Publication rule for unresolved conflicts
+
+- A record with a material unresolved source/destination conflict must not be published as a single canonical VERIFIED value or drive an automated recommendation/action.
+- The system may publish a conflict notice with status `CONFLICTED`, the IDs/revisions of both preserved versions, the reconciliation checkpoint, and the accountable owner/reviewer.
+- Do not choose a winner by arrival time, model confidence or majority vote unless a separately approved domain-specific resolution rule explicitly defines that behavior.
+- A resolved conflict requires a recorded decision, decision owner, reviewer, rationale, selected source revision, retained alternative revision and new evidence/checkpoint reference.
+- If conflict materiality cannot be determined, treat it as material and keep canonical publication blocked.
