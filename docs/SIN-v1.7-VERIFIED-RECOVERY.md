@@ -48,3 +48,11 @@ The v1.7 suite covers valid signed manifests, changed claims, backup tampering, 
 The emergency-revocation entry point now requires `trust.authenticatedPrincipal.subjectId`, populated by server-side authentication middleware. A caller-supplied `actorId` is only accepted as a consistency assertion and is rejected when it differs from the authenticated subject. The authenticated subject is independently reloaded through the identity provider and must remain active. Approval independence checks and the key-status/audit event use this authenticated subject, not a request-supplied identity.
 
 The application integration must ensure `authenticatedPrincipal` is created from a validated session or token and is never copied from request-body or query parameters. The repository tests use a deterministic fixture; this is not a production identity integration.
+
+## Recovery actor and backup authorization hardening
+
+Recovery now derives the requester exclusively from `trust.authenticatedPrincipal.subjectId`, revalidates that subject as ACTIVE through the identity provider, and rejects missing or mismatched caller context. The authenticated requester is recorded as `actorId` and `requesterId` in the key-state transition metadata.
+
+The recovery manifest issuer must be distinct from the requester and all recovery approvers. The target key record must explicitly authorize the issuer through `backupCustodianIds`; absence of that allowlist fails closed. Each signed recovery approval must bind the exact `manifestId`, `backupId`, and `artifactSha256`. The low-level recovery state machine independently rechecks issuer independence, target-key custodian authorization, and approval-to-manifest binding before staging restore.
+
+The production identity middleware and key-directory adapter must supply authoritative authenticated principal and target-key custodian policy. Test fixtures do not constitute production identity or key-custody integration.
