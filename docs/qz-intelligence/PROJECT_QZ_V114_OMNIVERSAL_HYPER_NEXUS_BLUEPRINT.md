@@ -82,7 +82,7 @@ Canonical event envelope should include event ID, object ID, source/namespace, s
 Safe sync pattern:
 1. Read source metadata/revision and permission state.
 2. Validate schema, freshness and scope.
-3. Compute a digest over documented canonical serialization.
+3. Compute SHA-256 over UTF-8 bytes of the RFC 8785 JSON Canonicalization Scheme (JCS) representation of the complete versioned event envelope. The digest input includes `schema_version`; required fields are always present, absent optional fields are omitted, explicit `null` remains distinct, and non-JSON values are rejected. Adapters must pass the same cross-language canonicalization test vectors before sync is enabled.
 4. Persist intent before delivery; use a stable idempotency key.
 5. Retry transient failures with bounded backoff and a finite retry budget.
 6. Detect duplicates and prevent repeated side effects.
@@ -189,3 +189,13 @@ Accept v114.0 as a concept/design track aligned to the existing v121.0 assurance
 - gh-aw latest release checked 2026-10-29: https://github.com/github/gh-aw/releases/tag/v1.0.1
 - GitHub Actions lockfile issue #179: https://github.com/github/gh-actions-lock/issues/179
 - Dropbox conflicted copy guidance: https://help.dropbox.com/organize/conflicted-copy
+
+### Canonical event serialization contract — proposed v1
+
+- Format: JSON Canonicalization Scheme (RFC 8785 / JCS).
+- Encoding: UTF-8, without a byte-order mark or trailing newline.
+- Digest: SHA-256 over the exact canonical UTF-8 bytes; store the algorithm identifier and canonicalization version with the digest.
+- The digest covers the complete event envelope, including its `schema_version`, event ID, source/namespace, revision metadata, event/observation timestamps, actor/workload identity, content reference, idempotency key, permission basis and parent/reconciliation reference.
+- Required fields must be present. Omitted optional properties and explicit `null` are distinct and must not be normalized into one another. Reject values outside the JSON data model before canonicalization.
+- Each adapter must pass shared test vectors covering key ordering, Unicode, numeric edge cases, arrays, nulls and omitted optional properties. A digest mismatch is an integrity signal; it is not by itself proof of malicious modification.
+- This is a documented design contract, not evidence that any adapter currently implements it.
