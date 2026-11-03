@@ -254,6 +254,8 @@ DECLARE
     ];
     table_name text;
     target_oid oid;
+    rls_enabled boolean;
+    force_rls_enabled boolean;
     policy_count integer;
     policy_name text;
     policy_command "char";
@@ -263,15 +265,14 @@ BEGIN
     FOREACH table_name IN ARRAY expected_tables
     LOOP
         SELECT c.oid, c.relrowsecurity, c.relforcerowsecurity
-          INTO target_oid, STRICT
+          INTO STRICT target_oid, rls_enabled, force_rls_enabled
           FROM pg_catalog.pg_class AS c
           JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
          WHERE n.nspname = 'omega'
            AND c.relname = table_name
            AND c.relkind = 'r';
 
-        IF NOT (SELECT c.relrowsecurity AND c.relforcerowsecurity
-                  FROM pg_catalog.pg_class AS c WHERE c.oid = target_oid) THEN
+        IF NOT (rls_enabled AND force_rls_enabled) THEN
             RAISE EXCEPTION 'RLS and FORCE RLS must both be enabled on omega.%', table_name;
         END IF;
 
