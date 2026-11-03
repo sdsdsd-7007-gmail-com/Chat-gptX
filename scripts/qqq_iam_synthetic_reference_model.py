@@ -60,6 +60,10 @@ def _active(issued_at: int, expires_at: int, revoked: bool, now: int) -> bool:
     return not revoked and issued_at <= now < expires_at and expires_at > issued_at
 
 
+def _has_only_narrow_scopes(scopes: FrozenSet[str]) -> bool:
+    return bool(scopes) and all(scope.strip() and "*" not in scope for scope in scopes)
+
+
 def authorize(
     identity: Optional[SyntheticIdentity],
     request: AuthorizationRequest,
@@ -95,6 +99,8 @@ def authorize(
             return Decision(False, "PARENT_GRANT_INACTIVE")
         if parent_grant.audience != request.audience:
             return Decision(False, "PARENT_AUDIENCE_MISMATCH")
+        if not _has_only_narrow_scopes(parent_grant.scopes):
+            return Decision(False, "PARENT_SCOPE_TOO_BROAD")
         if delegation.parent_subject == delegation.child_subject:
             return Decision(False, "DELEGATION_SUBJECT_INVALID")
         if delegation.child_subject != identity.subject:
@@ -104,6 +110,8 @@ def authorize(
         if not _active(delegation.issued_at, delegation.expires_at,
                        delegation.revoked, now):
             return Decision(False, "DELEGATION_INACTIVE")
+        if not _has_only_narrow_scopes(delegation.scopes):
+            return Decision(False, "DELEGATION_SCOPE_TOO_BROAD")
         if not delegation.scopes.issubset(parent_grant.scopes):
             return Decision(False, "DELEGATION_EXCEEDS_PARENT_SCOPE")
         if request.scope not in delegation.scopes:
@@ -118,6 +126,8 @@ def authorize(
         return Decision(False, "GRANT_AUDIENCE_MISMATCH")
     if not _active(grant.issued_at, grant.expires_at, grant.revoked, now):
         return Decision(False, "GRANT_INACTIVE")
+    if not _has_only_narrow_scopes(grant.scopes):
+        return Decision(False, "GRANT_SCOPE_TOO_BROAD")
     if request.scope not in grant.scopes:
         return Decision(False, "SCOPE_NOT_GRANTED")
     return Decision(True, "AUTHORIZED")
