@@ -451,7 +451,7 @@ These are currency observations, not a statement that QQQ complies with or is ce
 
 ## 19. QQQ OMEGA X operational assurance crosswalk
 
-The OMEGA X v7/v10 proposal is an operational-assurance extension under QQQ, not a second orchestration authority. Its review and testable artifacts are maintained in [QQQ OMEGA X v7.1/v10.0 Engineering Review](../QQQ-OMEGA-X-V7-1-V10-0-ASSURANCE-REVIEW.md).
+The OMEGA X v7/v10 proposal is an operational-assurance extension under QQQ, not a second orchestration authority. Its review and testable artifacts are maintained in [QQQ OMEGA X v7.1/v10.0 Engineering Review](QQQ-OMEGA-X-V7-1-V10-0-ASSURANCE-REVIEW.md).
 
 The initial integration boundary is intentionally conservative:
 - Omega Observer is read-only and receives no Kubernetes API token.
