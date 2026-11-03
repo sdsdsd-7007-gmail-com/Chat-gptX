@@ -1,9 +1,9 @@
 # PROJECT Q+ ↔ QQQ — Master Integration and Governed Autopilot Architecture
 
 **Document ID:** PROJECT-QPLUS-QQQ-AUTOPILOT-MASTER  
-**Version:** 1.4.0-draft  
-**Review date:** 2026-11-02  
-**Revision note:** 1.4.0-draft — adds dedicated QQQ-SP06 country-federation candidates, catalogue validator and positive/negative tests; no runtime or production activation.
+**Version:** 1.5.0-draft  
+**Review date:** 2026-11-03  
+**Revision note:** 1.5.0-draft — adds a NIST ten-agent-identity-tenet control-to-test crosswalk, QQQ-specific supplemental controls and a static validation gate; no identity runtime or production activation.
 **Evidence anchor proposed:** EV-20261102  
 **Parent architecture:** Project Q → QQQ → QZ → Z / SDX  
 **Proposed domains:** PROJECT Q+, LASTA-X, XC-PRIME, QQQ, EV-20261102  
@@ -762,3 +762,70 @@ The workflow has been added to the feature branch. Its exact-head run result mus
 Read-only compare results now show the live base refs aligned with their parent heads: PR #14's base ref equals PR #7 head; PR #15's base ref equals PR #14 head; PR #16's base ref equals PR #15 head. The earlier recorded drift is therefore resolved in the current refs; no rebase, merge or base retarget was performed.
 
 **Still open:** no submitted review was returned for PRs #7, #14, #15 or #16; exact combined status contexts were empty in the inspected responses; owner/admin branch-protection confirmation remains outstanding. PR #7 is still draft. Production remains HOLD.
+
+
+## 26. Version 1.5.0-draft — agent identity and authorization control-to-test crosswalk
+
+**Status:** DESIGN MAPPING ONLY · IMPLEMENTATION NOT VERIFIED · RUNTIME TESTS PROPOSED / NOT RUN.
+
+Detailed specification: `docs/QQQ-AGENT-IDENTITY-AUTHORIZATION-CONTROL-MATRIX-v1.md`.  
+Machine-readable register: `docs/QQQ-AGENT-IDENTITY-CONTROL-TEST-MATRIX-v1.csv`.
+
+### 26.1 NIST initial tenet mapping
+
+The matrix maps all ten initial NIST agent identity design tenets (27 October 2026) to existing QQQ architecture elements, one proposed positive scenario and one proposed negative scenario each. It covers distinct agent identification; linking/delegation/attenuation; least and zero standing privilege; short-lived/dynamic/revocable authorization; human-in-the-loop triggers; mandates and constraints; separation of policy from reasoning; deterministic access decisions; continuous monitoring; and immutable evidence.
+
+NIST describes these as initial, risk-based design tenets informed by the NCCoE concept-paper feedback and stakeholder engagement. They are not described here as a finished normative standard, certification or proof of implementation. The February 2026 NCCoE concept paper remains a draft project input; monitor the project hub for subsequent resources and demonstrations.
+
+### 26.2 Existing QQQ architecture reuse
+
+The control mapping reuses:
+- **Section 7 and Section 7.1** — L0–L4 autonomy levels, the mandatory action envelope and approval reference.
+- **QQQ-02 / AUTO-02 and SUPREME-02** — workload identity, issuer-governed credential lifecycle, audience and expiry, rotation and revocation.
+- **AP-SEC-02 / QQQ-GOV-06** — the authority boundary and deterministic policy/governance control.
+- **QQQ-ACT-04** — action envelope, approval and postcondition/rollback evidence.
+- **QQQ-OBS-09 / AP-MESH-01** — agent-level monitoring, correlated logs, metrics, traces and alerting.
+- **Section 10 / QQQ-VER-10** — evidence provenance, integrity and version control.
+- **QQQ-ASSURE-11** — independent assurance and reviewer disposition.
+
+These are capability mappings into the existing architecture, not a proposal to instantiate ten new agent services or create duplicate authorities.
+
+### 26.3 QQQ supplemental controls
+
+Three additional design considerations are identified separately from NIST's ten tenets:
+1. **X01 — Non-reproducible human approval:** high-impact human approval should be fresh, action-bound and unavailable for the agent to invoke or reproduce; include consent-fatigue monitoring.
+2. **X02 — Cross-organization mandate verification:** a receiving organization should validate issuer trust, signature, audience, scope, expiry, revocation and replay status independently, and retain verifiable denial evidence.
+3. **X03 — Reversibility-aware autonomy:** classify actions as read-only, reversible, partially reversible or irreversible; combine reversibility with impact, sensitivity and uncertainty to set approval gates.
+
+These are proposed QQQ extensions, not NIST tenets, not claims of formal conformance and not implementation evidence.
+
+### 26.4 Static contract validation
+
+Added:
+- `scripts/validate_qqq_agent_identity_matrix.py`
+- `tests/test_qqq_agent_identity_matrix.py`
+- `docs/QQQ-AGENT-IDENTITY-CONTROL-TEST-MATRIX-v1.csv`
+- `docs/QQQ-AGENT-IDENTITY-AUTHORIZATION-CONTROL-MATRIX-v1.md`
+
+The QQQ action-catalogue workflow now also runs the matrix's positive/negative static contract tests and validator. The validator checks that all ten NIST tenets are present once and in order, that every mapping has unique control and test IDs and required evidence fields, and that owner, approval and execution states remain design-only.
+
+A successful static matrix check validates crosswalk completeness and file structure only. It does **not** pass the proposed runtime tests for identity, delegation, credential lifecycle, policy isolation, monitoring or audit.
+
+### 26.5 Latest repository evidence before this increment
+
+On 3 November 2026, the preceding PR #16 head `ac0b8e4848e854b507ce7193febabbec9d4faa9b` was included in successful merge-preview workflows:
+- QQQ action catalogue validation run **41634245927**: 9 positive/negative tests passed and the 1,000-record catalogue validator reported PASS.
+- OMEGA X engineering validation run **41634246339**: Kubernetes/SQL design validation passed; migrations 0001 and 0002 applied in disposable PostgreSQL 18.6 CI; core smoke tests and authenticated tenant-binding/audit-immutability tests reported PASS.
+- Both jobs checked out merge-preview commit `190dad1`, combining the preceding PR #16 head with its base. These results are evidence for that preceding head and do not validate this new v1.5.0 documentation/test increment.
+
+Current new-head CI and static matrix test result: **PENDING / NOT VERIFIED** until the workflows rerun and logs are read back for the resulting exact PR head. The combined commit-status API has returned empty status contexts in prior inspections; successful workflow runs are reported separately and are not described as universal required-check approval.
+
+### 26.6 Authority and release boundary
+
+The matrix and its test scenarios remain:
+- Mapping state: `DESIGN_MAPPED`.
+- Runtime test state: `PROPOSED_NOT_RUN`.
+- Approval state: `NOT_REQUESTED_OR_GRANTED`.
+- Owner state: `UNASSIGNED`.
+
+No identity provider, credentials, keys, policy engine, ACS middleware hook, runtime monitoring service, scheduler, live connector, human approval or additional permission was created or activated. No production, staging, institutional or personal data was accessed. No branch was merged or retargeted. Independent review and repository owner/admin confirmation remain required; production stays **HOLD**.
