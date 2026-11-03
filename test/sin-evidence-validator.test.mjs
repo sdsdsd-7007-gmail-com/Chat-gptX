@@ -57,7 +57,8 @@ test('rejects a PASS without independent review and recorded decision', () => {
 test('does not allow lifecycle stage skipping or evidence-free promotion', () => {
   assert.equal(canTransition('DESIGNED_PROPOSED', 'UNIT_TESTED', [validRecord()]), false);
   assert.equal(canTransition('DESIGNED_PROPOSED', 'IMPLEMENTED_UNVERIFIED', []), false);
-  assert.equal(canTransition('DESIGNED_PROPOSED', 'IMPLEMENTED_UNVERIFIED', [validRecord()]), true);
+  assert.equal(canTransition('DESIGNED_PROPOSED', 'IMPLEMENTED_UNVERIFIED', [validRecord({ evidence_type: 'TEST' })]), false);
+  assert.equal(canTransition('DESIGNED_PROPOSED', 'IMPLEMENTED_UNVERIFIED', [validRecord({ evidence_type: 'SOURCE' })]), true);
 });
 
 test('operational approval requires explicit independent approval evidence', () => {
@@ -91,4 +92,18 @@ test('acceptance register rejects duplicate and missing criteria', () => {
   }));
   rows[1].id = rows[0].id;
   assert.equal(validateAcceptanceRegister(rows).valid, false);
+});
+
+test('staging integration requires staging-specific evidence from staging', () => {
+  const record = validRecord({ evidence_type: 'STAGING', environment: 'CI' });
+  assert.equal(canTransition('CONTRACT_VERIFIED', 'INTEGRATION_TESTED_STAGING', [record]), false);
+  const stagingRecord = validRecord({ evidence_type: 'STAGING', environment: 'STAGING' });
+  assert.equal(canTransition('CONTRACT_VERIFIED', 'INTEGRATION_TESTED_STAGING', [stagingRecord]), true);
+});
+
+test('release requires production-scoped approval evidence', () => {
+  const approval = validRecord({ evidence_type: 'APPROVAL', environment: 'STAGING' });
+  assert.equal(canTransition('OPERATIONALLY_APPROVED', 'RELEASED', [approval]), false);
+  const productionApproval = validRecord({ evidence_type: 'APPROVAL', environment: 'PRODUCTION' });
+  assert.equal(canTransition('OPERATIONALLY_APPROVED', 'RELEASED', [productionApproval]), true);
 });
