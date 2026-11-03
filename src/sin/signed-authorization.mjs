@@ -1,5 +1,6 @@
 import { createHash, createPublicKey, verify as verifySignature } from 'node:crypto';
 import { canonicalize } from './evidence-integrity.mjs';
+import { markVerifiedApprovalSet } from './assurance-capabilities.mjs';
 
 const iso=v=>typeof v==='string'&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString()===v;
 const digest=key=>createHash('sha256').update(key.export({type:'spki',format:'der'})).digest('hex');
@@ -34,36 +35,50 @@ export async function verifySignedApproval({attestation,expectedAction,expectedR
   } catch { return {valid:false,reason:'APPROVAL_TRUST_PROVIDER_FAILURE'}; }
 }
 
-export async function verifyDistinctApprovalSet({attestations,minimum=2,requesterId,expectedAction,expectedResourceId,requiredRole,requiredScope,at,keyDirectory,identityProvider,nonceStore}={}) {
+export async function verifyDistinctApprovalSet({attestations,minimum=2,requesterId,expectedAction,expectedResourceId,requiredRole,requiredScope,at,keyDirectory,identityProvider,nonceStore,trustedClock}={}) {
   if(!Array.isArray(attestations)||!Number.isSafeInteger(minimum)||minimum<1)return{valid:false,reason:'INVALID_APPROVAL_SET'};
-  // Reject incomplete sets before consuming any one-use approval nonce.
+  // Reject incomplete, duplicate, or requester-containing sets before consuming any one-use nonce.
   if(attestations.length<minimum)return{valid:false,reason:'INSUFFICIENT_DISTINCT_APPROVALS'};
+  const declaredIds=attestations.map(a=>a?.payload?.approverId);
+  if(declaredIds.some(id=>typeof id!=='string'||!id))return{valid:false,reason:'INVALID_APPROVAL_SET'};
+  if(declaredIds.includes(requesterId))return{valid:false,reason:'REQUESTER_CANNOT_APPROVE'};
+  if(new Set(declaredIds).size!==declaredIds.length)return{valid:false,reason:'DUPLICATE_APPROVER'};
+  let trustedAt;
+  try { trustedAt=await trustedClock?.now?.(); } catch { return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE'}; }
+  if(!iso(trustedAt))return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE'};
   const results=[];
   for(const attestation of attestations){
-    const result=await verifySignedApproval({attestation,expectedAction,expectedResourceId,requiredRole,requiredScope,at,keyDirectory,identityProvider,nonceStore});
+    const result=await verifySignedApproval({attestation,expectedAction,expectedResourceId,requiredRole,requiredScope,at:trustedAt,keyDirectory,identityProvider,nonceStore});
     if(!result.valid)return{valid:false,reason:result.reason};
     if(result.approverId===requesterId)return{valid:false,reason:'REQUESTER_CANNOT_APPROVE'};
     if(results.some(r=>r.approverId===result.approverId))return{valid:false,reason:'DUPLICATE_APPROVER'};
     results.push(result);
   }
   if(results.length<minimum)return{valid:false,reason:'INSUFFICIENT_DISTINCT_APPROVALS'};
-  return{valid:true,approvals:results};
+  return{valid:true,approvals:markVerifiedApprovalSet(results.map(r=>({...r,verified:true})))};
 }
 
 import { recoverKey, emergencyRevokeKey } from './key-recovery.mjs';
+import { verifySignedRecoveryManifest } from './recovery-manifest.mjs';
 
 /** Signed-attestation gate for the v1.5 recovery state machine. */
-export async function recoverKeyWithSignedApprovals({attestations,requesterId,keyId,at,trust,recoveryManifest,recoveryProvider,keyDirectory}={}) {
-  const authorization=await verifyDistinctApprovalSet({attestations,minimum:2,requesterId,expectedAction:'RECOVER_KEY',expectedResourceId:keyId,requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...trust});
+export async function recoverKeyWithSignedApprovals({attestations,requesterId,keyId,at:untrustedCallerTime,trust,recoveryManifestEnvelope,backupBytes,recoveryManifestTrust,recoveryProvider,keyDirectory}={}) {
+  let trustedAt;
+  try { trustedAt=await trust?.trustedClock?.now?.(); } catch { return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE',stage:'TRUST_BOUNDARY'}; }
+  if(!iso(trustedAt))return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE',stage:'TRUST_BOUNDARY'};
+  const manifest=await verifySignedRecoveryManifest({envelope:recoveryManifestEnvelope,backupBytes,at:trustedAt,...recoveryManifestTrust});
+  if(!manifest.valid||manifest.manifest.keyId!==keyId)return{valid:false,reason:manifest.reason||'RECOVERY_MANIFEST_KEY_MISMATCH',stage:'MANIFEST_VERIFICATION'};
+  const authorization=await verifyDistinctApprovalSet({attestations,minimum:2,requesterId,expectedAction:'RECOVER_KEY',expectedResourceId:keyId,requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',...trust,at:trustedAt,trustedClock:{now:async()=>trustedAt}});
   if(!authorization.valid)return{valid:false,reason:authorization.reason,stage:'AUTHORIZATION'};
-  const approvals=authorization.approvals.map(a=>({approverId:a.approverId,role:a.role,verified:true,attestationSha256:a.attestationSha256}));
-  return recoverKey({keyId,recoveryManifest,approvals,requesterId,at,recoveryProvider,keyDirectory});
+  return recoverKey({keyId,recoveryManifest:manifest.manifest,approvals:authorization.approvals,requesterId,at:trustedAt,recoveryProvider,keyDirectory});
 }
 
 /** Signed-attestation gate for emergency revocation; approval must be independent of actor. */
-export async function emergencyRevokeWithSignedApproval({attestation,actorId,keyId,incidentId,at,trust,keyDirectory,auditSink}={}) {
-  const authorization=await verifyDistinctApprovalSet({attestations:[attestation],minimum:1,requesterId:actorId,expectedAction:'EMERGENCY_REVOKE',expectedResourceId:keyId,requiredRole:'INCIDENT_COMMANDER',requiredScope:'SIN:KEY_REVOCATION',at,...trust});
+export async function emergencyRevokeWithSignedApproval({attestation,actorId,keyId,incidentId,at:untrustedCallerTime,trust,keyDirectory,auditSink}={}) {
+  let trustedAt;
+  try { trustedAt=await trust?.trustedClock?.now?.(); } catch { return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE',stage:'TRUST_BOUNDARY'}; }
+  if(!iso(trustedAt))return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE',stage:'TRUST_BOUNDARY'};
+  const authorization=await verifyDistinctApprovalSet({attestations:[attestation],minimum:1,requesterId:actorId,expectedAction:'EMERGENCY_REVOKE',expectedResourceId:keyId,requiredRole:'INCIDENT_COMMANDER',requiredScope:'SIN:KEY_REVOCATION',...trust,at:trustedAt,trustedClock:{now:async()=>trustedAt}});
   if(!authorization.valid)return{valid:false,reason:authorization.reason,stage:'AUTHORIZATION'};
-  const approvals=authorization.approvals.map(a=>({approverId:a.approverId,role:a.role,verified:true,attestationSha256:a.attestationSha256}));
-  return emergencyRevokeKey({keyId,incidentId,actorId,at,approvals,keyDirectory,auditSink});
+  return emergencyRevokeKey({keyId,incidentId,actorId,at:trustedAt,approvals:authorization.approvals,keyDirectory,auditSink});
 }
