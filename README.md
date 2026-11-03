@@ -145,3 +145,11 @@ This review separates digital governance, water treatment, energy systems and OT
 - [QQQ agent identity control-to-test register (CSV)](docs/QQQ-AGENT-IDENTITY-CONTROL-TEST-MATRIX-v1.csv)
 - [QQQ agent identity matrix validator](scripts/validate_qqq_agent_identity_matrix.py)
 - [QQQ agent identity matrix contract tests](tests/test_qqq_agent_identity_matrix.py)
+
+
+## QQQ IAM — synthetic authorization reference harness
+- [Synthetic authorization reference harness and limitations](docs/QQQ-IAM-SYNTHETIC-AUTHORIZATION-REFERENCE-HARNESS-v1.md)
+- Reference model: `scripts/qqq_iam_synthetic_reference_model.py`
+- Positive and negative tests: `tests/test_qqq_iam_synthetic_reference_model.py`
+
+The harness uses synthetic fixtures only. It is not an identity provider, cryptographic verifier, production authorization service, or approval to deploy.
