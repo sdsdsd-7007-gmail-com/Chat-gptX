@@ -24,12 +24,17 @@ GRANT EXECUTE ON FUNCTION omega.current_tenant_id() TO omega_app_ci;
 
 -- Provisioning is performed by the trusted database administrator / policy owner.
 -- The application role has no privileges on this identity map.
-INSERT INTO omega.tenant_database_role (database_role, tenant_id)
-VALUES
-    ('omega_login_a', '11111111-1111-4111-8111-111111111111'),
-    ('omega_login_b', '22222222-2222-4222-8222-222222222222')
+INSERT INTO omega.tenant_database_role (database_role, database_role_oid, tenant_id)
+SELECT 'omega_login_a', role_entry.oid, '11111111-1111-4111-8111-111111111111'::uuid
+  FROM pg_catalog.pg_roles AS role_entry
+ WHERE role_entry.rolname = 'omega_login_a'
+UNION ALL
+SELECT 'omega_login_b', role_entry.oid, '22222222-2222-4222-8222-222222222222'::uuid
+  FROM pg_catalog.pg_roles AS role_entry
+ WHERE role_entry.rolname = 'omega_login_b'
 ON CONFLICT (database_role) DO UPDATE
-SET tenant_id = EXCLUDED.tenant_id;
+SET database_role_oid = EXCLUDED.database_role_oid,
+    tenant_id = EXCLUDED.tenant_id;
 
 INSERT INTO omega.audit_event
     (tenant_id, actor_id, subject_id, event_type, correlation_id, payload_sha256)
@@ -188,6 +193,52 @@ BEGIN
     END;
 END;
 $unmapped$;
+COMMIT;
+RESET ROLE;
+RESET SESSION AUTHORIZATION;
+
+-- A dropped and recreated login with the same name must not inherit the old tenant.
+DO $role_recreation$
+DECLARE
+    original_oid oid;
+    replacement_oid oid;
+BEGIN
+    SELECT database_role_oid
+      INTO STRICT original_oid
+      FROM omega.tenant_database_role
+     WHERE database_role = 'omega_login_a';
+
+    EXECUTE 'DROP ROLE omega_login_a';
+    EXECUTE 'CREATE ROLE omega_login_a LOGIN NOINHERIT';
+    EXECUTE 'GRANT omega_app_ci TO omega_login_a';
+
+    SELECT oid
+      INTO STRICT replacement_oid
+      FROM pg_catalog.pg_roles
+     WHERE rolname = 'omega_login_a';
+
+    IF replacement_oid = original_oid THEN
+        RAISE EXCEPTION 'Recreated login unexpectedly reused the prior role OID';
+    END IF;
+END;
+$role_recreation$;
+
+SET SESSION AUTHORIZATION omega_login_a;
+SET ROLE omega_app_ci;
+BEGIN;
+DO $recreated_login$
+DECLARE
+    visible_rows integer;
+BEGIN
+    IF omega.current_tenant_id() IS NOT NULL THEN
+        RAISE EXCEPTION 'Recreated login inherited the prior tenant mapping';
+    END IF;
+    SELECT count(*) INTO visible_rows FROM omega.managed_object;
+    IF visible_rows <> 0 THEN
+        RAISE EXCEPTION 'Recreated login must see zero tenant rows; saw %', visible_rows;
+    END IF;
+END;
+$recreated_login$;
 COMMIT;
 RESET ROLE;
 RESET SESSION AUTHORIZATION;
