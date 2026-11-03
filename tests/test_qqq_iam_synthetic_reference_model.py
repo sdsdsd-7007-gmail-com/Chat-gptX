@@ -1,7 +1,12 @@
 """Positive and negative tests for the synthetic QQQ IAM reference model."""
 from __future__ import annotations
 
+import sys
 import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 
 from qqq_iam_synthetic_reference_model import (
     AuthorizationRequest,
