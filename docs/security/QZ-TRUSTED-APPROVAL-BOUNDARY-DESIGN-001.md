@@ -14,7 +14,7 @@ Define a safer authorization architecture for approving configuration proposals.
 The inspected `applyApprovedEngineUpdate(config, proposal, approval)` currently checks:
 - approval object status equals `approved`;
 - proposal ID matches;
-- reviewer ID is a non-empty string and differs from `requestedBy`;
+- reviewer ID is a non-empty string and differs from `requestedBy`; this is a string comparison only and does not establish canonical identity equality across aliases;
 - evidence reference is a non-empty string;
 - approval timestamp is syntactically valid UTC;
 - base configuration versions match;
@@ -30,9 +30,9 @@ The function receives `approval` as a caller-supplied object. The inspected func
 
 Use a server-side authorization boundary between proposal generation and configuration mutation:
 
-1. **Proposal service** creates an immutable proposal with canonical content, proposal ID, exact base configuration version, target environment, permitted path/value, evidence references and content digest.
-2. **Identity provider** authenticates the reviewer using the organization's approved authentication mechanism. The application must not accept a reviewer identity merely because it appears in a JSON body.
-3. **Authorization policy service** checks role, scope, separation of duties, environment, policy version and current authorization state.
+1. **Proposal service** creates an immutable proposal with canonical content, proposal ID, authenticated requester issuer and stable subject from the trusted identity provider, exact base configuration version, target environment, permitted path/value, evidence references and content digest. The requester issuer/subject are part of the canonical proposal digest and cannot be supplied or changed by the model/client.
+2. **Identity provider** authenticates the requester and reviewer using the organization's approved authentication mechanism. The application must not accept either identity merely because it appears in a JSON body. Resolve aliases to the same canonical issuer/subject principal before applying separation-of-duties rules.
+3. **Authorization policy service** checks role, scope, separation of duties, environment, policy version and current authorization state. Compare the proposal's authenticated requester issuer/subject with the reviewer's authenticated issuer/subject; deny when they identify the same principal, including aliases.
 4. **Approval service** records an approval over the exact proposal digest, repository/build identity, target environment, config version and action scope. Prefer a signed, short-lived approval assertion issued by a trusted service.
 5. **Replay and revocation control** checks a unique approval ID/nonce, expiry, revocation state and one-time consumption in durable storage. A retry must be idempotent and must not apply the same approval twice.
 6. **Mutation service** re-reads the authoritative configuration, verifies the signed assertion and every bound field, re-checks the allowlist and base value, then applies the change atomically.
@@ -43,16 +43,17 @@ Use a server-side authorization boundary between proposal generation and configu
 A trusted approval assertion should bind, at minimum:
 - issuer and audience;
 - unique approval ID;
-- authenticated reviewer subject and authorized role/scope;
+- authenticated requester issuer/subject bound into the immutable proposal digest;
+- authenticated reviewer subject and authorized role/scope, distinct from the canonical requester principal;
 - proposal ID and canonical proposal digest;
 - exact base configuration version;
 - exact target environment and resource;
 - allowed action and configuration path;
 - policy version;
 - issued-at and expiry timestamps;
-- revocation/consumption state or a verifiable one-time reference.
+- the unique approval ID only; the mutation service must check that ID against current durable revocation and atomic one-time-consumption state at decision time. Do not embed revocation/consumption state snapshots in the assertion.
 
-The signing key must remain in an approved managed signing service. The verifier must validate issuer, audience, signature, algorithm allowlist, expiry, scope, exact digest and one-time use. Do not invent or hand-roll cryptography; use a maintained, reviewed identity/signing library and documented organization standards.
+The signing key must remain in an approved managed signing service. The verifier must validate issuer, audience, signature, algorithm allowlist, expiry, scope, exact digest and the unique approval ID against the durable replay/revocation store. The signed assertion is not itself the source of current revocation or consumption state. Do not invent or hand-roll cryptography; use a maintained, reviewed identity/signing library and documented organization standards.
 
 ## 5. Fail-closed decision sequence
 
