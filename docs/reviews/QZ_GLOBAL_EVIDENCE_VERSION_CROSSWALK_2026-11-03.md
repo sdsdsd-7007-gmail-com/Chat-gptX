@@ -28,7 +28,7 @@ All 16 open PRs returned by the live repository listing are included. SHA values
 | #4 | feature/qz-assd-foundation | `0392deeddb5351d50a9cb03a6376ac19489e67df` | main | `2c05d6678054cd9848e6615817ae5e09f0075fcd` | Yes | Independent QZ/ASSD foundation |
 | #5 | feature/qz-hardening-recommendations | `26e2f2a7bb77f9075ba1bfcece14a17476353bea` | main | `2c05d6678054cd9848e6615817ae5e09f0075fcd` | Yes | QQQ framework base |
 | #7 | feature/qqq-isp-study-megaengine-v100-vision | `7137e3f2a8580101559e9fe232fc6f8647f98e90` | feature/qz-hardening-recommendations | `26e2f2a7bb77f9075ba1bfcece14a17476353bea` | Yes | Stacked on #5 |
-| #8 | feature/qz-autopilot-master-control-register-001 | `ade6aef16ba510d2ea8cefffac0932b34c09d613` | main | `2c05d6678054cd9848e6615817ae5e09f0075fcd` | No | Canonical governance register |
+| #8 | feature/qz-autopilot-master-control-register-001 | `965be309fd9d595aa0decc5a753dbdf0704c1e47` | main | `2c05d6678054cd9848e6615817ae5e09f0075fcd` | No | Canonical governance register |
 | #9 | feature/qz-intelligence-subprojects-v1 | `9f00d287796fcc8263a0ea69a06543094ab94d19` | main | `2c05d6678054cd9848e6615817ae5e09f0075fcd` | Yes | Factor/country/relationship architecture |
 | #11 | feature/qz-docs-validation-gates-v1 | `39fcf500463788908bf1cd07ff669234f8286451` | main | `2c05d6678054cd9848e6615817ae5e09f0075fcd` | Yes | Documentation validator pack |
 | #12 | feature/qz-v1141-clean-validation-pr | `3bc9f5bb69215bc6bb6a04b12d77f9495064f960` | main | `2c05d6678054cd9848e6615817ae5e09f0075fcd` | Yes | Focused 12-test validator |
@@ -57,7 +57,7 @@ All 16 open PRs returned by the live repository listing are included. SHA values
 |---|---|---|---|
 | #15 code/test head | `bfffe3ce7589e788e6896d14423fd7258987e697` | VERIFIED | RLS catalog test added |
 | #15 Engineering Validation | Run `41712731775`, job `126185032564` | SUCCESS | Disposable PostgreSQL 18.6; YAML/SQL invariants; migrations; baseline, tenant-binding and audit smoke tests |
-| #15 documentation-updated head | `d0e5874942f245622cb8aeff766b2f4594b4b840` | PENDING | Run `41713477748` was IN_PROGRESS at last retrieval |
+| #15 documentation-updated head | `d0e5874942f245622cb8aeff766b2f4594b4b840` | SUCCESS | Run `41713477748`, job `126187312680`, completed successfully in disposable PostgreSQL 18.6 CI |
 | #15 independent review | — | NOT OBTAINED | No submitted reviews; no qualified reviewer identity supplied |
 | #16 exact-head checks | `ef6ebccbb46084940fc5a8bf71e00443332ae480` | REPORTED / exact-head workflow association | Runs `41649224912` and `41649224934` completed SUCCESS for catalogue and engineering workflows respectively |
 | #16 parent alignment | Compare to #15 current head | NOT ALIGNED | 50 ahead / 4 behind |
@@ -80,3 +80,12 @@ Keep software version, architecture version, document version, policy version, c
 ## 6. Release decision
 
 **Production: HOLD.** Independent review, effective branch protections, staging security acceptance, recovery/rollback evidence and formal release sign-off are not established by this snapshot. No merge, deployment or authority grant is made by this crosswalk.
+
+
+## 7. Follow-up observation — 2026-11-03
+
+- PR #15 documentation-updated head `d0e5874942f245622cb8aeff766b2f4594b4b840` completed Engineering Validation run `41713477748`, job `126187312680`, **SUCCESS**. The disposable PostgreSQL 18.6 migration and all named smoke-test steps completed successfully.
+- PR #8 governance-register snapshot head `965be309fd9d595aa0decc5a753dbdf0704c1e47` completed Documentation Validation run `41713996143`, job `126189092137`, **SUCCESS**. Catalogue invariants, positive/negative tests and Markdown/CSV structure checks completed successfully.
+- An independent reviewer request was posted on PR #15 (comment `6614818723`); no reviewer was named or assigned by this action. A parent-stack reconciliation warning was posted on PR #16 (comment `6614819505`).
+- This crosswalk and dashboard are being refreshed after the `965be309...` snapshot. Subsequent documentation commits necessarily advance PR #8 again; read live PR metadata for the final head and its own CI rather than self-reference a future SHA.
+- No independent review was obtained; production remains HOLD.
