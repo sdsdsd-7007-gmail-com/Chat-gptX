@@ -1,9 +1,12 @@
 import { createHash, createPublicKey, verify as verifySignature } from 'node:crypto';
 import { canonicalize, verifyArtifactDigest } from './evidence-integrity.mjs';
-import { markVerifiedRecoveryManifest } from './assurance-capabilities.mjs';
 
+const verifiedManifests=new WeakSet();
 const iso=v=>typeof v==='string'&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString()===v;
 const fingerprint=key=>createHash('sha256').update(key.export({type:'spki',format:'der'})).digest('hex');
+
+/** Only this verifier can mint manifest provenance; callers can only inspect it. */
+export function isVerifiedRecoveryManifest(value){return !!value&&verifiedManifests.has(value);}
 
 /**
  * Verify a signed recovery manifest against independently retrieved identity/key
@@ -30,7 +33,8 @@ export async function verifySignedRecoveryManifest({envelope,backupBytes,keyDire
       return{valid:false,reason:'RECOVERY_MANIFEST_SIGNATURE_INVALID'};
     const digest=verifyArtifactDigest(backupBytes,p.artifactSha256);
     if(!digest.valid)return{valid:false,reason:digest.reason};
-    const manifest=markVerifiedRecoveryManifest({keyId:p.keyId,backupId:p.backupId,manifestId:p.manifestId,issuerId:p.issuerId,artifactSha256:digest.actualDigest,integrityVerified:true,verifiedAt:at,verification:'SIGNED_MANIFEST_AND_BACKUP_DIGEST_VERIFIED'});
+    const manifest=Object.freeze({keyId:p.keyId,backupId:p.backupId,manifestId:p.manifestId,issuerId:p.issuerId,artifactSha256:digest.actualDigest,integrityVerified:true,verifiedAt:at,verification:'SIGNED_MANIFEST_AND_BACKUP_DIGEST_VERIFIED'});
+    verifiedManifests.add(manifest);
     return{valid:true,manifest};
   } catch { return{valid:false,reason:'RECOVERY_MANIFEST_TRUST_OR_BACKUP_FAILURE'}; }
 }
