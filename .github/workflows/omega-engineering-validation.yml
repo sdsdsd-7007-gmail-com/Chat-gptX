@@ -57,8 +57,20 @@ jobs:
         run: |
           psql --host 127.0.0.1 --username omega_ci --dbname omega_test --set ON_ERROR_STOP=1 --file db/migrations/0001_omega_core.sql
 
-      - name: Run referential-integrity, metric and tenant-isolation smoke tests
+      - name: Run baseline referential-integrity and metric smoke tests
         env:
           PGPASSWORD: omega_ci_password
         run: |
           psql --host 127.0.0.1 --username omega_ci --dbname omega_test --set ON_ERROR_STOP=1 --file db/tests/0001_omega_core_smoke.sql
+
+      - name: Apply authenticated tenant-binding hardening migration
+        env:
+          PGPASSWORD: omega_ci_password
+        run: |
+          psql --host 127.0.0.1 --username omega_ci --dbname omega_test --set ON_ERROR_STOP=1 --file db/migrations/0002_authenticated_tenant_binding.sql
+
+      - name: Test tenant identity binding and append-only audit controls
+        env:
+          PGPASSWORD: omega_ci_password
+        run: |
+          psql --host 127.0.0.1 --username omega_ci --dbname omega_test --set ON_ERROR_STOP=1 --file db/tests/0002_authenticated_tenant_binding_smoke.sql
