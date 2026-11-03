@@ -36,6 +36,8 @@ export async function verifySignedApproval({attestation,expectedAction,expectedR
 
 export async function verifyDistinctApprovalSet({attestations,minimum=2,requesterId,expectedAction,expectedResourceId,requiredRole,requiredScope,at,keyDirectory,identityProvider,nonceStore}={}) {
   if(!Array.isArray(attestations)||!Number.isSafeInteger(minimum)||minimum<1)return{valid:false,reason:'INVALID_APPROVAL_SET'};
+  // Reject incomplete sets before consuming any one-use approval nonce.
+  if(attestations.length<minimum)return{valid:false,reason:'INSUFFICIENT_DISTINCT_APPROVALS'};
   const results=[];
   for(const attestation of attestations){
     const result=await verifySignedApproval({attestation,expectedAction,expectedResourceId,requiredRole,requiredScope,at,keyDirectory,identityProvider,nonceStore});
