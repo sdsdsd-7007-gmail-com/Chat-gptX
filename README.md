@@ -141,3 +141,7 @@ This review separates digital governance, water treatment, energy systems and OT
 - [QQQ action catalogue validator](scripts/validate_qqq_action_catalogue.py)
 - [QQQ action catalogue contract tests](tests/test_qqq_action_catalogue.py)
 - [QQQ action catalogue validation workflow](.github/workflows/qqq-action-catalogue-validation.yml)
+- [QQQ NIST agent identity and authorization control matrix](docs/QQQ-AGENT-IDENTITY-AUTHORIZATION-CONTROL-MATRIX-v1.md)
+- [QQQ agent identity control-to-test register (CSV)](docs/QQQ-AGENT-IDENTITY-CONTROL-TEST-MATRIX-v1.csv)
+- [QQQ agent identity matrix validator](scripts/validate_qqq_agent_identity_matrix.py)
+- [QQQ agent identity matrix contract tests](tests/test_qqq_agent_identity_matrix.py)
