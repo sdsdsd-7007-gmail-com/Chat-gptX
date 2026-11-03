@@ -85,7 +85,7 @@ class SyntheticIamReferenceModelTests(unittest.TestCase):
     def test_human_or_wrong_issuer_identity_is_not_accepted_as_agent(self) -> None:
         identity = SyntheticIdentity(
             "untrusted-issuer", self.identity.subject, self.identity.workload_id,
-            self.identity.environment, self.identity.config_digest,
+            self.identity.environment, self.identity.config_digest, self.identity.tenant_id,
         )
         self.assertEqual(
             authorize(identity, self.request, self.now, grant=self.grant).reason,
