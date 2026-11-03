@@ -26,7 +26,7 @@ export function canonicalize(value) {
     for (let index = 0; index < value.length; index += 1) {
       if (!Object.prototype.hasOwnProperty.call(value, index)) throw new TypeError('Sparse arrays are not canonical evidence values');
     }
-    if (Object.keys(value).some((key) => !/^(0|[1-9]\\d*)$/.test(key) || Number(key) >= value.length)) {
+    if (Object.keys(value).some((key) => !/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length)) {
       throw new TypeError('Arrays must not contain custom enumerable properties');
     }
     return '[' + value.map(canonicalize).join(',') + ']';
