@@ -12,7 +12,7 @@ export async function verifySignedRecoveryManifest({envelope,backupBytes,keyDire
   if(!envelope?.payload||!envelope?.signature||typeof keyDirectory?.getKey!=='function'||typeof identityProvider?.getPrincipal!=='function'||!iso(at))
     return{valid:false,reason:'RECOVERY_MANIFEST_TRUST_ADAPTERS_REQUIRED'};
   const p=envelope.payload,s=envelope.signature;
-  if(p.contract!=='SIN-RECOVERY-MANIFEST-v1'||![p.manifestId,p.keyId,p.backupId,p.artifactSha256,p.issuerId,p.issuedAt,p.expiresAt,s.keyId,s.algorithm,s.value].every(v=>typeof v==='string'&&v.length>0)||s.algorithm!=='Ed25519'||s.keyId!==p.keyId||!/^[a-f0-9]{64}$/.test(p.artifactSha256)||!iso(p.issuedAt)||!iso(p.expiresAt))
+  if(p.contract!=='SIN-RECOVERY-MANIFEST-v1'||![p.manifestId,p.keyId,p.backupId,p.artifactSha256,p.issuerId,p.signingKeyId,p.issuedAt,p.expiresAt,s.keyId,s.algorithm,s.value].every(v=>typeof v==='string'&&v.length>0)||s.algorithm!=='Ed25519'||s.keyId!==p.signingKeyId||!/^[a-f0-9]{64}$/.test(p.artifactSha256)||!iso(p.issuedAt)||!iso(p.expiresAt))
     return{valid:false,reason:'INVALID_RECOVERY_MANIFEST'};
   const now=Date.parse(at),issued=Date.parse(p.issuedAt),expires=Date.parse(p.expiresAt);
   if(issued>now||expires<=now||expires<=issued||expires-issued>24*60*60*1000)return{valid:false,reason:'RECOVERY_MANIFEST_OUTSIDE_VALIDITY'};
