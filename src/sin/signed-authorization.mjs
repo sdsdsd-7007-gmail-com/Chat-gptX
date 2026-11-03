@@ -77,12 +77,26 @@ export async function recoverKeyWithSignedApprovals({attestations,requesterId,ke
   return recoverKey({keyId,recoveryManifest:manifest.manifest,approvals:authorization.approvals,requesterId,at:trustedAt,recoveryProvider,keyDirectory});
 }
 
-/** Signed-attestation gate for emergency revocation; approval must be independent of actor. */
+/** Signed-attestation gate for emergency revocation.
+ * The actor is taken from server-authenticated trust context, never from actorId.
+ * The application boundary must populate authenticatedPrincipal from its
+ * authenticated session/token middleware and must not copy it from request data.
+ */
 export async function emergencyRevokeWithSignedApproval({attestation,actorId,keyId,incidentId,at:untrustedCallerTime,trust,keyDirectory,auditSink}={}) {
+  const authenticatedPrincipal=trust?.authenticatedPrincipal;
+  const authenticatedActorId=authenticatedPrincipal?.subjectId;
+  if(typeof authenticatedActorId!=='string'||!authenticatedActorId)
+    return{valid:false,reason:'AUTHENTICATED_ACTOR_REQUIRED',stage:'TRUST_BOUNDARY'};
+  if(actorId!==undefined&&actorId!==authenticatedActorId)
+    return{valid:false,reason:'ACTOR_CONTEXT_MISMATCH',stage:'TRUST_BOUNDARY'};
   let trustedAt;
   try { trustedAt=await trust?.trustedClock?.now?.(); } catch { return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE',stage:'TRUST_BOUNDARY'}; }
   if(!iso(trustedAt))return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE',stage:'TRUST_BOUNDARY'};
-  const authorization=await verifyDistinctApprovalSet({attestations:[attestation],minimum:1,requesterId:actorId,expectedAction:'EMERGENCY_REVOKE',expectedResourceId:keyId,requiredRole:'INCIDENT_COMMANDER',requiredScope:'SIN:KEY_REVOCATION',at:trustedAt,keyDirectory:trust?.keyDirectory,identityProvider:trust?.identityProvider,nonceStore:trust?.nonceStore,trustedClock:{now:async()=>trustedAt}});
+  let currentActor;
+  try { currentActor=await trust?.identityProvider?.getPrincipal?.(authenticatedActorId); } catch { return{valid:false,reason:'AUTHENTICATED_ACTOR_LOOKUP_FAILED',stage:'TRUST_BOUNDARY'}; }
+  if(!currentActor||currentActor.subjectId!==authenticatedActorId||currentActor.status!=='ACTIVE')
+    return{valid:false,reason:'AUTHENTICATED_ACTOR_NOT_ACTIVE',stage:'TRUST_BOUNDARY'};
+  const authorization=await verifyDistinctApprovalSet({attestations:[attestation],minimum:1,requesterId:authenticatedActorId,expectedAction:'EMERGENCY_REVOKE',expectedResourceId:keyId,requiredRole:'INCIDENT_COMMANDER',requiredScope:'SIN:KEY_REVOCATION',at:trustedAt,keyDirectory:trust?.keyDirectory,identityProvider:trust?.identityProvider,nonceStore:trust?.nonceStore,trustedClock:{now:async()=>trustedAt}});
   if(!authorization.valid)return{valid:false,reason:authorization.reason,stage:'AUTHORIZATION'};
-  return emergencyRevokeKey({keyId,incidentId,actorId,at:trustedAt,approvals:authorization.approvals,keyDirectory,auditSink});
+  return emergencyRevokeKey({keyId,incidentId,actorId:authenticatedActorId,at:trustedAt,approvals:authorization.approvals,keyDirectory,auditSink});
 }
