@@ -99,3 +99,11 @@ test('emergency revocation requires signed incident commander attestation and au
  const denied=await emergencyRevokeWithSignedApproval({attestation:attestation('reviewer-a','wrap-e2'),actorId:'operator',keyId:'key-42',incidentId:'incident-7',at,trust:fixture(),keyDirectory:{setKeyStatus:async()=>({accepted:true})},auditSink:{append:async()=>({accepted:true,recordId:'audit-receipt'})}});
  assert.equal(denied.stage,'AUTHORIZATION');
 });
+
+test('rejects incomplete approval sets before consuming one-use nonces',async()=>{
+ const consumed=[];
+ const trust=fixture({nonceStore:{consume:async({nonce})=>{consumed.push(nonce);return{accepted:true};}}});
+ const result=await verifyDistinctApprovalSet({attestations:[attestation('reviewer-a','incomplete-set')],minimum:2,requesterId:'operator',expectedAction:'RECOVER_KEY',expectedResourceId:'key-42',requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...trust});
+ assert.equal(result.reason,'INSUFFICIENT_DISTINCT_APPROVALS');
+ assert.deepEqual(consumed,[]);
+});
