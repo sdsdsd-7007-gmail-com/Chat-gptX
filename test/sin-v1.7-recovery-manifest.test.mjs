@@ -33,6 +33,10 @@ test('rejects inactive/untrusted issuer identity and key',async()=>{
  assert.equal((await verifySignedRecoveryManifest({...args,identityProvider:{getPrincipal:async()=>({subjectId:'custodian-1',status:'DISABLED',roles:['BACKUP_CUSTODIAN'],scopes:['SIN:BACKUP_MANIFEST']})}})).reason,'RECOVERY_MANIFEST_ISSUER_NOT_AUTHORIZED');
  assert.equal((await verifySignedRecoveryManifest({...args,keyDirectory:{getKey:async()=>{const key=await keyDirectory.getKey('custodian-key-1');return{...key,status:'REVOKED'};}}})).reason,'RECOVERY_MANIFEST_SIGNING_KEY_NOT_TRUSTED');
 });
+test('rejects malformed non-array issuer roles and scopes',async()=>{
+ assert.equal((await verifySignedRecoveryManifest({...args,identityProvider:{getPrincipal:async()=>({subjectId:'custodian-1',status:'ACTIVE',roles:'BACKUP_CUSTODIAN',scopes:['SIN:BACKUP_MANIFEST']})}})).reason,'RECOVERY_MANIFEST_ISSUER_NOT_AUTHORIZED');
+ assert.equal((await verifySignedRecoveryManifest({...args,identityProvider:{getPrincipal:async()=>({subjectId:'custodian-1',status:'ACTIVE',roles:['BACKUP_CUSTODIAN'],scopes:'SIN:BACKUP_MANIFEST'})}})).reason,'RECOVERY_MANIFEST_ISSUER_NOT_AUTHORIZED');
+});
 test('rejects expired, future-issued and overlong manifests',async()=>{
  assert.equal((await verifySignedRecoveryManifest({...args,envelope:envelope({expiresAt:'2026-11-04T09:59:59.000Z'})})).reason,'RECOVERY_MANIFEST_OUTSIDE_VALIDITY');
  assert.equal((await verifySignedRecoveryManifest({...args,envelope:envelope({issuedAt:'2026-11-04T10:01:00.000Z'})})).reason,'RECOVERY_MANIFEST_OUTSIDE_VALIDITY');
