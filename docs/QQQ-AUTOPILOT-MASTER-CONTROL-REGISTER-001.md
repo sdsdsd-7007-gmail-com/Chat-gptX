@@ -1993,3 +1993,18 @@ These checks prove only the stated synthetic CI scope. No staging acceptance, pr
 - No staging endpoints or source adapters were authorized; QZ-AT-001–024 are not executed in staging. No production integration, deployment, external sync, merge or admin permission change occurred.
 
 **Release decision: PRODUCTION HOLD / NOT APPROVED.** Keep PRs open until independent review, owner-controlled governance, staging acceptance and recovery/rollback evidence are complete.
+
+## Control-register synchronization — 2026-11-03 (workbook additions)
+
+The canonical QZ spreadsheet was extended and read back after the final branch refresh:
+
+- **Node Register:** added `QZ-DB-SEC-001` for authenticated tenant login binding, RLS, role separation and append-only audit controls. Status remains candidate implementation / synthetic CI pass / NOT deployed.
+- **Acceptance Tests & Runbook:** added `QZ-AT-024` for actual per-tenant login identity, client-GUC override, tenant-specific SELECT/INSERT/UPDATE/DELETE, unmapped login, role/pooler reuse, role separation and audit immutability. Formal staging status remains **NOT RUN**; total staging suite is now 0/24.
+- **Risk & QA:** added `R-30` tenant identity / database connection-pool isolation (Critical, OPEN) and `R-31` repository governance / commit authenticity (High, OPEN / UNVERIFIED).
+- **Action Plan:** added P0 database identity / tenant isolation action (row 41) and P0 repository governance / commit authenticity action (row 42).
+- **CI Evidence Log:** appended exact-head records for PR #5/#7/#14/#15/#16 and the current register, including workflow pinning, PostgreSQL 18.6 synthetic tenant tests, candidate catalogue validation, parent-refresh CI and documentation validation.
+- **Dashboard:** updated the final branch stack, current PR heads, exact CI run references, unsigned refresh-commit caveat, release gates and Uganda data-sharing hold.
+
+All writes were read back. No acceptance test was marked executed merely because synthetic CI passed. No owner or reviewer identity was invented. Repository protections, required reviews, signed-commit policy and effective bypass settings remain unverified. No production permissions, staging systems or government data integrations were changed.
+
+**Current release posture remains HOLD / NOT APPROVED.**
