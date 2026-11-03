@@ -9,7 +9,7 @@
 
 Review the documentation and proposed staging controls for:
 - accuracy and traceability of the master register;
-- completeness and testability of QZ-AT-001 through QZ-AT-023;
+- completeness and testability of QZ-AT-001 through QZ-AT-024;
 - evidence provenance, freshness, retention and data minimization;
 - reviewer identity, approval scope, expiry, revocation and replay controls;
 - safe staging boundaries and production separation;
