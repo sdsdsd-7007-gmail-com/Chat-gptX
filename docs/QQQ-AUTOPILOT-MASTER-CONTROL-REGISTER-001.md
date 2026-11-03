@@ -2053,3 +2053,19 @@ No independent review was obtained. Submitted review lists for #15 and #16 were 
 - A qualified independent security-review request was posted on PR #15 (comment `6614818723`). A parent-stack drift warning was posted on PR #16 (comment `6614819505`). These comments request human action; they do not constitute reviewer assignment or completed review.
 - PR #16 remains 50 commits ahead / 4 behind current PR #15 from common ancestor `9418a586f6e48d3653ee3f24e71486a7872038be`. Do not rebase/merge/retarget until maintainers inspect the overlapping workflow and README changes.
 - No independent review was obtained. No PR was merged. Production remains HOLD.
+
+## PR #16 reconciliation and exact-head verification — 2026-11-03 (supersedes prior drift note)
+
+**PR #15 current head:** `d0e5874942f245622cb8aeff766b2f4594b4b840`.  
+**PR #16 reconciled head:** `eb399446d6a8b1c6741d1ff5004a7ef4cbc25e8c`.  
+**PR #16 base branch:** `feature/omega-x-v7-v10-assurance-hardening-v1`.
+
+The earlier PR #16 base drift was reconciled with a two-parent merge commit. Its first parent is the current PR #15 head; its second parent preserves the previous PR #16 head `ef6ebccbb46084940fc5a8bf71e00443332ae480`. The merged tree retains PR #16's feature work and incorporates PR #15's three changed files: tenant-binding smoke test, tenant identity/audit controls documentation, and OMEGA assurance review. The branch ref update was non-force and used an expected-head lease. GitHub's compare endpoint confirms the new PR #16 head is 51 commits ahead of PR #15, 0 behind, with merge base equal to PR #15's current head. This establishes ancestry reconciliation, not approval.
+
+**Exact-head CI for `eb399446...`:**
+- OMEGA X Engineering Validation, run **41715779696** — SUCCESS. Disposable PostgreSQL 18.6 CI applied migrations and passed baseline smoke tests plus authenticated tenant-binding and append-only audit tests; Kubernetes/SQL design validation passed.
+- QQQ Action Catalogue Validation, PR run **41715779691** — SUCCESS.
+- Project QZ ASSD Validation, push run **41715766752** — SUCCESS.
+- QQQ Action Catalogue Validation, push run **41715766783** — SUCCESS.
+
+These results apply to the exact reconciled head and the workflows listed; they do not establish production identity/pooler behavior, staging acceptance, independent security approval, branch-protection compliance or production readiness. The merge commit is not asserted to be signed. PR #16 remains OPEN / UNMERGED. Independent reviews remain absent; production remains HOLD.
