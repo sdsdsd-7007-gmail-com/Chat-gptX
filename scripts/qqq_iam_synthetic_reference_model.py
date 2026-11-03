@@ -16,6 +16,7 @@ class SyntheticIdentity:
     workload_id: str
     environment: str
     config_digest: str
+    tenant_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -26,6 +27,7 @@ class SyntheticGrant:
     issued_at: int
     expires_at: int
     revoked: bool = False
+    tenant_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -37,6 +39,7 @@ class SyntheticDelegation:
     issued_at: int
     expires_at: int
     revoked: bool = False
+    tenant_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -48,6 +51,7 @@ class AuthorizationRequest:
     config_digest: str
     audience: str
     scope: str
+    tenant_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -76,7 +80,8 @@ def authorize(
     if identity is None:
         return Decision(False, "IDENTITY_MISSING")
     if not all((identity.issuer, identity.subject, identity.workload_id,
-                identity.environment, identity.config_digest)):
+                identity.environment, identity.config_digest, identity.tenant_id,
+                request.tenant_id)):
         return Decision(False, "IDENTITY_INCOMPLETE")
     if (
         identity.issuer != request.issuer
@@ -84,6 +89,7 @@ def authorize(
         or identity.workload_id != request.workload_id
         or identity.environment != request.environment
         or identity.config_digest != request.config_digest
+        or identity.tenant_id != request.tenant_id
     ):
         return Decision(False, "IDENTITY_BINDING_MISMATCH")
 
@@ -92,6 +98,8 @@ def authorize(
             return Decision(False, "AMBIGUOUS_AUTHORITY_PATH")
         if parent_grant is None:
             return Decision(False, "PARENT_GRANT_MISSING")
+        if parent_grant.tenant_id != identity.tenant_id or delegation.tenant_id != identity.tenant_id:
+            return Decision(False, "DELEGATION_TENANT_MISMATCH")
         if parent_grant.subject != delegation.parent_subject:
             return Decision(False, "PARENT_SUBJECT_MISMATCH")
         if not _active(parent_grant.issued_at, parent_grant.expires_at,
@@ -120,6 +128,8 @@ def authorize(
 
     if grant is None:
         return Decision(False, "NO_ACTIVE_GRANT")
+    if grant.tenant_id != identity.tenant_id:
+        return Decision(False, "GRANT_TENANT_MISMATCH")
     if grant.subject != identity.subject:
         return Decision(False, "GRANT_SUBJECT_MISMATCH")
     if grant.audience != request.audience:
