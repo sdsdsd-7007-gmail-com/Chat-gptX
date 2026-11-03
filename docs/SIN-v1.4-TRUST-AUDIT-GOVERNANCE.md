@@ -8,7 +8,7 @@
 
 ## Scope
 
-This isolated branch adds policy primitives for key lifecycle, reviewer authorization, evidence decisions and hash-linked audit snapshots. It is based on `main`; it does not assume PR #17, #18 or #20 has been merged.
+This isolated branch adds policy primitives for key lifecycle, reviewer authorization, evidence decisions and hash-linked audit snapshots. It is based on `main` and includes its own local copy of the signed-evidence verifier so it does not import or depend on unmerged PR #20. It does not assume PR #17, #18 or #20 has been merged.
 
 ## Key lifecycle
 
