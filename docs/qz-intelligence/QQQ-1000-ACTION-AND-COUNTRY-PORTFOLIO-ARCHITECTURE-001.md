@@ -43,12 +43,12 @@ The repository already has several proposed registries. They represent different
 **Do not rename, duplicate or activate these registries independently.** The next registry change should be a reviewed crosswalk that preserves each stable ID and makes relationships many-to-many. The six Z Vision pillars are navigation groupings; the 20 ZP records are projects; 24 factor records are domain families; 12 ZE records are engines; and 16 KPI records are metric definitions.
 
 Existing source artefacts to reconcile:
-- [PR #9 factor registry](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/feature/qz-intelligence-subprojects-v1/docs/qz-intelligence/FACTOR_REGISTRY.md)
-- [PR #9 relationship intelligence](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/feature/qz-intelligence-subprojects-v1/docs/qz-intelligence/RELATIONSHIP_INTELLIGENCE.md)
-- [PR #9 country project template](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/feature/qz-intelligence-subprojects-v1/docs/qz-intelligence/COUNTRY_PROJECT_TEMPLATE.md)
-- [PR #14 Z Vision project registry](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/feature/z-vision-qqq-integration-v1/docs/Z-VISION-SUBPROJECT-REGISTRY-v1.csv)
-- [PR #14 Z Vision engine registry](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/feature/z-vision-qqq-integration-v1/docs/Z-VISION-ENGINE-REGISTRY-v1.csv)
-- [PR #16 Q+ ↔ QQQ master integration](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/feature/omega-x-v13-v15-assurance-v1/docs/PROJECT-QPLUS-QQQ-MASTER-INTEGRATION-AUTOPILOT-ARCHITECTURE.md)
+- [PR #9 factor registry](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/617bdceb4bac99c95213de99dc05531d2afd852b/docs/qz-intelligence/FACTOR_REGISTRY.md)
+- [PR #9 relationship intelligence](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/617bdceb4bac99c95213de99dc05531d2afd852b/docs/qz-intelligence/RELATIONSHIP_INTELLIGENCE.md)
+- [PR #9 country project template](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/617bdceb4bac99c95213de99dc05531d2afd852b/docs/qz-intelligence/COUNTRY_PROJECT_TEMPLATE.md)
+- [PR #14 Z Vision project registry](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/9eaf67b51679a9e37e87a7d0ef541a50d954f3aa/docs/Z-VISION-SUBPROJECT-REGISTRY-v1.csv)
+- [PR #14 Z Vision engine registry](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/9eaf67b51679a9e37e87a7d0ef541a50d954f3aa/docs/Z-VISION-ENGINE-REGISTRY-v1.csv)
+- [PR #16 Q+ ↔ QQQ master integration](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/eb399446d6a8b1c6741d1ff5004a7ef4cbc25e8c/docs/PROJECT-QPLUS-QQQ-MASTER-INTEGRATION-AUTOPILOT-ARCHITECTURE.md)
 
 ## 3. Three-level operating architecture
 
@@ -138,13 +138,14 @@ The following are **logical engine responsibilities**. They map into the existin
 | Governance & Authority | Identity, delegation, approval, policy and audit | Authenticated principal + exact request | Permit/deny/hold with traceable decision | Model output never supplies authority |
 | Bounded Action & Workflow | Queues, retries, budgets, idempotency and stop | Authorized action envelope | State transition and execution evidence | No permission escalation or unbounded loop |
 | KPI, Benefits & Learning | Actual/target/forecast separation and outcome review | Approved metric definition and observations | Trend, variance, limitations and learning | Missing is not zero; no false attribution |
-| Country & Local Adaptation | National and subnational overlays | ISO-coded jurisdiction and local sources | Country profile, mapping and local gaps | No assumed state mandate or legal conclusion |
+| Country & Local Adaptation | National and subnational overlays | Immutable jurisdiction ID, versioned ISO aliases and local sources | Country profile, mapping and local gaps | No assumed state mandate or legal conclusion |
 
 ### 4.1 Standard factor module contract
 
 Every factor module uses the same envelope, with a domain-specific method and schema:
 
-- `factor_id`, `project_id`, `module_version`, `country_scope`, `subnational_scope`.
+- `factor_id`, `project_id`, `run_id`, `module_version`, `country_scope`, `subnational_scope`.
+- `run_id` is mandatory and unique per execution; it binds the factor output to the exact run manifest, input/evidence manifest, policy version and source commit. A factor/project pair alone is not sufficient to identify a reproducible execution.
 - Question, mandate, scope, exclusions and expected decision use.
 - Definitions, units, denominators, period, population/coverage and comparability rules.
 - Source IDs, publishers, publication dates, observation periods, retrieval timestamps, licence/rights and provenance state.
@@ -303,12 +304,14 @@ Use one common country template and jurisdiction overlays rather than cloning a 
 
 ### 9.1 Country identity and project IDs
 
-Use ISO 3166-1 alpha-3 as the stable country-code basis, with explicit handling for territories, disputed classifications, status changes and special jurisdictions. Use the standard's maintenance agency rather than a manually frozen country list.
+Assign each jurisdiction an immutable internal `jurisdiction_id` (UUID) once; never derive identity from a mutable external code and never reuse an ID. Treat ISO 3166-1 alpha-3 as a versioned alias with source, valid-from/valid-to dates and predecessor/successor links. Model territories and disputed classifications explicitly without collapsing distinct legal/geographic entities. Use the standard's maintenance agency to refresh aliases, not to rename internal identities.
 
 Proposed naming:
-- Country portfolio: `QQQ-COUNTRY-{ISO3}`
-- Country project: `QZ-COUNTRY-{ISO3}-{DOMAIN}-{NNN}`
-- Subnational overlay: `QZ-COUNTRY-{ISO3}-{ADMIN-CODE}-{DOMAIN}-{NNN}`
+- Country portfolio: `QQQ-COUNTRY-{JURISDICTION-ID}`
+- Country project: `QZ-COUNTRY-{JURISDICTION-ID}-{DOMAIN}-{NNN}`
+- Subnational overlay: `QZ-COUNTRY-{JURISDICTION-ID}-{ADMIN-ID}-{DOMAIN}-{NNN}`
+
+Store ISO3 as a separately versioned alias; do not embed ISO3 as the immutable project identity.
 
 A registry entry is a **catalogue shell**, not an activated project. Do not assert an exact number of countries or territories from memory; reconcile the current ISO registration list when generating the registry.
 
