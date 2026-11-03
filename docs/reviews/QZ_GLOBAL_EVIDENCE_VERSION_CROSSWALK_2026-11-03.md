@@ -4,7 +4,7 @@
 **Snapshot date:** 2026-11-03  
 **Source:** Live GitHub PR metadata, branch comparisons, file read-backs and completed/in-progress Actions records retrieved for this review.  
 **Purpose:** One index for exact source revisions, evidence scope, branch ancestry and release-state distinctions.  
-**Status:** EVIDENCE SNAPSHOT — NOT AN APPROVAL OR MERGE PLAN.
+**Status:** HISTORICAL EVIDENCE SNAPSHOT — NOT AN APPROVAL OR MERGE PLAN. The 16-PR inventory below is a 2026-11-03 snapshot and is superseded for live counts: the repository returned 21 open PRs on 2026-11-04. Use the dated follow-up section and live GitHub metadata for current state.
 
 ## 1. State vocabulary
 
@@ -53,13 +53,14 @@ All 16 open PRs returned by the live repository listing are included. SHA values
 
 ## 4. OMEGA exact-head evidence ledger
 
-| Item | SHA / run | State | Scope |
-|---|---|---|---|
-| #15 code/test head | `bfffe3ce7589e788e6896d14423fd7258987e697` | VERIFIED | RLS catalog test added |
-| #15 Engineering Validation | Run `41712731775`, job `126185032564` | SUCCESS | Disposable PostgreSQL 18.6; YAML/SQL invariants; migrations; baseline, tenant-binding and audit smoke tests |
-| #15 documentation-updated head | `d0e5874942f245622cb8aeff766b2f4594b4b840` | SUCCESS | Run `41713477748`, job `126187312680`, completed successfully in disposable PostgreSQL 18.6 CI |
-| #15 independent review | — | NOT OBTAINED | No submitted reviews; no qualified reviewer identity supplied |
-| #16 exact-head checks | `ef6ebccbb46084940fc5a8bf71e00443332ae480` | REPORTED / exact-head workflow association | Runs `41649224912` and `41649224934` completed SUCCESS for catalogue and engineering workflows respectively |
+| Item | Tested commit SHA | Evidence class | Workflow / run / job | Conclusion | Scope |
+|---|---|---|---|---|---|
+| #15 code/test source | `bfffe3ce7589e788e6896d14423fd7258987e697` | SOURCE COMMIT | — | — | RLS catalog test added |
+| #15 Engineering Validation | `bfffe3ce7589e788e6896d14423fd7258987e697` | CI EXECUTION | Run `41712731775`, job `126185032564` | SUCCESS | Disposable PostgreSQL 18.6; YAML/SQL invariants; migrations; baseline, tenant-binding and audit smoke tests |
+| #15 documentation-updated source | `d0e5874942f245622cb8aeff766b2f4594b4b840` | SOURCE COMMIT | — | — | Assurance documentation update |
+| #15 documentation-updated Engineering Validation | `d0e5874942f245622cb8aeff766b2f4594b4b840` | CI EXECUTION | Run `41713477748`, job `126187312680` | SUCCESS | Disposable PostgreSQL 18.6 migration and smoke tests |
+| #15 independent review | — | REVIEW EVIDENCE | — | NOT OBTAINED | No submitted independent review or qualified reviewer identity supplied |
+| #16 exact-head checks | `ef6ebccbb46084940fc5a8bf71e00443332ae480` | CI EXECUTION | Runs `41649224912` and `41649224934` | SUCCESS (reported) | Catalogue and engineering workflows; historical exact-head association |
 | #16 parent alignment | Compare to #15 current head | NOT ALIGNED | 50 ahead / 4 behind |
 
 The RLS catalog assertion covers 18 tenant-scoped tables and requires RLS + FORCE RLS, exactly one expected policy, all-command policy semantics, and tenant-function references in USING and WITH CHECK. Passing CI is not an independent security review or a test of the actual identity provider/pooler/gateway.
@@ -89,3 +90,11 @@ Keep software version, architecture version, document version, policy version, c
 - An independent reviewer request was posted on PR #15 (comment `6614818723`); no reviewer was named or assigned by this action. A parent-stack reconciliation warning was posted on PR #16 (comment `6614819505`).
 - This crosswalk and dashboard are being refreshed after the `965be309...` snapshot. Subsequent documentation commits necessarily advance PR #8 again; read live PR metadata for the final head and its own CI rather than self-reference a future SHA.
 - No independent review was obtained; production remains HOLD.
+
+## 8. Live follow-up — 2026-11-04
+
+- Live repository listing returned **21 open PRs**; this supersedes the 16-PR inventory in Section 2 for current count only. The historical table is retained for reproducibility.
+- PR #15 exact head `e6815c70daeff8adda68c56c323e318034abccf9`: Engineering Validation run `41730761532` completed SUCCESS, including migration 0002 and the tenant-binding/audit smoke suite on a disposable PostgreSQL service container. Independent security review remains NOT OBTAINED.
+- PR #9 exact head `617bdceb4bac99c95213de99dc05531d2afd852b`: QZ Intelligence Documentation Validation run `41730816108` completed SUCCESS after the state-machine and governance-precedence updates.
+- PR #11 exact head `cf02928db32bf1f2b8ac39b3d5f50702c7b25ff9`: QZ Documentation and Evidence Validation run `41730596443` completed SUCCESS after the evidence, metric, canonicalization and reconciliation documentation updates.
+- These workflow conclusions apply only to the named exact commits and their executed scopes. They do not imply independent review, staging acceptance or production readiness.
