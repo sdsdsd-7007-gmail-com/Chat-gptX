@@ -3,7 +3,7 @@
 **Report ID:** QZ-PERF-2026-10-29-01  
 **As of:** 2026-10-29 (UTC)  
 **Status:** Evidence-backed CI telemetry snapshot; product/agent production telemetry remains NOT CONNECTED.  
-**Repository subproject:** [QZ Intelligence subprojects](https://github.com/sdsdsd7007-uxx/Chat-gptX/tree/feature/qz-intelligence-subprojects-v1/docs/qz-intelligence)  
+**Repository subproject:** [QZ Intelligence subprojects](https://github.com/sdsdsd7007-uxx/Chat-gptX/tree/39fcf500463788908bf1cd07ff669234f8286451/docs/qz-intelligence)  
 **CI scope:** `feature/qz-assd-foundation`, GitHub Actions workflow `Project QZ ASSD Validation`, workflow ID `399203979`.
 
 ## Executive result
