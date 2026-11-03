@@ -49,13 +49,16 @@ export async function verifyDistinctApprovalSet({attestations,minimum=2,requeste
 }
 
 import { recoverKey, emergencyRevokeKey } from './key-recovery.mjs';
+import { verifySignedRecoveryManifest } from './recovery-manifest.mjs';
 
 /** Signed-attestation gate for the v1.5 recovery state machine. */
-export async function recoverKeyWithSignedApprovals({attestations,requesterId,keyId,at,trust,recoveryManifest,recoveryProvider,keyDirectory}={}) {
+export async function recoverKeyWithSignedApprovals({attestations,requesterId,keyId,at,trust,recoveryManifestEnvelope,backupBytes,recoveryManifestTrust,recoveryProvider,keyDirectory}={}) {
+  const manifest=await verifySignedRecoveryManifest({envelope:recoveryManifestEnvelope,backupBytes,at,...recoveryManifestTrust});
+  if(!manifest.valid||manifest.manifest.keyId!==keyId)return{valid:false,reason:manifest.reason||'RECOVERY_MANIFEST_KEY_MISMATCH',stage:'MANIFEST_VERIFICATION'};
   const authorization=await verifyDistinctApprovalSet({attestations,minimum:2,requesterId,expectedAction:'RECOVER_KEY',expectedResourceId:keyId,requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...trust});
   if(!authorization.valid)return{valid:false,reason:authorization.reason,stage:'AUTHORIZATION'};
   const approvals=authorization.approvals.map(a=>({approverId:a.approverId,role:a.role,verified:true,attestationSha256:a.attestationSha256}));
-  return recoverKey({keyId,recoveryManifest,approvals,requesterId,at,recoveryProvider,keyDirectory});
+  return recoverKey({keyId,recoveryManifest:manifest.manifest,approvals,requesterId,at,recoveryProvider,keyDirectory});
 }
 
 /** Signed-attestation gate for emergency revocation; approval must be independent of actor. */
