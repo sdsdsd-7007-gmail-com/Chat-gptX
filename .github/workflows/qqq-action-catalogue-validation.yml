@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - feature/omega-x-v13-v15-assurance-v1
+      - feature/qqq-iam-synthetic-reference-harness-v1
   pull_request:
     branches:
       - feature/omega-x-v7-v10-assurance-hardening-v1
+      - feature/omega-x-v13-v15-assurance-v1
   workflow_dispatch:
 
 permissions:
@@ -37,3 +39,6 @@ jobs:
 
       - name: Validate NIST tenet coverage and design-only states
         run: python3 scripts/validate_qqq_agent_identity_matrix.py
+
+      - name: Run synthetic IAM reference-model positive and negative tests
+        run: python3 -m unittest discover -s tests -p 'test_qqq_iam_synthetic_reference_model.py' -v

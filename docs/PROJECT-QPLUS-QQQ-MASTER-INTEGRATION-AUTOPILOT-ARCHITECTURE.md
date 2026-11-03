@@ -1,9 +1,9 @@
 # PROJECT Q+ ↔ QQQ — Master Integration and Governed Autopilot Architecture
 
 **Document ID:** PROJECT-QPLUS-QQQ-AUTOPILOT-MASTER  
-**Version:** 1.5.0-draft  
+**Version:** 1.7.0-draft  
 **Review date:** 2026-11-03  
-**Revision note:** 1.5.0-draft — adds a NIST ten-agent-identity-tenet control-to-test crosswalk, QQQ-specific supplemental controls and a static validation gate; no identity runtime or production activation.
+**Revision note:** 1.7.0-draft — extends the synthetic IAM reference model with explicit tenant binding across identities, requests, grants and delegated authority, plus cross-tenant negative tests; no production tenant-isolation enforcement or identity runtime.
 **Evidence anchor proposed:** EV-20261102  
 **Parent architecture:** Project Q → QQQ → QZ → Z / SDX  
 **Proposed domains:** PROJECT Q+, LASTA-X, XC-PRIME, QQQ, EV-20261102  
@@ -829,3 +829,20 @@ The matrix and its test scenarios remain:
 - Owner state: `UNASSIGNED`.
 
 No identity provider, credentials, keys, policy engine, ACS middleware hook, runtime monitoring service, scheduler, live connector, human approval or additional permission was created or activated. No production, staging, institutional or personal data was accessed. No branch was merged or retargeted. Independent review and repository owner/admin confirmation remain required; production stays **HOLD**.
+
+
+## 17. Synthetic IAM reference harness — v1.6.0-draft
+
+A dependency-free synthetic reference model now exercises a limited subset of NIST agent-identity design controls:
+
+- distinct synthetic identity binding across issuer, subject, workload, environment and configuration;
+- child delegation scopes constrained to the parent grant;
+- deny-by-default behavior when no active task grant exists;
+- audience-bound, time-bounded and revocable synthetic grants/delegations.
+
+The implementation and test boundaries are documented in `docs/QQQ-IAM-SYNTHETIC-AUTHORIZATION-REFERENCE-HARNESS-v1.md`. CI runs the positive and negative fixture suite. This is a deterministic reference model only: it does not authenticate cryptographic identities, issue or validate real credentials, enforce policy at a service boundary, create immutable audit evidence, or prove production security. NIST tenets 05–10 remain design-mapped but are not implemented by this harness. Production remains HOLD.
+
+
+## 18. Tenant-bound synthetic authorization — v1.7.0-draft
+
+The synthetic IAM model now requires an explicit tenant identifier and denies missing or mismatched tenant context across identity/request binding, direct grants, parent grants and child delegations. Negative tests cover cross-tenant request, grant and delegation substitution. These checks validate only the deterministic fixture model; they do not prove database row-level security, API middleware isolation, tenant-bound cryptographic credentials, or production data separation. Those remain independent implementation and review gates. Production remains HOLD.
