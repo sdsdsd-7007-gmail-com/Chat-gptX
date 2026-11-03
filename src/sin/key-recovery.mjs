@@ -6,9 +6,10 @@ export async function recoverKey({keyId,recoveryManifest,approvals,requesterId,a
   const key=await keyDirectory.getKey(keyId).catch(()=>null);
   if(!key||!['SUSPENDED','LOST'].includes(key.status))return{valid:false,reason:'KEY_NOT_RECOVERABLE'};
   if(!isVerifiedRecoveryManifest(recoveryManifest)||recoveryManifest.keyId!==keyId||recoveryManifest.backupId==null||!/^[a-f0-9]{64}$/.test(recoveryManifest.artifactSha256))return{valid:false,reason:'RECOVERY_MANIFEST_NOT_VERIFIED'};
+  if(typeof recoveryManifest.issuerId!=='string'||!recoveryManifest.issuerId||recoveryManifest.issuerId===requesterId||!Array.isArray(key.backupCustodianIds)||!key.backupCustodianIds.includes(recoveryManifest.issuerId))return{valid:false,reason:'MANIFEST_ISSUER_NOT_AUTHORIZED_OR_INDEPENDENT'};
   if(!isVerifiedApprovalSet(approvals))return{valid:false,reason:'SIGNED_RECOVERY_APPROVAL_SET_REQUIRED'};
   const ids=approvals.map(a=>a?.approverId);
-  if(approvals.length<2||ids.some(id=>typeof id!=='string'||!id)||new Set(ids).size!==ids.length||ids.includes(requesterId)||approvals.some(a=>a.role!=='RECOVERY_APPROVER'||a.verified!==true||a.action!=='RECOVER_KEY'||a.resourceId!==keyId||a.scope!=='SIN:KEY_RECOVERY'))return{valid:false,reason:'TWO_DISTINCT_INDEPENDENT_RECOVERY_APPROVALS_REQUIRED'};
+  if(approvals.length<2||ids.some(id=>typeof id!=='string'||!id)||new Set(ids).size!==ids.length||ids.includes(requesterId)||ids.includes(recoveryManifest.issuerId)||approvals.some(a=>a.role!=='RECOVERY_APPROVER'||a.verified!==true||a.action!=='RECOVER_KEY'||a.resourceId!==keyId||a.scope!=='SIN:KEY_RECOVERY'||a.manifestId!==recoveryManifest.manifestId||a.backupId!==recoveryManifest.backupId||a.artifactSha256!==recoveryManifest.artifactSha256))return{valid:false,reason:'TWO_DISTINCT_INDEPENDENT_RECOVERY_APPROVALS_REQUIRED'};
   if(!iso(key.validUntil)||at>=key.validUntil)return{valid:false,reason:'KEY_EXPIRED_CANNOT_BE_RECOVERED'};
   try {
     const restored=await recoveryProvider.restoreKeyReference({keyId,backupId:recoveryManifest.backupId,expectedArtifactSha256:recoveryManifest.artifactSha256,requireImmutableVersion:true});
