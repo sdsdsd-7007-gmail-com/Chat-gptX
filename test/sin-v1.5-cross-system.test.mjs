@@ -51,18 +51,17 @@ test('checkpoint fails closed when external store does not acknowledge append',a
  const result=await publishSignedCheckpoint({events:[],sequence:1,signer:{keyId:'k',sign:async m=>sign(null,m,pair.privateKey)},externalStore:{appendCheckpoint:async()=>({accepted:false})},createdAt:at});
  assert.equal(result.reason,'EXTERNAL_STORE_DID_NOT_CONFIRM_APPEND');
 });
-test('recovery needs two distinct approvals and leaves key staged for revalidation',async()=>{
+test('low-level recovery primitive rejects caller-asserted manifest and approval booleans',async()=>{
  const deps={keyDirectory:{getKey:async()=>({status:'SUSPENDED',validUntil:'2027-01-01T00:00:00.000Z'}),setKeyStatus:async()=>({accepted:true})},recoveryProvider:{restoreKeyReference:async()=>({keyId:'k1',status:'STAGED',referenceId:'opaque-ref',privateMaterialReturned:false})}};
  const approvals=[{approverId:'a1',role:'RECOVERY_APPROVER',verified:true},{approverId:'a2',role:'RECOVERY_APPROVER',verified:true}];
  const manifest={keyId:'k1',backupId:'b1',integrityVerified:true};
- assert.equal((await recoverKey({keyId:'k1',recoveryManifest:manifest,approvals:approvals.slice(0,1),requesterId:'operator',at,...deps})).reason,'TWO_DISTINCT_INDEPENDENT_RECOVERY_APPROVALS_REQUIRED');
- const ok=await recoverKey({keyId:'k1',recoveryManifest:manifest,approvals,requesterId:'operator',at,...deps});
- assert.equal(ok.status,'PENDING_REVALIDATION');assert.equal(ok.productionUse,false);
+ const result=await recoverKey({keyId:'k1',recoveryManifest:manifest,approvals,requesterId:'operator',at,...deps});
+ assert.equal(result.reason,'RECOVERY_MANIFEST_NOT_VERIFIED');
 });
-test('emergency revoke requires independent commander and audit receipt',async()=>{
+test('low-level emergency revocation rejects caller-asserted verified booleans',async()=>{
  const deps={keyDirectory:{setKeyStatus:async()=>({accepted:true})},auditSink:{append:async()=>({accepted:true,recordId:'audit-1'})}};
- assert.equal((await emergencyRevokeKey({keyId:'k1',incidentId:'i1',actorId:'operator',at,approvals:[{approverId:'operator',role:'INCIDENT_COMMANDER',verified:true}],...deps})).reason,'INDEPENDENT_INCIDENT_AUTHORIZATION_REQUIRED');
- assert.equal((await emergencyRevokeKey({keyId:'k1',incidentId:'i1',actorId:'operator',at,approvals:[{approverId:'commander',role:'INCIDENT_COMMANDER',verified:true}],...deps})).status,'REVOKED');
+ const result=await emergencyRevokeKey({keyId:'k1',incidentId:'i1',actorId:'operator',at,approvals:[{approverId:'commander',role:'INCIDENT_COMMANDER',verified:true}],...deps});
+ assert.equal(result.reason,'SIGNED_INDEPENDENT_INCIDENT_AUTHORIZATION_REQUIRED');
 });
 test('common evidence contract supports Q, Z, QZ, QQQ and SIN; verified needs review attribution',()=>{
  const base={evidenceId:'ev1',claimId:'c1',evidenceType:'CI_TEST',version:'1.5.0-draft',artifactUri:'artifact://sha256/x',artifactSha256:'a'.repeat(64),ownerId:'owner',status:'SUBMITTED',createdAt:at};
