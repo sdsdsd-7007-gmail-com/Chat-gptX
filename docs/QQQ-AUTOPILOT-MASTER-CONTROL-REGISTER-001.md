@@ -2043,3 +2043,13 @@ The live PR listing includes #17, #18 and #19 in addition to the earlier 13-PR p
 PR #15 code/test head `bfffe3ce7589e788e6896d14423fd7258987e697` passed Engineering Validation run `41712731775`, job `126185032564`, on disposable PostgreSQL 18.6. The RLS catalog assertion covers all 18 tenant-scoped tables. Documentation-updated head `d0e5874942f245622cb8aeff766b2f4594b4b840` triggered run `41713477748`, which was IN_PROGRESS at last observation; status remains PENDING until completed logs are inspected.
 
 No independent review was obtained. Submitted review lists for #15 and #16 were empty. No qualified reviewer identity was supplied. The review documents are author-led. Staging is NOT APPROVED; production remains HOLD. No PR merged, no branch retarget/rebase performed, and no production or IAM settings changed.
+
+
+## 14.20 — Completed CI and reviewer-request follow-up — 2026-11-03
+
+- PR #15 exact documentation-updated head `d0e5874942f245622cb8aeff766b2f4594b4b840` completed Engineering Validation run `41713477748`, job `126187312680`, SUCCESS. Disposable PostgreSQL 18.6 migration, baseline checks, authenticated tenant-binding migration and smoke tests completed.
+- PR #8 snapshot head `965be309fd9d595aa0decc5a753dbdf0704c1e47` completed Documentation Validation run `41713996143`, job `126189092137`, SUCCESS. Catalogue invariants, positive/negative tests and documentation/CSV structure checks completed.
+- The crosswalk and daily dashboard were then refreshed to record these completed results. Those follow-up documentation commits advance PR #8 again; the final resulting head and its own workflow must be read and verified separately.
+- A qualified independent security-review request was posted on PR #15 (comment `6614818723`). A parent-stack drift warning was posted on PR #16 (comment `6614819505`). These comments request human action; they do not constitute reviewer assignment or completed review.
+- PR #16 remains 50 commits ahead / 4 behind current PR #15 from common ancestor `9418a586f6e48d3653ee3f24e71486a7872038be`. Do not rebase/merge/retarget until maintainers inspect the overlapping workflow and README changes.
+- No independent review was obtained. No PR was merged. Production remains HOLD.
