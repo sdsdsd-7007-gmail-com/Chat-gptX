@@ -1,0 +1,40 @@
+name: SIN v1.7 Verified Recovery Assurance
+on:
+  pull_request:
+    branches: [feature/sin-v1.6-signed-authorization]
+    paths:
+      - 'src/sin/**'
+      - 'test/sin-v1.5-cross-system.test.mjs'
+      - 'test/sin-v1.6-signed-authorization.test.mjs'
+      - 'test/sin-v1.7-recovery-manifest.test.mjs'
+      - '.github/workflows/sin-v1.7-verified-recovery.yml'
+      - 'docs/SIN-v1.7-VERIFIED-RECOVERY.md'
+  push:
+    branches: [feature/sin-v1.7-verified-recovery]
+    paths:
+      - 'src/sin/**'
+      - 'test/sin-v1.5-cross-system.test.mjs'
+      - 'test/sin-v1.6-signed-authorization.test.mjs'
+      - 'test/sin-v1.7-recovery-manifest.test.mjs'
+      - '.github/workflows/sin-v1.7-verified-recovery.yml'
+      - 'docs/SIN-v1.7-VERIFIED-RECOVERY.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sin-v1.7-verified-recovery-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact commit without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Record Node runtime
+        run: node --version
+      - name: Run SIN v1.5-v1.7 assurance tests
+        run: node --test test/sin-v1.5-cross-system.test.mjs test/sin-v1.6-signed-authorization.test.mjs test/sin-v1.7-recovery-manifest.test.mjs
