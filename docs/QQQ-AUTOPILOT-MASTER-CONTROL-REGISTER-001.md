@@ -1905,3 +1905,42 @@ PR #13 is based on PR #11's broader documentation branch and contains copied val
 **Next highest-value candidate (recommendation, not authorization):** have an independent database-security reviewer assess PR #15's tenant identity boundary and specify a non-forgeable transaction-context design plus adversarial tenant-switch tests before any staging integration. Do not modify the OMEGA migration or connect a live database in this review.
 
 **Change record:** 2.7-draft adds this dated evidence reconciliation only. It does not alter runtime code, schemas, permissions, branch protections, workflows, secrets, schedules, integrations, staging or production state.
+
+## Daily follow-up addendum — 2026-11-03 (workflow + OMEGA tenant assurance)
+
+### PR #5 — workflow supply-chain hardening
+- Updated `.github/workflows/qz-validation.yml` on `feature/qz-hardening-recommendations`.
+- Pinned `actions/checkout` to `3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1), with `persist-credentials: false`.
+- Pinned `actions/setup-node` to `949feb2413d6458794dcd2491c4babbbce0c15c1` (v7.1.0).
+- Commit: `26e2f2a7bb77f9075ba1bfcece14a17476353bea`; YAML was read back.
+- Exact-head push run #212 / `41631090276` SUCCESS, 22/22 tests; PR-event run #213 / `41631091082` SUCCESS, 22/22 tests. Raw job logs were checked.
+- PR #5 remains OPEN / DRAFT / UNMERGED. This closes the identified mutable-tag and checkout-credential improvement for this workflow only. No Actions lockfile was generated; the complete default-branch workflow inventory, lockfile scope/freshness process, and independent review remain open.
+
+### PR #15 — authenticated tenant-binding and audit hardening candidate
+- Added `db/migrations/0002_authenticated_tenant_binding.sql`. It creates a restricted non-login policy-owner role and a tenant-to-database-login identity map, then replaces the earlier client-writable `app.tenant_id` RLS predicate with `omega.current_tenant_id()` resolved from PostgreSQL `session_user`. The mapping table is not granted to the runtime role; the SECURITY DEFINER function uses a fixed search path and is owned by the restricted policy-owner role.
+- Added `db/tests/0002_authenticated_tenant_binding_smoke.sql`. It simulates two login identities using the same application privilege group, deliberately changes the `app.tenant_id` value to the other tenant, and tests cross-tenant SELECT / INSERT / UPDATE / DELETE, unmapped-login fail-closed behavior, mapping-table and role-owner boundaries, and append-only audit UPDATE / DELETE / TRUNCATE rejection.
+- Added audit mutation triggers for `omega.audit_event`.
+- Extended `scripts/validate_omega_artifacts.py`, the OMEGA engineering workflow, README, and `docs/OMEGA-TENANT-IDENTITY-AND-AUDIT-CONTROLS.md` to cover and explain the design.
+- Current PR #15 head: `9cc96e8462236584a1dfce58e1f5cda1df27331b`.
+- Exact-head push run #31 / `41632213185` SUCCESS; the raw PostgreSQL 18.6 CI log confirms baseline migration/smoke pass, migration 0002 application, authenticated tenant-binding tests and audit immutability tests all passed.
+- Exact-head PR run #32 / `41632219994` SUCCESS. Generic inherited QZ validation run #222 / `41632213572` SUCCESS. These are CI results, not independent security assurance or production certification.
+- **Critical architecture constraint:** this identity mapping requires a distinct authenticated database login identity per tenant, or a separately reviewed identity broker that preserves a trusted per-tenant database-session identity. It is not safe to multiplex multiple tenants through one shared database login under this mapping. Actual gateway, login lifecycle, pooler behavior, role memberships and production grants have not been tested. Synthetic CI role grants are not production grant recommendations.
+- PR #15 remains OPEN / UNMERGED. Independent PostgreSQL/security review, deployment-specific pooler/gateway testing, role lifecycle, least-privilege review, audit export/retention and recovery review remain required. Do not mark the tenant boundary production-approved.
+
+### PR ancestry reconciliation — new parent drift
+- PR #15 advanced from its previous head `90572c4d975d6230f1af4694b6226628b4110a8f` to `9cc96e8462236584a1dfce58e1f5cda1df27331b`.
+- PR #16 still targets PR #15's **previous** head `90572c4d975d6230f1af4694b6226628b4110a8f`; therefore PR #16's base is now behind its parent. Do not claim the #15 → #16 parent chain is currently SHA-aligned.
+- Before any PR #16 merge, an authorized maintainer must refresh the child branch against current PR #15 head, inspect the net diff for conflicts/duplication, and rerun PR #16's catalogue, contract, database/integration and exact-head checks. Do not force-update, cherry-pick, rebase or merge the stacked branch automatically.
+- PR #14 still targets the current PR #7 head. PR #15 still targets the current PR #14 head. Only the #15 → #16 edge is stale in this snapshot.
+
+### Current gate status
+- PR #5 action references: full-SHA pinned; checkout credentials disabled; exact-head CI pass.
+- PR #15 tenant-binding / audit candidate: exact-head PostgreSQL CI pass; independent assurance pending; staging NOT RUN.
+- PR #2 SR-10 and PR #4 R-22 trusted reviewer/approval boundaries remain open.
+- No qualified independent reviews are recorded for PRs #2, #4 and #15. No reviewer was invented or self-appointed.
+- Branch protection remains UNVERIFIED through the connected GitHub integration (prior read HTTP 403; rulesets listing empty). An authorized repository owner must inspect and provide read-back.
+- QZ-AT-001–023 remain 0/23 NOT RUN; AA-001–014 remain PROPOSED — NOT RUN; KPI baselines remain UNKNOWN; live adapters, production telemetry, real recovery/rollback and device evidence remain NOT CONNECTED / NOT VERIFIED.
+- Uganda public-source research only. No government data sharing, personal-data ingestion or institutional integration is authorized; qualified Ugandan legal/institutional review remains pending.
+- Production remains **HOLD / NOT APPROVED**. No merge, deployment, real staging action, administrative permission, external sync or production database change was performed.
+
+**Next bounded gate:** independent review of PR #2 / #4 / #15 and repository-owner branch-protection verification. PR #16 must be treated as parent-stale until safely refreshed and fully revalidated.
