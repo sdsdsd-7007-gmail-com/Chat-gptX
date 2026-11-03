@@ -109,8 +109,8 @@ The numbers currently used across the QZ/QQQ materials describe different and no
 ## Reuse existing QZ components
 Complement PR #8 (QZ Autopilot Master Control Register), PR #4 (QZ/ASSD validation), and PR #5/#7 (QQQ/StudyCore/Mega-Engine). Reconcile existing IDs and the 12-domain/eight-project wording before declaring a canonical inventory. Do not duplicate or silently rename existing subprojects.
 
-## Evidence labels
-VERIFIED = checked for stated scope; REPORTED = attributed source claim; ESTIMATED = method and assumptions disclosed; STALE = outside freshness window; UNKNOWN = insufficient evidence; NOT CONNECTED = source unavailable; PROPOSED = not implemented/tested.
+## Evidence and freshness labels
+`evidence_status`: VERIFIED = checked for the stated scope; REPORTED = attributed source claim not independently verified; ESTIMATED = method and assumptions disclosed; CONFLICTED = material sources disagree; UNKNOWN = insufficient evidence. `freshness_status`: CURRENT = within the declared freshness window; STALE = outside that window; NOT_CONNECTED = source unavailable or not integrated; UNKNOWN = freshness cannot be established. `lifecycle_status` is separate: PROPOSED = not implemented/tested. Never merge evidence quality, freshness and implementation state into one label.
 
 ## Decision flow
 SCOPE → PERMITTED INGESTION → VALIDATE → STUDY FACTORS → TEST RELATIONSHIPS → COUNTRY CONTEXT → RECOMMEND → AUTHORIZE → EXECUTE WITH BOUNDS → VERIFY → LEARN.
@@ -124,4 +124,4 @@ Related control register: https://github.com/sdsdsd7007-uxx/Chat-gptX/pull/8. Th
 - [QZ documentation validation workflow](../../.github/workflows/qz-docs-validation.yml)
 - [Dependency-free documentation validator](../../scripts/validate_qz_docs.py)
 
-- - [v114.1 offline validation plan and metric dictionary](V114_1_OFFLINE_VALIDATION_AND_METRIC_DICTIONARY.md)
+- [v114.1 offline validation plan and metric dictionary](V114_1_OFFLINE_VALIDATION_AND_METRIC_DICTIONARY.md)
