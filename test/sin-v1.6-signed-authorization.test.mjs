@@ -179,6 +179,18 @@ test('recovery rejects a missing immutable restore reference before status trans
  assert.equal(changed,false);
 });
 
+
+test('canonicalization rejects symbol keys and accessor properties in arrays',()=>{
+ const withSymbol=[1];
+ withSymbol[Symbol('metadata')]='ignored';
+ assert.throws(()=>canonicalize(withSymbol),/Symbol keys/);
+ let accessorReads=0;
+ const withAccessor=[];
+ Object.defineProperty(withAccessor,'0',{enumerable:true,configurable:true,get(){accessorReads+=1;return 7;}});
+ assert.throws(()=>canonicalize(withAccessor),/Accessor properties/);
+ assert.equal(accessorReads,0);
+});
+
 test('verified approval snapshots cannot be mutated after verification',async()=>{
  const args={attestations:[attestation('reviewer-a','freeze-a'),attestation('reviewer-b','freeze-b')],minimum:2,requesterId:'operator',expectedAction:'RECOVER_KEY',expectedResourceId:'key-42',requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...fixture()};
  const result=await verifyDistinctApprovalSet(args);
