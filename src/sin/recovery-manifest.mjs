@@ -21,7 +21,7 @@ export async function verifySignedRecoveryManifest({envelope,backupBytes,keyDire
     const [key,principal]=await Promise.all([keyDirectory.getKey(s.keyId),identityProvider.getPrincipal(p.issuerId)]);
     if(!key||key.keyId!==s.keyId||key.status!=='ACTIVE'||key.algorithm!=='Ed25519'||key.subjectId!==p.issuerId||!iso(key.validFrom)||!iso(key.validUntil)||now<Date.parse(key.validFrom)||now>=Date.parse(key.validUntil))
       return{valid:false,reason:'RECOVERY_MANIFEST_SIGNING_KEY_NOT_TRUSTED'};
-    if(!principal||principal.subjectId!==p.issuerId||principal.status!=='ACTIVE'||!principal.roles?.includes('BACKUP_CUSTODIAN')||!principal.scopes?.includes('SIN:BACKUP_MANIFEST'))
+    if(!principal||principal.subjectId!==p.issuerId||principal.status!=='ACTIVE'||!Array.isArray(principal.roles)||!principal.roles.includes('BACKUP_CUSTODIAN')||!Array.isArray(principal.scopes)||!principal.scopes.includes('SIN:BACKUP_MANIFEST'))
       return{valid:false,reason:'RECOVERY_MANIFEST_ISSUER_NOT_AUTHORIZED'};
     const publicKey=createPublicKey(key.publicKeyPem);
     if(publicKey.asymmetricKeyType!=='ed25519'||fingerprint(publicKey)!==key.fingerprint)return{valid:false,reason:'RECOVERY_MANIFEST_KEY_FINGERPRINT_INVALID'};
