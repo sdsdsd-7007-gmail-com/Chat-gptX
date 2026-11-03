@@ -50,7 +50,7 @@ Avoid secrets, credentials, raw sensitive user content and unnecessary personal 
 2. Separate event time from observation/retrieval time. Late or revised source data must be visible.
 3. Use idempotency keys for retried writes; deduplicate on the server or integration gateway.
 4. Never silently overwrite a conflict. Preserve both source versions and record the resolution rule and reviewer.
-5. Use explicit state transitions: `PROPOSED → VALIDATED → REVIEW_REQUIRED → APPROVED → EXECUTED → VERIFIED` or `REJECTED / EXPIRED / REVOKED / ROLLED_BACK`.
+5. Use explicit state transitions: `PROPOSED → VALIDATED → REVIEW_REQUIRED → APPROVED → EXECUTION_PENDING → EXECUTED_ACKNOWLEDGED → POSTCONDITION_VERIFIED`. A timeout, lost response or interrupted connection after dispatch must enter `EXECUTION_UNKNOWN` or `PARTIALLY_EXECUTED`, never an assumed failure or success. Both states require `RECONCILIATION_REQUIRED` before any retry. Terminal or hold states include `REJECTED / EXPIRED / REVOKED / DENIED / QUARANTINED / ROLLED_BACK`.
 6. A successful CI run is valid only for its checked commit and environment. Do not transfer a pass label to a different head without new evidence.
 7. Every automated task has timeout, retry ceiling, cost/tool budget, cancellation path and escalation behavior.
 
@@ -98,3 +98,17 @@ Avoid secrets, credentials, raw sensitive user content and unnecessary personal 
 **Level 5 — Expanded scope:** only after measured benefit, independent evaluation and re-approved controls.
 
 No level is passed merely by writing documentation, charting synthetic data or achieving a low runtime number.
+
+### Ambiguous and partial write outcomes
+
+A provider timeout after dispatch is an ambiguous outcome: the write may have been applied even if its acknowledgement was lost. Never retry automatically from `EXECUTION_UNKNOWN` or `PARTIALLY_EXECUTED`.
+
+Operator/reconciliation path:
+1. Freeze retries and preserve the exact request payload hash, idempotency key, provider request/transaction ID, timestamps and approval evidence.
+2. Read back authoritative provider state or query the provider's transaction status using the same identity and scope. Do not infer success/failure from the client timeout alone.
+3. If the provider confirms the exact write was applied, verify the postcondition and record `EXECUTED_ACKNOWLEDGED` then `POSTCONDITION_VERIFIED`.
+4. If the provider proves no effect occurred, retry only when the provider's idempotency contract makes the same idempotency key safe; otherwise require an accountable operator decision.
+5. If only part of the intended change occurred, preserve the observed partial state and route to an approved compensating/rollback runbook or human escalation. Do not invent a compensating action.
+6. If the outcome remains unknown, retain `HOLD / QUARANTINED`, block further writes and escalate to the system owner. Record the final reconciliation evidence and reviewer before closing.
+
+These are proposed control states and operator rules; they are not evidence that a live provider adapter currently implements them.
