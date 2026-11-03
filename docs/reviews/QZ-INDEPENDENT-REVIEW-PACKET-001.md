@@ -31,14 +31,14 @@ Do not place credentials, tokens, private keys, personal data or confidential id
 
 ## 3. Review checklist
 
-For each item select PASS, FAIL, BLOCKED, or NOT APPLICABLE and cite evidence.
+For each item select PASS, FAIL, BLOCKED, NOT APPLICABLE, or NOT REVIEWED and cite evidence. `NOT REVIEWED` is the initial checklist state, not a positive result.
 
 | ID | Review question | Result | Evidence / finding |
 |---|---|---|---|
 | RV-001 | Is the reviewed commit SHA exact and immutable for this review? | NOT REVIEWED | |
 | RV-002 | Are all claims in the register supported by dated, inspectable evidence? | NOT REVIEWED | |
 | RV-003 | Are historical results clearly distinguished from current-head results? | NOT REVIEWED | |
-| RV-004 | Are all 23 acceptance tests specific, observable and reproducible? | NOT REVIEWED | |
+| RV-004 | Are all 23 baseline acceptance tests specific, observable and reproducible? | NOT REVIEWED | |
 | RV-005 | Are test fixtures synthetic or explicitly approved and minimized? | NOT REVIEWED | |
 | RV-006 | Are invalid, stale, duplicate and unprovenanced inputs handled safely? | NOT REVIEWED | |
 | RV-007 | Are approvals bound to exact content, target, base version and environment? | NOT REVIEWED | |
