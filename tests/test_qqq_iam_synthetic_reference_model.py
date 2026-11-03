@@ -99,7 +99,7 @@ class SyntheticIamReferenceModelTests(unittest.TestCase):
         )
 
     def test_wrong_subject_grant_is_denied(self) -> None:
-        grant = SyntheticGrant(
+        grant = self.make_grant(
             "agent:other", self.grant.audience, self.grant.scopes, 90, 110
         )
         self.assertEqual(
@@ -108,7 +108,7 @@ class SyntheticIamReferenceModelTests(unittest.TestCase):
         )
 
     def test_wrong_audience_is_denied(self) -> None:
-        grant = SyntheticGrant(
+        grant = self.make_grant(
             self.grant.subject, "other-api", self.grant.scopes, 90, 110
         )
         self.assertEqual(
@@ -117,7 +117,7 @@ class SyntheticIamReferenceModelTests(unittest.TestCase):
         )
 
     def test_expired_grant_is_denied_at_expiry_boundary(self) -> None:
-        grant = SyntheticGrant(
+        grant = self.make_grant(
             self.grant.subject, self.grant.audience, self.grant.scopes, 90, 100
         )
         self.assertEqual(
@@ -126,7 +126,7 @@ class SyntheticIamReferenceModelTests(unittest.TestCase):
         )
 
     def test_revoked_grant_is_denied(self) -> None:
-        grant = SyntheticGrant(
+        grant = self.make_grant(
             self.grant.subject, self.grant.audience, self.grant.scopes,
             90, 110, revoked=True,
         )
@@ -143,11 +143,11 @@ class SyntheticIamReferenceModelTests(unittest.TestCase):
         )
 
     def test_valid_attenuated_delegation_is_allowed(self) -> None:
-        parent = SyntheticGrant(
+        parent = self.make_grant(
             "agent:parent", "qqq-test-api",
             frozenset({"research:read", "research:write"}), 90, 120,
         )
-        delegation = SyntheticDelegation(
+        delegation = self.make_delegation(
             "agent:parent", self.identity.subject, "qqq-test-api",
             frozenset({"research:read"}), 95, 105,
         )
@@ -161,10 +161,10 @@ class SyntheticIamReferenceModelTests(unittest.TestCase):
         )
 
     def test_delegation_cannot_expand_parent_scope(self) -> None:
-        parent = SyntheticGrant(
+        parent = self.make_grant(
             "agent:parent", "qqq-test-api", frozenset({"research:read"}), 90, 120
         )
-        delegation = SyntheticDelegation(
+        delegation = self.make_delegation(
             "agent:parent", self.identity.subject, "qqq-test-api",
             frozenset({"research:read", "finance:write"}), 95, 105,
         )
@@ -177,11 +177,11 @@ class SyntheticIamReferenceModelTests(unittest.TestCase):
         )
 
     def test_revoked_parent_grant_invalidates_delegation(self) -> None:
-        parent = SyntheticGrant(
+        parent = self.make_grant(
             "agent:parent", "qqq-test-api", frozenset({"research:read"}),
             90, 120, revoked=True,
         )
-        delegation = SyntheticDelegation(
+        delegation = self.make_delegation(
             "agent:parent", self.identity.subject, "qqq-test-api",
             frozenset({"research:read"}), 95, 105,
         )
@@ -194,10 +194,10 @@ class SyntheticIamReferenceModelTests(unittest.TestCase):
         )
 
     def test_expired_delegation_is_denied(self) -> None:
-        parent = SyntheticGrant(
+        parent = self.make_grant(
             "agent:parent", "qqq-test-api", frozenset({"research:read"}), 90, 120
         )
-        delegation = SyntheticDelegation(
+        delegation = self.make_delegation(
             "agent:parent", self.identity.subject, "qqq-test-api",
             frozenset({"research:read"}), 90, 100,
         )
@@ -210,11 +210,11 @@ class SyntheticIamReferenceModelTests(unittest.TestCase):
         )
 
     def test_ambiguous_direct_and_delegated_authority_is_denied(self) -> None:
-        delegation = SyntheticDelegation(
+        delegation = self.make_delegation(
             "agent:parent", self.identity.subject, "qqq-test-api",
             frozenset({"research:read"}), 95, 105,
         )
-        parent = SyntheticGrant(
+        parent = self.make_grant(
             "agent:parent", "qqq-test-api", frozenset({"research:read"}), 90, 120
         )
         self.assertEqual(
@@ -227,7 +227,7 @@ class SyntheticIamReferenceModelTests(unittest.TestCase):
 
 
     def test_wildcard_grant_scope_is_denied(self) -> None:
-        grant = SyntheticGrant(
+        grant = self.make_grant(
             self.identity.subject, self.grant.audience, frozenset({"*"}), 90, 110
         )
         self.assertEqual(
@@ -236,10 +236,10 @@ class SyntheticIamReferenceModelTests(unittest.TestCase):
         )
 
     def test_wildcard_parent_scope_is_denied(self) -> None:
-        parent = SyntheticGrant(
+        parent = self.make_grant(
             "agent:parent", "qqq-test-api", frozenset({"*"}), 90, 120
         )
-        delegation = SyntheticDelegation(
+        delegation = self.make_delegation(
             "agent:parent", self.identity.subject, "qqq-test-api",
             frozenset({"research:read"}), 95, 105,
         )
@@ -252,11 +252,11 @@ class SyntheticIamReferenceModelTests(unittest.TestCase):
         )
 
     def test_wildcard_delegation_scope_is_denied(self) -> None:
-        parent = SyntheticGrant(
+        parent = self.make_grant(
             "agent:parent", "qqq-test-api",
             frozenset({"research:read", "finance:write"}), 90, 120,
         )
-        delegation = SyntheticDelegation(
+        delegation = self.make_delegation(
             "agent:parent", self.identity.subject, "qqq-test-api",
             frozenset({"*"}), 95, 105,
         )
