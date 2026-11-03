@@ -111,3 +111,12 @@ test('rejects incomplete approval sets before consuming one-use nonces',async()=
  assert.equal(requester.reason,'REQUESTER_CANNOT_APPROVE');
  assert.deepEqual(consumed,[]);
 });
+
+test('recovery rejects a missing immutable restore reference before status transition',async()=>{
+ const base=fixture();let changed=false;
+ const keyDirectory={getKey:async id=>id==='key-42'?{status:'SUSPENDED',validUntil:'2027-01-01T00:00:00.000Z'}:base.keyDirectory.getKey(id),setKeyStatus:async()=>{changed=true;return{accepted:true};}};
+ const args={attestations:[attestation('reviewer-a','missing-ref-a'),attestation('reviewer-b','missing-ref-b')],requesterId:'operator',keyId:'key-42',at,trust:base,recoveryManifestEnvelope:signedManifest(),backupBytes:'backup-data',recoveryManifestTrust:{keyDirectory:base.keyDirectory,identityProvider:base.identityProvider},recoveryProvider:{restoreKeyReference:async({expectedArtifactSha256})=>({keyId:'key-42',status:'STAGED',objectVersionId:'version-no-ref',artifactSha256:expectedArtifactSha256,immutable:true,privateMaterialReturned:false})},keyDirectory};
+ const result=await recoverKeyWithSignedApprovals(args);
+ assert.equal(result.reason,'RECOVERY_PROVIDER_RETURNED_UNBOUND_OR_MUTABLE_BACKUP');
+ assert.equal(changed,false);
+});
