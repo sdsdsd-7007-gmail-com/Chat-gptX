@@ -46,6 +46,10 @@ def validate_manifests() -> None:
           "observer must use its dedicated service account")
     check(pod.get("automountServiceAccountToken") is False,
           "observer must not receive Kubernetes API token")
+    check(len(pod.get("containers", [])) == 1,
+          "observer must contain exactly one validated regular container")
+    check(not pod.get("initContainers") and not pod.get("ephemeralContainers"),
+          "observer must not add unchecked init or ephemeral containers")
     check(pod["securityContext"]["seccompProfile"]["type"] == "RuntimeDefault",
           "observer must set RuntimeDefault seccomp")
     container = pod["containers"][0]
@@ -87,6 +91,10 @@ def validate_manifests() -> None:
           "backup must use its own service account")
     check(backup_pod.get("automountServiceAccountToken") is False,
           "backup pod must not receive Kubernetes API token by default")
+    check(len(backup_pod.get("containers", [])) == 1,
+          "backup pod must contain exactly one validated regular container")
+    check(not backup_pod.get("initContainers") and not backup_pod.get("ephemeralContainers"),
+          "backup pod must not add unchecked init or ephemeral containers")
     backup_container = backup_pod["containers"][0]
     check("@sha256:REPLACE_WITH_VERIFIED_64_HEX_DIGEST" in backup_container["image"],
           "backup image must remain an explicit unverified digest placeholder")
