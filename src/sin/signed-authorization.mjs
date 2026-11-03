@@ -37,7 +37,7 @@ export async function verifySignedApproval({attestation,expectedAction,expectedR
     if(sig.length!==64||sig.toString('base64')!==s.value||!verifySignature(null,Buffer.from(canonicalize({keyId:s.keyId,algorithm:s.algorithm,payload:p}),'utf8'),publicKey,sig))return{valid:false,reason:'APPROVAL_SIGNATURE_INVALID'};
     const consumed=await nonceStore.consume({nonce:p.nonce,approverId:p.approverId,action:p.action,resourceId:p.resourceId,expiresAt:p.expiresAt});
     if(!consumed||consumed.accepted!==true)return{valid:false,reason:'APPROVAL_NONCE_REPLAY_OR_STORE_FAILURE'};
-    return{valid:true,approverId:p.approverId,role:p.role,scope:p.scope,action:p.action,resourceId:p.resourceId,keyId:s.keyId,attestationSha256:createHash('sha256').update(canonicalize(attestation)).digest('hex')};
+    return{valid:true,approverId:p.approverId,role:p.role,scope:p.scope,action:p.action,resourceId:p.resourceId,keyId:s.keyId,manifestId:p.manifestId,backupId:p.backupId,artifactSha256:p.artifactSha256,attestationSha256:createHash('sha256').update(canonicalize(attestation)).digest('hex')};
   } catch { return {valid:false,reason:'APPROVAL_TRUST_PROVIDER_FAILURE'}; }
 }
 
