@@ -53,12 +53,15 @@ import { recoverKey, emergencyRevokeKey } from './key-recovery.mjs';
 import { verifySignedRecoveryManifest } from './recovery-manifest.mjs';
 
 /** Signed-attestation gate for the v1.5 recovery state machine. */
-export async function recoverKeyWithSignedApprovals({attestations,requesterId,keyId,at,trust,recoveryManifestEnvelope,backupBytes,recoveryManifestTrust,recoveryProvider,keyDirectory}={}) {
-  const manifest=await verifySignedRecoveryManifest({envelope:recoveryManifestEnvelope,backupBytes,at,...recoveryManifestTrust});
+export async function recoverKeyWithSignedApprovals({attestations,requesterId,keyId,at:untrustedCallerTime,trust,recoveryManifestEnvelope,backupBytes,recoveryManifestTrust,recoveryProvider,keyDirectory}={}) {
+  let trustedAt;
+  try { trustedAt=await trust?.trustedClock?.now?.(); } catch { return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE',stage:'TRUST_BOUNDARY'}; }
+  if(!iso(trustedAt))return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE',stage:'TRUST_BOUNDARY'};
+  const manifest=await verifySignedRecoveryManifest({envelope:recoveryManifestEnvelope,backupBytes,at:trustedAt,...recoveryManifestTrust});
   if(!manifest.valid||manifest.manifest.keyId!==keyId)return{valid:false,reason:manifest.reason||'RECOVERY_MANIFEST_KEY_MISMATCH',stage:'MANIFEST_VERIFICATION'};
-  const authorization=await verifyDistinctApprovalSet({attestations,minimum:2,requesterId,expectedAction:'RECOVER_KEY',expectedResourceId:keyId,requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...trust});
+  const authorization=await verifyDistinctApprovalSet({attestations,minimum:2,requesterId,expectedAction:'RECOVER_KEY',expectedResourceId:keyId,requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',...trust,at:trustedAt});
   if(!authorization.valid)return{valid:false,reason:authorization.reason,stage:'AUTHORIZATION'};
-  return recoverKey({keyId,recoveryManifest:manifest.manifest,approvals:authorization.approvals,requesterId,at,recoveryProvider,keyDirectory});
+  return recoverKey({keyId,recoveryManifest:manifest.manifest,approvals:authorization.approvals,requesterId,at:trustedAt,recoveryProvider,keyDirectory});
 }
 
 /** Signed-attestation gate for emergency revocation; approval must be independent of actor. */
