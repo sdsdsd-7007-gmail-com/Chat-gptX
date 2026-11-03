@@ -57,7 +57,7 @@ A repository comment may request this review, but a request is not a completed r
 
 - Owner: database/security owner — UNASSIGNED.
 - Independent reviewer: qualified PostgreSQL security reviewer — NOT ASSIGNED.
-- Evidence: exact PR #15 head, migrations 0001/0002, smoke tests, workflow run 41712731775.
+- Evidence: current PR #15 head `e6815c70daeff8adda68c56c323e318034abccf9`, migrations 0001/0002, tenant-binding and audit smoke tests, exact-head Engineering Validation run `41730761532` (SUCCESS). The older run `41712731775` applies only to its earlier code/test SHA.
 - Acceptance: written findings tied to SHA; role-graph and pooler threat review; additional negative tests where needed; exact-head CI after fixes.
 - Rollback: retain non-production status; no staging or production connection.
 - Authorization: NOT GRANTED.
