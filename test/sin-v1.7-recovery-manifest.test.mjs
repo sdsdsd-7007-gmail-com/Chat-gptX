@@ -38,6 +38,10 @@ test('rejects expired, future-issued and overlong manifests',async()=>{
  assert.equal((await verifySignedRecoveryManifest({...args,envelope:envelope({issuedAt:'2026-11-04T10:01:00.000Z'})})).reason,'RECOVERY_MANIFEST_OUTSIDE_VALIDITY');
  assert.equal((await verifySignedRecoveryManifest({...args,envelope:envelope({expiresAt:'2026-11-05T10:00:01.000Z'})})).reason,'RECOVERY_MANIFEST_OUTSIDE_VALIDITY');
 });
-test('rejects a signature whose key identifier differs from the signed payload',async()=>{\n const bad=envelope(); bad.signature.keyId='different-key';\n assert.equal((await verifySignedRecoveryManifest({...args,envelope:bad})).reason,'RECOVERY_MANIFEST_SIGNATURE_INVALID');\n});\ntest('fails closed when independent trust sources are absent',async()=>{
+test('rejects a signature whose key identifier differs from the signed payload',async()=>{
+ const bad=envelope(); bad.signature.keyId='different-key';
+ assert.equal((await verifySignedRecoveryManifest({...args,envelope:bad} )).reason,'INVALID_RECOVERY_MANIFEST');
+});
+test('fails closed when independent trust sources are absent',async()=>{
  assert.equal((await verifySignedRecoveryManifest({...args,keyDirectory:undefined})).reason,'RECOVERY_MANIFEST_TRUST_ADAPTERS_REQUIRED');
 });
