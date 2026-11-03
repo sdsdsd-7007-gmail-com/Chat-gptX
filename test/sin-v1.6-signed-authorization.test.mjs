@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign,createHash} from 'node:crypto';
 import {canonicalize} from '../src/sin/evidence-integrity.mjs';
-import {verifySignedApproval,verifyDistinctApprovalSet} from '../src/sin/signed-authorization.mjs';
+import {verifySignedApproval,verifyDistinctApprovalSet,recoverKeyWithSignedApprovals,emergencyRevokeWithSignedApproval} from '../src/sin/signed-authorization.mjs';
 
 const at='2026-11-04T10:00:00.000Z';
 const pair=generateKeyPairSync('ed25519');
@@ -57,4 +57,22 @@ test('requires distinct non-requester approvals for two-person recovery',async()
  assert.equal((await verifyDistinctApprovalSet(args)).valid,true);
  assert.equal((await verifyDistinctApprovalSet({...args,requesterId:'reviewer-a',attestations:[attestation('reviewer-a','n13'),attestation('reviewer-b','n14')]})).reason,'REQUESTER_CANNOT_APPROVE');
  assert.equal((await verifyDistinctApprovalSet({...args,attestations:[attestation('reviewer-a','n15'),attestation('reviewer-a','n16')]})).reason,'DUPLICATE_APPROVER');
+});
+
+test('recovery state machine is gated by two cryptographically verified approvals',async()=>{
+ const base=fixture();
+ const keyDirectory={getKey:async id=>id==='key-42'?{status:'SUSPENDED',validUntil:'2027-01-01T00:00:00.000Z'}:base.keyDirectory.getKey(id),setKeyStatus:async()=>({accepted:true})};
+ const args={attestations:[attestation('reviewer-a','wrap-r1'),attestation('reviewer-b','wrap-r2')],requesterId:'operator',keyId:'key-42',at,trust:{keyDirectory,identityProvider:base.identityProvider,nonceStore:base.nonceStore},recoveryManifest:{keyId:'key-42',backupId:'backup-1',integrityVerified:true},recoveryProvider:{restoreKeyReference:async()=>({keyId:'key-42',status:'STAGED',referenceId:'opaque-ref',privateMaterialReturned:false})},keyDirectory};
+ const result=await recoverKeyWithSignedApprovals(args);
+ assert.equal(result.status,'PENDING_REVALIDATION');assert.equal(result.productionUse,false);
+ const denied=await recoverKeyWithSignedApprovals({...args,attestations:[attestation('reviewer-a','wrap-r3')]});
+ assert.equal(denied.stage,'AUTHORIZATION');
+});
+test('emergency revocation requires signed incident commander attestation and audit receipt',async()=>{
+ const base=fixture();
+ const att=attestation('reviewer-a','wrap-e1',{action:'EMERGENCY_REVOKE',role:'INCIDENT_COMMANDER',scope:'SIN:KEY_REVOCATION'});
+ const result=await emergencyRevokeWithSignedApproval({attestation:att,actorId:'operator',keyId:'key-42',incidentId:'incident-7',at,trust:base,keyDirectory:{setKeyStatus:async()=>({accepted:true})},auditSink:{append:async()=>({accepted:true,recordId:'audit-receipt'})}});
+ assert.equal(result.status,'REVOKED');
+ const denied=await emergencyRevokeWithSignedApproval({attestation:attestation('reviewer-a','wrap-e2'),actorId:'operator',keyId:'key-42',incidentId:'incident-7',at,trust:fixture(),keyDirectory:{setKeyStatus:async()=>({accepted:true})},auditSink:{append:async()=>({accepted:true,recordId:'audit-receipt'})}});
+ assert.equal(denied.stage,'AUTHORIZATION');
 });
