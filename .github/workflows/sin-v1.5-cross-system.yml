@@ -1,0 +1,38 @@
+name: SIN v1.5 Cross-System Trust Tests
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/sin/**'
+      - 'test/sin-v1.5-cross-system.test.mjs'
+      - '.github/workflows/sin-v1.5-cross-system.yml'
+      - 'docs/SIN-v1.5-CROSS-SYSTEM-TRUST.md'
+      - 'docs/evidence-dashboard.html'
+  push:
+    branches: [feature/sin-v1.5-cross-system-trust]
+    paths:
+      - 'src/sin/**'
+      - 'test/sin-v1.5-cross-system.test.mjs'
+      - '.github/workflows/sin-v1.5-cross-system.yml'
+      - 'docs/SIN-v1.5-CROSS-SYSTEM-TRUST.md'
+      - 'docs/evidence-dashboard.html'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sin-v1.5-cross-system-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact commit without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Record Node runtime
+        run: node --version
+      - name: Run v1.5 cross-system assurance tests
+        run: node --test test/sin-v1.5-cross-system.test.mjs
