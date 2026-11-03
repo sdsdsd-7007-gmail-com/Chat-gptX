@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { generateKeyPairSync, sign } from 'node:crypto';
+import { canonicalize, sha256 } from '../src/sin/evidence-integrity.mjs';
 import assert from 'node:assert/strict';
 import { transitionKey, authorizeReviewer, decideEvidence } from '../src/sin/trust-governance.mjs';
 import { appendAuditEvent, verifyAuditChain } from '../src/sin/audit-chain.mjs';
@@ -38,6 +40,20 @@ test('unknown transitions and duplicate approvers fail closed', () => {
 });
 const evidence = { evidenceId: 'ev1', ownerId: 'author1' };
 const reviewer = { userId: 'reviewer1', status: 'ACTIVE', verified: true, roles: ['INDEPENDENT_REVIEWER'], scopes: ['SIN'], validFrom: '2026-01-01T00:00:00.000Z', validUntil: '2027-01-01T00:00:00.000Z' };
+const artifactBytes = Buffer.from('signed evidence artifact');
+const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+const publicKeyPem = publicKey.export({ type: 'spki', format: 'pem' });
+const signedPayload = {
+  evidenceId: 'ev1', claimId: 'claim1', system: 'SIN', componentVersion: '1.4.0-draft',
+  artifactSha256: sha256(artifactBytes), observedAt: at, environment: 'CI', result: 'PASS',
+  ownerId: 'author1', reviewerId: 'reviewer1', decision: 'REVIEW_RECORDED'
+};
+const keyId = 'reviewer-key-1';
+const algorithm = 'Ed25519';
+const envelope = { payload: signedPayload, signature: { keyId, algorithm,
+  value: sign(null, Buffer.from(canonicalize({ keyId, algorithm, payload: signedPayload })), privateKey).toString('base64') } };
+const trustRegistry = [{ keyId, subjectId: 'reviewer1', publicKeyPem, roles: ['INDEPENDENT_REVIEWER'],
+  trusted: true, status: 'ACTIVE', validFrom: '2026-01-01T00:00:00.000Z', validUntil: '2027-01-01T00:00:00.000Z' }];
 test('reviewer must be active, verified, independent, in scope and within validity', () => {
   assert.equal(authorizeReviewer({ reviewer, evidence, scope: 'SIN', at }).valid, true);
   assert.equal(authorizeReviewer({ reviewer: { ...reviewer, userId: 'author1' }, evidence, scope: 'SIN', at }).reason, 'OWNER_CANNOT_REVIEW_OWN_EVIDENCE');
@@ -45,10 +61,12 @@ test('reviewer must be active, verified, independent, in scope and within validi
   assert.equal(authorizeReviewer({ reviewer: { ...reviewer, status: 'REVOKED' }, evidence, scope: 'SIN', at }).reason, 'REVIEWER_NOT_ACTIVE_VERIFIED');
 });
 test('evidence decision requires integrity pass and meaningful rationale', () => {
-  const good = { valid: true, scope: 'CRYPTOGRAPHIC_INTEGRITY_ONLY', artifactSha256: 'b'.repeat(64) };
-  assert.equal(decideEvidence({ evidence, reviewer, scope: 'SIN', at, integrityResult: good, decision: 'APPROVE', rationale: 'All evidence checks were reviewed.' }).valid, true);
-  assert.equal(decideEvidence({ evidence, reviewer, scope: 'SIN', at, integrityResult: { valid: false }, decision: 'APPROVE', rationale: 'All evidence checks were reviewed.' }).reason, 'CRYPTOGRAPHIC_INTEGRITY_CHECK_REQUIRED');
-  assert.equal(decideEvidence({ evidence, reviewer, scope: 'SIN', at, integrityResult: good, decision: 'APPROVE', rationale: 'ok' }).reason, 'REVIEW_RATIONALE_TOO_SHORT');
+  const signed = { envelope, artifactBytes, trustRegistry };
+  assert.equal(decideEvidence({ evidence, reviewer, scope: 'SIN', at, ...signed, decision: 'APPROVE', rationale: 'All evidence checks were reviewed.' }).valid, true);
+  const altered = structuredClone(envelope);
+  altered.payload.decision = 'PRODUCTION_RELEASE';
+  assert.equal(decideEvidence({ evidence, reviewer, scope: 'SIN', at, ...signed, envelope: altered, decision: 'APPROVE', rationale: 'All evidence checks were reviewed.' }).reason, 'CRYPTOGRAPHIC_INTEGRITY_CHECK_FAILED:SIGNATURE_INVALID');
+  assert.equal(decideEvidence({ evidence, reviewer, scope: 'SIN', at, ...signed, decision: 'APPROVE', rationale: 'ok' }).reason, 'REVIEW_RATIONALE_TOO_SHORT');
 });
 test('audit chain validates empty and appended ledgers', () => {
   let events = [];
