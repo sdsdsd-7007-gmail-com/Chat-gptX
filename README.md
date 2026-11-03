@@ -34,7 +34,7 @@ The Z layer maps the six pillars to QQQ capabilities. The registers are proposed
 
 
 ## QQQ OMEGA X — v7.1 / v10.0 engineering assurance
-- [Independent engineering review and hardening plan](docs/QQQ-OMEGA-X-V7-1-V10-0-ASSURANCE-REVIEW.md)
+- [Author-led engineering assurance review and hardening plan](docs/QQQ-OMEGA-X-V7-1-V10-0-ASSURANCE-REVIEW.md)
 - [PostgreSQL 18.6 core migration](db/migrations/0001_omega_core.sql)
 - [Authenticated tenant-binding and audit hardening migration](db/migrations/0002_authenticated_tenant_binding.sql)
 - [Baseline relational / metric smoke test](db/tests/0001_omega_core_smoke.sql)
