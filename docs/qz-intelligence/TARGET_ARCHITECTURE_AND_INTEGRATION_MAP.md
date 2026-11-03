@@ -37,7 +37,7 @@ Minimum fields for the canonical versioned Evidence record: `evidence_schema_ver
 Never fill missing source fields with invented values. If a public source does not expose a revision/hash or publication time, record that limitation explicitly.
 
 ### 3.3 Recommendation record
-Minimum fields: `recommendation_id`, `decision_owner`, `options`, `supporting_evidence_ids`, `assumptions`, `expected_benefit`, `effort`, `risk`, `reversibility`, `confidence`, `affected_systems`, `proposed_action_hash`, `approval_state`, `expiry`, `success_criteria`, `rollback_plan`.
+Minimum fields: `recommendation_id`, `decision_owner`, `options`, `supporting_evidence_ids`, `assumptions`, `expected_benefit`, `effort`, `risk`, `reversibility`, `confidence`, `affected_systems`, `proposed_action_hash`, `approval_state`, `expiry`, `success_criteria`, `rollback_plan`, and `trusted_approval_ref`. The referenced trusted approval record/service must preserve `approver_id`, authenticated identity/issuer, signed approval evidence ID, exact approved action hash, evidence-manifest hash, policy version, environment, scope, approval timestamp, expiry, revocation reference and replay/nonce-store reference. The recommendation record points to this evidence; this document does not implement the authorization service.
 
 ### 3.4 Telemetry event
 Minimum fields: `event_id`, `trace_id`, `span_id`, `task_id`, `module_id`, `run_id`, `commit_sha`, `config_version`, `event_time`, `observed_at`, `event_type`, `status`, `duration_ms`, `input_size`, `output_size`, `cost_units`, `error_class`, `source_freshness`, `evidence_quality`.
