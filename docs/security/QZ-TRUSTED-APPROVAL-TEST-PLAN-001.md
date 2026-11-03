@@ -16,8 +16,9 @@ All tests below are **NOT RUN** until an accountable owner authorizes an isolate
 ## 2. Common test fixture contract
 
 Use only synthetic data:
-- Requester identity: `user-requester-test-01`.
-- Independent reviewer identity: `user-reviewer-test-02`.
+- Requester identity: trusted issuer plus stable canonical subject `user-requester-test-01`.
+- Independent reviewer identity: trusted issuer plus stable canonical subject `user-reviewer-test-02`.
+- Alias fixture: an alternate login/display alias that resolves to the requester's same canonical issuer/subject.
 - Unauthorized identity: `user-observer-test-03`.
 - Environment: `qz-approval-isolated-test`.
 - Resource: `config-fixture-alpha`.
@@ -66,17 +67,20 @@ For each case, record:
 | Field | Required |
 |---|---|
 | Test ID | Yes |
-| Status: NOT RUN / PASS / FAIL / BLOCKED | Yes |
+| Status: NOT RUN / NOT VERIFIED / PASS / FAIL / BLOCKED | Yes |
 | Source commit SHA and build | Yes |
+| Policy version | Yes |
 | Environment and fixture version | Yes |
 | Executor and independent witness | Yes |
+| Independent evidence reviewer | Yes |
+| Evidence review decision and review time UTC | Yes |
 | Start/end UTC | Yes |
 | Expected and actual result | Yes |
 | Evidence reference | Yes |
 | Defect/exception reference | If applicable |
 | Cleanup evidence | Yes |
 
-A PASS requires all expected assertions and independent evidence review. A test with missing evidence is NOT VERIFIED, not PASS. A blocked test is not a pass. Do not convert NOT RUN to PASS based on code inspection or a successful unrelated CI run.
+A PASS requires all expected assertions, a recorded policy version and independent evidence review with reviewer identity, decision and review time. A test with missing evidence is NOT VERIFIED, not PASS. A blocked test is not a pass. Do not convert NOT RUN to PASS based on code inspection or a successful unrelated CI run.
 
 ## 6. Execution gates
 
