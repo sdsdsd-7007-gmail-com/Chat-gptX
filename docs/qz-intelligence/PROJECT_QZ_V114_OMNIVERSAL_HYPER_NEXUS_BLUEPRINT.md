@@ -201,4 +201,6 @@ Accept v114.0 as a concept/design track aligned to the existing v121.0 assurance
 - This is a documented design contract, not evidence that any adapter currently implements it.
 ### Immutable v121 baseline evidence reference
 
+See the controlled [QZ v121.0 immutable baseline evidence record](V121_BASELINE_EVIDENCE_RECORD.md) for the Dropbox file ID, revision, provider content hash, verification scope and limitations.
+
 The exact Dropbox file/revision/hash locator is recorded above. Until the archive contents are extracted and reconciled against the register, treat the pack as an immutable source artifact with content-level review **PENDING**. Do not claim that all tests or gates in the archive passed; retain the pack's stated NOT RUN / HOLD limitations until verified against the actual evidence records.
