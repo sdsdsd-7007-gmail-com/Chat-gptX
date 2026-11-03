@@ -1,10 +1,10 @@
 # QQQ Agent Identity & Authorization — NIST Tenet Control-to-Test Matrix
 
 **Document ID:** QQQ-IAM-CONTROL-MATRIX-001  
-**Version:** 1.1.0-draft  
+**Version:** 1.2.0-draft  
 **Review date:** 2026-11-03  
 **Status:** DESIGN MAPPING · SYNTHETIC REFERENCE TESTS FOR TENETS 01–04 · PRODUCTION IMPLEMENTATION NOT VERIFIED  
-**Parent architecture:** Project Q+ ↔ QQQ Master Integration Architecture v1.6.0-draft  
+**Parent architecture:** Project Q+ ↔ QQQ Master Integration Architecture v1.7.0-draft  
 **Machine-readable register:** `docs/QQQ-AGENT-IDENTITY-CONTROL-TEST-MATRIX-v1.csv`
 
 ## 1. Decision and scope
@@ -156,6 +156,6 @@ No stage is activated by this document. There is no new scheduler, runtime servi
 
 ## 7. Implementation evidence update — synthetic only
 
-The repository now includes `scripts/qqq_iam_synthetic_reference_model.py` and `tests/test_qqq_iam_synthetic_reference_model.py`, wired into the QQQ Action Catalogue Validation workflow. The model tests issuer/subject/workload/environment/configuration binding, bounded delegation, no-grant denial, audience restriction, expiry and revocation using synthetic fixture data.
+The repository now includes `scripts/qqq_iam_synthetic_reference_model.py` and `tests/test_qqq_iam_synthetic_reference_model.py`, wired into the QQQ Action Catalogue Validation workflow. The model tests issuer/subject/workload/environment/configuration/tenant binding, cross-tenant request/grant/delegation denial, bounded delegation, no-grant denial, audience restriction, expiry, revocation and wildcard-scope rejection using synthetic fixture data.
 
-**Evidence interpretation:** a passing CI run proves that the reference function passed its test suite at the tested commit. It does not prove real identity authentication, cryptographic trust, production enforcement, cross-service revocation, immutable audit, human approval or NIST conformity. Keep the control-matrix execution status for proposed full scenarios distinct from the synthetic test result. Production remains HOLD.
+**Evidence interpretation:** a passing CI run proves that the reference function passed its test suite at the tested commit. It does not prove real identity authentication, cryptographic trust, database row-level security, API tenant isolation, production enforcement, cross-service revocation, immutable audit, human approval or NIST conformity. Keep the control-matrix execution status for proposed full scenarios distinct from the synthetic test result. Production remains HOLD.
