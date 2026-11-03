@@ -2008,3 +2008,25 @@ The canonical QZ spreadsheet was extended and read back after the final branch r
 All writes were read back. No acceptance test was marked executed merely because synthetic CI passed. No owner or reviewer identity was invented. Repository protections, required reviews, signed-commit policy and effective bypass settings remain unverified. No production permissions, staging systems or government data integrations were changed.
 
 **Current release posture remains HOLD / NOT APPROVED.**
+
+## Live verification correction — 2026-11-03 (latest repository read)
+
+A fresh GitHub API read after the earlier stack-alignment report found a new PR #15 head and a stale PR #16 base. This section supersedes the earlier statement that the entire #5 → #7 → #14 → #15 → #16 stack is currently SHA-aligned.
+
+| PR | Current head SHA | Base ref | Current base SHA | State |
+|---|---|---|---|---|
+| #2 | `2c1068f2c94ef8edb5d72f6eb238a5aa6ff385a7` | `project-q/controlled-foundation` | `a65228ff3d1d06c9cd8341e23858649335449039` | OPEN / DRAFT |
+| #4 | `0392deeddb5351d50a9cb03a6376ac19489e67df` | `main` | `2c05d6678054cd9848e6615817ae5e09f0075fcd` | OPEN / DRAFT |
+| #5 | `26e2f2a7bb77f9075ba1bfcece14a17476353bea` | `main` | `2c05d6678054cd9848e6615817ae5e09f0075fcd` | OPEN / DRAFT |
+| #7 | `7137e3f2a8580101559e9fe232fc6f8647f98e90` | PR #5 branch | `26e2f2a7bb77f9075ba1bfcece14a17476353bea` | OPEN / DRAFT |
+| #14 | `9eaf67b51679a9e37e87a7d0ef541a50d954f3aa` | PR #7 branch | `7137e3f2a8580101559e9fe232fc6f8647f98e90` | OPEN |
+| #15 | `bfffe3ce7589e788e6896d14423fd7258987e697` | PR #14 branch | `9eaf67b51679a9e37e87a7d0ef541a50d954f3aa` | OPEN |
+| #16 | `ef6ebccbb46084940fc5a8bf71e00443332ae480` | PR #15 branch | `9418a586f6e48d3653ee3f24e71486a7872038be` | OPEN |
+
+**Confirmed ancestry drift:** PR #15 advanced two commits beyond PR #16's recorded base. Comparing PR #16's base `9418a586...` to current PR #15 head `bfffe3ce...` reports two commits ahead, both affecting `db/tests/0002_authenticated_tenant_binding_smoke.sql` (+64 lines). PR #16 must therefore be treated as parent-stale until an authorized maintainer reviews and integrates this exact delta, checks the complete resulting diff, and reruns all exact-head checks. Do not claim the stack is fully aligned. PR #14 → #15 remains aligned.
+
+**Current-head workflow snapshot:** PR #2 controlled checks SUCCESS; PR #4 QZ validation SUCCESS; PR #5 QZ validation SUCCESS; PR #7 QQQ Node contract SUCCESS; PR #15 OMEGA engineering validation SUCCESS; PR #16 candidate catalogue and OMEGA engineering validations SUCCESS. The PR-triggered workflow-run query returned no runs for PR #14 in that query; this is not proof that no other workflow or push check exists. These results apply only to the exact heads listed above and their configured test scopes.
+
+**Independent review refresh:** review submissions remain zero on PR #2, #4, #15 and #16. Mergeability flags are not approvals. PRs remain open and unmerged.
+
+**Release disposition:** PRODUCTION HOLD / NOT APPROVED. Staging acceptance remains 0/24; AA-001–014 remain PROPOSED / NOT RUN; no qualified independent review, owner branch-protection/signature-policy read-back, staging execution, production tenant/pooler proof, recovery/rollback evidence or formal release authorization has been supplied. No production action is authorized by this status correction.
