@@ -51,6 +51,9 @@ test('canonicalization is stable across object key order', () => {
 test('canonicalization rejects undefined and non-finite values', () => {
   assert.throws(() => canonicalize({ a: undefined }), /Undefined/);
   assert.throws(() => canonicalize({ a: Number.NaN }), /Non-finite/);
+  const sparse = [];
+  sparse.length = 1;
+  assert.throws(() => canonicalize(sparse), /Sparse arrays/);
 });
 
 test('SHA-256 digest verifies the actual artifact bytes', () => {
@@ -69,6 +72,13 @@ test('valid Ed25519 signature and artifact digest pass', () => {
 test('payload tampering invalidates the signature', () => {
   const { envelope, trustRegistry } = fixture();
   envelope.payload.decision = 'RELEASE_APPROVED';
+  assert.equal(verifySignedEvidence({ envelope, artifactBytes: artifact, trustRegistry, now: NOW }).reason, 'SIGNATURE_INVALID');
+});
+
+test('signature binds the selected key ID', () => {
+  const { envelope, trustRegistry } = fixture();
+  envelope.signature.keyId = 'alias-key-02';
+  trustRegistry.push({ ...trustRegistry[0], keyId: 'alias-key-02' });
   assert.equal(verifySignedEvidence({ envelope, artifactBytes: artifact, trustRegistry, now: NOW }).reason, 'SIGNATURE_INVALID');
 });
 
