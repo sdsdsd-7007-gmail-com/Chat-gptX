@@ -1,4 +1,7 @@
 -- Runs after 0001_omega_core.sql + 0001 smoke test + 0002_authenticated_tenant_binding.sql.
+-- SAFETY: run only on a fresh disposable PostgreSQL cluster, never a shared cluster.
+-- This test creates, drops and recreates cluster-wide PostgreSQL roles (including
+-- omega_login_a); a fresh database alone does not isolate cluster-wide roles.
 -- All identities and data are synthetic. SET SESSION AUTHORIZATION simulates the
 -- authenticated database login identity; SET ROLE models the shared application
 -- privilege group while preserving session_user.
