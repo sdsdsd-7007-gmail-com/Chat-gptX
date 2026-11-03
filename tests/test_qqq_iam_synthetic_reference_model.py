@@ -215,5 +215,48 @@ class SyntheticIamReferenceModelTests(unittest.TestCase):
         )
 
 
+    def test_wildcard_grant_scope_is_denied(self) -> None:
+        grant = SyntheticGrant(
+            self.identity.subject, self.grant.audience, frozenset({"*"}), 90, 110
+        )
+        self.assertEqual(
+            authorize(self.identity, self.request, self.now, grant=grant).reason,
+            "GRANT_SCOPE_TOO_BROAD",
+        )
+
+    def test_wildcard_parent_scope_is_denied(self) -> None:
+        parent = SyntheticGrant(
+            "agent:parent", "qqq-test-api", frozenset({"*"}), 90, 120
+        )
+        delegation = SyntheticDelegation(
+            "agent:parent", self.identity.subject, "qqq-test-api",
+            frozenset({"research:read"}), 95, 105,
+        )
+        self.assertEqual(
+            authorize(
+                self.identity, self.request, self.now,
+                parent_grant=parent, delegation=delegation,
+            ).reason,
+            "PARENT_SCOPE_TOO_BROAD",
+        )
+
+    def test_wildcard_delegation_scope_is_denied(self) -> None:
+        parent = SyntheticGrant(
+            "agent:parent", "qqq-test-api",
+            frozenset({"research:read", "finance:write"}), 90, 120,
+        )
+        delegation = SyntheticDelegation(
+            "agent:parent", self.identity.subject, "qqq-test-api",
+            frozenset({"*"}), 95, 105,
+        )
+        self.assertEqual(
+            authorize(
+                self.identity, self.request, self.now,
+                parent_grant=parent, delegation=delegation,
+            ).reason,
+            "DELEGATION_SCOPE_TOO_BROAD",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
