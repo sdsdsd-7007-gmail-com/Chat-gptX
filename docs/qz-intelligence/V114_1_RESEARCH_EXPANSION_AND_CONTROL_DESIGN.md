@@ -61,13 +61,13 @@ Submodules:
 - Provenance & Attestation: preserve source commit, workflow run, artifact digest and build provenance where supported.
 - PR Gate: exact-head checks, independent review and protected-branch policy.
 
-Current repo audit findings (limited to eight branches and four workflow files):
-- QZ validation workflows inspected use mutable `actions/checkout@v7` and `actions/setup-node@v7` references.
-- Project Q controlled-check workflows inspected use full commit SHAs and `persist-credentials: false`.
-- No remote reusable workflow calls were found in the four workflow files inspected.
-- The inspected `main` branch had no workflow file.
-- GitHub returned `protected=false` for the eight branches; full branch/ruleset enforcement remains NOT VERIFIED and needs owner/admin confirmation.
-- PR #8 and #9 are open/draft; no exact-head workflow run was returned at the time of audit.
+### Reproducible workflow audit snapshot
+
+**Audited commit:** `39fcf500463788908bf1cd07ff669234f8286451`.
+
+At that exact commit, the repository `.github/workflows/` directory listing returned one workflow file in the inspected tree: `.github/workflows/qz-docs-validation.yml`. It pins `actions/checkout` to `3d3c42e5aac5ba805825da76410c181273ba90b1` and sets `persist-credentials: false`. The earlier blanket statement that the QZ validation workflows use mutable `actions/checkout@v7` / `actions/setup-node@v7` references, and the unenumerated “four workflow files” scope, are superseded and must not be relied on.
+
+This is a commit-scoped observation, not a complete audit of every branch or future workflow. Other branches, later commits, reusable workflows and external actions remain outside this snapshot unless separately enumerated and checked. Branch protection/ruleset enforcement remains NOT VERIFIED and requires owner/admin confirmation.
 
 Do not modify action references until each replacement SHA is verified against the intended upstream repository and independently reviewed. A lockfile does not prove action code is safe; it records which code is run.
 
