@@ -23,7 +23,7 @@ function signedManifest(backupBytes='backup-data') {
  return {payload,signature:{keyId,algorithm,value}};
 }
 function attestation(approverId,nonce,claims={}) {
- const payload={approverId,action:'RECOVER_KEY',resourceId:'key-42',role:'RECOVERY_APPROVER',scope:'SIN:KEY_RECOVERY',nonce,issuedAt:'2026-11-04T09:59:00.000Z',expiresAt:'2026-11-04T10:05:00.000Z',...claims};
+ const payload={approverId,action:'RECOVER_KEY',resourceId:'key-42',role:'RECOVERY_APPROVER',scope:'SIN:KEY_RECOVERY',manifestId:'manifest-42',backupId:'backup-1',artifactSha256:createHash('sha256').update('backup-data').digest('hex'),nonce,issuedAt:'2026-11-04T09:59:00.000Z',expiresAt:'2026-11-04T10:05:00.000Z',...claims};
  const keyId='key-'+approverId,algorithm='Ed25519';
  const value=sign(null,Buffer.from(canonicalize({keyId,algorithm,payload})),pair.privateKey).toString('base64');
  return {payload,signature:{keyId,algorithm,value}};
@@ -68,7 +68,7 @@ test('requires distinct non-requester approvals for two-person recovery',async()
 
 test('recovery state machine is gated by two cryptographically verified approvals',async()=>{
  const base=fixture();
- const keyDirectory={getKey:async id=>id==='key-42'?{status:'SUSPENDED',validUntil:'2027-01-01T00:00:00.000Z'}:base.keyDirectory.getKey(id),setKeyStatus:async()=>({accepted:true})};
+ const keyDirectory={getKey:async id=>id==='key-42'?{keyId:id,status:'SUSPENDED',validUntil:'2027-01-01T00:00:00.000Z',backupCustodianIds:['reviewer-a']}:base.keyDirectory.getKey(id),setKeyStatus:async()=>({accepted:true})};
  const args={attestations:[attestation('reviewer-a','wrap-r1'),attestation('reviewer-b','wrap-r2')],requesterId:'operator',keyId:'key-42',at,trust:{keyDirectory,identityProvider:base.identityProvider,nonceStore:base.nonceStore,trustedClock:base.trustedClock},recoveryManifestEnvelope:signedManifest(),backupBytes:'backup-data',recoveryManifestTrust:{keyDirectory:base.keyDirectory,identityProvider:base.identityProvider},recoveryProvider:{restoreKeyReference:async({expectedArtifactSha256})=>({keyId:'key-42',status:'STAGED',referenceId:'opaque-ref',objectVersionId:'backup-version-9',artifactSha256:expectedArtifactSha256,immutable:true,privateMaterialReturned:false})},keyDirectory};
  const result=await recoverKeyWithSignedApprovals(args);
  assert.equal(result.status,'PENDING_REVALIDATION',JSON.stringify(result));assert.equal(result.productionUse,false);
@@ -85,7 +85,7 @@ test('recovery fails closed without a trusted clock and ignores caller-backdated
 });
 test('recovery rejects a restore provider that does not bind an immutable object version to the verified digest',async()=>{
  const base=fixture();
- const keyDirectory={getKey:async id=>id==='key-42'?{status:'SUSPENDED',validUntil:'2027-01-01T00:00:00.000Z'}:base.keyDirectory.getKey(id),setKeyStatus:async()=>({accepted:true})};
+ const keyDirectory={getKey:async id=>id==='key-42'?{keyId:id,status:'SUSPENDED',validUntil:'2027-01-01T00:00:00.000Z',backupCustodianIds:['reviewer-a']}:base.keyDirectory.getKey(id),setKeyStatus:async()=>({accepted:true})};
  const args={attestations:[attestation('reviewer-a','bind-r1'),attestation('reviewer-b','bind-r2')],requesterId:'operator',keyId:'key-42',at,trust:base,recoveryManifestEnvelope:signedManifest(),backupBytes:'backup-data',recoveryManifestTrust:{keyDirectory:base.keyDirectory,identityProvider:base.identityProvider},recoveryProvider:{restoreKeyReference:async()=>({keyId:'key-42',status:'STAGED',referenceId:'opaque-ref',objectVersionId:'version-1',artifactSha256:'0'.repeat(64),immutable:false,privateMaterialReturned:false})},keyDirectory};
  const result=await recoverKeyWithSignedApprovals(args);
  assert.equal(result.reason,'RECOVERY_PROVIDER_RETURNED_UNBOUND_OR_MUTABLE_BACKUP');
