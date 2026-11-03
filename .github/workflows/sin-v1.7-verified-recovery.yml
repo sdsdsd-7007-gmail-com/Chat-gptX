@@ -11,7 +11,7 @@ on:
       - 'docs/SIN-v1.7-VERIFIED-RECOVERY.md'
       - '.coderabbit.yaml'
   push:
-    branches: [feature/sin-v1.7-verified-recovery]
+    branches: [sin-v1.7-rebased-20261104]
     paths:
       - 'src/sin/**'
       - 'test/sin-v1.5-cross-system.test.mjs'
