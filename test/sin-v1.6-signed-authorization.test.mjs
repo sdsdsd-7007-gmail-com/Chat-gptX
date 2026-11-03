@@ -63,6 +63,7 @@ test('requires distinct non-requester approvals for two-person recovery',async()
  assert.equal((await verifyDistinctApprovalSet(args)).valid,true);
  assert.equal((await verifyDistinctApprovalSet({...args,requesterId:'reviewer-a',attestations:[attestation('reviewer-a','n13'),attestation('reviewer-b','n14')]})).reason,'REQUESTER_CANNOT_APPROVE');
  assert.equal((await verifyDistinctApprovalSet({...args,attestations:[attestation('reviewer-a','n15'),attestation('reviewer-a','n16')]})).reason,'DUPLICATE_APPROVER');
+ assert.equal((await verifyDistinctApprovalSet({...args,trustedClock:undefined})).reason,'TRUSTED_CLOCK_UNAVAILABLE');
 });
 
 test('recovery state machine is gated by two cryptographically verified approvals',async()=>{
@@ -73,6 +74,8 @@ test('recovery state machine is gated by two cryptographically verified approval
  assert.equal(result.status,'PENDING_REVALIDATION');assert.equal(result.productionUse,false);
  const denied=await recoverKeyWithSignedApprovals({...args,attestations:[attestation('reviewer-a','wrap-r3')]});
  assert.equal(denied.stage,'AUTHORIZATION');
+ const noClock=await emergencyRevokeWithSignedApproval({attestation:attestation('reviewer-a','wrap-e3',{action:'EMERGENCY_REVOKE',role:'INCIDENT_COMMANDER',scope:'SIN:KEY_REVOCATION'}),actorId:'operator',keyId:'key-42',incidentId:'incident-7',at:'2026-11-04T08:00:00.000Z',trust:{...base,trustedClock:undefined},keyDirectory:{setKeyStatus:async()=>({accepted:true})},auditSink:{append:async()=>({accepted:true,recordId:'audit-receipt'})}});
+ assert.equal(noClock.reason,'TRUSTED_CLOCK_UNAVAILABLE');
 });
 
 test('recovery fails closed without a trusted clock and ignores caller-backdated time',async()=>{
