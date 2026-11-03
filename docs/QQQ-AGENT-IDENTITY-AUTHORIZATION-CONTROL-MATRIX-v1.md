@@ -1,10 +1,10 @@
 # QQQ Agent Identity & Authorization — NIST Tenet Control-to-Test Matrix
 
 **Document ID:** QQQ-IAM-CONTROL-MATRIX-001  
-**Version:** 1.0.0-draft  
+**Version:** 1.1.0-draft  
 **Review date:** 2026-11-03  
-**Status:** DESIGN MAPPING ONLY · IMPLEMENTATION NOT VERIFIED · TESTS PROPOSED / NOT RUN  
-**Parent architecture:** Project Q+ ↔ QQQ Master Integration Architecture v1.4.0-draft  
+**Status:** DESIGN MAPPING · SYNTHETIC REFERENCE TESTS FOR TENETS 01–04 · PRODUCTION IMPLEMENTATION NOT VERIFIED  
+**Parent architecture:** Project Q+ ↔ QQQ Master Integration Architecture v1.6.0-draft  
 **Machine-readable register:** `docs/QQQ-AGENT-IDENTITY-CONTROL-TEST-MATRIX-v1.csv`
 
 ## 1. Decision and scope
@@ -32,7 +32,7 @@ The NCCoE concept paper was published on 5 February 2026 as a draft. It frames q
 | 09 Continuous Monitoring | QQQ-IAM-09 | Are agent-specific activity, privilege changes, context drift and anomalies monitored? | Expected telemetry and warning are correlated; anomalous or unmonitored high-impact activity is held |
 | 10 Immutable Evidence | QQQ-IAM-10 | Is there an independent append-only, tamper-evident chain from identity and mandate to action and postcondition? | Lifecycle evidence verifies; mutation, deletion or gaps are detected |
 
-The companion CSV assigns stable positive and negative scenario IDs, QQQ architecture anchors, required evidence and explicit statuses. Detailed test scenarios are proposals to implement in isolated synthetic environments.
+The companion CSV assigns stable positive and negative scenario IDs, QQQ architecture anchors, required evidence and explicit statuses. A separate synthetic reference model now tests selected invariants for tenets 01–04; it is not a production implementation and does not complete every scenario in the CSV. Tenets 05–10 remain design-mapped without corresponding runtime implementation in this repository.
 
 ## 3. Existing QQQ architecture fit — reuse, do not duplicate
 
@@ -152,3 +152,10 @@ No stage is activated by this document. There is no new scheduler, runtime servi
 - OWASP GenAI Security Project, *Agent Control Standard*, 1 September 2026: https://genai.owasp.org/resource/agent-control-standard-acs/
 - Singapore IMDA, *Updated Model AI Governance Framework for Agentic AI*, 20 May 2026: https://www.imda.gov.sg/resources/press-releases-factsheets-and-speeches/factsheets/2026/updated-model-ai-governance-framework-for-agentic-ai
 - NIST AI Risk Management Framework: https://www.nist.gov/itl/ai-risk-management-framework
+
+
+## 7. Implementation evidence update — synthetic only
+
+The repository now includes `scripts/qqq_iam_synthetic_reference_model.py` and `tests/test_qqq_iam_synthetic_reference_model.py`, wired into the QQQ Action Catalogue Validation workflow. The model tests issuer/subject/workload/environment/configuration binding, bounded delegation, no-grant denial, audience restriction, expiry and revocation using synthetic fixture data.
+
+**Evidence interpretation:** a passing CI run proves that the reference function passed its test suite at the tested commit. It does not prove real identity authentication, cryptographic trust, production enforcement, cross-service revocation, immutable audit, human approval or NIST conformity. Keep the control-matrix execution status for proposed full scenarios distinct from the synthetic test result. Production remains HOLD.
