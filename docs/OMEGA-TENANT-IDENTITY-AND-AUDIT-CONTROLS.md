@@ -21,13 +21,13 @@ Apply in order in a fresh isolated database:
 3. db/migrations/0002_authenticated_tenant_binding.sql — replaces the initial tenant policies with authenticated-login binding and adds append-only audit triggers.
 4. db/tests/0002_authenticated_tenant_binding_smoke.sql — negative tenant-substitution, isolation and audit mutation tests.
 
-**Operational rule:** do not provision or connect application roles between steps 1 and 3. The 0001 GUC policy is a transitional baseline, not an approved runtime authorization boundary. Do not expose the database until 0002 and its configuration are reviewed and installed.
+**Operational rule:** run migration 0002 as a PostgreSQL superuser. It creates a dedicated policy-owner role and transfers protected object ownership; ordinary CREATEROLE is insufficient for this operation. Fail early rather than allowing a partially privileged migration attempt. Do not provision or connect application roles between steps 1 and 3. The 0001 GUC policy is a transitional baseline, not an approved runtime authorization boundary. Do not expose the database until 0002 and its configuration are reviewed and installed.
 
 ## 3. Identity model
 
 The new omega.current_tenant_id() function resolves a tenant using PostgreSQL session_user, not current_user, app.tenant_id, request text or model output.
 
-- A trusted database login identity is mapped to exactly one tenant in omega.tenant_database_role.
+- A trusted database login identity is mapped to exactly one tenant in omega.tenant_database_role. The mapping stores both the role name and its PostgreSQL catalog OID; both must match the current session login.
 - The application can use SET ROLE to assume a shared least-privilege group role; session_user remains the authenticated login identity.
 - An unmapped login resolves to NULL; tenant RLS policies then expose no tenant rows and reject tenant writes.
 - The identity map is not readable or writable by the application group.
