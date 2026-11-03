@@ -26,6 +26,14 @@ class CatalogueValidationTests(unittest.TestCase):
         self.assertTrue(any("expected 1000" in error for error in errors))
         self.assertTrue(any("full project" in error for error in errors))
 
+    def test_swapped_project_ids_are_rejected_even_when_global_sets_match(self):
+        rows = [dict(row) for row in self.rows]
+        first = rows[0]
+        second = next(row for row in rows if row["project_id"] != first["project_id"])
+        first["project_id"], second["project_id"] = second["project_id"], first["project_id"]
+        errors = validate_rows(rows)
+        self.assertTrue(any("action_id does not match row identity" in error for error in errors))
+
     def test_unapproved_slot_cannot_be_marked_approved(self):
         rows = [dict(row) for row in self.rows]
         rows[0]["approval_status"] = "APPROVED"
