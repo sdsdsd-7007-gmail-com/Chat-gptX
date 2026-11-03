@@ -1944,3 +1944,52 @@ PR #13 is based on PR #11's broader documentation branch and contains copied val
 - Production remains **HOLD / NOT APPROVED**. No merge, deployment, real staging action, administrative permission, external sync or production database change was performed.
 
 **Next bounded gate:** independent review of PR #2 / #4 / #15 and repository-owner branch-protection verification. PR #16 must be treated as parent-stale until safely refreshed and fully revalidated.
+
+## Final daily refresh — 2026-11-03 (stack alignment + OMEGA assurance)
+
+### All stacked feature branches refreshed in dependency order
+The parent deltas were inspected before each child update. Changes to the inherited QZ validation workflow did not overlap the relevant child code paths. OMEGA parent deltas to README/workflow were merged while preserving PR #16's appended documentation and PR trigger. Each refresh used a two-parent merge commit; no PR was merged to main.
+
+| PR | New head | Base branch / exact base SHA | GitHub mergeability |
+|---|---|---|---|
+| #5 | `26e2f2a7bb77f9075ba1bfcece14a17476353bea` | main / `2c05d6678054cd9848e6615817ae5e09f0075fcd` | true |
+| #7 | `7137e3f2a8580101559e9fe232fc6f8647f98e90` | PR #5 / `26e2f2a7bb77f9075ba1bfcece14a17476353bea` | true |
+| #14 | `9eaf67b51679a9e37e87a7d0ef541a50d954f3aa` | PR #7 / `7137e3f2a8580101559e9fe232fc6f8647f98e90` | true |
+| #15 | `9418a586f6e48d3653ee3f24e71486a7872038be` | PR #14 / `9eaf67b51679a9e37e87a7d0ef541a50d954f3aa` | true |
+| #16 | `ac0b8e4848e854b507ce7193febabbec9d4faa9b` | PR #15 / `9418a586f6e48d3653ee3f24e71486a7872038be` | true |
+
+The #5 → #7 → #14 → #15 → #16 stack is SHA-aligned again. PR #1 → #2 remains aligned. All PRs remain OPEN / UNMERGED; #7 and #5 remain draft. GitHub's mergeable=true flag is not approval.
+
+**Commit-signature note:** the four branch-refresh merge commits were generated through the Git data API and are unsigned. Review repository/organization signed-commit requirements before merge; branch-protection configuration is still unverified through the connected integration.
+
+### Exact-head validation after refresh
+- PR #7 head `7137e3f2...`: QZ push #224 / `41633628641` SUCCESS; QQQ v100 Node contract push #12 / `41633628685` SUCCESS; PR-event QQQ Node run #13 / `41633637354` SUCCESS.
+- PR #14 head `9eaf67b5...`: inherited QZ push #226 / `41634117817` SUCCESS; raw log reports 66/66 telemetry contract tests.
+- PR #15 head `9418a586...`: OMEGA PostgreSQL 18.6 push #36 / `41634181363` SUCCESS and PR-event #37 / `41634189203` SUCCESS. Logs confirm YAML/SQL validator, baseline migration + smoke, 0002 tenant-binding migration and authenticated-tenant/audit-immutability smoke suite all pass. Generic QZ push #227 / `41634181664` reports 66/66.
+- PR #16 head `ac0b8e48...`: QZ push #228 / `41634239565` SUCCESS (66/66); candidate catalogue push #26 / `41634239509` and PR-event #27 / `41634245927` SUCCESS (9 tests each); OMEGA PostgreSQL 18.6 PR-event #38 / `41634246339` SUCCESS, including authenticated tenant-binding and audit-immutability tests.
+
+These checks prove only the stated synthetic CI scope. No staging acceptance, production test, live identity provider, connection-pooler/gateway evidence, real audit retention/restore or business-outcome telemetry was produced.
+
+### OMEGA tenant-boundary candidate — final code and test state
+- PR #15 current migration `db/migrations/0002_authenticated_tenant_binding.sql` now explicitly rejects any role membership grant to `omega_policy_owner`, in addition to requiring it to be NOLOGIN / non-superuser / non-BYPASSRLS. This prevents any login/group role from inheriting or SET ROLE-ing to the policy owner.
+- `omega.current_tenant_id()` resolves via authenticated `session_user` and a restricted login-to-tenant map, not client-writable `app.tenant_id`. The migration replaces the old RLS policy and adds audit UPDATE / DELETE / TRUNCATE guards.
+- Latest push #36 and PR #37 passed on the final PR #15 head; PR #16's inherited OMEGA PR run #38 passed on its refreshed head.
+- This pattern still requires a distinct authenticated database login identity per tenant, or a separately reviewed broker that preserves a trusted per-tenant database-session identity. It does not safely support a single shared database login for multiple tenants. Actual role provisioning, credential lifecycle, gateway/pooler, transaction reset, least-privilege production grants and audit export/restore have not been tested.
+- QZ-AT-024 was added for deployment-specific tenant identity, pooler isolation and audit immutability. It remains NOT RUN in staging. Synthetic PostgreSQL 18.6 CI is not staging acceptance.
+
+### QZ workbook / acceptance register state
+- The master workbook now contains a distinct QZ-DB-SEC-001 node, Critical R-30 risk, P0 database identity/tenant-isolation action, and QZ-AT-024 staging acceptance case.
+- CI evidence log has the latest PR #5 (#212/#213), PR #15 (#36/#37), PR #16 (#26/#27/#38), and documentation/architecture refresh records.
+- QZ-AT-001–024 remain 0/24 staging tests run. AA-001–014 remain proposed/not run. KPI baselines remain UNKNOWN. Live runtime/adapters, production telemetry, staging restore/rollback and device evidence remain NOT CONNECTED / NOT VERIFIED.
+- The canonical PR #8 1,000-slot catalogue remains 20 projects × 10 action families × 5 lifecycle gates, all uninstantiated / unapproved / unauthorized. PR #16's 1,000-row candidate taxonomy remains a separate model; do not merge or add the catalogue counts.
+
+### Remaining independent / external release gates
+- PR #2 SR-10: authenticated trust/revocation/identity/time services and a trusted atomic replay boundary remain absent.
+- PR #4 R-22: proposal fingerprinting protects content integrity but does not authenticate caller-supplied reviewer identity or evidence truth.
+- PR #15 / #16: independent PostgreSQL/security review of tenant identity, SECURITY DEFINER ownership/search_path, role memberships, actual pooler/gateway and audit boundaries remains absent.
+- No submitted independent reviews are recorded for PRs #2, #4 and #15. No reviewer has been invented, appointed or self-approved.
+- Branch protection/rulesets remain UNVERIFIED; rulesets endpoint returned an empty list and branch-protection read returned HTTP 403. An authorized repository owner must inspect required review/check and signed-commit policy settings and provide read-back.
+- Uganda public-source work only. Qualified local legal/institutional review remains necessary before any government data sharing or institutional integration.
+- No staging endpoints or source adapters were authorized; QZ-AT-001–024 are not executed in staging. No production integration, deployment, external sync, merge or admin permission change occurred.
+
+**Release decision: PRODUCTION HOLD / NOT APPROVED.** Keep PRs open until independent review, owner-controlled governance, staging acceptance and recovery/rollback evidence are complete.
