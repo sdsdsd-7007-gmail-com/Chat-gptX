@@ -47,3 +47,21 @@ export async function verifyDistinctApprovalSet({attestations,minimum=2,requeste
   if(results.length<minimum)return{valid:false,reason:'INSUFFICIENT_DISTINCT_APPROVALS'};
   return{valid:true,approvals:results};
 }
+
+import { recoverKey, emergencyRevokeKey } from './key-recovery.mjs';
+
+/** Signed-attestation gate for the v1.5 recovery state machine. */
+export async function recoverKeyWithSignedApprovals({attestations,requesterId,keyId,at,trust,recoveryManifest,recoveryProvider,keyDirectory}={}) {
+  const authorization=await verifyDistinctApprovalSet({attestations,minimum:2,requesterId,expectedAction:'RECOVER_KEY',expectedResourceId:keyId,requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...trust});
+  if(!authorization.valid)return{valid:false,reason:authorization.reason,stage:'AUTHORIZATION'};
+  const approvals=authorization.approvals.map(a=>({approverId:a.approverId,role:a.role,verified:true,attestationSha256:a.attestationSha256}));
+  return recoverKey({keyId,recoveryManifest,approvals,requesterId,at,recoveryProvider,keyDirectory});
+}
+
+/** Signed-attestation gate for emergency revocation; approval must be independent of actor. */
+export async function emergencyRevokeWithSignedApproval({attestation,actorId,keyId,incidentId,at,trust,keyDirectory,auditSink}={}) {
+  const authorization=await verifyDistinctApprovalSet({attestations:[attestation],minimum:1,requesterId:actorId,expectedAction:'EMERGENCY_REVOKE',expectedResourceId:keyId,requiredRole:'INCIDENT_COMMANDER',requiredScope:'SIN:KEY_REVOCATION',at,...trust});
+  if(!authorization.valid)return{valid:false,reason:authorization.reason,stage:'AUTHORIZATION'};
+  const approvals=authorization.approvals.map(a=>({approverId:a.approverId,role:a.role,verified:true,attestationSha256:a.attestationSha256}));
+  return emergencyRevokeKey({keyId,incidentId,actorId,at,approvals,keyDirectory,auditSink});
+}
