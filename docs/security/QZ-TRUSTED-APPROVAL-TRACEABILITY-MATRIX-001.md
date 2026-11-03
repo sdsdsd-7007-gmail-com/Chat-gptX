@@ -23,7 +23,7 @@ Connect each documented threat to its defensive test case, implementation work p
 | TM-09 Signing-key compromise / downgrade | QZ-TA-T09 | AP-04, AP-05 | No direct baseline case identified | Add approval-specific invalid-key, revoked-key and algorithm-policy cases |
 | TM-10 Audit leakage / excess personal data | QZ-TA-T10 | AP-08 | QZ-AT-008, QZ-AT-018 | Add synthetic canary scan and redaction verification |
 | TM-11 Partial mutation / audit inconsistency | QZ-TA-T11 | AP-06, AP-07, AP-08, AP-09 | QZ-AT-017, QZ-AT-018, QZ-AT-021, QZ-AT-022 | Add crash/fault injection at transaction boundaries |
-| TM-12 Staging-to-production crossing | QZ-TA-T12 | AP-03, AP-04, AP-07, AP-12 | QZ-AT-001, QZ-AT-013, QZ-AT-023 | Explicit environment audience separation is additional coverage |
+| TM-12 Staging-to-production crossing | QZ-TA-T12 | AP-03, AP-04, AP-07, AP-12 | QZ-AT-001, QZ-AT-013, QZ-AT-023, QZ-AT-024 | Explicit environment audience separation is additional coverage |
 | TM-13 Resource exhaustion / unsafe retries | QZ-TA-T13 | AP-03, AP-09 | No direct baseline case identified | Define approved bounded load profile before execution |
 | TM-14 Unsafe evidence reference | QZ-TA-T14 | AP-04, AP-07, AP-08 | QZ-AT-005, QZ-AT-009 | Add malformed/unregistered reference rejection; no arbitrary fetch |
 
