@@ -12,7 +12,7 @@ Build the Hyper-Nexus as a governed evidence-to-decision platform, not as a clai
 
 ### Version-lineage safeguard
 
-The connected Dropbox root namespace 13757222513 contains a PROJECT Q & Z v121.0 Performance & Progress Pack, last modified 2026-10-29. That is an offline/local assurance artifact pack. Its current record states 94 proposed tests, 42 release gates, 37 risks, 20 runtime-control contracts and 30 evidence-traceability links. It also states the proposed tests are NOT RUN, important gates remain open/not measured, actual runtime latency observations were not captured in the reviewed artifacts, and production remains HOLD.
+The v121.0 baseline pack is anchored to an immutable Dropbox file revision: `PROJECT_QZ_v121_Complete_Assurance_Pack.zip`, file ID `id:Y6Xe7639anoAAAAAAAAA3w`, path `/Project Q/02_PROJECT-Z/04_TESTS-METRICS/PROJECT_QZ_v121_Complete_Assurance_Pack.zip`, revision `0165efaeea30eea0000000333fe8e71`, Dropbox content hash `efc59d18154812789cda2389ef060d3fe21b28ac0b607908ee0c758482fb150b`, size 744,023 bytes, server-modified 2026-10-29T13:48:18Z. This anchors the exact archive revision, not the correctness of every claim inside it; the archive contents have not been extracted and independently reconciled in this review. Its current record states 94 proposed tests, 42 release gates, 37 risks, 20 runtime-control contracts and 30 evidence-traceability links. It also states the proposed tests are NOT RUN, important gates remain open/not measured, actual runtime latency observations were not captured in the reviewed artifacts, and production remains HOLD.
 
 This document therefore preserves the user-supplied v114.0 name as a concept/design track. It must not replace, downgrade or misrepresent the existing v121.0 artifacts. A future integration baseline and version number should be assigned only through the owner-approved master register. A v122.0 candidate may be used as a planning label, never as a released version before its gates pass.
 
@@ -199,3 +199,6 @@ Accept v114.0 as a concept/design track aligned to the existing v121.0 assurance
 - Required fields must be present. Omitted optional properties and explicit `null` are distinct and must not be normalized into one another. Reject values outside the JSON data model before canonicalization.
 - Each adapter must pass shared test vectors covering key ordering, Unicode, numeric edge cases, arrays, nulls and omitted optional properties. A digest mismatch is an integrity signal; it is not by itself proof of malicious modification.
 - This is a documented design contract, not evidence that any adapter currently implements it.
+### Immutable v121 baseline evidence reference
+
+The exact Dropbox file/revision/hash locator is recorded above. Until the archive contents are extracted and reconciled against the register, treat the pack as an immutable source artifact with content-level review **PENDING**. Do not claim that all tests or gates in the archive passed; retain the pack's stated NOT RUN / HOLD limitations until verified against the actual evidence records.
