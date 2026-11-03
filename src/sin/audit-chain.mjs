@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
+import { canonicalize } from './evidence-integrity.mjs';
 
 const GENESIS = '0'.repeat(64);
-const digest = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const digest = (value) => createHash('sha256').update(canonicalize(value)).digest('hex');
 const validHash = (v) => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v);
 
 /** Build one hash-linked audit event. Store it in an independently controlled append-only system. */
