@@ -12,6 +12,7 @@ on:
       - '.github/workflows/sin-v1.6-signed-authorization.yml'
       - 'docs/SIN-v1.6-SIGNED-AUTHORIZATION.md'
       - 'docs/evidence-api-contract.md'
+      - '.coderabbit.yaml'
   push:
     branches: [feature/sin-v1.6-signed-authorization]
     paths:
@@ -21,6 +22,7 @@ on:
       - '.github/workflows/sin-v1.6-signed-authorization.yml'
       - 'docs/SIN-v1.6-SIGNED-AUTHORIZATION.md'
       - 'docs/evidence-api-contract.md'
+      - '.coderabbit.yaml'
   workflow_dispatch:
 permissions:
   contents: read
