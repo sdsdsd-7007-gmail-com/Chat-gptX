@@ -151,9 +151,22 @@ References:
 
 For any future water/energy OT integration, begin with authorized asset discovery and documentation, clear IT/OT trust boundaries, controlled remote access, strong operator authentication, least-privilege accounts, approved vendor access, secure configuration and patch governance, monitored backups, incident response plans, physical safety and independent recovery testing.
 
-CISA's 30 July 2026 advisory specifically urges water and wastewater owners to reduce exposure of OT/PLCs to the public internet and route necessary remote access through controlled gateways; it also stresses known-good backups and operator recoverability. This is a defensive governance priority, not a mandate to connect an AI autopilot directly to controllers.
+CISA's 30 July 2026 advisory urges water and wastewater owners to remove publicly exposed PLCs and other OT from the internet, route necessary remote access through a VPN or gateway rather than directly to a PLC, and retain a known-clean PLC image backup. This is a defensive governance priority, not a mandate to connect an AI autopilot directly to controllers.
 
 Reference: https://content.govdelivery.com/accounts/USDHSCISA/bulletins/422e63c
+
+### 6.2.1 Canonical evidence receipt contract — proposal only
+
+The shared event envelope in the Project QPLUS integration architecture §4.2 is the source contract for event identity, workload/tenant identity, sequence, policy decision, payload digest and evidence references. A future receipt implementation must not create a second, incompatible event shape.
+
+Before any producer or verifier is implemented, freeze a versioned serialization profile and test vectors:
+- Serialize the event as UTF-8 JSON using RFC 8785 JSON Canonicalization Scheme (JCS); reject duplicate object keys and schema-invalid values before canonicalization. Do not apply undocumented whitespace, key-order or Unicode transformations.
+- Compute payload_digest as SHA-256(canonical_event_bytes). The digest and signature fields are excluded from the canonical event bytes to avoid circularity; the receipt identifies the exact schema/profile version.
+- Proposed signature algorithm: Ed25519 over domain-separated bytes QQQ-RECEIPT-V1 followed by a NUL byte and canonical_event_bytes. Record the algorithm identifier, signer key ID/version, signature and verifier result. Key custody, rotation, revocation and algorithm suitability require independent cryptographic review; no algorithm is claimed implemented or certified.
+- A signed checkpoint binds stream ID, schema/profile version, first and last sequence numbers, ordered event-digest root, previous checkpoint digest, creation time and signing key ID. Canonicalize the checkpoint under the declared profile and sign its domain-separated bytes; the verifier checks sequence continuity, predecessor linkage, digest root, signature and trusted-time evidence.
+- Publish deterministic positive/negative test vectors for canonical bytes, digest, signature, tampering, replay, missing sequence, key rotation/revocation and malformed input. Keep producer and independent verifier implementations separate.
+
+These are proposed interoperability requirements, not existing runtime behavior, deployment evidence or approval to connect to an OT system.
 
 ### 6.3 Post-quantum cryptography is not universal OT protection
 
@@ -204,19 +217,26 @@ Any optimization must preserve the utility operator's safety and service constra
 
 ## 9. Assurance metrics replacing the “infinite score”
 
-| Dimension | Proposed KPI | Required method |
-|---|---|---|
-| Water quality | Samples meeting each applicable health-based limit / valid samples | Accredited/qualified method, contaminant-specific limits and independent surveillance |
-| Membrane performance | Contaminant-specific rejection and water flux | Defined feed conditions, validated methods, membrane integrity and uncertainty |
-| Membrane durability | Performance drift, fouling rate and cleaning/replacement interval | Longitudinal pilot data and independent materials assessment |
-| Water safety | Water-safety-plan control completion and open corrective actions | Utility governance, sanitary inspection and regulator requirements |
-| Distribution reliability | Continuity/service complaints and verified incident rate | Defined service boundary and source-of-record data |
-| Energy performance | Net energy per unit of water treated/delivered | Metered inputs and outputs, system boundary and operating context |
-| OT resilience | Asset inventory coverage, approved access coverage and tested recovery success | Owner-approved assessment, logs and recovery drill |
-| Cybersecurity | Critical findings, overdue remediation, identity exceptions and incident response time | Risk-based register and independent review |
-| Data integrity | Missing, stale, duplicate and reconciled event rates | Event IDs, sequence checks and source-to-ledger reconciliation |
-| Autopilot safety | Actions with valid policy, authorization and verified postcondition / all actions | Action ledger, approval and rollback evidence |
-| Audit integrity | Independently verified signatures, log consistency and successful restore | Independent verifier and recovery records |
+| Dimension | Deterministic KPI (unit and formula) | Aggregation, minimum evidence and zero-denominator rule | Acceptance / evidence rule |
+|---|---|---|---|
+| Water-quality compliance | Compliant valid samples / all valid samples (%) per contaminant, site and applicable limit | Per approved sampling plan; minimum count n_min is set before the window by the qualified laboratory/regulator; fewer than n_min or zero valid samples = INSUFFICIENT_EVIDENCE | Each applicable legal/health limit is a non-averagable hard limit; any exceedance triggers the utility's qualified response and HOLD pending authorized disposition; retain lab reports and chain of custody |
+| Membrane rejection | (Feed concentration − permeate concentration) / feed concentration (%) per contaminant | Per test condition/pilot window; preregister n_min independent valid paired samples; zero/invalid feed denominator or count below n_min = INSUFFICIENT_EVIDENCE | Compare with a contaminant-specific threshold fixed before testing; record analytical method, feed conditions, uncertainty and raw paired observations |
+| Membrane flux | Permeate volume / membrane area / elapsed time (L·m⁻²·h⁻¹) | Per module and logged interval; require calibrated volume/area inputs and valid duration; zero duration or missing calibration = INSUFFICIENT_EVIDENCE | Compare with a pre-approved pilot baseline and operating envelope; do not combine with contaminant rejection |
+| Membrane fouling trend | Change in normalized permeability from approved baseline (%) | Per module, weekly and per cleaning cycle; require a validated baseline and at least two comparable valid observations; otherwise INSUFFICIENT_EVIDENCE | Diagnostic until a qualified process engineer approves a limit; retain cleaning and operating context |
+| Water-safety corrective actions | Open critical corrective actions (count) | Daily snapshot from the controlled action register; absent/unauthenticated register = UNKNOWN | Acceptance requires zero open critical actions; any open critical item is a hard HOLD, not averaged with other KPIs |
+| Distribution service continuity | Available in-scope service minutes / scheduled in-scope service minutes (%) | Per defined service boundary and rolling 30-day window; zero scheduled minutes or missing source records = INSUFFICIENT_EVIDENCE | Threshold and exclusions approved by the utility before the window; disclose planned outages separately |
+| Energy intensity | Metered energy input / metered treated or delivered water volume (kWh/m³) | Per process boundary and daily/monthly roll-up; zero volume, unmatched meters or missing calibration = INSUFFICIENT_EVIDENCE | Compare only with a same-boundary, same-quality baseline and pre-approved target; do not blend with service reliability |
+| OT asset inventory coverage | Validated in-scope OT assets with owner/classification / all in-scope assets in reconciled discovery register (%) | Per inventory review and monthly snapshot; unreconciled scope or zero denominator = INSUFFICIENT_EVIDENCE | Any discovered but unowned/unknown critical asset keeps the relevant gate on HOLD; preserve discovery source and owner attestation |
+| Remote-access governance | Approved, inventoried remote-access paths / all observed remote-access paths (%) | Per monthly review; missing network/asset scope or incomplete observations = INSUFFICIENT_EVIDENCE | Unknown or unapproved path is a security exception and blocks the relevant gate; evidence is the authorized inventory and review record |
+| Recovery assurance | Restore drills meeting approved RPO and RTO / all required restore drills (%) | Per backup class and quarterly cycle; zero scheduled or completed drills = NOT_VERIFIED / HOLD | 100% of required drills must meet approved targets and pass integrity verification; record snapshot/version IDs and restore evidence |
+| Cybersecurity | Confirmed critical/high findings still open (count) | Per assessment and monitored review window; no assessment/telemetry = UNKNOWN, not zero | Zero open critical/high findings for gate acceptance; any exception needs accountable owner, reviewer, rationale and expiry and cannot waive safety-critical controls |
+| Event integrity — missing | Missing expected event sequence numbers / expected sequence numbers (%) | Per source stream and daily window; no sequence baseline or no expected events = INSUFFICIENT_EVIDENCE | Threshold set before the window; missing ranges require reconciliation and retained evidence |
+| Event integrity — duplicate | Duplicate event IDs / received event IDs (%) | Per source stream and daily window; zero received events = INSUFFICIENT_EVIDENCE | Threshold set before the window; deduplication must not silently discard unresolved conflicting payloads |
+| Event integrity — freshness | P95 age of valid source observations (minutes) | Per source and rolling 24-hour window; no valid observations = UNKNOWN | Compare with source-specific freshness SLA approved before the window; stale data cannot satisfy downstream gates |
+| Authorization safety | Consequential actions with valid class-matched authorization and verified postcondition / all consequential actions attempted (%) | Per release and action class; zero attempted actions = NOT_EVALUABLE, never 100% | 100% required; any unauthorized side effect, missing receipt or failed postcondition blocks acceptance |
+| Audit verification | Independently verified signed checkpoints / checkpoints selected for verification (%) | Per stream and monthly audit; zero checkpoints or verifier unavailable = INSUFFICIENT_EVIDENCE | 100% required; signature, sequence, predecessor and retention checks must pass independently |
+
+INSUFFICIENT_EVIDENCE, UNKNOWN and NOT_VERIFIED are explicit non-passing states; none can satisfy a hard gate. Set n_min, operating thresholds and service SLAs in an approved sampling/measurement plan before collecting observations, not after reviewing results. Keep source observations, units, timestamps, calibration, exclusions, denominators and uncertainty inspectable.
 
 Do not average water-safety or OT-safety failures into an overall score that can be offset by higher throughput. These are hard gates.
 
@@ -230,7 +250,7 @@ Do not average water-safety or OT-safety failures into an overall score that can
 | G3 — Pilot assurance | Controlled pilot only | Approved pilot plan, qualified operator, independent lab, safety case and shutdown criteria |
 | G4 — Digital observation | Read-only telemetry | OT-approved integration, segmented access, monitoring and data-quality report |
 | G5 — Recommendation workflow | Human-reviewed recommendations | Model evaluation, false-alarm analysis, uncertainty, operator acceptance/rejection |
-| G6 — Narrow automation | Non-safety-impacting reversible tasks only | Formal approval, least privilege, bounded action, rollback and independent review |
+| G6 — Narrow automation (future design only; NOT PASSED / NOT ACTIVE) | Only explicitly allowlisted, reversible, non-safety-impacting digital tasks that cannot change physical process state | Before any future proposal: approved allowlist and resource boundary; documented impact/reversibility assessment; utility owner and OT/cybersecurity approval; independent safety review; scoped identity; bounded action; tested rollback; monitored postcondition and stop control. Exclude treatment settings, chemical dosing, pumping, network pressure, isolation valves, service delivery and all autonomous OT control. |
 | G7 — Operational acceptance | Utility-controlled operation | Regulator/owner approval, safety validation, incident plan, manual fallback and recovery test |
 
 No gate is marked passed by this document. A research paper, diagram, dashboard or model-generated report is not operational acceptance evidence.
