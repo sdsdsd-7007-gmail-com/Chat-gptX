@@ -1,0 +1,195 @@
+import { createHash } from 'node:crypto';
+import { canonicalize } from './evidence-integrity.mjs';
+
+const sha256 = value => createHash('sha256').update(canonicalize(value), 'utf8').digest('hex');
+const iso = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) &&
+  new Date(value).toISOString() === value;
+const id = value => typeof value === 'string' && /^[A-Za-z0-9._:-]{1,200}$/.test(value);
+const hash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+
+const REQUEST_FIELDS = [
+  'authenticatedIssuerId', 'tenantId', 'subjectId', 'action', 'resourceId',
+  'audience', 'nonce', 'issuedAt', 'expiresAt', 'writerEpoch'
+];
+
+/**
+ * Build a deterministic acceptance identity from server-authenticated identity,
+ * the complete signed request context, and the fenced writer epoch.
+ * Call only after signature and identity verification.
+ */
+export function createAcceptanceRecord(input = {}) {
+  if (!input || typeof input !== 'object') return { valid: false, reason: 'INVALID_ACCEPTANCE_INPUT' };
+  const payload = {};
+  for (const field of REQUEST_FIELDS) payload[field] = input[field];
+  if (!id(payload.authenticatedIssuerId) || !id(payload.tenantId) || !id(payload.subjectId) ||
+      !id(payload.action) || !id(payload.resourceId) || !id(payload.audience) ||
+      !id(payload.nonce) || !iso(payload.issuedAt) || !iso(payload.expiresAt) ||
+      Date.parse(payload.expiresAt) <= Date.parse(payload.issuedAt) ||
+      !Number.isSafeInteger(payload.writerEpoch) || payload.writerEpoch < 1) {
+    return { valid: false, reason: 'INVALID_ACCEPTANCE_BINDING' };
+  }
+  const requestDigest = sha256(payload);
+  const acceptanceId = sha256({ contract: 'SIN-APPROVAL-ACCEPTANCE-v1', ...payload, requestDigest });
+  return {
+    valid: true,
+    record: Object.freeze({
+      contract: 'SIN-APPROVAL-ACCEPTANCE-v1',
+      ...payload,
+      requestDigest,
+      acceptanceId
+    })
+  };
+}
+
+/**
+ * Durable acceptance protocol.
+ * transactAcceptance MUST atomically insert the issuer-scoped nonce record and
+ * outbox row under the supplied writerEpoch. appendOrGet MUST be idempotent by
+ * acceptanceId and reject a different eventDigest for an existing ID.
+ * No success is returned until the exact WORM object version has verified
+ * Compliance retention and the outbox has been marked committed.
+ */
+export async function publishApprovalAcceptance({ record, nonceOutboxStore, wormAudit } = {}) {
+  if (!record || record.contract !== 'SIN-APPROVAL-ACCEPTANCE-v1' ||
+      !hash(record.requestDigest) || !hash(record.acceptanceId) ||
+      typeof nonceOutboxStore?.transactAcceptance !== 'function' ||
+      typeof nonceOutboxStore?.markLedgerCommitted !== 'function' ||
+      typeof wormAudit?.appendOrGet !== 'function' ||
+      typeof wormAudit?.verifyRetention !== 'function') {
+    return { valid: false, reason: 'ACCEPTANCE_ADAPTERS_REQUIRED' };
+  }
+  const expectedDigest = sha256(record);
+  if (expectedDigest !== record.acceptanceId) return { valid: false, reason: 'ACCEPTANCE_RECORD_TAMPERED' };
+
+  try {
+    const transaction = await nonceOutboxStore.transactAcceptance(record, {
+      condition: 'attribute_not_exists',
+      writerEpoch: record.writerEpoch,
+      atomic: true
+    });
+    if (transaction?.accepted !== true || transaction.acceptanceId !== record.acceptanceId) {
+      return { valid: false, reason: 'ATOMIC_NONCE_OUTBOX_TRANSACTION_REJECTED' };
+    }
+
+    const event = { acceptanceId: record.acceptanceId, requestDigest: record.requestDigest, record };
+    const eventDigest = sha256(event);
+    const receipt = await wormAudit.appendOrGet({
+      acceptanceId: record.acceptanceId,
+      eventDigest,
+      event
+    });
+    if (receipt?.accepted !== true || receipt.acceptanceId !== record.acceptanceId ||
+        receipt.eventDigest !== eventDigest || !id(receipt.objectVersionId)) {
+      return { valid: false, reason: 'WORM_APPEND_NOT_VERIFIED' };
+    }
+
+    const retention = await wormAudit.verifyRetention({ objectVersionId: receipt.objectVersionId });
+    if (retention?.valid !== true || retention.objectVersionId !== receipt.objectVersionId ||
+        retention.mode !== 'COMPLIANCE' || !iso(retention.retainUntil) ||
+        Date.parse(retention.retainUntil) <= Date.now()) {
+      return { valid: false, reason: 'WORM_EXACT_VERSION_RETENTION_NOT_VERIFIED' };
+    }
+
+    const marked = await nonceOutboxStore.markLedgerCommitted({
+      acceptanceId: record.acceptanceId,
+      eventDigest,
+      objectVersionId: receipt.objectVersionId
+    });
+    if (marked?.committed !== true || marked.acceptanceId !== record.acceptanceId ||
+        marked.objectVersionId !== receipt.objectVersionId) {
+      return { valid: false, reason: 'OUTBOX_COMMIT_MARKER_NOT_CONFIRMED' };
+    }
+    return {
+      valid: true,
+      accepted: true,
+      acceptanceId: record.acceptanceId,
+      requestDigest: record.requestDigest,
+      eventDigest,
+      objectVersionId: receipt.objectVersionId,
+      retentionVerified: true,
+      ledgerCommitted: true
+    };
+  } catch {
+    // The nonce/outbox transaction may already be durable. Leave the outbox
+    // retryable; never report success and never attempt to unconsume the nonce.
+    return { valid: false, reason: 'ACCEPTANCE_PUBLICATION_PENDING_RETRY' };
+  }
+}
+
+/** Reconcile authoritative nonce/outbox records with independently enumerated WORM events. */
+export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit, expectedWriterEpoch } = {}) {
+  if (!Number.isSafeInteger(expectedWriterEpoch) || expectedWriterEpoch < 1 ||
+      typeof nonceOutboxStore?.fenceAndDrainWriter !== 'function' ||
+      typeof nonceOutboxStore?.suspendTtlCleanup !== 'function' ||
+      typeof nonceOutboxStore?.listAcceptanceRecords !== 'function' ||
+      typeof wormAudit?.listAcceptanceEvents !== 'function') {
+    return { valid: false, reason: 'RECONCILIATION_ADAPTERS_REQUIRED' };
+  }
+  try {
+    const fence = await nonceOutboxStore.fenceAndDrainWriter({ expectedWriterEpoch });
+    if (fence?.fenced !== true || fence.writerEpoch !== expectedWriterEpoch) {
+      return { valid: false, reason: 'WRITER_FENCE_NOT_CONFIRMED' };
+    }
+    const ttl = await nonceOutboxStore.suspendTtlCleanup();
+    if (ttl?.suspended !== true) return { valid: false, reason: 'TTL_CLEANUP_NOT_SUSPENDED' };
+
+    const [authoritative, ledger] = await Promise.all([
+      nonceOutboxStore.listAcceptanceRecords({ consistent: true }),
+      wormAudit.listAcceptanceEvents({ independentlyEnumerated: true })
+    ]);
+    if (!Array.isArray(authoritative) || !Array.isArray(ledger)) {
+      return { valid: false, reason: 'RECONCILIATION_SNAPSHOT_INVALID' };
+    }
+    const byId = new Map();
+    for (const event of ledger) {
+      if (!event || !id(event.acceptanceId) || byId.has(event.acceptanceId)) {
+        return { valid: false, reason: 'LEDGER_DUPLICATE_OR_INVALID_ACCEPTANCE_ID' };
+      }
+      byId.set(event.acceptanceId, event);
+    }
+    const seen = new Set();
+    for (const item of authoritative) {
+      const record = item?.record;
+      if (!record || !id(record.acceptanceId) || seen.has(record.acceptanceId)) {
+        return { valid: false, reason: 'AUTHORITATIVE_DUPLICATE_OR_INVALID_ACCEPTANCE_ID' };
+      }
+      seen.add(record.acceptanceId);
+      if (record.writerEpoch !== expectedWriterEpoch || item.status !== 'LEDGER_COMMITTED') {
+        return { valid: false, reason: 'AUTHORITATIVE_ACCEPTANCE_PENDING_OR_STALE_EPOCH' };
+      }
+      const event = byId.get(record.acceptanceId);
+      if (!event || event.requestDigest !== record.requestDigest ||
+          event.eventDigest !== sha256({ acceptanceId: record.acceptanceId, requestDigest: record.requestDigest, record })) {
+        return { valid: false, reason: 'ACCEPTANCE_LEDGER_MISSING_OR_MISMATCHED' };
+      }
+    }
+    if (byId.size !== seen.size) return { valid: false, reason: 'LEDGER_HAS_EXTRA_ACCEPTANCE_EVENTS' };
+    const manifest = {
+      writerEpoch: expectedWriterEpoch,
+      count: seen.size,
+      acceptanceIds: [...seen].sort(),
+      ledgerEventDigests: [...byId.values()].map(event => event.eventDigest).sort()
+    };
+    return {
+      valid: true,
+      reconciled: true,
+      writerEpoch: expectedWriterEpoch,
+      count: seen.size,
+      manifestDigest: sha256(manifest),
+      privilegedApprovalsMayResume: false
+    };
+  } catch {
+    return { valid: false, reason: 'RECONCILIATION_FAILED_CLOSED' };
+  }
+}
+
+/** Small coordinator facade suitable for injection into the signed-approval verifier. */
+export function createApprovalAcceptanceCoordinator({ nonceOutboxStore, wormAudit } = {}) {
+  return Object.freeze({
+    async acceptApproval(input) {
+      const built = createAcceptanceRecord(input);
+      if (!built.valid) return built;
+      return publishApprovalAcceptance({ record: built.record, nonceOutboxStore, wormAudit });
+    }
+  });
+}
