@@ -9,8 +9,40 @@ const required = {
 };
 
 const HEALTH_CHECK_TIMEOUT_MS = 5000;
+const EXPECTED_KEY_SPEC = "ECC_NIST_EDWARDS25519";
+const EXPECTED_SIGNING_ALGORITHM = "ED25519_SHA_512";
 
 const safeId = value => typeof value === "string" && /^[A-Za-z0-9._:-]{3,160}$/.test(value);
+const safeKeyArn = value => typeof value === "string" &&
+  /^arn:aws:kms:[a-z0-9-]+:\d{12}:key\/[A-Za-z0-9-]+$/.test(value);
+const safeDigest = value => typeof value === "string" && /^[a-f0-9]{64}$/i.test(value);
+
+function withDeadline(operation) {
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("PROVIDER_CALL_TIMEOUT")), HEALTH_CHECK_TIMEOUT_MS);
+  });
+  return Promise.race([Promise.resolve().then(operation), deadline]).finally(() => clearTimeout(timer));
+}
+
+function validateKeyMetadata(actual, expected) {
+  const expectedValid = safeKeyArn(expected?.keyArn) &&
+    safeId(expected?.keyVersion) &&
+    expected?.keySpec === EXPECTED_KEY_SPEC &&
+    expected?.keyUsage === "SIGN_VERIFY" &&
+    expected?.signingAlgorithm === EXPECTED_SIGNING_ALGORITHM &&
+    expected?.messageType === "RAW" &&
+    safeDigest(expected?.keyPolicyDigest);
+  if (!expectedValid) return false;
+  return actual?.keyArn === expected.keyArn &&
+    actual?.keyVersion === expected.keyVersion &&
+    actual?.keySpec === EXPECTED_KEY_SPEC &&
+    actual?.keyUsage === "SIGN_VERIFY" &&
+    actual?.keyState === "Enabled" &&
+    Array.isArray(actual?.signingAlgorithms) &&
+    actual.signingAlgorithms.includes(EXPECTED_SIGNING_ALGORITHM) &&
+    actual?.keyPolicyDigest === expected.keyPolicyDigest;
+}
 
 export async function preflightProductionAdapters(adapters = {}) {
   const checks = [];
@@ -25,32 +57,46 @@ export async function preflightProductionAdapters(adapters = {}) {
     let health = { ok: false, reason: "HEALTH_CHECK_UNAVAILABLE" };
     if (missing.length === 0 && metadataOk && atomicityOk && immutabilityOk &&
         typeof adapter.healthCheck === "function") {
-      let timer;
       try {
-        const result = await Promise.race([
-          Promise.resolve().then(() => adapter.healthCheck()),
-          new Promise((_, reject) => {
-            timer = setTimeout(() => reject(new Error("HEALTH_CHECK_TIMEOUT")), HEALTH_CHECK_TIMEOUT_MS);
-          }),
-        ]);
+        const result = await withDeadline(() => adapter.healthCheck());
         health = result?.ok === true ? { ok: true } : { ok: false, reason: "HEALTH_CHECK_FAILED" };
       } catch (error) {
         health = {
           ok: false,
-          reason: error?.message === "HEALTH_CHECK_TIMEOUT" ? "HEALTH_CHECK_TIMEOUT" : "HEALTH_CHECK_ERROR",
+          reason: error?.message === "PROVIDER_CALL_TIMEOUT" ? "HEALTH_CHECK_TIMEOUT" : "HEALTH_CHECK_ERROR",
         };
-      } finally {
-        clearTimeout(timer);
+      }
+    }
+    let keyMetadata = null;
+    let keyMetadataOk = name !== "keyManagement";
+    if (name === "keyManagement") {
+      keyMetadata = { ok: false, reason: "KEY_METADATA_UNAVAILABLE" };
+      if (missing.length === 0 && metadataOk) {
+        try {
+          const actual = await withDeadline(() => adapter.getKeyMetadata());
+          keyMetadataOk = validateKeyMetadata(actual, adapter.expectedKeyMetadata);
+          keyMetadata = {
+            ok: keyMetadataOk,
+            reason: keyMetadataOk ? null : "KEY_METADATA_MISMATCH",
+          };
+        } catch (error) {
+          keyMetadata = {
+            ok: false,
+            reason: error?.message === "PROVIDER_CALL_TIMEOUT" ? "KEY_METADATA_TIMEOUT" : "KEY_METADATA_ERROR",
+          };
+        }
       }
     }
     checks.push({
       adapter: name,
-      ready: missing.length === 0 && metadataOk && atomicityOk && immutabilityOk && health.ok,
+      ready: missing.length === 0 && metadataOk && atomicityOk && immutabilityOk &&
+        health.ok && keyMetadataOk,
       missingMethods: missing,
       metadataValid: metadataOk,
       atomicityAttested: atomicityOk,
       retentionLockAttested: immutabilityOk,
       health,
+      ...(name === "keyManagement" ? { keyMetadata } : {}),
     });
   }
   const ready = checks.every(check => check.ready);
@@ -63,6 +109,7 @@ export async function preflightProductionAdapters(adapters = {}) {
       ...check,
       missingMethods: Object.freeze([...check.missingMethods]),
       health: Object.freeze({ ...check.health }),
+      ...(check.keyMetadata ? { keyMetadata: Object.freeze({ ...check.keyMetadata }) } : {}),
     }))),
     reason: ready ? "ADAPTERS_HEALTHY_STAGING_DRILLS_STILL_REQUIRED" : "PRODUCTION_ADAPTER_PREFLIGHT_FAILED",
   });
