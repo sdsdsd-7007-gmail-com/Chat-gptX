@@ -13,7 +13,7 @@ function commandSet(names) {
   }]));
 }
 
-const ddbCommands = commandSet(['GetCommand', 'TransactWriteCommand', 'ScanCommand', 'UpdateCommand']);
+const ddbCommands = commandSet(['GetCommand', 'TransactWriteCommand', 'ScanCommand', 'UpdateCommand', 'DescribeTimeToLiveCommand']);
 const s3Commands = commandSet([
   'GetBucketVersioningCommand', 'GetObjectLockConfigurationCommand',
   'PutObjectCommand', 'HeadObjectCommand', 'GetObjectCommand',
@@ -62,6 +62,7 @@ class FakeDynamoDocumentClient {
   async send(command) {
     this.commandsSeen.push(command);
     const input = command.input;
+    if (command.name === 'DescribeTimeToLiveCommand') return { TimeToLiveDescription: { TimeToLiveStatus: 'DISABLED' } };
     if (command.name === 'GetCommand') {
       if (input.Key.pk === this.control.pk) return { Item: { ...this.control } };
       return { Item: this.items.get(input.Key.pk) ? { ...this.items.get(input.Key.pk) } : undefined };
@@ -138,7 +139,9 @@ test('DynamoDB transaction atomically writes issuer nonce plus outbox with curre
       verifyRetentionPolicy: async () => ({
         valid: true, policyId: retentionPolicy.policyId, ttlDeletionDisabled: true
       }),
-      suspend: async () => ({ suspended: true, evidence: { id: 'ttl-paused' } })
+      suspend: async () => ({ suspended: true, evidence: {
+        barrierId: 'ttl-barrier-1', actorId: 'operator-1', recordedAt: '2026-11-04T10:00:00.000Z'
+      } })
     },
     publisherBarrier: {
       fenceAndDrainWriter: async () => ({
@@ -208,7 +211,9 @@ test('DynamoDB refuses stale writer transactions and incomplete fencing barriers
     retentionPolicy,
     ttlController: {
       verifyRetentionPolicy: async () => ({ valid: true, policyId: retentionPolicy.policyId, ttlDeletionDisabled: true }),
-      suspend: async () => ({ suspended: true, evidence: { id: 'pause-1' } })
+      suspend: async () => ({ suspended: true, evidence: {
+        barrierId: 'ttl-barrier-2', actorId: 'operator-1', recordedAt: '2026-11-04T10:00:00.000Z'
+      } })
     },
     publisherBarrier: {
       fenceAndDrainWriter: async () => ({
@@ -345,7 +350,8 @@ function trailFixture() {
       if (command.name === 'DescribeTrailsCommand') return {
         trailList: [{
           TrailARN: 'arn:aws:cloudtrail:ap-south-1:111122223333:trail/SIN-ORG-STAGING',
-          IsOrganizationTrail: true, IsMultiRegionTrail: true, HomeRegion: 'ap-south-1'
+          IsOrganizationTrail: true, IsMultiRegionTrail: true, HomeRegion: 'ap-south-1',
+          LogFileValidationEnabled: true
         }]
       };
       if (command.name === 'GetTrailStatusCommand') return { IsLogging: true };
