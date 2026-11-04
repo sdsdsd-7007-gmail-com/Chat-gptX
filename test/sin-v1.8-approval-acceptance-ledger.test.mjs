@@ -56,7 +56,7 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false } = {
       if (crashAppend) { crashAppend = false; throw new Error('simulated crash before WORM append'); }
       const prior = ledger.get(acceptanceId);
       if (prior && prior.eventDigest !== eventDigest) throw new Error('idempotency digest conflict');
-      if (!prior) ledger.set(acceptanceId, { acceptanceId, eventDigest, record: event.record, objectVersionId: 'worm-version-' + acceptanceId.slice(0, 12) });
+      if (!prior) ledger.set(acceptanceId, { acceptanceId, requestDigest: event.requestDigest, eventDigest, record: event.record, objectVersionId: 'worm-version-' + acceptanceId.slice(0, 12) });
       const stored = ledger.get(acceptanceId);
       return { accepted: true, acceptanceId, eventDigest: stored.eventDigest, objectVersionId: stored.objectVersionId };
     },
@@ -144,7 +144,7 @@ test('reconciliation fails closed for missing, extra, duplicate, pending and mis
   stores.wormAudit.listAcceptanceEvents = async () => [];
   assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 })).reason, 'ACCEPTANCE_LEDGER_MISSING_OR_MISMATCHED');
   stores.wormAudit.listAcceptanceEvents = async () => [...await original(), { ...[...stores.ledger.values()][0], acceptanceId: 'extra-event-id' }];
-  assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 })).reason, 'ACCEPTANCE_LEDGER_MISSING_OR_MISMATCHED');
+  assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 })).reason, 'LEDGER_HAS_EXTRA_ACCEPTANCE_EVENTS');
   stores.wormAudit.listAcceptanceEvents = async () => [...await original(), ...await original()];
   assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 })).reason, 'LEDGER_DUPLICATE_OR_INVALID_ACCEPTANCE_ID');
 });
