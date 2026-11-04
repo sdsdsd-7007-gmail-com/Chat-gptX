@@ -20,7 +20,7 @@ const methods = {
   identityProvider: ["getPrincipal"],
   keyManagement: ["getKeyMetadata", "sign", "verify"],
   trustedClock: ["now"],
-  nonceStore: ["transactAcceptance", "markLedgerCommitted", "listAcceptanceRecords", "fenceAndDrainWriter", "suspendTtlCleanup"],
+  nonceStore: ["transactAcceptance", "getAcceptanceOutbox", "markLedgerCommitted", "listAcceptanceRecords", "fenceAndDrainWriter", "suspendTtlCleanup"],
   immutableBackup: ["getObjectVersion", "readObject", "verifyRetention"],
   wormAudit: ["appendOrGet", "verifyRetention", "listAcceptanceEvents"],
   timestampAuthority: ["stamp", "verify"],
