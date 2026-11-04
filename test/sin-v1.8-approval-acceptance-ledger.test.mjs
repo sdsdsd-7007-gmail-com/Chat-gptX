@@ -156,3 +156,16 @@ test('reconciliation blocks pending outbox and stale writer epoch', async () => 
   assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 })).reason, 'AUTHORITATIVE_ACCEPTANCE_PENDING_OR_STALE_EPOCH');
   assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 5 })).reason, 'WRITER_FENCE_NOT_CONFIRMED');
 });
+
+test('reconciliation independently re-verifies retention for every exact WORM object version', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores();
+  await publishApprovalAcceptance({ record: built.record, ...stores });
+  stores.wormAudit.verifyRetention = async ({ objectVersionId }) => ({
+    valid: true, objectVersionId: objectVersionId + '-wrong-version',
+    mode: 'COMPLIANCE', retainUntil: '2035-01-01T00:00:00.000Z'
+  });
+  const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 });
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'RECONCILIATION_WORM_RETENTION_UNVERIFIED');
+});
