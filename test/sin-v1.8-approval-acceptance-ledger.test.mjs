@@ -1,0 +1,157 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createAcceptanceRecord, publishApprovalAcceptance, reconcileAcceptanceEvidence } from '../src/sin/approval-acceptance-ledger.mjs';
+
+const input = (overrides = {}) => ({
+  authenticatedIssuerId: 'approver-7',
+  tenantId: 'tenant-1',
+  subjectId: 'subject-9',
+  action: 'RECOVER_KEY',
+  resourceId: 'key-42',
+  audience: 'sin-recovery',
+  nonce: 'nonce-unique-001',
+  issuedAt: '2026-11-04T10:00:00.000Z',
+  expiresAt: '2026-11-04T10:05:00.000Z',
+  writerEpoch: 4,
+  ...overrides
+});
+const digest = value => createHash(value);
+function createStores({ crashBeforeAppend = false, crashBeforeMark = false } = {}) {
+  const records = new Map();
+  const ledger = new Map();
+  let crashAppend = crashBeforeAppend;
+  let crashMark = crashBeforeMark;
+  let fenced = false;
+  let ttlSuspended = false;
+  const nonceOutboxStore = {
+    async transactAcceptance(record, options) {
+      if (options.atomic !== true || options.writerEpoch !== record.writerEpoch || fenced) return { accepted: false };
+      if (records.has(record.acceptanceId)) return { accepted: false };
+      records.set(record.acceptanceId, { record, status: 'PENDING' });
+      return { accepted: true, acceptanceId: record.acceptanceId };
+    },
+    async markLedgerCommitted({ acceptanceId, eventDigest, objectVersionId }) {
+      if (crashMark) { crashMark = false; throw new Error('simulated crash after WORM append'); }
+      const row = records.get(acceptanceId);
+      if (!row) return { committed: false };
+      row.status = 'LEDGER_COMMITTED';
+      row.eventDigest = eventDigest;
+      row.objectVersionId = objectVersionId;
+      return { committed: true, acceptanceId, objectVersionId };
+    },
+    async fenceAndDrainWriter({ expectedWriterEpoch }) {
+      fenced = true;
+      return { fenced: true, writerEpoch: expectedWriterEpoch };
+    },
+    async suspendTtlCleanup() { ttlSuspended = true; return { suspended: true }; },
+    async listAcceptanceRecords({ consistent }) {
+      assert.equal(consistent, true);
+      assert.equal(ttlSuspended, true);
+      return [...records.values()].map(row => ({ record: row.record, status: row.status }));
+    }
+  };
+  const wormAudit = {
+    async appendOrGet({ acceptanceId, eventDigest, event }) {
+      if (crashAppend) { crashAppend = false; throw new Error('simulated crash before WORM append'); }
+      const prior = ledger.get(acceptanceId);
+      if (prior && prior.eventDigest !== eventDigest) throw new Error('idempotency digest conflict');
+      if (!prior) ledger.set(acceptanceId, { acceptanceId, eventDigest, record: event.record, objectVersionId: 'worm-version-' + acceptanceId.slice(0, 12) });
+      const stored = ledger.get(acceptanceId);
+      return { accepted: true, acceptanceId, eventDigest: stored.eventDigest, objectVersionId: stored.objectVersionId };
+    },
+    async verifyRetention({ objectVersionId }) {
+      const exists = [...ledger.values()].some(event => event.objectVersionId === objectVersionId);
+      return exists ? { valid: true, objectVersionId, mode: 'COMPLIANCE', retainUntil: '2035-01-01T00:00:00.000Z' } : { valid: false };
+    },
+    async listAcceptanceEvents() { return [...ledger.values()]; }
+  };
+  return { nonceOutboxStore, wormAudit, records, ledger };
+}
+
+test('acceptance binds authenticated issuer, nonce, complete request digest and writer epoch', () => {
+  const a = createAcceptanceRecord(input());
+  const b = createAcceptanceRecord(input({ nonce: 'nonce-unique-002' }));
+  const c = createAcceptanceRecord(input({ writerEpoch: 5 }));
+  assert.equal(a.valid, true);
+  assert.equal(a.record.authenticatedIssuerId, 'approver-7');
+  assert.equal(a.record.nonce, 'nonce-unique-001');
+  assert.match(a.record.requestDigest, /^[a-f0-9]{64}$/);
+  assert.notEqual(a.record.acceptanceId, b.record.acceptanceId);
+  assert.notEqual(a.record.acceptanceId, c.record.acceptanceId);
+  assert.equal(createAcceptanceRecord(input({ writerEpoch: 0 })).valid, false);
+});
+
+test('approval is valid only after atomic nonce+outbox, WORM append and exact-version Compliance retention', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores();
+  const result = await publishApprovalAcceptance({ record: built.record, ...stores });
+  assert.equal(result.valid, true);
+  assert.equal(result.ledgerCommitted, true);
+  assert.equal(result.retentionVerified, true);
+  assert.equal(stores.records.get(built.record.acceptanceId).status, 'LEDGER_COMMITTED');
+});
+
+test('crash after atomic nonce+outbox transaction leaves pending record and retry completes it', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores({ crashBeforeAppend: true });
+  const first = await publishApprovalAcceptance({ record: built.record, ...stores });
+  assert.equal(first.valid, false);
+  assert.equal(first.reason, 'ACCEPTANCE_PUBLICATION_PENDING_RETRY');
+  assert.equal(stores.records.get(built.record.acceptanceId).status, 'PENDING');
+  const retry = await publishApprovalAcceptance({ record: built.record, ...stores });
+  assert.equal(retry.valid, true);
+});
+
+test('crash after WORM append before outbox mark retries idempotently against the same object version', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores({ crashBeforeMark: true });
+  const first = await publishApprovalAcceptance({ record: built.record, ...stores });
+  assert.equal(first.valid, false);
+  assert.equal(stores.ledger.size, 1);
+  const firstVersion = [...stores.ledger.values()][0].objectVersionId;
+  const retry = await publishApprovalAcceptance({ record: built.record, ...stores });
+  assert.equal(retry.valid, true);
+  assert.equal(retry.objectVersionId, firstVersion);
+  assert.equal(stores.ledger.size, 1);
+});
+
+test('missing or incorrect exact-version retention blocks approval finality', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores();
+  stores.wormAudit.verifyRetention = async ({ objectVersionId }) => ({ valid: true, objectVersionId: objectVersionId + '-other', mode: 'COMPLIANCE', retainUntil: '2035-01-01T00:00:00.000Z' });
+  const result = await publishApprovalAcceptance({ record: built.record, ...stores });
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'WORM_EXACT_VERSION_RETENTION_NOT_VERIFIED');
+});
+
+test('reconciliation detects complete matching evidence and emits deterministic manifest digest', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores();
+  assert.equal((await publishApprovalAcceptance({ record: built.record, ...stores })).valid, true);
+  const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 });
+  assert.equal(result.valid, true);
+  assert.equal(result.reconciled, true);
+  assert.equal(result.privilegedApprovalsMayResume, false);
+  assert.match(result.manifestDigest, /^[a-f0-9]{64}$/);
+});
+
+test('reconciliation fails closed for missing, extra, duplicate, pending and mismatched ledger evidence', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores();
+  await publishApprovalAcceptance({ record: built.record, ...stores });
+  const original = stores.wormAudit.listAcceptanceEvents;
+  stores.wormAudit.listAcceptanceEvents = async () => [];
+  assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 })).reason, 'ACCEPTANCE_LEDGER_MISSING_OR_MISMATCHED');
+  stores.wormAudit.listAcceptanceEvents = async () => [...await original(), { ...[...stores.ledger.values()][0], acceptanceId: 'extra-event-id' }];
+  assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 })).reason, 'LEDGER_HAS_EXTRA_ACCEPTANCE_EVENTS');
+  stores.wormAudit.listAcceptanceEvents = async () => [...await original(), ...await original()];
+  assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 })).reason, 'LEDGER_DUPLICATE_OR_INVALID_ACCEPTANCE_ID');
+});
+
+test('reconciliation blocks pending outbox and stale writer epoch', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores({ crashBeforeAppend: true });
+  await publishApprovalAcceptance({ record: built.record, ...stores });
+  assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 })).reason, 'AUTHORITATIVE_ACCEPTANCE_PENDING_OR_STALE_EPOCH');
+  assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 5 })).reason, 'WRITER_FENCE_NOT_CONFIRMED');
+});
