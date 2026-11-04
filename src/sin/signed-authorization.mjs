@@ -117,7 +117,7 @@ export async function emergencyRevokeWithSignedApproval({attestation,actorId,key
   try { currentActor=await trust?.identityProvider?.getPrincipal?.(authenticatedActorId); } catch { return{valid:false,reason:'AUTHENTICATED_ACTOR_LOOKUP_FAILED',stage:'TRUST_BOUNDARY'}; }
   if(!currentActor||currentActor.subjectId!==authenticatedActorId||currentActor.status!=='ACTIVE')
     return{valid:false,reason:'AUTHENTICATED_ACTOR_NOT_ACTIVE',stage:'TRUST_BOUNDARY'};
-  const authorization=await verifyDistinctApprovalSet({attestations:[attestation],minimum:1,requesterId:authenticatedActorId,expectedAction:'EMERGENCY_REVOKE',expectedResourceId:keyId,requiredRole:'INCIDENT_COMMANDER',requiredScope:'SIN:KEY_REVOCATION',at:trustedAt,keyDirectory:trust?.keyDirectory,identityProvider:trust?.identityProvider,nonceStore:trust?.nonceStore,trustedClock:{now:async()=>trustedAt}});
+  const authorization=await verifyDistinctApprovalSet({attestations:[attestation],minimum:1,requesterId:authenticatedActorId,expectedAction:'EMERGENCY_REVOKE',expectedResourceId:keyId,requiredRole:'INCIDENT_COMMANDER',requiredScope:'SIN:KEY_REVOCATION',at:trustedAt,keyDirectory:trust?.keyDirectory,identityProvider:trust?.identityProvider,acceptanceCoordinator:trust?.acceptanceCoordinator,trustedClock:{now:async()=>trustedAt}});
   if(!authorization.valid)return{valid:false,reason:authorization.reason,stage:'AUTHORIZATION'};
   return emergencyRevokeKey({keyId,incidentId,actorId:authenticatedActorId,at:trustedAt,approvals:authorization.approvals,keyDirectory,auditSink});
 }
