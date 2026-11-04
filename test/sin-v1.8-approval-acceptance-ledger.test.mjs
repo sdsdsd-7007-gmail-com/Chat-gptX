@@ -15,7 +15,6 @@ const input = (overrides = {}) => ({
   writerEpoch: 4,
   ...overrides
 });
-const digest = value => createHash(value);
 function createStores({ crashBeforeAppend = false, crashBeforeMark = false } = {}) {
   const records = new Map();
   const ledger = new Map();
