@@ -2,7 +2,8 @@ const required = {
   identityProvider: ["getPrincipal"],
   keyManagement: ["getKeyMetadata", "sign", "verify"],
   trustedClock: ["now"],
-  nonceStore: ["getCurrentWriterEpoch", "transactAcceptance", "getAcceptanceOutbox", "markLedgerCommitted", "listAcceptanceRecords", "fenceAndDrainWriter", "suspendTtlCleanup"],
+  nonceStore: ["getCurrentWriterEpoch", "transactAcceptance", "getAcceptanceOutbox", "markLedgerCommitted", "listAcceptanceRecords", "fenceAndDrainWriter", "suspendTtlCleanup", "verifyRetentionConfiguration"],
+  cloudTrail: ["verifyOrganizationCoverage"],
   immutableBackup: ["getObjectVersion", "readObject", "verifyRetention"],
   wormAudit: ["appendOrGet", "verifyRetention", "listAcceptanceEvents"],
   timestampAuthority: ["stamp", "verify"],
@@ -46,7 +47,7 @@ function validateKeyMetadata(actual, expected) {
     actual?.keyPolicyDigest === expected.keyPolicyDigest;
 }
 
-export async function preflightProductionAdapters(adapters = {}, expectedKeyPins = {}) {
+export async function preflightProductionAdapters(adapters = {}, expectedConfiguration = {}) {
   const checks = [];
   for (const [name, methods] of Object.entries(required)) {
     const adapter = adapters[name];
@@ -71,12 +72,50 @@ export async function preflightProductionAdapters(adapters = {}, expectedKeyPins
     }
     let keyMetadata = null;
     let keyMetadataOk = name !== "keyManagement";
+    let nonceRetention = null;
+    let nonceRetentionOk = name !== "nonceStore";
+    if (name === "nonceStore") {
+      nonceRetention = { ok: false, reason: "NONCE_RETENTION_CONFIGURATION_UNVERIFIED" };
+      const expectedPolicyId = expectedConfiguration?.retentionPolicy?.policyId;
+      if (missing.length === 0 && safeId(expectedPolicyId) && expectedConfiguration?.retentionPolicy?.approved === true) {
+        try {
+          const actual = await withDeadline(() => adapter.verifyRetentionConfiguration());
+          nonceRetentionOk = actual?.valid === true && actual.policyId === expectedPolicyId && actual.ttlDeletionDisabled === true;
+          nonceRetention = { ok: nonceRetentionOk, policyId: actual?.policyId || null,
+            ttlDeletionDisabled: actual?.ttlDeletionDisabled === true,
+            reason: nonceRetentionOk ? null : "NONCE_RETENTION_CONFIGURATION_UNVERIFIED" };
+        } catch (error) {
+          nonceRetention = { ok: false, reason: error?.message === "PROVIDER_CALL_TIMEOUT" ? "NONCE_RETENTION_CHECK_TIMEOUT" : "NONCE_RETENTION_CHECK_ERROR" };
+        }
+      }
+    }
+    let cloudTrailCoverage = null;
+    let cloudTrailCoverageOk = name !== "cloudTrail";
+    if (name === "cloudTrail") {
+      cloudTrailCoverage = { ok: false, reason: "CLOUDTRAIL_ORGANIZATION_COVERAGE_UNVERIFIED" };
+      const expectedTrail = expectedConfiguration?.cloudTrail;
+      if (missing.length === 0 && typeof expectedTrail?.trailArn === "string" &&
+          typeof expectedTrail?.auditBucketName === "string" && safeId(expectedTrail?.homeRegion)) {
+        try {
+          const actual = await withDeadline(() => adapter.verifyOrganizationCoverage());
+          cloudTrailCoverageOk = actual?.valid === true && actual.trailArn === expectedTrail.trailArn &&
+            actual.auditBucketName === expectedTrail.auditBucketName && actual.homeRegion === expectedTrail.homeRegion &&
+            actual.organizationTrail === true && actual.multiRegion === true && actual.logging === true &&
+            typeof actual.coverageDigest === "string" && /^[a-f0-9]{64}$/.test(actual.coverageDigest);
+          cloudTrailCoverage = { ok: cloudTrailCoverageOk, trailArn: actual?.trailArn || null,
+            auditBucketName: actual?.auditBucketName || null,
+            reason: cloudTrailCoverageOk ? null : "CLOUDTRAIL_ORGANIZATION_COVERAGE_UNVERIFIED" };
+        } catch (error) {
+          cloudTrailCoverage = { ok: false, reason: error?.message === "PROVIDER_CALL_TIMEOUT" ? "CLOUDTRAIL_CHECK_TIMEOUT" : "CLOUDTRAIL_CHECK_ERROR" };
+        }
+      }
+    }
     if (name === "keyManagement") {
       keyMetadata = { ok: false, reason: "KEY_METADATA_UNAVAILABLE" };
       if (missing.length === 0 && metadataOk) {
         try {
           const actual = await withDeadline(() => adapter.getKeyMetadata());
-          keyMetadataOk = validateKeyMetadata(actual, expectedKeyPins?.keyManagement);
+          keyMetadataOk = validateKeyMetadata(actual, expectedConfiguration?.keyManagement);
           keyMetadata = {
             ok: keyMetadataOk,
             reason: keyMetadataOk ? null : "KEY_METADATA_MISMATCH",
@@ -92,13 +131,15 @@ export async function preflightProductionAdapters(adapters = {}, expectedKeyPins
     checks.push({
       adapter: name,
       ready: missing.length === 0 && metadataOk && atomicityOk && immutabilityOk &&
-        health.ok && keyMetadataOk,
+        health.ok && keyMetadataOk && nonceRetentionOk && cloudTrailCoverageOk,
       missingMethods: missing,
       metadataValid: metadataOk,
       atomicityAttested: atomicityOk,
       retentionLockAttested: immutabilityOk,
       health,
       ...(name === "keyManagement" ? { keyMetadata } : {}),
+      ...(name === "nonceStore" ? { nonceRetention } : {}),
+      ...(name === "cloudTrail" ? { cloudTrailCoverage } : {}),
     });
   }
   const ready = checks.every(check => check.ready);
@@ -112,6 +153,8 @@ export async function preflightProductionAdapters(adapters = {}, expectedKeyPins
       missingMethods: Object.freeze([...check.missingMethods]),
       health: Object.freeze({ ...check.health }),
       ...(check.keyMetadata ? { keyMetadata: Object.freeze({ ...check.keyMetadata }) } : {}),
+      ...(check.nonceRetention ? { nonceRetention: Object.freeze({ ...check.nonceRetention }) } : {}),
+      ...(check.cloudTrailCoverage ? { cloudTrailCoverage: Object.freeze({ ...check.cloudTrailCoverage }) } : {}),
     }))),
     reason: ready ? "ADAPTERS_HEALTHY_STAGING_DRILLS_STILL_REQUIRED" : "PRODUCTION_ADAPTER_PREFLIGHT_FAILED",
   });
