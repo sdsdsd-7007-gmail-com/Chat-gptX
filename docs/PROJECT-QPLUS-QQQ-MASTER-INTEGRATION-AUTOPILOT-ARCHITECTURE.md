@@ -391,6 +391,7 @@ The best autopilot is not one that can do anything without a person. It is one t
 
 
 ## Related master-version reconciliation
+
 This integration blueprint is governed alongside the Project Q Master Framework v55.0 / v1000.0 / v∞.1 / v∞.2 assurance review:
 - `docs/PROJECT-Q-MASTER-V55-V1000-INFINITY-AUTOPILOT-ASSURANCE-REVIEW.md`
 
