@@ -31,7 +31,8 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false, cras
   const ledger = new Map();
   const consumedIssuerNonces = new Set();
   let crashAppend = crashBeforeAppend;
-  let crashMark = crashBeforeMark;\n  let loseMarkResponse = crashAfterMarkResponse;
+  let crashMark = crashBeforeMark;
+  let loseMarkResponse = crashAfterMarkResponse;
   let fenced = false;
   const activeEpoch = 4;
   let ttlSuspended = false;
