@@ -1,0 +1,43 @@
+name: SIN v1.4 Trust Governance and Audit Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/sin/evidence-integrity.mjs'
+      - 'src/sin/trust-governance.mjs'
+      - 'src/sin/audit-chain.mjs'
+      - 'test/sin-v1.4-governance.test.mjs'
+      - '.github/workflows/sin-v1.4-governance.yml'
+      - 'docs/SIN-v1.4-TRUST-AUDIT-GOVERNANCE.md'
+  push:
+    branches: [feature/sin-v1.4-trust-audit-governance]
+    paths:
+      - 'src/sin/trust-governance.mjs'
+      - 'src/sin/audit-chain.mjs'
+      - 'test/sin-v1.4-governance.test.mjs'
+      - '.github/workflows/sin-v1.4-governance.yml'
+      - 'docs/SIN-v1.4-TRUST-AUDIT-GOVERNANCE.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sin-v1.4-governance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  governance-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact commit without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Record Node runtime
+        run: node --version
+      - name: Run trust governance and audit tests
+        run: node --test test/sin-v1.4-governance.test.mjs
