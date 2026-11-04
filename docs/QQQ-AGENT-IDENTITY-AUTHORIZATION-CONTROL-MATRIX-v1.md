@@ -94,7 +94,7 @@ For each of the ten NIST controls, implement the positive and negative scenarios
 9. Anomalous tool-call pattern, privilege/context drift, telemetry gap and alert/escalation failure.
 10. Audit append-only enforcement, tamper evidence, sequence gaps, trusted timestamps and independent verification.
 
-**Fail-closed rule:** unknown identity, invalid or expired mandate, missing approval, policy timeout, scope mismatch, missing evidence or unverifiable postcondition blocks consequential action. Preserve a reasoned denial record.
+**Fail-closed rule:** unknown identity; invalid, expired, revoked, wrong-audience or replayed grant/mandate; missing required approval; policy timeout; scope mismatch; missing evidence; or unverifiable postcondition blocks the consequential action. The `QQQ-IAM-04` grant checks are mandatory on every invocation and cannot be skipped because another identity or policy check passed. Preserve a reasoned denial record.
 
 **Isolation rule:** begin with synthetic data and a disposable/offline test harness. Do not use live personal, financial, health, government or production data in these tests.
 
