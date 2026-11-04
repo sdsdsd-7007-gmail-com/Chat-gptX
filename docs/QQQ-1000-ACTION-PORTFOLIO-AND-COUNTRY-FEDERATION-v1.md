@@ -80,14 +80,14 @@ The following references are complementary. Mapping a requirement to a framework
 | Framework / source | QQQ use | Boundary |
 |---|---|---|
 | NIST AI RMF 1.0 and Playbook (Govern, Map, Measure, Manage) | Overall AI risk lifecycle, accountability, context and measurement | NIST states AI RMF 1.0 is being revised; maintain a versioned crosswalk and monitor the revision |
-| NIST AI Agent Standards Initiative (17 Feb 2026) | Interoperable agent protocols and secure agent ecosystem requirements | An initiative, not product certification |
+| NIST AI Agent Standards Initiative (17 Feb 2026) | Standards and protocol development goals for interoperable and secure agent ecosystems | An initiative, not product certification or a source of QQQ-specific requirements |
 | NIST agent identity design tenets (27 Oct 2026) | Identity linkage, delegation attenuation, least/zero standing privilege and audit | Initial design tenets; convert to local requirements and tests |
 | OWASP Top 10 for Agentic Applications 2026 and OWASP GenAI LLM Top 10 2026 | Threat taxonomy, security test selection and controls mapping | Community guidance; does not replace system threat modelling or independent testing |
 | OWASP Agent Control Standard (Sep 2026) | Runtime middleware hooks, inspectability, traceability and portable policy controls | Map required hooks to QQQ execution paths; do not claim implementation without tests |
 | Singapore IMDA Model AI Governance Framework for Agentic AI v1.5 (2026) | Risk bounding, meaningful human checkpoints, lifecycle controls, transparency and training | Voluntary governance guidance; adapt to QQQ scope |
 | ISO/IEC 42001:2023 | Organizational AI management system and continual improvement | Management-system standard; certification is not claimed |
 | ISO/IEC 23894:2023 | AI-specific risk management integration | Guidance; pair with an enterprise risk framework |
-| OECD Digital Government Policy Framework and Digital Government Outlook 2026 | Six digital-government dimensions and whole-of-government delivery, capability and measured outcomes | Comparative design lens; do not turn it into an unsupported country ranking |
+| OECD Digital Government Policy Framework (2020; [official publication](https://www.oecd.org/en/publications/the-oecd-digital-government-policy-framework_f64fed2a-en.html)) and Digital Government Outlook 2026 | Six digital-government dimensions and whole-of-government delivery, capability and measured outcomes | Comparative design lens; do not turn it into an unsupported country ranking |
 | NIST CSF 2.0, ISO/IEC 27001:2022 and ISO 31000 | Cybersecurity, information-security management and enterprise risk integration | Apply controls appropriate to scope and jurisdiction |
 
 Required crosswalk fields: requirement ID; framework/version; clause/control; QQQ capability; implementation artifact; test ID; evidence reference; owner; reviewer; residual risk; and conformance state. Use MAPPED, IMPLEMENTED, TESTED and INDEPENDENTLY_REVIEWED as separate states.
@@ -159,7 +159,7 @@ Do not start a later wave because earlier documentation exists. Each wave requir
 | Public/service value | Verified before/after outcome change | Disclose attribution uncertainty and affected population |
 | Resilience | Restore tests passed / restore tests attempted; recovery time | A backup is not proven recoverable until restored |
 
-Graphs must use actual dated observations only; show missing periods as gaps; separate actuals, estimates, targets, forecasts and synthetic fixtures. Never use synthetic test data as operational progress.
+Graphs must use dated data points; show missing periods as gaps; keep actuals, estimates, targets, forecasts and synthetic fixtures in separate series. Never use synthetic test data as operational progress.
 
 ## 10. First recommended implementation tickets
 
