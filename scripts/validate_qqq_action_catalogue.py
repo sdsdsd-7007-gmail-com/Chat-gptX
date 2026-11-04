@@ -26,6 +26,20 @@ DOMAIN_IDS = {
     "LEG-19", "TEC-20", "RES-21", "SUS-22", "GOV-23", "EDU-24",
 }
 PORTFOLIOS = {f"QQQ-PORT-{letter}" for letter in "ABCDEFGHIJ"}
+PORTFOLIO_LIFECYCLE = {
+    "QQQ-PORT-A": "STRATEGIC_FRAMING",
+    "QQQ-PORT-B": "MODEL_AND_DECOMPOSE",
+    "QQQ-PORT-C": "DISCOVER_AND_SOURCE",
+    "QQQ-PORT-D": "VALIDATE_DATA",
+    "QQQ-PORT-E": "ANALYZE_RELATIONSHIPS",
+    "QQQ-PORT-F": "RESEARCH_AND_TEST",
+    "QQQ-PORT-G": "RECOMMEND_OPTIONS",
+    "QQQ-PORT-H": "PLAN_AUTHORIZED_ACTION",
+    "QQQ-PORT-I": "VERIFY_AND_MONITOR",
+    "QQQ-PORT-J": "COUNTRY_FEDERATION_AND_LEARNING",
+}
+COUNTRY_SCOPE_PREFIX = "Country-specific"
+GLOBAL_SCOPE_PREFIX = "Global design template"
 LEVEL_COUNTS = {"STRATEGIC": 300, "CONCEPTUAL": 300, "TACTICAL": 400}
 STAGES = {
     "STRATEGIC_FRAMING", "MODEL_AND_DECOMPOSE", "DISCOVER_AND_SOURCE",
@@ -122,6 +136,24 @@ def validate_rows(rows: list[dict[str, str]]) -> None:
         fail(f"each lifecycle stage must have 100 candidates: {dict(stage_counts)}")
 
     for row in rows:
+        expected_stage = PORTFOLIO_LIFECYCLE[row["portfolio_id"]]
+        if row["lifecycle_stage"] != expected_stage:
+            fail(
+                f"{row['action_id']}: {row['portfolio_id']} requires lifecycle "
+                f"{expected_stage}, got {row['lifecycle_stage']}"
+            )
+
+        expected_scope = (
+            COUNTRY_SCOPE_PREFIX
+            if row["domain_id"] in DOMAIN_IDS
+            else GLOBAL_SCOPE_PREFIX
+        )
+        if not row["country_scope_rule"].startswith(expected_scope):
+            fail(
+                f"{row['action_id']}: {row['domain_id']} requires country-scope "
+                f"rule beginning {expected_scope!r}"
+            )
+
         expected_workstream = SUBPROJECT_ROUTING.get(row["subproject_view"])
         if expected_workstream is None or row["canonical_workstream"] != expected_workstream:
             fail(
