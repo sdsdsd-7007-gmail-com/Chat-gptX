@@ -29,7 +29,7 @@ class CatalogueValidationTests(unittest.TestCase):
             validate_rows(self.rows)
 
     def test_full_permissions_language_is_rejected(self) -> None:
-        for phrase in ("full permissions", "full_permissions", "all-permissions"):
+        for phrase in ("full permissions", "full_permissions", "all-permissions", "superuser", "all privileges", "all_privileges"):
             with self.subTest(phrase=phrase):
                 rows = [row.copy() for row in self.rows]
                 rows[0]["permission_candidate"] = phrase
