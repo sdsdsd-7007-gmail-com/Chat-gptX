@@ -256,7 +256,7 @@ Reference: https://sre.google/workbook/error-budget-policy/
 
 ### 10.1 EN 18286:2026 / EU AI Act
 
-The European Commission published EN 18286:2026 in the Official Journal on 19 October 2026. The Commission describes it as a harmonised quality-management standard supporting the Article 17 requirements for providers of high-risk AI systems; the presumption of conformity is limited to the Article 17 requirements covered by that standard. It is designed to sit alongside broader management systems such as ISO/IEC 42001, not to replace them or certify every AI component automatically.
+The European Commission published the reference to EN 18286:2026 in the Official Journal on 19 October 2026. The Commission describes it as a harmonised quality-management standard supporting the Article 17 requirements for providers of high-risk AI systems; the presumption of conformity is limited to the Article 17 requirements covered by that standard. It is designed to sit alongside broader management systems such as ISO/IEC 42001, not to replace them or certify every AI component automatically.
 
 Project Q must first determine whether a specific system falls within AI Act scope, its classification and the organization's provider/deployer role. Only then can the relevant controls be mapped. A signed digest of a report is not legal conformity.
 
