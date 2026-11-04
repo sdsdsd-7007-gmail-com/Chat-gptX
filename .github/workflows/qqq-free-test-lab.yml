@@ -1,0 +1,122 @@
+name: QQQ Free Test Lab
+
+on:
+  push:
+    branches:
+      - qqq-free-test-lab-v1
+    paths:
+      - "supabase/**"
+      - ".github/workflows/qqq-free-test-lab.yml"
+  pull_request:
+    paths:
+      - "supabase/**"
+      - ".github/workflows/qqq-free-test-lab.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qqq-free-test-lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    name: Required QQQ source readiness
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - name: Validate reviewed QQQ migration manifest and QQQ tests
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+          fail() {
+            echo "::error::$1"
+            exit 1
+          }
+
+          for path in supabase/config.toml supabase/functions/qqq-read-api/index.ts supabase/qqq-migration-manifest.json; do
+            [ -s "$path" ] || fail "Required QQQ source or reviewed migration manifest is missing: $path"
+          done
+
+          manifest="supabase/qqq-migration-manifest.json"
+          jq -e '
+            .schema_version == 1 and
+            .project == "QQQ" and
+            .review_status == "approved" and
+            (.reviewed_by | type == "string" and length > 0) and
+            (.review_reference | type == "string" and length > 0) and
+            (.reviewed_at | type == "string" and length > 0) and
+            (.migrations | type == "array" and length > 0) and
+            all(.migrations[];
+              (.version | type == "string" and test("^[0-9]{14}$")) and
+              (.file | type == "string" and startswith("supabase/migrations/")) and
+              ((.version) as $version | (.file | split("/")[-1] | startswith($version + "_"))) and
+              (.sha256 | test("^[a-f0-9]{64}$"))
+            )
+          ' "$manifest" >/dev/null || fail "QQQ migration manifest is invalid or lacks attributable approval metadata."
+
+          mapfile -t migration_files < <(find supabase/migrations -type f -name '*.sql' -print | sort)
+          [ "${#migration_files[@]}" -gt 0 ] || fail "No SQL migrations found recursively under supabase/migrations/."
+
+          mapfile -t manifest_files < <(jq -r '.migrations[].file' "$manifest" | sort)
+          [ "${#manifest_files[@]}" -eq "${#migration_files[@]}" ] || fail "Manifest migration count does not match repository SQL migration count."
+
+          for file in "${migration_files[@]}"; do
+            grep -Fxq "$file" <(printf '%s\n' "${manifest_files[@]}") || fail "Migration is not covered by the reviewed manifest: $file"
+            expected="$(jq -r --arg file "$file" '.migrations[] | select(.file == $file) | .sha256' "$manifest")"
+            actual="$(sha256sum "$file" | awk '{print $1}')"
+            [ "$expected" = "$actual" ] || fail "Migration SHA-256 mismatch: $file"
+          done
+
+          [ -s supabase/tests ] || fail "supabase/tests is missing."
+          mapfile -t test_files < <(find supabase/tests -type f -name '*.sql' -print | sort)
+          [ "${#test_files[@]}" -gt 0 ] || fail "No SQL tests found recursively beneath supabase/tests/."
+          qqq_test_found=0
+          for file in "${test_files[@]}"; do
+            if grep -Eiq -- '--[[:space:]]*QQQ_TEST_SUITE:[[:space:]]*[A-Za-z0-9._-]+' "$file"; then
+              qqq_test_found=1
+              break
+            fi
+          done
+          [ "$qqq_test_found" -eq 1 ] || fail "No QQQ-specific SQL test marker found (expected: -- QQQ_TEST_SUITE: <suite-name>)."
+
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "Reviewed QQQ manifest, migration hashes, and recursive QQQ test discovery validated."
+
+  local-tests:
+    name: Isolated local Supabase tests
+    needs: preflight
+    if: needs.preflight.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@45a513f8c64c0bc8e0e3dfe572b5c95be85f6359
+        with:
+          version: 3.0.0
+
+      - name: Show CLI version
+        run: supabase --version
+
+      - name: Start isolated local Supabase stack
+        run: supabase start
+
+      - name: Run database tests
+        run: supabase test db
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop --no-backup
