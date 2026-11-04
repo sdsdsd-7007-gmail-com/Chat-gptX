@@ -198,7 +198,7 @@ test('reconciliation rejects an authoritative epoch newer than the fenced epoch'
   const built = createAcceptanceRecord(input({ writerEpoch: 5 }));
   const stores = createStores();
   await publishApprovalAcceptance({ record: built.record, ...stores });
-  assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 })).reason, 'WRITER_FENCE_NOT_CONFIRMED');
+  assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 })).reason, 'AUTHORITATIVE_ACCEPTANCE_PENDING_OR_STALE_EPOCH');
 });
 
 test('reconciliation hashes the stored WORM payload rather than trusting eventDigest alone', async () => {
