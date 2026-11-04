@@ -15,6 +15,9 @@ export function evaluateSubengine(engineId, input = {}) {
   if (signal === 'pass' && evidenceReferences.length === 0) {
     return { engineId, status: 'NOT_VERIFIED', decision: 'INVESTIGATE', severity: HIGH_IMPACT.has(engineId) ? 'CRITICAL' : 'HIGH', evidenceReferences: [], reason: 'A pass signal requires at least one evidence reference.' };
   }
+  if (signal === 'not_applicable' && HIGH_IMPACT.has(engineId)) {
+    return { engineId, status: 'NOT_VERIFIED', decision: 'INVESTIGATE', severity: 'CRITICAL', evidenceReferences, reason: 'Not-applicable is not accepted for high-impact engines; supply an explicit pass or fail signal with registered evidence.' };
+  }
   if (signal === 'not_applicable' && (reason.length === 0 || evidenceReferences.length === 0)) {
     const missing = [];
     if (reason.length === 0) missing.push('a recorded rationale');
