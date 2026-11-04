@@ -13,12 +13,14 @@ export function isVerifiedApprovalSet(value){return Array.isArray(value)&&verifi
  * sources. nonceStore.consume must atomically reject previously consumed nonces.
  * No caller-supplied "verified" boolean is trusted.
  */
-export async function verifySignedApproval({attestation,expectedAction,expectedResourceId,requiredRole,requiredScope,expectedManifestId,expectedBackupId,expectedArtifactSha256,at,keyDirectory,identityProvider,acceptanceCoordinator}={}) {
+export async function verifySignedApproval({attestation,expectedAction,expectedResourceId,requiredRole,requiredScope,expectedManifestId,expectedBackupId,expectedArtifactSha256,expectedTenantId,expectedAudience,at,keyDirectory,identityProvider,acceptanceCoordinator}={}) {
   if(!attestation||!attestation.payload||!attestation.signature||!['getKey'].every(m=>typeof keyDirectory?.[m]==='function')||
     typeof identityProvider?.getPrincipal!=='function'||typeof acceptanceCoordinator?.acceptApproval!=='function')return{valid:false,reason:'APPROVAL_TRUST_ADAPTERS_REQUIRED'};
   const p=attestation.payload, s=attestation.signature;
   if(![p.approverId,p.tenantId,p.subjectId,p.audience,p.action,p.resourceId,p.role,p.scope,p.nonce,p.issuedAt,p.expiresAt,s.keyId,s.algorithm,s.value].every(v=>typeof v==='string'&&v.length>0)||s.algorithm!=='Ed25519'||!iso(at)||!iso(p.issuedAt)||!iso(p.expiresAt))return{valid:false,reason:'INVALID_APPROVAL_ATTESTATION'};
   if(p.action!==expectedAction||p.resourceId!==expectedResourceId||p.role!==requiredRole||p.scope!==requiredScope||
+    (expectedTenantId!==undefined&&p.tenantId!==expectedTenantId)||
+    (expectedAudience!==undefined&&p.audience!==expectedAudience)||
     (expectedManifestId!==undefined&&p.manifestId!==expectedManifestId)||
     (expectedBackupId!==undefined&&p.backupId!==expectedBackupId)||
     (expectedArtifactSha256!==undefined&&p.artifactSha256!==expectedArtifactSha256))return{valid:false,reason:'APPROVAL_CLAIM_MISMATCH'};
@@ -42,7 +44,7 @@ export async function verifySignedApproval({attestation,expectedAction,expectedR
   } catch { return {valid:false,reason:'APPROVAL_TRUST_PROVIDER_FAILURE'}; }
 }
 
-export async function verifyDistinctApprovalSet({attestations,minimum=2,requesterId,expectedAction,expectedResourceId,requiredRole,requiredScope,expectedManifestId,expectedBackupId,expectedArtifactSha256,at,keyDirectory,identityProvider,acceptanceCoordinator,trustedClock}={}) {
+export async function verifyDistinctApprovalSet({attestations,minimum=2,requesterId,expectedAction,expectedResourceId,requiredRole,requiredScope,expectedManifestId,expectedBackupId,expectedArtifactSha256,expectedTenantId,expectedAudience,at,keyDirectory,identityProvider,acceptanceCoordinator,trustedClock}={}) {
   if(!Array.isArray(attestations)||!Number.isSafeInteger(minimum)||minimum<1)return{valid:false,reason:'INVALID_APPROVAL_SET'};
   if(attestations.length<minimum)return{valid:false,reason:'INSUFFICIENT_DISTINCT_APPROVALS'};
   const declaredIds=attestations.map(a=>a?.payload?.approverId);
@@ -54,7 +56,7 @@ export async function verifyDistinctApprovalSet({attestations,minimum=2,requeste
   if(!iso(trustedAt))return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE'};
   const results=[];
   for(const attestation of attestations){
-    const result=await verifySignedApproval({attestation,expectedAction,expectedResourceId,requiredRole,requiredScope,expectedManifestId,expectedBackupId,expectedArtifactSha256,at:trustedAt,keyDirectory,identityProvider,acceptanceCoordinator});
+    const result=await verifySignedApproval({attestation,expectedAction,expectedResourceId,requiredRole,requiredScope,expectedManifestId,expectedBackupId,expectedArtifactSha256,expectedTenantId,expectedAudience,at:trustedAt,keyDirectory,identityProvider,acceptanceCoordinator});
     if(!result.valid)return{valid:false,reason:result.reason};
     if(result.approverId===requesterId)return{valid:false,reason:'REQUESTER_CANNOT_APPROVE'};
     if(results.some(r=>r.approverId===result.approverId))return{valid:false,reason:'DUPLICATE_APPROVER'};
@@ -90,9 +92,13 @@ export async function recoverKeyWithSignedApprovals({attestations,requesterId:ca
     return{valid:false,reason:'MANIFEST_ISSUER_MUST_BE_INDEPENDENT_OF_REQUESTER',stage:'MANIFEST_VERIFICATION'};
   let targetKey;
   try { targetKey=await trust?.keyDirectory?.getKey?.(keyId); } catch { return{valid:false,reason:'RECOVERY_TARGET_KEY_LOOKUP_FAILED',stage:'TRUST_BOUNDARY'}; }
+  const expectedTenantId=targetKey?.tenantId;
+  const expectedAudience=trust?.approvalAudience;
+  if(typeof expectedTenantId!=='string'||!expectedTenantId||activeActor.tenantId!==expectedTenantId||typeof expectedAudience!=='string'||!expectedAudience)
+    return{valid:false,reason:'RECOVERY_TENANT_OR_AUDIENCE_CONTEXT_REQUIRED',stage:'TRUST_BOUNDARY'};
   if(!targetKey||!Array.isArray(targetKey.backupCustodianIds)||!targetKey.backupCustodianIds.includes(issuerId))
     return{valid:false,reason:'MANIFEST_ISSUER_NOT_AUTHORIZED_FOR_TARGET_KEY',stage:'MANIFEST_VERIFICATION'};
-  const authorization=await verifyDistinctApprovalSet({attestations,minimum:2,requesterId:authenticatedActorId,expectedAction:'RECOVER_KEY',expectedResourceId:keyId,requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',expectedManifestId:manifest.manifest.manifestId,expectedBackupId:manifest.manifest.backupId,expectedArtifactSha256:manifest.manifest.artifactSha256,at:trustedAt,keyDirectory:trust?.keyDirectory,identityProvider:trust?.identityProvider,acceptanceCoordinator:trust?.acceptanceCoordinator,trustedClock:{now:async()=>trustedAt}});
+  const authorization=await verifyDistinctApprovalSet({attestations,minimum:2,requesterId:authenticatedActorId,expectedAction:'RECOVER_KEY',expectedResourceId:keyId,requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',expectedManifestId:manifest.manifest.manifestId,expectedBackupId:manifest.manifest.backupId,expectedArtifactSha256:manifest.manifest.artifactSha256,expectedTenantId,expectedAudience,at:trustedAt,keyDirectory:trust?.keyDirectory,identityProvider:trust?.identityProvider,acceptanceCoordinator:trust?.acceptanceCoordinator,trustedClock:{now:async()=>trustedAt}});
   if(!authorization.valid)return{valid:false,reason:authorization.reason,stage:'AUTHORIZATION'};
   if(authorization.approvals.some(a=>a.approverId===issuerId))
     return{valid:false,reason:'MANIFEST_ISSUER_CANNOT_APPROVE',stage:'AUTHORIZATION'};
@@ -118,7 +124,13 @@ export async function emergencyRevokeWithSignedApproval({attestation,actorId,key
   try { currentActor=await trust?.identityProvider?.getPrincipal?.(authenticatedActorId); } catch { return{valid:false,reason:'AUTHENTICATED_ACTOR_LOOKUP_FAILED',stage:'TRUST_BOUNDARY'}; }
   if(!currentActor||currentActor.subjectId!==authenticatedActorId||currentActor.status!=='ACTIVE')
     return{valid:false,reason:'AUTHENTICATED_ACTOR_NOT_ACTIVE',stage:'TRUST_BOUNDARY'};
-  const authorization=await verifyDistinctApprovalSet({attestations:[attestation],minimum:1,requesterId:authenticatedActorId,expectedAction:'EMERGENCY_REVOKE',expectedResourceId:keyId,requiredRole:'INCIDENT_COMMANDER',requiredScope:'SIN:KEY_REVOCATION',at:trustedAt,keyDirectory:trust?.keyDirectory,identityProvider:trust?.identityProvider,acceptanceCoordinator:trust?.acceptanceCoordinator,trustedClock:{now:async()=>trustedAt}});
+  let targetKey;
+  try { targetKey=await trust?.keyDirectory?.getKey?.(keyId); } catch { return{valid:false,reason:'REVOCATION_TARGET_KEY_LOOKUP_FAILED',stage:'TRUST_BOUNDARY'}; }
+  const expectedTenantId=targetKey?.tenantId;
+  const expectedAudience=trust?.approvalAudience;
+  if(typeof expectedTenantId!=='string'||!expectedTenantId||currentActor.tenantId!==expectedTenantId||typeof expectedAudience!=='string'||!expectedAudience)
+    return{valid:false,reason:'REVOCATION_TENANT_OR_AUDIENCE_CONTEXT_REQUIRED',stage:'TRUST_BOUNDARY'};
+  const authorization=await verifyDistinctApprovalSet({attestations:[attestation],minimum:1,requesterId:authenticatedActorId,expectedTenantId,expectedAudience,expectedAction:'EMERGENCY_REVOKE',expectedResourceId:keyId,requiredRole:'INCIDENT_COMMANDER',requiredScope:'SIN:KEY_REVOCATION',at:trustedAt,keyDirectory:trust?.keyDirectory,identityProvider:trust?.identityProvider,acceptanceCoordinator:trust?.acceptanceCoordinator,trustedClock:{now:async()=>trustedAt}});
   if(!authorization.valid)return{valid:false,reason:authorization.reason,stage:'AUTHORIZATION'};
   return emergencyRevokeKey({keyId,incidentId,actorId:authenticatedActorId,at:trustedAt,approvals:authorization.approvals,keyDirectory,auditSink});
 }
