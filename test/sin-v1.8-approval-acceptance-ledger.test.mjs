@@ -37,7 +37,7 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false } = {
   let ttlSuspended = false;
   const nonceOutboxStore = {
     async transactAcceptance(record, options) {
-      if (options.atomic !== true || options.writerEpoch !== record.writerEpoch || fenced) return { accepted: false };
+      if (options.atomic !== true || options.writerEpoch !== record.writerEpoch || options.writerEpoch !== activeEpoch || fenced) return { accepted: false };
       const issuerNonce = record.authenticatedIssuerId + ':' + record.nonce;
       if (records.has(record.acceptanceId) || consumedIssuerNonces.has(issuerNonce)) return { accepted: false };
       consumedIssuerNonces.add(issuerNonce);
@@ -291,4 +291,51 @@ test('retention policy rejects unapproved, missing and unsafe duration configura
     assert.equal(result.valid, false);
     assert.equal(result.reason, 'APPROVED_RETENTION_POLICY_REQUIRED');
   }
+});
+
+
+test('concurrent changed-context redemption of one issuer-scoped nonce succeeds exactly once', async () => {
+  const stores = createStores();
+  const first = createAcceptanceRecord(input()).record;
+  const second = createAcceptanceRecord(input({ action: 'ROTATE_KEY', resourceId: 'key-43' })).record;
+  const results = await Promise.all([
+    publishApprovalAcceptance({ record: first, ...stores, retentionPolicy }),
+    publishApprovalAcceptance({ record: second, ...stores, retentionPolicy })
+  ]);
+  assert.equal(results.filter(result => result.valid).length, 1);
+  assert.equal(results.filter(result => result.reason === 'ATOMIC_NONCE_OUTBOX_TRANSACTION_REJECTED').length, 1);
+  assert.equal(stores.records.size, 1);
+});
+
+test('atomic transaction rejects a stale writer epoch before nonce or outbox persistence', async () => {
+  const stores = createStores();
+  const stale = createAcceptanceRecord(input({ writerEpoch: 3 })).record;
+  const result = await publishApprovalAcceptance({ record: stale, ...stores, retentionPolicy });
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'ATOMIC_NONCE_OUTBOX_TRANSACTION_REJECTED');
+  assert.equal(stores.records.size, 0);
+});
+
+test('reconciliation rejects altered enumerated WORM record content despite matching digest metadata', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores();
+  assert.equal((await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy })).valid, true);
+  const originalList = stores.wormAudit.listAcceptanceEvents;
+  stores.wormAudit.listAcceptanceEvents = async () => {
+    const events = await originalList();
+    return events.map(event => ({ ...event, record: { ...event.record, resourceId: 'tampered-key' } }));
+  };
+  const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4, retentionPolicy });
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'ACCEPTANCE_LEDGER_MISSING_OR_MISMATCHED');
+});
+
+test('reconciliation rejects a WORM version different from the committed outbox version', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores();
+  assert.equal((await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy })).valid, true);
+  stores.wormAudit.listAcceptanceEvents = async () => [...stores.ledger.values()].map(event => ({ ...event, objectVersionId: 'uncommitted-version' }));
+  const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4, retentionPolicy });
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'RECONCILIATION_WORM_RETENTION_UNVERIFIED');
 });
