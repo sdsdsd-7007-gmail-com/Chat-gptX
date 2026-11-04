@@ -76,7 +76,7 @@ export async function preflightProductionAdapters(adapters = {}, expectedKeyPins
       if (missing.length === 0 && metadataOk) {
         try {
           const actual = await withDeadline(() => adapter.getKeyMetadata());
-          keyMetadataOk = validateKeyMetadata(actual, expectedKeyPins.keyManagement);
+          keyMetadataOk = validateKeyMetadata(actual, expectedKeyPins?.keyManagement);
           keyMetadata = {
             ok: keyMetadataOk,
             reason: keyMetadataOk ? null : "KEY_METADATA_MISMATCH",
