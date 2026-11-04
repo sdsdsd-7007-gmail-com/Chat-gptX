@@ -5,15 +5,19 @@
 **Disposition:** PRE-FLIGHT ONLY / PRODUCTION HOLD
 
 ## Decision
+
 The proposed federation request is a strategic objective, not evidence that eleven nodes are already linked or that federation is ready to activate. No cluster contexts, cloud accounts, network topology, Istio installations, CA trust material, gateway addresses, service exports, RPO/RTO targets or owners were supplied. No live federation change is therefore claimed or performed.
 
 ## Required architecture choice
+
 Choose either Istio multi-primary or primary-remote, and decide whether clusters share a network with direct Pod-to-Pod connectivity or require separate network gateways. Establish a mesh ID, unique cluster names, network labels, compatible Istio revisions, trusted CA roots and a reviewed remote-cluster access model. For separate networks, provide reachable east-west gateways and expose only explicitly approved services. Validate every cluster independently before enabling cross-cluster routes.
 
 ## Review of the submitted script
+
 The proposed MeshPolicy resource is not the current Istio resource model. PeerAuthentication and DestinationRule are separate resources. The TLS 1.3 cipher suite names do not prove a post-quantum key exchange. A LoadBalancer Service in one cluster does not federate remote clusters. The loop containing sleep does not synchronize state. Listing local endpoints does not demonstrate remote service discovery or failover. Zero latency is not a realistic acceptance target.
 
 ## Safe execution sequence
+
 1. Read-only inventory of explicitly named cluster contexts, namespaces, node readiness, Istio control-plane versions and gateway services.
 2. Verify cluster ownership, identity, network reachability, CA trust, service CIDRs, firewall boundaries and operational access.
 3. Select a topology and produce cluster-specific reviewed configuration; do not apply generic manifests to unknown clusters.
@@ -23,12 +27,15 @@ The proposed MeshPolicy resource is not the current Istio resource model. PeerAu
 7. Obtain independent review and signed release authorization before any production promotion.
 
 ## Operating guardrails
+
 No broad wildcard RBAC, no shared master ServiceAccount, no automatic policy mutation, no arbitrary RL-selected actions and no Odoo-originated cluster commands. Keep the observer read-only. Any future remediation must be allowlisted, idempotent, rate-limited, approved where consequential, verified after execution and reversible.
 
 ## Timeline and evidence
+
 The earlier timestamps and labels for federation remain USER-SUPPLIED / UNVERIFIED until correlated with cluster API evidence, Istio configuration, certificate identity, cross-cluster service probes and failover drill records. A created branch or a passing documentation test is repository evidence only, not runtime evidence.
 
 ## Official references
+
 - Istio multicluster overview: https://istio.io/latest/docs/setup/install/multicluster/
 - Primary-remote model: https://istio.io/latest/docs/setup/install/multicluster/primary-remote/
 - Multi-primary model: https://istio.io/latest/docs/setup/install/multicluster/multi-primary/
