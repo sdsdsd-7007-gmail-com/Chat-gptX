@@ -80,7 +80,7 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false } = {
     },
     async listAcceptanceEvents() { return [...ledger.values()]; }
   };
-  return { nonceOutboxStore, wormAudit, records, ledger };
+  const trustedClock = { now: async () => '2026-11-04T10:00:00.000Z' };\n  return { nonceOutboxStore, wormAudit, records, ledger, trustedClock };
 }
 
 test('acceptance binds authenticated issuer, nonce, complete request digest and writer epoch', () => {
@@ -338,4 +338,24 @@ test('reconciliation rejects a WORM version different from the committed outbox 
   const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4, retentionPolicy });
   assert.equal(result.valid, false);
   assert.equal(result.reason, 'RECONCILIATION_WORM_RETENTION_UNVERIFIED');
+});
+
+
+test('publication and reconciliation fail closed when trusted time is unavailable', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores();
+  const withoutClock = { ...stores, trustedClock: undefined };
+  const publish = await publishApprovalAcceptance({ record: built.record, ...withoutClock, retentionPolicy });
+  assert.equal(publish.reason, 'TRUSTED_CLOCK_UNAVAILABLE');
+  assert.equal(stores.records.size, 0);
+  const reconcile = await reconcileAcceptanceEvidence({ ...withoutClock, expectedWriterEpoch: 4, retentionPolicy });
+  assert.equal(reconcile.reason, 'TRUSTED_CLOCK_UNAVAILABLE');
+});
+
+test('retry fails closed when trusted time is unavailable', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores({ crashBeforeAppend: true });
+  await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy });
+  const retry = await retryPendingAcceptance({ record: built.record, ...stores, trustedClock: undefined, retentionPolicy });
+  assert.equal(retry.reason, 'TRUSTED_CLOCK_UNAVAILABLE');
 });
