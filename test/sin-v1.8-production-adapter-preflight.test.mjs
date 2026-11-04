@@ -87,6 +87,15 @@ test("a provider health check that never settles fails closed at its deadline", 
   assert.equal(result.checks.find(check => check.adapter === "identityProvider").health.reason, "HEALTH_CHECK_TIMEOUT");
 });
 
+test("key-management metadata lookup that never settles fails closed", async () => {
+  const adapters = fixture();
+  adapters.keyManagement.getKeyMetadata = () => new Promise(() => {});
+  const result = await preflightProductionAdapters(adapters);
+  assert.equal(result.ready, false);
+  assert.equal(result.releaseAllowed, false);
+  assert.equal(result.checks.find(check => check.adapter === "keyManagement").keyMetadata.reason, "KEY_METADATA_TIMEOUT");
+});
+
 test("key-management metadata must match the pinned Ed25519 signing key", async () => {
   const invalidMetadata = [
     { keyArn: "arn:aws:kms:ap-south-1:111122223333:key/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" },
