@@ -2,6 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { preflightProductionAdapters } from "../src/sin/production-adapter-preflight.mjs";
 
+const expectedRetentionPolicy = { approved: true, policyId: "SIN-STAGING-RETENTION-2026-01" };
+const expectedCloudTrail = {
+  trailArn: "arn:aws:cloudtrail:ap-south-1:111122223333:trail/SIN-ORG-STAGING",
+  auditBucketName: "sin-audit-staging",
+  homeRegion: "ap-south-1",
+};
+
 const expectedKeyPin = {
   keyArn: "arn:aws:kms:ap-south-1:111122223333:key/12345678-1234-1234-1234-123456789012",
   keyVersion: "sin-signing-v1",
@@ -13,14 +20,19 @@ const expectedKeyPin = {
 };
 
 async function runPreflight(adapters) {
-  return preflightProductionAdapters(adapters, { keyManagement: expectedKeyPin });
+  return preflightProductionAdapters(adapters, {
+    keyManagement: expectedKeyPin,
+    retentionPolicy: expectedRetentionPolicy,
+    cloudTrail: expectedCloudTrail,
+  });
 }
 
 const methods = {
   identityProvider: ["getPrincipal"],
   keyManagement: ["getKeyMetadata", "sign", "verify"],
   trustedClock: ["now"],
-  nonceStore: ["getCurrentWriterEpoch", "transactAcceptance", "getAcceptanceOutbox", "markLedgerCommitted", "listAcceptanceRecords", "fenceAndDrainWriter", "suspendTtlCleanup"],
+  nonceStore: ["getCurrentWriterEpoch", "transactAcceptance", "getAcceptanceOutbox", "markLedgerCommitted", "listAcceptanceRecords", "fenceAndDrainWriter", "suspendTtlCleanup", "verifyRetentionConfiguration"],
+  cloudTrail: ["verifyOrganizationCoverage"],
   immutableBackup: ["getObjectVersion", "readObject", "verifyRetention"],
   wormAudit: ["appendOrGet", "verifyRetention", "listAcceptanceEvents"],
   timestampAuthority: ["stamp", "verify"],
@@ -48,7 +60,23 @@ function fixture(overrides = {}) {
           keyPolicyDigest: "a".repeat(64),
         }),
       } : {}),
-      ...(name === "nonceStore" ? { atomicConsume: true, atomicNonceOutbox: true } : {}),
+      ...(name === "nonceStore" ? {
+        atomicConsume: true,
+        atomicNonceOutbox: true,
+        verifyRetentionConfiguration: async () => ({ valid: true, policyId: expectedRetentionPolicy.policyId, ttlDeletionDisabled: true }),
+      } : {}),
+      ...(name === "cloudTrail" ? {
+        verifyOrganizationCoverage: async () => ({
+          valid: true,
+          trailArn: expectedCloudTrail.trailArn,
+          homeRegion: expectedCloudTrail.homeRegion,
+          auditBucketName: expectedCloudTrail.auditBucketName,
+          organizationTrail: true,
+          multiRegion: true,
+          logging: true,
+          coverageDigest: "b".repeat(64),
+        }),
+      } : {}),
       ...(["immutableBackup", "wormAudit"].includes(name) ? { retentionLockEnforced: true } : {}),
     };
   }
@@ -173,4 +201,25 @@ test("production metadata is rejected by the staging-only preflight", async () =
   adapters.identityProvider.environment = "production";
   const result = await runPreflight(adapters);
   assert.equal(result.ready, false);
+});
+
+
+test("preflight rejects nonce cleanup that is not disabled during retention", async () => {
+  const adapters = fixture();
+  adapters.nonceStore.verifyRetentionConfiguration = async () => ({
+    valid: true, policyId: expectedRetentionPolicy.policyId, ttlDeletionDisabled: false
+  });
+  const result = await runPreflight(adapters);
+  assert.equal(result.ready, false);
+  assert.equal(result.checks.find(check => check.adapter === "nonceStore").nonceRetention.ok, false);
+});
+
+test("preflight rejects missing organization-wide CloudTrail data-event coverage", async () => {
+  const adapters = fixture();
+  adapters.cloudTrail.verifyOrganizationCoverage = async () => ({
+    valid: false, reason: "CLOUDTRAIL_S3_OBJECT_DATA_COVERAGE_MISSING"
+  });
+  const result = await runPreflight(adapters);
+  assert.equal(result.ready, false);
+  assert.equal(result.checks.find(check => check.adapter === "cloudTrail").cloudTrailCoverage.ok, false);
 });
