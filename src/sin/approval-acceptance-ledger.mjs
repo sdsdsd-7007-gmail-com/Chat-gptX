@@ -141,7 +141,8 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
       return { valid: false, reason: 'WORM_EXACT_VERSION_RETENTION_NOT_VERIFIED' };
     }
     const verifiedAt = await readTrustedTime(trustedClock);
-    if (!verifiedAt || Date.parse(retention.retainUntil) <= Date.parse(verifiedAt)) {
+    if (!verifiedAt || Date.parse(verifiedAt) < Date.parse(trustedNow) ||
+        Date.parse(retention.retainUntil) <= Date.parse(verifiedAt)) {
       return { valid: false, reason: 'WORM_RETENTION_EXPIRED_AT_FINAL_CHECK' };
     }
 
@@ -218,7 +219,8 @@ export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAud
       return { valid: false, reason: 'WORM_EXACT_VERSION_RETENTION_NOT_VERIFIED' };
     }
     const verifiedAt = await readTrustedTime(trustedClock);
-    if (!verifiedAt || Date.parse(retention.retainUntil) <= Date.parse(verifiedAt)) {
+    if (!verifiedAt || Date.parse(verifiedAt) < Date.parse(trustedNow) ||
+        Date.parse(retention.retainUntil) <= Date.parse(verifiedAt)) {
       return { valid: false, reason: 'WORM_RETENTION_EXPIRED_AT_FINAL_CHECK' };
     }
     if (existing.status === 'LEDGER_COMMITTED') {
@@ -268,7 +270,10 @@ export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit,
       return { valid: false, reason: 'WRITER_FENCE_NOT_CONFIRMED' };
     }
     const ttl = await nonceOutboxStore.suspendTtlCleanup();
-    if (ttl?.suspended !== true) return { valid: false, reason: 'TTL_CLEANUP_NOT_SUSPENDED' };
+    if (ttl?.suspended !== true || !ttl.evidence || !id(ttl.evidence.barrierId) ||
+        !id(ttl.evidence.actorId) || !iso(ttl.evidence.recordedAt)) {
+      return { valid: false, reason: 'TTL_CLEANUP_NOT_SUSPENDED' };
+    }
 
     const [authoritative, ledger] = await Promise.all([
       nonceOutboxStore.listAcceptanceRecords({ consistent: true }),
@@ -278,6 +283,7 @@ export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit,
       return { valid: false, reason: 'RECONCILIATION_SNAPSHOT_INVALID' };
     }
     const byId = new Map();
+    const verifiedRetainUntilById = new Map();
     for (const event of ledger) {
       if (!event || !id(event.acceptanceId) || byId.has(event.acceptanceId)) {
         return { valid: false, reason: 'LEDGER_DUPLICATE_OR_INVALID_ACCEPTANCE_ID' };
@@ -295,10 +301,12 @@ export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit,
         return { valid: false, reason: 'RECONCILIATION_WORM_RETENTION_UNVERIFIED' };
       }
       const verifiedAt = await readTrustedTime(trustedClock);
-      if (!verifiedAt || Date.parse(retention.retainUntil) <= Date.parse(verifiedAt)) {
+      if (!verifiedAt || Date.parse(verifiedAt) < Date.parse(trustedNow) ||
+        Date.parse(retention.retainUntil) <= Date.parse(verifiedAt)) {
         return { valid: false, reason: 'RECONCILIATION_WORM_RETENTION_EXPIRED_AT_FINAL_CHECK' };
       }
       byId.set(event.acceptanceId, event);
+      verifiedRetainUntilById.set(event.acceptanceId, retention.retainUntil);
     }
     const seen = new Set();
     for (const item of authoritative) {
@@ -329,6 +337,11 @@ export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit,
       }
     }
     if (byId.size !== seen.size) return { valid: false, reason: 'LEDGER_HAS_EXTRA_ACCEPTANCE_EVENTS' };
+    const finalTrustedAt = await readTrustedTime(trustedClock);
+    if (!finalTrustedAt || Date.parse(finalTrustedAt) < Date.parse(trustedNow) ||
+        [...verifiedRetainUntilById.values()].some(until => Date.parse(until) <= Date.parse(finalTrustedAt))) {
+      return { valid: false, reason: 'RECONCILIATION_FINAL_TRUSTED_TIME_CHECK_FAILED' };
+    }
     const manifest = {
       writerEpoch: expectedWriterEpoch,
       count: seen.size,
