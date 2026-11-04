@@ -20,6 +20,8 @@ Run QQQ database tests in a disposable Supabase stack on a GitHub-hosted runner.
 
 Commit only authentic, reviewed source:
 
+- Before committing or pushing recovered source, re-verify that the repository is private.
+- Complete a privacy review of recovered source before committing or pushing it.
 - `supabase/config.toml`
 - `supabase/migrations/*.sql` — complete, ordered migration history.
 - `supabase/functions/qqq-read-api/index.ts` — reviewed deployed-function source.
