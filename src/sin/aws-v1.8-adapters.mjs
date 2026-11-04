@@ -3,7 +3,10 @@ import { canonicalize } from './evidence-integrity.mjs';
 
 const digest = value => createHash('sha256').update(value).digest('hex');
 const safeId = value => typeof value === 'string' && /^[A-Za-z0-9._:-]{1,200}$/.test(value);
+const isoDateString = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) &&
+  new Date(value).toISOString() === value;
 const isoDate = value => value instanceof Date && Number.isFinite(value.getTime());
+const isDigest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 
 function command(commands, name, input) {
   const Constructor = commands?.[name];
@@ -204,11 +207,17 @@ export function createDynamoDbNonceOutboxAdapter({
           !Number.isSafeInteger(retentionPolicy.maxOutboxLifetimeMs) ||
           !Number.isSafeInteger(retentionPolicy.maxClockSkewMs) ||
           !Number.isSafeInteger(retentionPolicy.maxFailoverUncertaintyMs) ||
-          !Number.isSafeInteger(retentionPolicy.safetyMarginMs)) {
+          !Number.isSafeInteger(retentionPolicy.safetyMarginMs) ||
+          [retentionPolicy.nonceRetentionMs, retentionPolicy.maxOutboxLifetimeMs,
+            retentionPolicy.maxClockSkewMs, retentionPolicy.maxFailoverUncertaintyMs,
+            retentionPolicy.safetyMarginMs].some(value => value < 0) ||
+          retentionPolicy.nonceRetentionMs < 1 || retentionPolicy.maxOutboxLifetimeMs < 1) {
         return { valid: false, reason: 'APPROVED_RETENTION_POLICY_REQUIRED' };
       }
+      const ttl = await send('DescribeTimeToLiveCommand', { TableName: tableName });
+      const ttlDisabled = ttl?.TimeToLiveDescription?.TimeToLiveStatus === 'DISABLED';
       const result = await ttlController.verifyRetentionPolicy({ retentionPolicy });
-      return result?.valid === true && result.policyId === retentionPolicy.policyId &&
+      return ttlDisabled && result?.valid === true && result.policyId === retentionPolicy.policyId &&
         result.ttlDeletionDisabled === true
         ? { valid: true, policyId: result.policyId, ttlDeletionDisabled: true }
         : { valid: false, reason: 'NONCE_RETENTION_CONFIGURATION_UNVERIFIED' };
@@ -216,7 +225,7 @@ export function createDynamoDbNonceOutboxAdapter({
 
     async transactAcceptance(record, options = {}) {
       if (!record || options.atomic !== true || options.writerEpoch !== record.writerEpoch ||
-          !safeId(options.retentionPolicyId) || !isoDate(new Date(options.requiredRetainUntil))) {
+          !safeId(options.retentionPolicyId) || !isoDateString(options.requiredRetainUntil)) {
         return { accepted: false };
       }
       const nonceDigest = noncePartitionDigest(record.authenticatedIssuerId, record.nonce);
@@ -288,7 +297,8 @@ export function createDynamoDbNonceOutboxAdapter({
     } = {}) {
       if (!safeId(acceptanceId) || typeof eventDigest !== 'string' ||
           typeof objectVersionId !== 'string' || !Number.isSafeInteger(writerEpoch) ||
-          !safeId(retentionPolicyId) || !isoDate(new Date(requiredRetainUntil))) return { committed: false };
+          !isDigest(eventDigest) || !safeId(objectVersionId) ||
+          !safeId(retentionPolicyId) || !isoDateString(requiredRetainUntil)) return { committed: false };
       const key = outboxKey(acceptanceId);
       try {
         await send('TransactWriteCommand', {
@@ -324,7 +334,8 @@ export function createDynamoDbNonceOutboxAdapter({
       }
       const row = await getAcceptanceOutbox({ acceptanceId, consistent: true });
       return row?.status === 'LEDGER_COMMITTED' && row.eventDigest === eventDigest &&
-        row.objectVersionId === objectVersionId && row.writerEpoch === writerEpoch
+        row.objectVersionId === objectVersionId && row.writerEpoch === writerEpoch &&
+        row.retentionPolicyId === retentionPolicyId && row.requiredRetainUntil === requiredRetainUntil
         ? { committed: true, acceptanceId, objectVersionId }
         : { committed: false };
     },
@@ -358,7 +369,9 @@ export function createDynamoDbNonceOutboxAdapter({
 
     async fenceAndDrainWriter({ expectedWriterEpoch } = {}) {
       const barrier = await publisherBarrier.fenceAndDrainWriter({ expectedWriterEpoch });
-      if (barrier?.publishersDrained !== true || barrier?.retryWorkersDrained !== true ||
+      if (!Number.isSafeInteger(expectedWriterEpoch) || expectedWriterEpoch < 1 ||
+          !Number.isSafeInteger(expectedWriterEpoch + 1) ||
+          barrier?.publishersDrained !== true || barrier?.retryWorkersDrained !== true ||
           barrier?.commitTransitionsBlocked !== true || !barrier?.barrierEvidence ||
           !safeId(barrier.barrierEvidence.barrierId) ||
           barrier.barrierEvidence.writerEpoch !== expectedWriterEpoch ||
@@ -401,8 +414,10 @@ export function createDynamoDbNonceOutboxAdapter({
 
     async suspendTtlCleanup() {
       const result = await ttlController.suspend();
-      return result?.suspended === true && result?.evidence
-        ? { suspended: true, evidence: result.evidence }
+      const evidence = result?.evidence;
+      return result?.suspended === true && safeId(evidence?.barrierId) &&
+        safeId(evidence?.actorId) && isoDateString(evidence?.recordedAt)
+        ? { suspended: true, evidence }
         : { suspended: false };
     }
   });
@@ -543,6 +558,11 @@ export function createS3ObjectLockWormAdapter({
           ...(KeyMarker ? { KeyMarker } : {}),
           ...(VersionIdMarker ? { VersionIdMarker } : {})
         });
+        for (const marker of page?.DeleteMarkers || []) {
+          if (typeof marker.Key === 'string' && marker.Key.startsWith(basePrefix)) {
+            throw new Error('WORM_DELETE_MARKER_DETECTED');
+          }
+        }
         for (const version of page?.Versions || []) {
           const key = version.Key;
           if (typeof key !== 'string' || !key.startsWith(basePrefix) || !key.endsWith('.json')) continue;
@@ -594,7 +614,7 @@ export function createCloudTrailOrganizationCoverageAdapter({
     });
     const trail = (described?.trailList || []).find(item => item.TrailARN === trailArn);
     if (!trail || trail.IsOrganizationTrail !== true || trail.IsMultiRegionTrail !== true ||
-        (trail.HomeRegion && trail.HomeRegion !== homeRegion)) {
+        trail.HomeRegion !== homeRegion || trail.LogFileValidationEnabled !== true) {
       return { valid: false, reason: 'ORGANIZATION_MULTI_REGION_TRAIL_NOT_CONFIRMED' };
     }
     const [status, selectors] = await Promise.all([
@@ -619,6 +639,7 @@ export function createCloudTrailOrganizationCoverageAdapter({
       organizationTrail: true,
       multiRegion: true,
       logging: true,
+      logFileValidationEnabled: true,
       auditBucketName,
       dataEvents: ['PutObject', 'DeleteObject', 'PutObjectLockRetention'],
       managementEvents: true,
