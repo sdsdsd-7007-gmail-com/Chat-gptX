@@ -1,0 +1,16 @@
+unit_id,unit_name,primary_responsibility,inputs,outputs,accountable_system,scope_status
+Q-TRUTH,Q-Truth,Fact verification and claim provenance,Claims and source records,Verified or qualified claims,Project Q,BASELINE
+Q-ACTORS,Q-Actors,Public institutional and stakeholder context,Public records and approved datasets,Context records,QQQ,BASELINE
+Q-RELATIONS,Q-Relations,Public institutional relationships and dependencies,Verified entities and events,Relationship graph,QQQ,BASELINE
+Q-EVENTS,Q-Events,Verified event chronology,Timestamped evidence,Event records with uncertainty,Project Q,BASELINE
+Q-DIPLOMACY,Q-Diplomacy,Civilian diplomacy and mediation context,Public statements and official records,Non-operational diplomacy analysis,QQQ,BASELINE
+Q-HUMANITY,Q-Humanity,Humanitarian needs and civilian impact,Aggregated humanitarian indicators,Protection and needs summaries,Project Q,BASELINE
+Q-ECONOMY,Q-Economy,Macroeconomic and market context,Official statistics and public market data,Qualified economic indicators,QQQ,BASELINE
+Q-LAW,Q-Law,Legal framework and obligations,Primary legal texts and authoritative commentary,Legal reference notes,Project Q,BASELINE
+Q-ENVIRONMENT,Q-Environment,Climate, environment and disaster monitoring,Scientific and public environmental data,Environmental indicators and alerts,PROJECT EQUATORIAL ZERO,BASELINE
+Q-MEDIA,Q-Media,Public media context and information quality,Publicly available media and source metadata,Media summaries with provenance,QQQ,BASELINE
+Q-RESEARCH,Q-Research,Methods and scientific research,Studies and datasets,Research syntheses and methods,Project Q,BASELINE
+Q-RISK,Q-Risk,Civilian systemic risk and resilience,Verified indicators and dependencies,Risk registers and thresholds,QQQ,BASELINE
+Q-SCENARIOS,Q-Scenarios,Alternative futures and uncertainty,Validated baselines and assumptions,Scenario set with assumptions,QQQ,BASELINE
+Q-RECOVERY,Q-Recovery,Resilience and recovery planning,Needs assessments and capacity indicators,Civilian recovery options,Project Q,BASELINE
+Q-WISDOM,Q-Wisdom,Ethical synthesis and sustainable recommendations,Reviewed evidence and values framework,Decision briefs and lessons,QQQ,BASELINE
