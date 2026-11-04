@@ -56,7 +56,7 @@ SUBPROJECT_ROUTING = {
     "QQQ-SP06": "QQQ-COUNTRY-05",
 }
 BROAD_PERMISSION_PATTERN = re.compile(
-    r"\b(root|admin|full[ _-]?(?:access|permissions?)|unrestricted|all[ _-]?permissions)\b",
+    r"\b(root|admin|superuser|full[ _-]?(?:access|permissions?)|unrestricted|all[ _-]?(?:permissions|privileges))\b",
     flags=re.IGNORECASE,
 )
 
