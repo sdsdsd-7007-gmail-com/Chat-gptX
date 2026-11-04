@@ -7,6 +7,15 @@ const iso = value => typeof value === 'string' && Number.isFinite(Date.parse(val
 const id = value => typeof value === 'string' && /^[A-Za-z0-9._:-]{1,200}$/.test(value);
 const hash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 
+async function readTrustedTime(clock) {
+  try {
+    const value = await clock?.now?.();
+    return iso(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 const RETENTION_POLICY_FIELDS = [
   'nonceRetentionMs', 'maxOutboxLifetimeMs', 'maxClockSkewMs',
   'maxFailoverUncertaintyMs', 'safetyMarginMs'
@@ -87,23 +96,32 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
 
   const minimumRetention = minimumRetainUntil(record, retentionPolicy);
   if (!minimumRetention) return { valid: false, reason: 'APPROVED_RETENTION_POLICY_REQUIRED' };
-  let trustedNow;
-  try { trustedNow = await trustedClock?.now?.(); } catch { return { valid: false, reason: 'TRUSTED_CLOCK_UNAVAILABLE' }; }
-  if (!iso(trustedNow)) return { valid: false, reason: 'TRUSTED_CLOCK_UNAVAILABLE' };
+  const trustedNow = await readTrustedTime(trustedClock);
+  if (!trustedNow) return { valid: false, reason: 'TRUSTED_CLOCK_UNAVAILABLE' };
 
   let phase = 'NONCE_OUTBOX_TRANSACTION';
   try {
     const transaction = await nonceOutboxStore.transactAcceptance(record, {
       condition: 'attribute_not_exists',
       writerEpoch: record.writerEpoch,
+      retentionPolicyId: retentionPolicy.policyId,
+      requiredRetainUntil: minimumRetention,
       atomic: true
     });
-    if (transaction?.accepted !== true || transaction.acceptanceId !== record.acceptanceId) {
+    if (transaction?.accepted !== true || transaction.acceptanceId !== record.acceptanceId ||
+        transaction.retentionPolicyId !== retentionPolicy.policyId ||
+        transaction.requiredRetainUntil !== minimumRetention) {
       return { valid: false, reason: 'ATOMIC_NONCE_OUTBOX_TRANSACTION_REJECTED' };
     }
 
     phase = 'WORM_APPEND';
-    const event = { acceptanceId: record.acceptanceId, requestDigest: record.requestDigest, record };
+    const event = {
+      acceptanceId: record.acceptanceId,
+      requestDigest: record.requestDigest,
+      retentionPolicyId: retentionPolicy.policyId,
+      requiredRetainUntil: minimumRetention,
+      record
+    };
     const eventDigest = sha256(event);
     const receipt = await wormAudit.appendOrGet({
       acceptanceId: record.acceptanceId,
@@ -119,8 +137,16 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
     const retention = await wormAudit.verifyRetention({ objectVersionId: receipt.objectVersionId });
     if (retention?.valid !== true || retention.objectVersionId !== receipt.objectVersionId ||
         retention.mode !== 'COMPLIANCE' || !iso(retention.retainUntil) ||
-        (Date.parse(retention.retainUntil) <= Date.parse(trustedNow) || Date.parse(retention.retainUntil) < Date.parse(minimumRetention))) {
+        (Date.parse(retention.retainUntil) <= Date.parse(trustedNow) || Date.parse(retention.retainUntil) < Date.parse(existing.requiredRetainUntil))) {
       return { valid: false, reason: 'WORM_EXACT_VERSION_RETENTION_NOT_VERIFIED' };
+    }
+    const verifiedAt = await readTrustedTime(trustedClock);
+    if (!verifiedAt || Date.parse(retention.retainUntil) <= Date.parse(verifiedAt)) {
+      return { valid: false, reason: 'WORM_RETENTION_EXPIRED_AT_FINAL_CHECK' };
+    }
+    const verifiedAt = await readTrustedTime(trustedClock);
+    if (!verifiedAt || Date.parse(retention.retainUntil) <= Date.parse(verifiedAt)) {
+      return { valid: false, reason: 'WORM_RETENTION_EXPIRED_AT_FINAL_CHECK' };
     }
 
     phase = 'OUTBOX_COMMIT_MARKER';
@@ -128,7 +154,9 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
       acceptanceId: record.acceptanceId,
       eventDigest,
       objectVersionId: receipt.objectVersionId,
-      writerEpoch: record.writerEpoch
+      writerEpoch: record.writerEpoch,
+      retentionPolicyId: retentionPolicy.policyId,
+      requiredRetainUntil: minimumRetention
     });
     if (marked?.committed !== true || marked.acceptanceId !== record.acceptanceId ||
         marked.objectVersionId !== receipt.objectVersionId) {
@@ -162,16 +190,25 @@ export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAud
   }
   const minimumRetention = minimumRetainUntil(record, retentionPolicy);
   if (!minimumRetention) return { valid: false, reason: 'APPROVED_RETENTION_POLICY_REQUIRED' };
-  let trustedNow;
-  try { trustedNow = await trustedClock?.now?.(); } catch { return { valid: false, reason: 'TRUSTED_CLOCK_UNAVAILABLE' }; }
-  if (!iso(trustedNow)) return { valid: false, reason: 'TRUSTED_CLOCK_UNAVAILABLE' };
+  const trustedNow = await readTrustedTime(trustedClock);
+  if (!trustedNow) return { valid: false, reason: 'TRUSTED_CLOCK_UNAVAILABLE' };
   try {
     const existing = await nonceOutboxStore.getAcceptanceOutbox({ acceptanceId: record.acceptanceId, consistent: true });
     if (!existing || !['PENDING', 'LEDGER_COMMITTED'].includes(existing.status) || !existing.record ||
         sha256(existing.record) !== sha256(record)) {
       return { valid: false, reason: 'PENDING_OUTBOX_NOT_FOUND_OR_MISMATCHED' };
     }
-    const event = { acceptanceId: record.acceptanceId, requestDigest: record.requestDigest, record };
+    if (existing.retentionPolicyId !== retentionPolicy.policyId ||
+        !iso(existing.requiredRetainUntil) || Date.parse(existing.requiredRetainUntil) < Date.parse(minimumRetention)) {
+      return { valid: false, reason: 'RETENTION_POLICY_VERSION_MISMATCH' };
+    }
+    const event = {
+      acceptanceId: record.acceptanceId,
+      requestDigest: record.requestDigest,
+      retentionPolicyId: existing.retentionPolicyId,
+      requiredRetainUntil: existing.requiredRetainUntil,
+      record
+    };
     const eventDigest = sha256(event);
     const receipt = await wormAudit.appendOrGet({ acceptanceId: record.acceptanceId, eventDigest, event });
     if (receipt?.accepted !== true || receipt.acceptanceId !== record.acceptanceId ||
@@ -194,7 +231,9 @@ export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAud
     }
     const marked = await nonceOutboxStore.markLedgerCommitted({
       acceptanceId: record.acceptanceId, eventDigest, objectVersionId: receipt.objectVersionId,
-      writerEpoch: record.writerEpoch
+      writerEpoch: record.writerEpoch,
+      retentionPolicyId: existing.retentionPolicyId,
+      requiredRetainUntil: existing.requiredRetainUntil
     });
     if (marked?.committed !== true || marked.acceptanceId !== record.acceptanceId ||
         marked.objectVersionId !== receipt.objectVersionId) {
@@ -217,13 +256,15 @@ export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit,
       typeof wormAudit?.listAcceptanceEvents !== 'function' || typeof wormAudit?.verifyRetention !== 'function') {
     return { valid: false, reason: 'RECONCILIATION_ADAPTERS_REQUIRED' };
   }
-  let trustedNow;
-  try { trustedNow = await trustedClock?.now?.(); } catch { return { valid: false, reason: 'TRUSTED_CLOCK_UNAVAILABLE' }; }
-  if (!iso(trustedNow)) return { valid: false, reason: 'TRUSTED_CLOCK_UNAVAILABLE' };
+  const trustedNow = await readTrustedTime(trustedClock);
+  if (!trustedNow) return { valid: false, reason: 'TRUSTED_CLOCK_UNAVAILABLE' };
   try {
     const fence = await nonceOutboxStore.fenceAndDrainWriter({ expectedWriterEpoch });
     if (fence?.fenced !== true || fence.writerEpoch !== expectedWriterEpoch ||
-        fence.publishersDrained !== true || fence.retryWorkersDrained !== true || fence.commitTransitionsBlocked !== true ||\n        !fence.barrierEvidence || !id(fence.barrierEvidence.barrierId) ||\n        fence.barrierEvidence.writerEpoch !== expectedWriterEpoch ||\n        !iso(fence.barrierEvidence.recordedAt) || !id(fence.barrierEvidence.actorId)) {
+        fence.publishersDrained !== true || fence.retryWorkersDrained !== true || fence.commitTransitionsBlocked !== true ||
+        !fence.barrierEvidence || !id(fence.barrierEvidence.barrierId) ||
+        fence.barrierEvidence.writerEpoch !== expectedWriterEpoch ||
+        !iso(fence.barrierEvidence.recordedAt) || !id(fence.barrierEvidence.actorId)) {
       return { valid: false, reason: 'WRITER_FENCE_NOT_CONFIRMED' };
     }
     const ttl = await nonceOutboxStore.suspendTtlCleanup();
@@ -242,11 +283,20 @@ export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit,
         return { valid: false, reason: 'LEDGER_DUPLICATE_OR_INVALID_ACCEPTANCE_ID' };
       }
       const requiredUntil = minimumRetainUntil(event.record, retentionPolicy);
-      if (!requiredUntil) return { valid: false, reason: 'APPROVED_RETENTION_POLICY_REQUIRED' };
+      if (!requiredUntil || event.retentionPolicyId !== retentionPolicy.policyId ||
+          !iso(event.requiredRetainUntil) || Date.parse(event.requiredRetainUntil) < Date.parse(requiredUntil)) {
+        return { valid: false, reason: 'RETENTION_POLICY_VERSION_MISMATCH' };
+      }
       const retention = await wormAudit.verifyRetention({ objectVersionId: event.objectVersionId });
       if (retention?.valid !== true || retention.objectVersionId !== event.objectVersionId ||
-          retention.mode !== 'COMPLIANCE' || !iso(retention.retainUntil) || (Date.parse(retention.retainUntil) <= Date.parse(trustedNow) || Date.parse(retention.retainUntil) < Date.parse(requiredUntil))) {
+          retention.mode !== 'COMPLIANCE' || !iso(retention.retainUntil) ||
+          Date.parse(retention.retainUntil) <= Date.parse(trustedNow) ||
+          Date.parse(retention.retainUntil) < Date.parse(event.requiredRetainUntil)) {
         return { valid: false, reason: 'RECONCILIATION_WORM_RETENTION_UNVERIFIED' };
+      }
+      const verifiedAt = await readTrustedTime(trustedClock);
+      if (!verifiedAt || Date.parse(retention.retainUntil) <= Date.parse(verifiedAt)) {
+        return { valid: false, reason: 'RECONCILIATION_WORM_RETENTION_EXPIRED_AT_FINAL_CHECK' };
       }
       byId.set(event.acceptanceId, event);
     }
@@ -261,9 +311,19 @@ export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit,
         return { valid: false, reason: 'AUTHORITATIVE_ACCEPTANCE_PENDING_OR_STALE_EPOCH' };
       }
       const event = byId.get(record.acceptanceId);
-      const expectedEvent = { acceptanceId: record.acceptanceId, requestDigest: record.requestDigest, record };
+      const expectedEvent = {
+        acceptanceId: record.acceptanceId,
+        requestDigest: record.requestDigest,
+        retentionPolicyId: item.retentionPolicyId,
+        requiredRetainUntil: item.requiredRetainUntil,
+        record
+      };
       if (!event || !event.record || canonicalize(event.record) !== canonicalize(record) ||
           event.objectVersionId !== item.objectVersionId || event.requestDigest !== record.requestDigest ||
+          event.retentionPolicyId !== item.retentionPolicyId ||
+          event.requiredRetainUntil !== item.requiredRetainUntil ||
+          item.retentionPolicyId !== retentionPolicy.policyId ||
+          !iso(item.requiredRetainUntil) || Date.parse(item.requiredRetainUntil) < Date.parse(minimumRetainUntil(record, retentionPolicy)) ||
           event.eventDigest !== sha256(expectedEvent)) {
         return { valid: false, reason: 'ACCEPTANCE_LEDGER_MISSING_OR_MISMATCHED' };
       }
