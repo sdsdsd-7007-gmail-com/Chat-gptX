@@ -16,6 +16,18 @@ EXPECTED_FIELDS = [
     "execution_state", "approval_status", "owner_status",
 ]
 EXPECTED_TENETS = [f"NIST-AGENT-IAM-{n:02d}" for n in range(1, 11)]
+EXPECTED_TENET_TITLES = [
+    "Distinct Agent Identification",
+    "Agent Linking, Delegation & Attenuation",
+    "Least & Zero Standing Privilege",
+    "Short-Lived, Dynamic & Revocable Authorization",
+    "Human-in-the-Loop Triggers",
+    "Mandates and Constraints",
+    "Architectural Separation of Policy from Reasoning",
+    "Deterministic Access Decisions",
+    "Continuous Monitoring",
+    "Immutable Evidence",
+]
 
 
 def load_rows(path: Path = MATRIX) -> list[dict[str, str]]:
@@ -48,7 +60,13 @@ def validate_rows(rows: list[dict[str, str]]) -> None:
         values = [row[field] for row in rows]
         if len(set(values)) != 10:
             raise ValueError(f"{field} values must be unique")
-    for row in rows:
+    for index, row in enumerate(rows):
+        expected_title = EXPECTED_TENET_TITLES[index]
+        if row["official_tenet_title"] != expected_title:
+            raise ValueError(
+                f"{row['tenet_id']}: expected official tenet title "
+                f"{expected_title!r}, got {row['official_tenet_title']!r}"
+            )
         if row["mapping_status"] != "DESIGN_MAPPED":
             raise ValueError(f"{row['tenet_id']}: mapping status must remain DESIGN_MAPPED")
         if row["execution_state"] != "PROPOSED_NOT_RUN":
