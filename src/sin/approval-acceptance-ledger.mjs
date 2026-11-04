@@ -137,12 +137,8 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
     const retention = await wormAudit.verifyRetention({ objectVersionId: receipt.objectVersionId });
     if (retention?.valid !== true || retention.objectVersionId !== receipt.objectVersionId ||
         retention.mode !== 'COMPLIANCE' || !iso(retention.retainUntil) ||
-        (Date.parse(retention.retainUntil) <= Date.parse(trustedNow) || Date.parse(retention.retainUntil) < Date.parse(existing.requiredRetainUntil))) {
+        (Date.parse(retention.retainUntil) <= Date.parse(trustedNow) || Date.parse(retention.retainUntil) < Date.parse(minimumRetention))) {
       return { valid: false, reason: 'WORM_EXACT_VERSION_RETENTION_NOT_VERIFIED' };
-    }
-    const verifiedAt = await readTrustedTime(trustedClock);
-    if (!verifiedAt || Date.parse(retention.retainUntil) <= Date.parse(verifiedAt)) {
-      return { valid: false, reason: 'WORM_RETENTION_EXPIRED_AT_FINAL_CHECK' };
     }
     const verifiedAt = await readTrustedTime(trustedClock);
     if (!verifiedAt || Date.parse(retention.retainUntil) <= Date.parse(verifiedAt)) {
@@ -218,8 +214,12 @@ export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAud
     const retention = await wormAudit.verifyRetention({ objectVersionId: receipt.objectVersionId });
     if (retention?.valid !== true || retention.objectVersionId !== receipt.objectVersionId ||
         retention.mode !== 'COMPLIANCE' || !iso(retention.retainUntil) ||
-        (Date.parse(retention.retainUntil) <= Date.parse(trustedNow) || Date.parse(retention.retainUntil) < Date.parse(minimumRetention))) {
+        (Date.parse(retention.retainUntil) <= Date.parse(trustedNow) || Date.parse(retention.retainUntil) < Date.parse(existing.requiredRetainUntil))) {
       return { valid: false, reason: 'WORM_EXACT_VERSION_RETENTION_NOT_VERIFIED' };
+    }
+    const verifiedAt = await readTrustedTime(trustedClock);
+    if (!verifiedAt || Date.parse(retention.retainUntil) <= Date.parse(verifiedAt)) {
+      return { valid: false, reason: 'WORM_RETENTION_EXPIRED_AT_FINAL_CHECK' };
     }
     if (existing.status === 'LEDGER_COMMITTED') {
       if (existing.eventDigest !== eventDigest || existing.objectVersionId !== receipt.objectVersionId) {
