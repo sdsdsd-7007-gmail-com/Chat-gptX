@@ -17,7 +17,7 @@ export async function verifySignedApproval({attestation,expectedAction,expectedR
   if(!attestation||!attestation.payload||!attestation.signature||!['getKey'].every(m=>typeof keyDirectory?.[m]==='function')||
     typeof identityProvider?.getPrincipal!=='function'||typeof acceptanceCoordinator?.acceptApproval!=='function')return{valid:false,reason:'APPROVAL_TRUST_ADAPTERS_REQUIRED'};
   const p=attestation.payload, s=attestation.signature;
-  if(![p.approverId,p.action,p.resourceId,p.role,p.scope,p.nonce,p.issuedAt,p.expiresAt,s.keyId,s.algorithm,s.value].every(v=>typeof v==='string'&&v.length>0)||s.algorithm!=='Ed25519'||!iso(at)||!iso(p.issuedAt)||!iso(p.expiresAt))return{valid:false,reason:'INVALID_APPROVAL_ATTESTATION'};
+  if(![p.approverId,p.tenantId,p.subjectId,p.audience,p.action,p.resourceId,p.role,p.scope,p.nonce,p.issuedAt,p.expiresAt,s.keyId,s.algorithm,s.value].every(v=>typeof v==='string'&&v.length>0)||s.algorithm!=='Ed25519'||!iso(at)||!iso(p.issuedAt)||!iso(p.expiresAt))return{valid:false,reason:'INVALID_APPROVAL_ATTESTATION'};
   if(p.action!==expectedAction||p.resourceId!==expectedResourceId||p.role!==requiredRole||p.scope!==requiredScope||
     (expectedManifestId!==undefined&&p.manifestId!==expectedManifestId)||
     (expectedBackupId!==undefined&&p.backupId!==expectedBackupId)||
@@ -29,7 +29,7 @@ export async function verifySignedApproval({attestation,expectedAction,expectedR
     if(!key||key.keyId!==s.keyId||key.status!=='ACTIVE'||key.algorithm!=='Ed25519')return{valid:false,reason:'APPROVAL_KEY_NOT_ACTIVE'};
     if(!iso(key.validFrom)||!iso(key.validUntil)||now<Date.parse(key.validFrom)||now>=Date.parse(key.validUntil))return{valid:false,reason:'APPROVAL_KEY_OUTSIDE_VALIDITY'};
     const principal=await identityProvider.getPrincipal(p.approverId);
-    if(!principal||principal.subjectId!==p.approverId||principal.status!=='ACTIVE'||!Array.isArray(principal.roles)||!principal.roles.includes(requiredRole)||!Array.isArray(principal.scopes)||!principal.scopes.includes(requiredScope))return{valid:false,reason:'APPROVER_IDENTITY_OR_SCOPE_INVALID'};
+    if(!principal||principal.subjectId!==p.approverId||p.subjectId!==principal.subjectId||principal.tenantId!==p.tenantId||!Array.isArray(principal.audiences)||!principal.audiences.includes(p.audience)||principal.status!=='ACTIVE'||!Array.isArray(principal.roles)||!principal.roles.includes(requiredRole)||!Array.isArray(principal.scopes)||!principal.scopes.includes(requiredScope)||!Number.isSafeInteger(p.writerEpoch)||p.writerEpoch<1)return{valid:false,reason:'APPROVER_IDENTITY_OR_SCOPE_INVALID'};
     if(key.subjectId!==p.approverId)return{valid:false,reason:'APPROVER_KEY_SUBJECT_MISMATCH'};
     const publicKey=createPublicKey(key.publicKeyPem);
     if(publicKey.asymmetricKeyType!=='ed25519'||digest(publicKey)!==key.fingerprint)return{valid:false,reason:'APPROVAL_KEY_FINGERPRINT_INVALID'};
