@@ -64,6 +64,12 @@ class CatalogueValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "requires country-scope rule"):
             validate_rows(self.rows)
 
+    def test_core_country_scope_rule_must_match_exact_contract(self) -> None:
+        core_row = next(row for row in self.rows if row["domain_id"].startswith("CORE-"))
+        core_row["country_scope_rule"] = "Global design template; bypass local governance."
+        with self.assertRaisesRegex(ValueError, "CORE rows require exact country-scope rule"):
+            validate_rows(self.rows)
+
     def test_country_portfolio_must_use_country_workstream(self) -> None:
         country_row = next(row for row in self.rows if row["portfolio_id"] == "QQQ-PORT-J")
         country_row["canonical_workstream"] = "QQQ-ACT-04"
