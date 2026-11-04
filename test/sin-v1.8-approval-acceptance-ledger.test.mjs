@@ -13,6 +13,7 @@ const input = (overrides = {}) => ({
   issuedAt: '2026-11-04T10:00:00.000Z',
   expiresAt: '2026-11-04T10:05:00.000Z',
   writerEpoch: 4,
+  attestationDigest: 'a'.repeat(64),
   ...overrides
 });
 function createStores({ crashBeforeAppend = false, crashBeforeMark = false } = {}) {
