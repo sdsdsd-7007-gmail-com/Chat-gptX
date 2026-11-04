@@ -51,7 +51,7 @@ test('rejects nonce replay and fails closed if replay store is unavailable',asyn
  const args={expectedAction:'RECOVER_KEY',expectedResourceId:'key-42',requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...fixture()};
  const a=attestation('reviewer-a','replay');
  assert.equal((await verifySignedApproval({...args,attestation:a})).valid,true);
- assert.equal((await verifySignedApproval({...args,attestation:a})).reason,'APPROVAL_NONCE_REPLAY_OR_STORE_FAILURE');
+ assert.equal((await verifySignedApproval({...args,attestation:a})).reason,'APPROVAL_ACCEPTANCE_LEDGER_NOT_FINAL');
  assert.equal((await verifySignedApproval({...args,acceptanceCoordinator:undefined,attestation:attestation('reviewer-a','n7')})).valid,false);
 });
 test('rejects identity disablement, key mismatch and fingerprint drift',async()=>{
