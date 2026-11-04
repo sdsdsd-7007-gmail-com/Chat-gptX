@@ -22,7 +22,7 @@ The following statements are therefore **not established**:
 - a measured `Omega Infinity Score = 100/100`;
 - an error rate of 0.0%.
 
-**No live telemetry endpoint, Odoo tenant, WebSocket service, key-management system, water sensor network, cloud account or background daemon was accessed by this review.** Repository code search on the default branch did not locate the literal identifiers `Engine-1000`, `MASS 2.0 AIERE`, `CA AA VA-49`, `CLSP ISFET`, `QREP telemetry`, or `Q.html Queue.html WebSocket`. That is a repository search result only; it does not establish that such systems do not exist elsewhere.
+**No live telemetry endpoint, Odoo tenant, WebSocket service, key-management system, water sensor network, cloud account or background daemon was accessed by this review.** The 2026-11-02 repository search was scoped to the default branch and these literal terms: `Engine-1000`, `MASS 2.0 AIERE`, `CA AA VA-49`, `CLSP ISFET`, `QREP telemetry`, and `Q.html Queue.html WebSocket`. The immutable commit SHA and exact search/index implementation were not retained in that historical review, so the negative search result is NOT REPRODUCIBLE / STALE, is not evidence about the current PR head, and must not be used to assert absence outside that narrow historical scope. Any repeat must record repository, exact commit SHA, UTC time, searched paths/branch, literal query terms and search method/result.
 
 ## 2. Status claim audit
 
