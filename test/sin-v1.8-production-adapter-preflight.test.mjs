@@ -21,6 +21,26 @@ function fixture(overrides = {}) {
       version: "test-1",
       healthCheck: async () => ({ ok: true }),
       ...Object.fromEntries(names.map(method => [method, async () => ({ ok: true })])),
+      ...(name === "keyManagement" ? {
+        expectedKeyMetadata: {
+          keyArn: "arn:aws:kms:ap-south-1:111122223333:key/12345678-1234-1234-1234-123456789012",
+          keyVersion: "sin-signing-v1",
+          keySpec: "ECC_NIST_EDWARDS25519",
+          keyUsage: "SIGN_VERIFY",
+          signingAlgorithm: "ED25519_SHA_512",
+          messageType: "RAW",
+          keyPolicyDigest: "a".repeat(64),
+        },
+        getKeyMetadata: async () => ({
+          keyArn: "arn:aws:kms:ap-south-1:111122223333:key/12345678-1234-1234-1234-123456789012",
+          keyVersion: "sin-signing-v1",
+          keySpec: "ECC_NIST_EDWARDS25519",
+          keyUsage: "SIGN_VERIFY",
+          keyState: "Enabled",
+          signingAlgorithms: ["ED25519_SHA_512"],
+          keyPolicyDigest: "a".repeat(64),
+        }),
+      } : {}),
       ...(name === "nonceStore" ? { atomicConsume: true } : {}),
       ...(["immutableBackup", "wormAudit"].includes(name) ? { retentionLockEnforced: true } : {}),
     };
@@ -65,6 +85,35 @@ test("a provider health check that never settles fails closed at its deadline", 
   assert.equal(result.ready, false);
   assert.equal(result.releaseAllowed, false);
   assert.equal(result.checks.find(check => check.adapter === "identityProvider").health.reason, "HEALTH_CHECK_TIMEOUT");
+});
+
+test("key-management metadata must match the pinned Ed25519 signing key", async () => {
+  const invalidMetadata = [
+    { keyArn: "arn:aws:kms:ap-south-1:111122223333:key/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" },
+    { keyVersion: "sin-signing-v2" },
+    { keySpec: "ECC_NIST_EDWARDS25519_OTHER" },
+    { keyUsage: "ENCRYPT_DECRYPT" },
+    { keyState: "Disabled" },
+    { signingAlgorithms: [] },
+    { keyPolicyDigest: "b".repeat(64) },
+  ];
+  for (const override of invalidMetadata) {
+    const adapters = fixture();
+    const valid = await adapters.keyManagement.getKeyMetadata();
+    adapters.keyManagement.getKeyMetadata = async () => ({ ...valid, ...override });
+    const result = await preflightProductionAdapters(adapters);
+    assert.equal(result.ready, false);
+    assert.equal(result.releaseAllowed, false);
+    assert.equal(result.checks.find(check => check.adapter === "keyManagement").keyMetadata.reason, "KEY_METADATA_MISMATCH");
+  }
+});
+
+test("key-management preflight requires an explicit expected key pin", async () => {
+  const adapters = fixture();
+  delete adapters.keyManagement.expectedKeyMetadata;
+  const result = await preflightProductionAdapters(adapters);
+  assert.equal(result.ready, false);
+  assert.equal(result.releaseAllowed, false);
 });
 
 test("nonce store must explicitly attest atomic consume semantics", async () => {
