@@ -8,7 +8,7 @@ const at='2026-11-04T10:00:00.000Z';
 const pair=generateKeyPairSync('ed25519');
 const publicKeyPem=pair.publicKey.export({type:'spki',format:'pem'});
 const fingerprint=createHash('sha256').update(pair.publicKey.export({type:'spki',format:'der'})).digest('hex');
-const principals=['reviewer-a','reviewer-b','reviewer-c','operator'].map(subjectId=>({subjectId,status:'ACTIVE',roles:['RECOVERY_APPROVER','INCIDENT_COMMANDER','BACKUP_CUSTODIAN'],scopes:['SIN:KEY_RECOVERY','SIN:KEY_REVOCATION','SIN:BACKUP_MANIFEST']}));
+const principals=['reviewer-a','reviewer-b','reviewer-c','operator'].map(subjectId=>({subjectId,status:'ACTIVE',tenantId:'tenant-1',audiences:['sin-approval'],roles:['RECOVERY_APPROVER','INCIDENT_COMMANDER','BACKUP_CUSTODIAN'],scopes:['SIN:KEY_RECOVERY','SIN:KEY_REVOCATION','SIN:BACKUP_MANIFEST']}));
 function fixture(overrides={}) {
  const used=new Set();
  const keyDirectory={getKey:async keyId=>({keyId,subjectId:keyId.replace('key-',''),status:'ACTIVE',backupCustodianIds:['reviewer-c'],algorithm:'Ed25519',validFrom:'2026-01-01T00:00:00.000Z',validUntil:'2027-01-01T00:00:00.000Z',publicKeyPem,fingerprint})};
