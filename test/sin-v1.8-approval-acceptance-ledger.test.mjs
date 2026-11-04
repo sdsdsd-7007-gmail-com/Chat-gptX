@@ -55,7 +55,11 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false, cras
         requiredRetainUntil: options.requiredRetainUntil
       };
     },
-    async getAcceptanceOutbox({ acceptanceId, consistent }) { assert.equal(consistent, true); return records.get(acceptanceId) || null; },
+    async getAcceptanceOutbox({ acceptanceId, consistent }) {
+      assert.equal(consistent, true);
+      const row = records.get(acceptanceId);
+      return row ? { ...row } : null;
+    },
     async markLedgerCommitted({ acceptanceId, eventDigest, objectVersionId, writerEpoch, retentionPolicyId, requiredRetainUntil }) {
       if (crashMark) { crashMark = false; throw new Error('simulated crash after WORM append'); }
       const row = records.get(acceptanceId);
@@ -65,6 +69,10 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false, cras
       row.status = 'LEDGER_COMMITTED';
       row.eventDigest = eventDigest;
       row.objectVersionId = objectVersionId;
+      if (loseMarkResponse) {
+        loseMarkResponse = false;
+        throw new Error('simulated lost commit response');
+      }
       return { committed: true, acceptanceId, objectVersionId };
     },
     async fenceAndDrainWriter({ expectedWriterEpoch }) {
