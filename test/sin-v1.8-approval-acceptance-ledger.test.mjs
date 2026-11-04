@@ -42,14 +42,26 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false, cras
       const issuerNonce = record.authenticatedIssuerId + ':' + record.nonce;
       if (records.has(record.acceptanceId) || consumedIssuerNonces.has(issuerNonce)) return { accepted: false };
       consumedIssuerNonces.add(issuerNonce);
-      records.set(record.acceptanceId, { record, status: 'PENDING' });
-      return { accepted: true, acceptanceId: record.acceptanceId };
+      records.set(record.acceptanceId, {
+        record,
+        status: 'PENDING',
+        retentionPolicyId: options.retentionPolicyId,
+        requiredRetainUntil: options.requiredRetainUntil
+      });
+      return {
+        accepted: true,
+        acceptanceId: record.acceptanceId,
+        retentionPolicyId: options.retentionPolicyId,
+        requiredRetainUntil: options.requiredRetainUntil
+      };
     },
     async getAcceptanceOutbox({ acceptanceId, consistent }) { assert.equal(consistent, true); return records.get(acceptanceId) || null; },
-    async markLedgerCommitted({ acceptanceId, eventDigest, objectVersionId, writerEpoch }) {
+    async markLedgerCommitted({ acceptanceId, eventDigest, objectVersionId, writerEpoch, retentionPolicyId, requiredRetainUntil }) {
       if (crashMark) { crashMark = false; throw new Error('simulated crash after WORM append'); }
       const row = records.get(acceptanceId);
-      if (!row || row.status !== 'PENDING' || writerEpoch !== row.record.writerEpoch) return { committed: false };
+      if (!row || row.status !== 'PENDING' || writerEpoch !== row.record.writerEpoch ||
+          writerEpoch !== activeEpoch || fenced || row.retentionPolicyId !== retentionPolicyId ||
+          row.requiredRetainUntil !== requiredRetainUntil) return { committed: false };
       row.status = 'LEDGER_COMMITTED';
       row.eventDigest = eventDigest;
       row.objectVersionId = objectVersionId;
@@ -57,13 +69,32 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false, cras
     },
     async fenceAndDrainWriter({ expectedWriterEpoch }) {
       fenced = expectedWriterEpoch === activeEpoch;
-      return { fenced, writerEpoch: activeEpoch, publishersDrained: fenced, commitTransitionsBlocked: fenced };
+      return {
+        fenced,
+        writerEpoch: activeEpoch,
+        publishersDrained: fenced,
+        retryWorkersDrained: fenced,
+        commitTransitionsBlocked: fenced,
+        barrierEvidence: fenced ? {
+          barrierId: 'barrier-staging-001',
+          writerEpoch: activeEpoch,
+          recordedAt: '2026-11-04T10:00:00.000Z',
+          actorId: 'staging-operator-1'
+        } : null
+      };
     },
     async suspendTtlCleanup() { ttlSuspended = true; return { suspended: true }; },
     async listAcceptanceRecords({ consistent }) {
       assert.equal(consistent, true);
       assert.equal(ttlSuspended, true);
-      return [...records.values()].map(row => ({ record: row.record, status: row.status, objectVersionId: row.objectVersionId }));
+      return [...records.values()].map(row => ({
+        record: row.record,
+        status: row.status,
+        objectVersionId: row.objectVersionId,
+        eventDigest: row.eventDigest,
+        retentionPolicyId: row.retentionPolicyId,
+        requiredRetainUntil: row.requiredRetainUntil
+      }));
     }
   };
   const wormAudit = {
@@ -71,7 +102,15 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false, cras
       if (crashAppend) { crashAppend = false; throw new Error('simulated crash before WORM append'); }
       const prior = ledger.get(acceptanceId);
       if (prior && prior.eventDigest !== eventDigest) throw new Error('idempotency digest conflict');
-      if (!prior) ledger.set(acceptanceId, { acceptanceId, requestDigest: event.requestDigest, eventDigest, record: event.record, objectVersionId: 'worm-version-' + acceptanceId.slice(0, 12) });
+      if (!prior) ledger.set(acceptanceId, {
+        acceptanceId,
+        requestDigest: event.requestDigest,
+        retentionPolicyId: event.retentionPolicyId,
+        requiredRetainUntil: event.requiredRetainUntil,
+        eventDigest,
+        record: event.record,
+        objectVersionId: 'worm-version-' + acceptanceId.slice(0, 12)
+      });
       const stored = ledger.get(acceptanceId);
       return { accepted: true, acceptanceId, eventDigest: stored.eventDigest, objectVersionId: stored.objectVersionId };
     },
@@ -377,4 +416,60 @@ test('retry confirms an already committed outbox row after the commit response i
   assert.equal(retry.valid, true);
   assert.equal(retry.ledgerCommitted, true);
   assert.equal(retry.retried, true);
+});
+
+
+test('two concurrent retries can commit a pending outbox row exactly once', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores({ crashBeforeAppend: true });
+  const first = await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy });
+  assert.equal(first.reason, 'ACCEPTANCE_PUBLICATION_PENDING_RETRY');
+  const results = await Promise.all([
+    retryPendingAcceptance({ record: built.record, ...stores, retentionPolicy }),
+    retryPendingAcceptance({ record: built.record, ...stores, retentionPolicy })
+  ]);
+  assert.equal(results.filter(result => result.valid === true).length, 1);
+  assert.equal(stores.records.get(built.record.acceptanceId).status, 'LEDGER_COMMITTED');
+});
+
+test('retry refuses a retention-policy version change that could weaken the original horizon', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores({ crashBeforeAppend: true });
+  await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy });
+  const changedPolicy = { ...retentionPolicy, policyId: 'SIN-STAGING-RETENTION-2026-02', nonceRetentionMs: 1 };
+  const result = await retryPendingAcceptance({ record: built.record, ...stores, retentionPolicy: changedPolicy });
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'RETENTION_POLICY_VERSION_MISMATCH');
+  assert.equal(stores.records.get(built.record.acceptanceId).status, 'PENDING');
+});
+
+test('publication re-reads trusted time after retention verification before final commit', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores();
+  let calls = 0;
+  stores.trustedClock.now = async () => ++calls === 1
+    ? '2026-11-04T10:00:00.000Z'
+    : '2035-01-02T00:00:00.000Z';
+  const result = await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy });
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'WORM_RETENTION_EXPIRED_AT_FINAL_CHECK');
+  assert.equal(stores.records.get(built.record.acceptanceId).status, 'PENDING');
+});
+
+test('reconciliation fails closed when the publisher barrier lacks retry-worker drain evidence', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores();
+  await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy });
+  stores.nonceOutboxStore.fenceAndDrainWriter = async () => ({
+    fenced: true,
+    writerEpoch: 4,
+    publishersDrained: true,
+    retryWorkersDrained: false,
+    commitTransitionsBlocked: true,
+    barrierEvidence: { barrierId: 'barrier-staging-001', writerEpoch: 4,
+      recordedAt: '2026-11-04T10:00:00.000Z', actorId: 'staging-operator-1' }
+  });
+  const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4, retentionPolicy });
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'WRITER_FENCE_NOT_CONFIRMED');
 });
