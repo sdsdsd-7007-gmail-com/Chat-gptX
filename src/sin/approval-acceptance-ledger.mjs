@@ -58,8 +58,8 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
       typeof wormAudit?.verifyRetention !== 'function') {
     return { valid: false, reason: 'ACCEPTANCE_ADAPTERS_REQUIRED' };
   }
-  const expectedDigest = sha256(record);
-  if (expectedDigest !== record.acceptanceId) return { valid: false, reason: 'ACCEPTANCE_RECORD_TAMPERED' };
+  const { acceptanceId, ...recordBody } = record;
+  if (sha256(recordBody) !== acceptanceId) return { valid: false, reason: 'ACCEPTANCE_RECORD_TAMPERED' };
 
   try {
     const transaction = await nonceOutboxStore.transactAcceptance(record, {
