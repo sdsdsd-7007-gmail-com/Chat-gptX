@@ -40,6 +40,7 @@ PORTFOLIO_LIFECYCLE = {
 }
 COUNTRY_SCOPE_PREFIX = "Country-specific"
 GLOBAL_SCOPE_PREFIX = "Global design template"
+GLOBAL_SCOPE_RULE = "Global design template; country adoption requires local governance and legal review."
 LEVEL_COUNTS = {"STRATEGIC": 300, "CONCEPTUAL": 300, "TACTICAL": 400}
 STAGES = {
     "STRATEGIC_FRAMING", "MODEL_AND_DECOMPOSE", "DISCOVER_AND_SOURCE",
@@ -148,7 +149,13 @@ def validate_rows(rows: list[dict[str, str]]) -> None:
             if row["domain_id"] in DOMAIN_IDS
             else GLOBAL_SCOPE_PREFIX
         )
-        if not row["country_scope_rule"].startswith(expected_scope):
+        if expected_scope == GLOBAL_SCOPE_PREFIX:
+            if row["country_scope_rule"] != GLOBAL_SCOPE_RULE:
+                fail(
+                    f"{row['action_id']}: CORE rows require exact country-scope "
+                    f"rule {GLOBAL_SCOPE_RULE!r}"
+                )
+        elif not row["country_scope_rule"].startswith(expected_scope):
             fail(
                 f"{row['action_id']}: {row['domain_id']} requires country-scope "
                 f"rule beginning {expected_scope!r}"
