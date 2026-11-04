@@ -56,8 +56,9 @@ jobs:
             (.reviewed_at | type == "string" and length > 0) and
             (.migrations | type == "array" and length > 0) and
             all(.migrations[];
-              (.version | type == "string" and length > 0) and
+              (.version | type == "string" and test("^[0-9]{14}$")) and
               (.file | type == "string" and startswith("supabase/migrations/")) and
+              ((.version) as $version | (.file | split("/")[-1] | startswith($version + "_"))) and
               (.sha256 | test("^[a-f0-9]{64}$"))
             )
           ' "$manifest" >/dev/null || fail "QQQ migration manifest is invalid or lacks attributable approval metadata."
