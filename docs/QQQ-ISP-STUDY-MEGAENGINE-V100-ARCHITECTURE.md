@@ -198,5 +198,5 @@ An implementation phase is complete only when its tests, staging evidence, recov
 2. NIST, [PQC standardization project](https://csrc.nist.gov/Projects/Post-Quantum-Cryptography/Post_Quantum_Cryptography-Standardization) — FIPS 203/204/205 and ongoing standards work.
 3. NIST, [NIST IR 8547: Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final), published October 2026.
 4. IBM, [Quantum Roadmap](https://www.ibm.com/roadmaps/quantum/) — vendor goals subject to change, not independent guarantees.
-5. Existing QQQ contract: `docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md` on `feature/qz-hardening-recommendations`.
-6. Existing inventory: `docs/QQQ-MEGA-ENGINE-v53.2-MASTER-INVENTORY.md` on `feature/qz-hardening-recommendations`.
+5. Existing QQQ contract: [QQQ Next-Cycle Steering Charter](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/61ca9855e2237647976449bc369796ed3cd925ec/docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md) — source revision `61ca9855e2237647976449bc369796ed3cd925ec`.
+6. Existing inventory: [QQQ-Mega-Engine v53.2 Master Inventory](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/61ca9855e2237647976449bc369796ed3cd925ec/docs/QQQ-MEGA-ENGINE-v53.2-MASTER-INVENTORY.md) — source revision `61ca9855e2237647976449bc369796ed3cd925ec`.
