@@ -49,7 +49,7 @@ export function createAcceptanceRecord(input = {}) {
  * No success is returned until the exact WORM object version has verified
  * Compliance retention and the outbox has been marked committed.
  */
-export async function publishApprovalAcceptance({ record, nonceOutboxStore, wormAudit } = {}) {
+export async function publishApprovalAcceptance({ record, nonceOutboxStore, wormAudit, logger } = {}) {
   if (!record || record.contract !== 'SIN-APPROVAL-ACCEPTANCE-v1' ||
       !hash(record.requestDigest) || !hash(record.acceptanceId) ||
       typeof nonceOutboxStore?.transactAcceptance !== 'function' ||
@@ -64,6 +64,7 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
     return { valid: false, reason: 'ACCEPTANCE_RECORD_TAMPERED' };
   }
 
+  let phase = 'NONCE_OUTBOX_TRANSACTION';
   try {
     const transaction = await nonceOutboxStore.transactAcceptance(record, {
       condition: 'attribute_not_exists',
@@ -74,6 +75,7 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
       return { valid: false, reason: 'ATOMIC_NONCE_OUTBOX_TRANSACTION_REJECTED' };
     }
 
+    phase = 'WORM_APPEND';
     const event = { acceptanceId: record.acceptanceId, requestDigest: record.requestDigest, record };
     const eventDigest = sha256(event);
     const receipt = await wormAudit.appendOrGet({
@@ -86,6 +88,7 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
       return { valid: false, reason: 'WORM_APPEND_NOT_VERIFIED' };
     }
 
+    phase = 'WORM_RETENTION_VERIFICATION';
     const retention = await wormAudit.verifyRetention({ objectVersionId: receipt.objectVersionId });
     if (retention?.valid !== true || retention.objectVersionId !== receipt.objectVersionId ||
         retention.mode !== 'COMPLIANCE' || !iso(retention.retainUntil) ||
@@ -93,6 +96,7 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
       return { valid: false, reason: 'WORM_EXACT_VERSION_RETENTION_NOT_VERIFIED' };
     }
 
+    phase = 'OUTBOX_COMMIT_MARKER';
     const marked = await nonceOutboxStore.markLedgerCommitted({
       acceptanceId: record.acceptanceId,
       eventDigest,
@@ -113,10 +117,11 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
       retentionVerified: true,
       ledgerCommitted: true
     };
-  } catch {
+  } catch (error) {
     // The nonce/outbox transaction may already be durable. Leave the outbox
     // retryable; never report success and never attempt to unconsume the nonce.
-    return { valid: false, reason: 'ACCEPTANCE_PUBLICATION_PENDING_RETRY' };
+    try { logger?.error?.('SIN approval acceptance publication pending', { phase, acceptanceId: record.acceptanceId, errorName: error?.name || 'Error' }); } catch {}
+    return { valid: false, reason: 'ACCEPTANCE_PUBLICATION_PENDING_RETRY', phase, acceptanceId: record.acceptanceId };
   }
 }
 
@@ -255,19 +260,10 @@ export function createApprovalAcceptanceCoordinator({ nonceOutboxStore, wormAudi
       if (!built.valid) return built;
       return publishApprovalAcceptance({ record: built.record, nonceOutboxStore, wormAudit, logger });
     },
-    async retryApproval(input) {
-      if (typeof nonceOutboxStore?.getCurrentWriterEpoch !== 'function') {
-        return { valid: false, reason: 'TRUSTED_WRITER_EPOCH_ADAPTER_REQUIRED' };
-      }
-      let fence;
-      try { fence = await nonceOutboxStore.getCurrentWriterEpoch({ consistent: true }); }
-      catch { return { valid: false, reason: 'TRUSTED_WRITER_EPOCH_UNAVAILABLE' }; }
-      if (fence?.trusted !== true || !Number.isSafeInteger(fence.writerEpoch) || fence.writerEpoch < 1) {
-        return { valid: false, reason: 'TRUSTED_WRITER_EPOCH_UNAVAILABLE' };
-      }
-      const built = createAcceptanceRecord({ ...input, writerEpoch: fence.writerEpoch });
-      if (!built.valid) return built;
-      return retryPendingAcceptance({ record: built.record, nonceOutboxStore, wormAudit });
+    async retryPendingAcceptance(record) {
+      // Retry uses the exact immutable record already persisted in the outbox.
+      // It must not fetch a newer writer epoch or re-consume the nonce.
+      return retryPendingAcceptance({ record, nonceOutboxStore, wormAudit });
     }
   });
 }
