@@ -268,3 +268,21 @@ test('tampering with the stored fingerprint and copying it into approval is reje
   );
   assert.deepEqual(base, before);
 });
+
+for (const engineId of ['MCU', 'ARRE']) {
+  test(`not-applicable ${engineId} cannot bypass a high-impact gate`, () => {
+    const input = study();
+    input.subsystems[engineId] = {
+      status: 'not_applicable',
+      evidenceReferences: ['evidence:study-001'],
+      reason: 'Claimed not applicable for this study.'
+    };
+    const result = runStudyCycle(input, config());
+    const engine = result.subengines.find((item) => item.engineId === engineId);
+    assert.equal(engine.status, 'NOT_VERIFIED');
+    assert.equal(engine.decision, 'INVESTIGATE');
+    assert.equal(engine.severity, 'CRITICAL');
+    assert.equal(result.state, 'INVESTIGATE');
+    assert.equal(result.updateProposal.status, 'BLOCKED');
+  });
+}
