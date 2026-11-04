@@ -93,3 +93,12 @@ For each acceptance record, the minimum required retain-until timestamp is the m
 Publication, retry, and reconciliation fail closed unless the exact WORM object version is in Compliance mode and its verified retain-until timestamp is at or beyond that computed horizon. Reconciliation recomputes the requirement from each stored acceptance record. This is a policy-enforcement contract, not approval of a real retention duration: an authorized security/compliance owner must approve the actual duration values in protected deployment configuration before staging. The synthetic test fixture's values are test-only and MUST NOT be copied into a production policy without formal approval.
 
 The coordinator must be constructed with the trusted deployment policy, for example `createApprovalAcceptanceCoordinator({ nonceOutboxStore, wormAudit, retentionPolicy: approvedDeploymentPolicy })`. Do not construct this policy from request fields, repository-controlled untrusted inputs, or adapter self-attestation. The executable contract still does not provision AWS resources or prove live Object Lock behavior.
+
+
+## Authorization and trusted-time hardening checkpoint
+
+Recovery and emergency-revocation approval verification now bind signed attestations to both the authoritative target key's tenant and a separately configured relying-party audience (`trust.approvalAudience`). Recovery additionally requires the authenticated requester to belong to the target key's tenant. Missing target-tenant or trusted audience context fails closed. Each durable acceptance continues to bind the SHA-256 digest of the complete signed attestation, including recovery manifest, backup and artifact claims.
+
+WORM publication, pending retry and reconciliation now require an injected trusted clock. A missing, throwing or malformed clock fails closed; Compliance retention must be strictly later than trusted current time and at least the computed minimum retention horizon. Retention duration arithmetic rejects unsafe sums and timestamps outside the supported Date range.
+
+The synthetic test store now models an atomic active-writer-epoch comparison, changed-context concurrent issuer/nonce replay, altered WORM payload rejection, mismatched committed object-version rejection, and trusted-clock failure. These tests validate the application contract and mocks only; the production adapter must implement these checks atomically and obtain trusted time from an independently governed source.
