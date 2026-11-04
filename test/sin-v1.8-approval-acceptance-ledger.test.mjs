@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAcceptanceRecord, publishApprovalAcceptance, retryPendingAcceptance, reconcileAcceptanceEvidence } from '../src/sin/approval-acceptance-ledger.mjs';
+import { createAcceptanceRecord, publishApprovalAcceptance, retryPendingAcceptance, reconcileAcceptanceEvidence, createApprovalAcceptanceCoordinator } from '../src/sin/approval-acceptance-ledger.mjs';
 
 const input = (overrides = {}) => ({
   authenticatedIssuerId: 'approver-7',
@@ -19,6 +19,7 @@ const input = (overrides = {}) => ({
 function createStores({ crashBeforeAppend = false, crashBeforeMark = false } = {}) {
   const records = new Map();
   const ledger = new Map();
+  const consumedIssuerNonces = new Set();
   let crashAppend = crashBeforeAppend;
   let crashMark = crashBeforeMark;
   let fenced = false;
@@ -27,7 +28,9 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false } = {
   const nonceOutboxStore = {
     async transactAcceptance(record, options) {
       if (options.atomic !== true || options.writerEpoch !== record.writerEpoch || fenced) return { accepted: false };
-      if (records.has(record.acceptanceId)) return { accepted: false };
+      const issuerNonce = record.authenticatedIssuerId + ':' + record.nonce;
+      if (records.has(record.acceptanceId) || consumedIssuerNonces.has(issuerNonce)) return { accepted: false };
+      consumedIssuerNonces.add(issuerNonce);
       records.set(record.acceptanceId, { record, status: 'PENDING' });
       return { accepted: true, acceptanceId: record.acceptanceId };
     },
@@ -212,4 +215,33 @@ test('reconciliation hashes the stored WORM payload rather than trusting eventDi
   };
   const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 });
   assert.equal(result.reason, 'ACCEPTANCE_LEDGER_MISSING_OR_MISMATCHED');
+});
+
+
+test('atomic transaction rejects reuse of issuer-scoped nonce across changed request context', async () => {
+  const stores = createStores();
+  const firstRecord = createAcceptanceRecord(input()).record;
+  const changedContext = createAcceptanceRecord(input({ action: 'ROTATE_KEY', resourceId: 'key-43' })).record;
+  const first = await publishApprovalAcceptance({ record: firstRecord, ...stores });
+  const second = await publishApprovalAcceptance({ record: changedContext, ...stores });
+  assert.equal(first.valid, true);
+  assert.equal(second.valid, false);
+  assert.equal(second.reason, 'ATOMIC_NONCE_OUTBOX_TRANSACTION_REJECTED');
+});
+
+test('coordinator derives writer epoch from trusted server-side writer control', async () => {
+  const stores = createStores();
+  stores.nonceOutboxStore.getCurrentWriterEpoch = async ({ consistent }) => {
+    assert.equal(consistent, true);
+    return { trusted: true, writerEpoch: 4 };
+  };
+  const coordinator = createApprovalAcceptanceCoordinator(stores);
+  const result = await coordinator.acceptApproval({
+    authenticatedIssuerId: 'approver-7', tenantId: 'tenant-1', subjectId: 'subject-9',
+    action: 'RECOVER_KEY', resourceId: 'key-42', audience: 'sin-recovery',
+    nonce: 'nonce-coordinator-1', issuedAt: '2026-11-04T10:00:00.000Z',
+    expiresAt: '2026-11-04T10:05:00.000Z', attestationDigest: 'a'.repeat(64)
+  });
+  assert.equal(result.valid, true);
+  assert.equal([...stores.records.values()][0].record.writerEpoch, 4);
 });
