@@ -80,7 +80,8 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false } = {
     },
     async listAcceptanceEvents() { return [...ledger.values()]; }
   };
-  const trustedClock = { now: async () => '2026-11-04T10:00:00.000Z' };\n  return { nonceOutboxStore, wormAudit, records, ledger, trustedClock };
+  const trustedClock = { now: async () => '2026-11-04T10:00:00.000Z' };
+  return { nonceOutboxStore, wormAudit, records, ledger, trustedClock };
 }
 
 test('acceptance binds authenticated issuer, nonce, complete request digest and writer epoch', () => {
