@@ -31,10 +31,10 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false } = {
       return { accepted: true, acceptanceId: record.acceptanceId };
     },
     async getAcceptanceOutbox({ acceptanceId, consistent }) { assert.equal(consistent, true); return records.get(acceptanceId) || null; },
-    async markLedgerCommitted({ acceptanceId, eventDigest, objectVersionId }) {
+    async markLedgerCommitted({ acceptanceId, eventDigest, objectVersionId, writerEpoch }) {
       if (crashMark) { crashMark = false; throw new Error('simulated crash after WORM append'); }
       const row = records.get(acceptanceId);
-      if (!row) return { committed: false };
+      if (!row || row.status !== 'PENDING' || writerEpoch !== row.record.writerEpoch) return { committed: false };
       row.status = 'LEDGER_COMMITTED';
       row.eventDigest = eventDigest;
       row.objectVersionId = objectVersionId;
@@ -42,13 +42,13 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false } = {
     },
     async fenceAndDrainWriter({ expectedWriterEpoch }) {
       fenced = expectedWriterEpoch === activeEpoch;
-      return { fenced, writerEpoch: activeEpoch };
+      return { fenced, writerEpoch: activeEpoch, publishersDrained: fenced, commitTransitionsBlocked: fenced };
     },
     async suspendTtlCleanup() { ttlSuspended = true; return { suspended: true }; },
     async listAcceptanceRecords({ consistent }) {
       assert.equal(consistent, true);
       assert.equal(ttlSuspended, true);
-      return [...records.values()].map(row => ({ record: row.record, status: row.status }));
+      return [...records.values()].map(row => ({ record: row.record, status: row.status, objectVersionId: row.objectVersionId }));
     }
   };
   const wormAudit = {
@@ -168,4 +168,47 @@ test('reconciliation independently re-verifies retention for every exact WORM ob
   const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 });
   assert.equal(result.valid, false);
   assert.equal(result.reason, 'RECONCILIATION_WORM_RETENTION_UNVERIFIED');
+});
+
+
+test('concurrent retries allow only one PENDING-to-LEDGER_COMMITTED transition', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores({ crashBeforeAppend: true });
+  await publishApprovalAcceptance({ record: built.record, ...stores });
+  const [first, second] = await Promise.all([
+    retryPendingAcceptance({ record: built.record, ...stores }),
+    retryPendingAcceptance({ record: built.record, ...stores })
+  ]);
+  assert.equal([first, second].filter(result => result.valid === true).length, 1);
+  assert.equal(stores.records.get(built.record.acceptanceId).status, 'LEDGER_COMMITTED');
+});
+
+test('acceptance rejects altered requestDigest and extra record fields', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores();
+  const badDigest = { ...built.record, requestDigest: '0'.repeat(64) };
+  const extraField = { ...built.record, unbound: 'must-not-be-accepted' };
+  assert.equal((await publishApprovalAcceptance({ record: badDigest, ...stores })).reason, 'ACCEPTANCE_RECORD_TAMPERED');
+  assert.equal((await publishApprovalAcceptance({ record: extraField, ...stores })).reason, 'ACCEPTANCE_RECORD_TAMPERED');
+  assert.equal(stores.records.size, 0);
+});
+
+test('reconciliation rejects an authoritative epoch newer than the fenced epoch', async () => {
+  const built = createAcceptanceRecord(input({ writerEpoch: 5 }));
+  const stores = createStores();
+  await publishApprovalAcceptance({ record: built.record, ...stores });
+  assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 })).reason, 'WRITER_FENCE_NOT_CONFIRMED');
+});
+
+test('reconciliation hashes the stored WORM payload rather than trusting eventDigest alone', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores();
+  await publishApprovalAcceptance({ record: built.record, ...stores });
+  const original = stores.wormAudit.listAcceptanceEvents;
+  stores.wormAudit.listAcceptanceEvents = async () => {
+    const events = await original();
+    return events.map(event => ({ ...event, record: { ...event.record, action: 'FORGED_ACTION' } }));
+  };
+  const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 });
+  assert.equal(result.reason, 'ACCEPTANCE_LEDGER_MISSING_OR_MISMATCHED');
 });
