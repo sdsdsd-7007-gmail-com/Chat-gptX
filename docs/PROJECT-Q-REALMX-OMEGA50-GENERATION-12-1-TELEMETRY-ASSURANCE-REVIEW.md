@@ -25,7 +25,7 @@ However, the provided narratives are not telemetry exports, benchmark reports, s
 
 **Decision:** preserve the submitted material as a target architecture and claims register. Promote no runtime claim to VERIFIED until the exact environment, measurement definition, raw evidence, time window, owner and independent validation are attached.
 
-**Current status:** DESIGN DOCUMENTED · LIVE RUNTIME UNKNOWN / NOT VERIFIED · NO BACKGROUND AUTOPILOT CLAIM · NO PRODUCTION MUTATION AUTHORIZED · PRODUCTION HOLD.
+**Current status:** DESIGN DOCUMENTED · LIVE RUNTIME UNKNOWN / NOT VERIFIED · BACKGROUND AUTOPILOT CLAIM NOT VERIFIED · NO PRODUCTION MUTATION AUTHORIZED · PRODUCTION HOLD.
 
 ## 2. Evidence classification and claims matrix
 
