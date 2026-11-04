@@ -13,9 +13,9 @@ export function isVerifiedApprovalSet(value){return Array.isArray(value)&&verifi
  * sources. nonceStore.consume must atomically reject previously consumed nonces.
  * No caller-supplied "verified" boolean is trusted.
  */
-export async function verifySignedApproval({attestation,expectedAction,expectedResourceId,requiredRole,requiredScope,expectedManifestId,expectedBackupId,expectedArtifactSha256,at,keyDirectory,identityProvider,nonceStore}={}) {
+export async function verifySignedApproval({attestation,expectedAction,expectedResourceId,requiredRole,requiredScope,expectedManifestId,expectedBackupId,expectedArtifactSha256,at,keyDirectory,identityProvider,acceptanceCoordinator}={}) {
   if(!attestation||!attestation.payload||!attestation.signature||!['getKey'].every(m=>typeof keyDirectory?.[m]==='function')||
-    typeof identityProvider?.getPrincipal!=='function'||typeof nonceStore?.consume!=='function')return{valid:false,reason:'APPROVAL_TRUST_ADAPTERS_REQUIRED'};
+    typeof identityProvider?.getPrincipal!=='function'||typeof acceptanceCoordinator?.acceptApproval!=='function')return{valid:false,reason:'APPROVAL_TRUST_ADAPTERS_REQUIRED'};
   const p=attestation.payload, s=attestation.signature;
   if(![p.approverId,p.action,p.resourceId,p.role,p.scope,p.nonce,p.issuedAt,p.expiresAt,s.keyId,s.algorithm,s.value].every(v=>typeof v==='string'&&v.length>0)||s.algorithm!=='Ed25519'||!iso(at)||!iso(p.issuedAt)||!iso(p.expiresAt))return{valid:false,reason:'INVALID_APPROVAL_ATTESTATION'};
   if(p.action!==expectedAction||p.resourceId!==expectedResourceId||p.role!==requiredRole||p.scope!==requiredScope||
@@ -35,13 +35,13 @@ export async function verifySignedApproval({attestation,expectedAction,expectedR
     if(publicKey.asymmetricKeyType!=='ed25519'||digest(publicKey)!==key.fingerprint)return{valid:false,reason:'APPROVAL_KEY_FINGERPRINT_INVALID'};
     const sig=Buffer.from(s.value,'base64');
     if(sig.length!==64||sig.toString('base64')!==s.value||!verifySignature(null,Buffer.from(canonicalize({keyId:s.keyId,algorithm:s.algorithm,payload:p}),'utf8'),publicKey,sig))return{valid:false,reason:'APPROVAL_SIGNATURE_INVALID'};
-    const consumed=await nonceStore.consume({nonce:p.nonce,approverId:p.approverId,action:p.action,resourceId:p.resourceId,expiresAt:p.expiresAt});
-    if(!consumed||consumed.accepted!==true)return{valid:false,reason:'APPROVAL_NONCE_REPLAY_OR_STORE_FAILURE'};
-    return{valid:true,approverId:p.approverId,role:p.role,scope:p.scope,action:p.action,resourceId:p.resourceId,keyId:s.keyId,manifestId:p.manifestId,backupId:p.backupId,artifactSha256:p.artifactSha256,attestationSha256:createHash('sha256').update(canonicalize(attestation)).digest('hex')};
+    const acceptance=await acceptanceCoordinator.acceptApproval({authenticatedIssuerId:principal.subjectId,tenantId:p.tenantId,subjectId:p.subjectId,action:p.action,resourceId:p.resourceId,audience:p.audience,nonce:p.nonce,issuedAt:p.issuedAt,expiresAt:p.expiresAt,writerEpoch:p.writerEpoch});
+    if(!acceptance||acceptance.valid!==true||acceptance.accepted!==true||acceptance.retentionVerified!==true||acceptance.ledgerCommitted!==true||typeof acceptance.acceptanceId!=='string'||typeof acceptance.objectVersionId!=='string')return{valid:false,reason:'APPROVAL_ACCEPTANCE_LEDGER_NOT_FINAL'};
+    return{valid:true,approverId:p.approverId,role:p.role,scope:p.scope,action:p.action,resourceId:p.resourceId,keyId:s.keyId,manifestId:p.manifestId,backupId:p.backupId,artifactSha256:p.artifactSha256,attestationSha256:createHash('sha256').update(canonicalize(attestation)).digest('hex'),acceptanceId:acceptance.acceptanceId,acceptanceObjectVersionId:acceptance.objectVersionId};
   } catch { return {valid:false,reason:'APPROVAL_TRUST_PROVIDER_FAILURE'}; }
 }
 
-export async function verifyDistinctApprovalSet({attestations,minimum=2,requesterId,expectedAction,expectedResourceId,requiredRole,requiredScope,expectedManifestId,expectedBackupId,expectedArtifactSha256,at,keyDirectory,identityProvider,nonceStore,trustedClock}={}) {
+export async function verifyDistinctApprovalSet({attestations,minimum=2,requesterId,expectedAction,expectedResourceId,requiredRole,requiredScope,expectedManifestId,expectedBackupId,expectedArtifactSha256,at,keyDirectory,identityProvider,acceptanceCoordinator,trustedClock}={}) {
   if(!Array.isArray(attestations)||!Number.isSafeInteger(minimum)||minimum<1)return{valid:false,reason:'INVALID_APPROVAL_SET'};
   if(attestations.length<minimum)return{valid:false,reason:'INSUFFICIENT_DISTINCT_APPROVALS'};
   const declaredIds=attestations.map(a=>a?.payload?.approverId);
@@ -53,7 +53,7 @@ export async function verifyDistinctApprovalSet({attestations,minimum=2,requeste
   if(!iso(trustedAt))return{valid:false,reason:'TRUSTED_CLOCK_UNAVAILABLE'};
   const results=[];
   for(const attestation of attestations){
-    const result=await verifySignedApproval({attestation,expectedAction,expectedResourceId,requiredRole,requiredScope,expectedManifestId,expectedBackupId,expectedArtifactSha256,at:trustedAt,keyDirectory,identityProvider,nonceStore});
+    const result=await verifySignedApproval({attestation,expectedAction,expectedResourceId,requiredRole,requiredScope,expectedManifestId,expectedBackupId,expectedArtifactSha256,at:trustedAt,keyDirectory,identityProvider,acceptanceCoordinator});
     if(!result.valid)return{valid:false,reason:result.reason};
     if(result.approverId===requesterId)return{valid:false,reason:'REQUESTER_CANNOT_APPROVE'};
     if(results.some(r=>r.approverId===result.approverId))return{valid:false,reason:'DUPLICATE_APPROVER'};
@@ -91,7 +91,7 @@ export async function recoverKeyWithSignedApprovals({attestations,requesterId:ca
   try { targetKey=await trust?.keyDirectory?.getKey?.(keyId); } catch { return{valid:false,reason:'RECOVERY_TARGET_KEY_LOOKUP_FAILED',stage:'TRUST_BOUNDARY'}; }
   if(!targetKey||!Array.isArray(targetKey.backupCustodianIds)||!targetKey.backupCustodianIds.includes(issuerId))
     return{valid:false,reason:'MANIFEST_ISSUER_NOT_AUTHORIZED_FOR_TARGET_KEY',stage:'MANIFEST_VERIFICATION'};
-  const authorization=await verifyDistinctApprovalSet({attestations,minimum:2,requesterId:authenticatedActorId,expectedAction:'RECOVER_KEY',expectedResourceId:keyId,requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',expectedManifestId:manifest.manifest.manifestId,expectedBackupId:manifest.manifest.backupId,expectedArtifactSha256:manifest.manifest.artifactSha256,at:trustedAt,keyDirectory:trust?.keyDirectory,identityProvider:trust?.identityProvider,nonceStore:trust?.nonceStore,trustedClock:{now:async()=>trustedAt}});
+  const authorization=await verifyDistinctApprovalSet({attestations,minimum:2,requesterId:authenticatedActorId,expectedAction:'RECOVER_KEY',expectedResourceId:keyId,requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',expectedManifestId:manifest.manifest.manifestId,expectedBackupId:manifest.manifest.backupId,expectedArtifactSha256:manifest.manifest.artifactSha256,at:trustedAt,keyDirectory:trust?.keyDirectory,identityProvider:trust?.identityProvider,acceptanceCoordinator:trust?.acceptanceCoordinator,trustedClock:{now:async()=>trustedAt}});
   if(!authorization.valid)return{valid:false,reason:authorization.reason,stage:'AUTHORIZATION'};
   if(authorization.approvals.some(a=>a.approverId===issuerId))
     return{valid:false,reason:'MANIFEST_ISSUER_CANNOT_APPROVE',stage:'AUTHORIZATION'};
