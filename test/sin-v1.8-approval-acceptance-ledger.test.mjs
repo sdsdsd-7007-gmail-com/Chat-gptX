@@ -130,7 +130,7 @@ test('reconciliation detects complete matching evidence and emits deterministic 
   const stores = createStores();
   assert.equal((await publishApprovalAcceptance({ record: built.record, ...stores })).valid, true);
   const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 });
-  assert.equal(result.valid, true);
+  assert.equal(result.valid, true, JSON.stringify(result));
   assert.equal(result.reconciled, true);
   assert.equal(result.privilegedApprovalsMayResume, false);
   assert.match(result.manifestDigest, /^[a-f0-9]{64}$/);
