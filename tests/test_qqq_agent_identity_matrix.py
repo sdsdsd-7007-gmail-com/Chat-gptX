@@ -28,6 +28,11 @@ class AgentIdentityMatrixTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ordered exactly"):
             validate_rows(self.rows)
 
+    def test_duplicate_tenet_title_with_distinct_ids_is_rejected(self) -> None:
+        self.rows[1]["official_tenet_title"] = self.rows[0]["official_tenet_title"]
+        with self.assertRaisesRegex(ValueError, "expected official tenet title"):
+            validate_rows(self.rows)
+
     def test_duplicate_control_id_is_rejected(self) -> None:
         self.rows[1]["qqq_control_id"] = self.rows[0]["qqq_control_id"]
         with self.assertRaisesRegex(ValueError, "qqq_control_id values must be unique"):
