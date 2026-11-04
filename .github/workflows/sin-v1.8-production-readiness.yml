@@ -16,7 +16,11 @@ on:
     branches: [sin-v1.8-production-integration-readiness]
     paths:
       - 'src/sin/production-adapter-preflight.mjs'
+      - 'src/sin/approval-acceptance-ledger.mjs'
+      - 'src/sin/signed-authorization.mjs'
       - 'test/sin-v1.8-production-adapter-preflight.test.mjs'
+      - 'test/sin-v1.8-approval-acceptance-ledger.test.mjs'
+      - 'test/sin-v1.6-signed-authorization.test.mjs'
       - '.github/workflows/sin-v1.8-production-readiness.yml'
       - 'docs/SIN-v1.8-PRODUCTION-INTEGRATION-READINESS.md'
       - 'docs/adr/**'
