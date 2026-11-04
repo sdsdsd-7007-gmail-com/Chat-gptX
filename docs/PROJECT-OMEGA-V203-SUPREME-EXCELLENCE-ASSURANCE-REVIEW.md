@@ -134,24 +134,26 @@ The chain must be machine-readable where practical. Human values and religious o
 
 ## 5. Proposed measurable scorecard — replacing Omega Infinity 100/100
 
-No overall score should be published until the component metrics are populated and independently reviewed. Start with these measures:
+No overall score should be published until every applicable metric has a named owner, a validated source, a fixed measurement window and an independently reviewed baseline. Each row below defines one primary metric; supporting indicators remain diagnostic and must not be silently blended into it.
 
-| Dimension | Metric definition | Required evidence |
-|---|---|---|
-| Governance | Objectives with owner, outcome and review date / all active objectives | Approved objective register |
-| Policy quality | Policy test cases passing / policy test cases executed | Versioned policy test report |
-| Data quality | Valid records / records received, segmented by source | Validation logs and source metadata |
-| Source freshness | Age of latest trusted observation by source | Ingestion timestamps and freshness policy |
-| Odoo integrity | Reconciled ledger/inventory records and unresolved variance | Read-only reconciliation report |
-| Relationship quality | Reviewed graph edges with provenance / active decision-critical edges | Typed graph registry and provenance |
-| AI evaluation | Held-out evaluation pass rate and measured error categories | Versioned benchmark set and run outputs |
-| Recommendation quality | Accepted/rejected recommendations with outcome attribution | Decision register and follow-up evidence |
-| Execution safety | Consequential actions with valid approval and verified rollback path / all consequential actions | Approval, audit and recovery records |
-| Reliability | Availability, errors, p50/p95/p99 and error-budget burn | OpenTelemetry/Prometheus-compatible telemetry |
-| Security | Least-privilege coverage and policy violations | RBAC/identity review and audit logs |
-| Recovery | Successful isolated restore and recovery drills against RPO/RTO | Restore test reports |
+| Dimension | Primary metric and unit | Aggregation and window | Empty-set / zero-denominator rule | Acceptance threshold | Evidence source |
+|---|---|---|---|---|---|
+| Governance | Active objectives with owner, measurable outcome and review date / all active objectives (**%**) | Record-level completeness, reported monthly | Zero active objectives = NOT EVALUABLE; gate remains HOLD | 100% complete | Approved, versioned objective register |
+| Policy quality | Passed policy test cases / executed policy test cases (**%**) | Per policy revision and release | Zero tests = NOT EVALUABLE; never report 100% | 100%; all negative tests must fail closed | Versioned test suite and immutable run output |
+| Data quality | Records passing schema and semantic validation / records received (**%**) | Per source and ingestion batch; daily roll-up | Zero received records = UNKNOWN / NOT EVALUABLE | 100% of mandatory fields and invariants valid; exceptions quarantined | Source metadata, validation logs and rejected-record register |
+| Source freshness | 95th-percentile age of trusted observations (**minutes**) | Per source, rolling 24-hour window | No observations = UNKNOWN; do not substitute zero | At or below the pre-approved SLA for that source | Publisher timestamp, retrieval timestamp and freshness policy |
+| Odoo integrity | Matched in-scope ledger/inventory records / records in the fixed reconciliation snapshot (**%**) | Per immutable reconciliation run | Empty scope = NOT EVALUABLE; no reconciliation pass inferred | 100% matched, or every variance separately recorded, owned and dispositioned before acceptance | Read-only reconciliation output, snapshot ID and variance register |
+| Relationship quality | Decision-critical graph edges with provenance / all decision-critical active edges (**%**) | Per graph release and monthly review | Zero in-scope edges = NOT EVALUABLE | 100% have typed relationship, source and evidence reference | Versioned graph export and provenance ledger |
+| AI evaluation | Held-out cases meeting pre-registered acceptance criteria / valid held-out cases (**%**) | Per model, prompt/policy revision and fixed dataset | Zero valid cases = NOT EVALUABLE; run cannot pass | Threshold pre-registered for the task before evaluation; never lowered after results | Dataset hash, evaluation protocol and run artifacts |
+| Recommendation quality | Decisions meeting their pre-registered outcome criteria / decisions whose follow-up window has closed (**%**) | Per decision cohort and quarterly review | No matured decisions = PENDING / NOT EVALUABLE | Target and outcome window approved before the decision | Decision register, original forecast and independently sourced outcome |
+| Execution safety | Consequential actions with valid class-matched authorization, passed preconditions and verified rollback / all consequential actions (**%**) | Per release and action class | Zero actions = NOT EVALUABLE, not an automatic pass | 100%; authorization must match action class; hard-gate failures block release | Approval/policy reference, action audit and rollback evidence |
+| Reliability | Requests meeting the service's approved latency/error SLO / eligible requests (**%**) | Per service, rolling 30-day window | Zero eligible requests = UNKNOWN / NOT EVALUABLE | Meet the service-specific SLO approved before the window | Request counters, latency histograms and SLO definition |
+| Security | Critical/high-severity control violations (**count**) | Per test campaign and monitored review window | No executed tests or no telemetry = UNKNOWN, not zero | 0 confirmed critical/high violations; unresolved findings block the relevant gate | Identity/RBAC review, test artifacts and audit logs |
+| Recovery | Successful isolated restore drills meeting both approved RPO and RTO / required restore drills (**%**) | Per backup class and quarterly cycle | No completed drill = NOT VERIFIED / HOLD | 100% of required drills pass; evidence includes restored data integrity | Snapshot/version hashes, isolated restore log and measured recovery time |
 
-Do not combine these into a single weighted value initially. First establish definitions, baselines, data quality and accountable owners. Security and recovery failures are hard gates and cannot be offset by high scores elsewhere. OpenTelemetry semantic conventions provide a consistent basis for metrics, traces and logs; Prometheus alert rules should send alerts through Alertmanager for grouping, inhibition and notification rather than treating alerts as authorization to act.
+**Metric decision rules:** a missing source, zero denominator, absent test, stale observation or unclosed outcome is NOT EVALUABLE / UNKNOWN, never a zero-risk or 100% result. Applicability exceptions require an attributable owner and reviewer, documented rationale, scope and expiry; they do not convert missing evidence into a pass. Targets must be fixed before the measurement window and may not be changed after seeing results.
+
+Do not combine these measures into a weighted score. Security and recovery failures are hard gates and cannot be offset by high scores elsewhere. A dashboard may display descriptive component values only when their source, unit, window, denominator and status are visible. OpenTelemetry semantic conventions provide a consistent basis for metrics, traces and logs; Prometheus alert rules should send alerts through Alertmanager for grouping, inhibition and notification rather than treating alerts as authorization to act.
 
 ## 6. Release maturity and acceptance gates
 
