@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAcceptanceRecord, publishApprovalAcceptance, reconcileAcceptanceEvidence } from '../src/sin/approval-acceptance-ledger.mjs';
+import { createAcceptanceRecord, publishApprovalAcceptance, retryPendingAcceptance, reconcileAcceptanceEvidence } from '../src/sin/approval-acceptance-ledger.mjs';
 
 const input = (overrides = {}) => ({
   authenticatedIssuerId: 'approver-7',
@@ -21,6 +21,7 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false } = {
   let crashAppend = crashBeforeAppend;
   let crashMark = crashBeforeMark;
   let fenced = false;
+  const activeEpoch = 4;
   let ttlSuspended = false;
   const nonceOutboxStore = {
     async transactAcceptance(record, options) {
@@ -29,6 +30,7 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false } = {
       records.set(record.acceptanceId, { record, status: 'PENDING' });
       return { accepted: true, acceptanceId: record.acceptanceId };
     },
+    async getAcceptanceOutbox({ acceptanceId, consistent }) { assert.equal(consistent, true); return records.get(acceptanceId) || null; },
     async markLedgerCommitted({ acceptanceId, eventDigest, objectVersionId }) {
       if (crashMark) { crashMark = false; throw new Error('simulated crash after WORM append'); }
       const row = records.get(acceptanceId);
@@ -39,8 +41,8 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false } = {
       return { committed: true, acceptanceId, objectVersionId };
     },
     async fenceAndDrainWriter({ expectedWriterEpoch }) {
-      fenced = true;
-      return { fenced: true, writerEpoch: expectedWriterEpoch };
+      fenced = expectedWriterEpoch === activeEpoch;
+      return { fenced, writerEpoch: activeEpoch };
     },
     async suspendTtlCleanup() { ttlSuspended = true; return { suspended: true }; },
     async listAcceptanceRecords({ consistent }) {
@@ -97,7 +99,7 @@ test('crash after atomic nonce+outbox transaction leaves pending record and retr
   assert.equal(first.valid, false);
   assert.equal(first.reason, 'ACCEPTANCE_PUBLICATION_PENDING_RETRY');
   assert.equal(stores.records.get(built.record.acceptanceId).status, 'PENDING');
-  const retry = await publishApprovalAcceptance({ record: built.record, ...stores });
+  const retry = await retryPendingAcceptance({ record: built.record, ...stores });
   assert.equal(retry.valid, true);
 });
 
@@ -108,7 +110,7 @@ test('crash after WORM append before outbox mark retries idempotently against th
   assert.equal(first.valid, false);
   assert.equal(stores.ledger.size, 1);
   const firstVersion = [...stores.ledger.values()][0].objectVersionId;
-  const retry = await publishApprovalAcceptance({ record: built.record, ...stores });
+  const retry = await retryPendingAcceptance({ record: built.record, ...stores });
   assert.equal(retry.valid, true);
   assert.equal(retry.objectVersionId, firstVersion);
   assert.equal(stores.ledger.size, 1);
