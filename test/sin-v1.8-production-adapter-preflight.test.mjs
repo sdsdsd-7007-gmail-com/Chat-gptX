@@ -133,15 +133,16 @@ test("key-management preflight requires an explicit expected key pin", async () 
   assert.equal(result.releaseAllowed, false);
 });
 
-test("adapter-supplied key pins cannot override trusted configuration", async () => {
+test("adapter-supplied key pins cannot replace independently trusted configuration", async () => {
   const adapters = fixture();
-  adapters.keyManagement.expectedKeyMetadata = {
-    ...expectedKeyPin,
-    keyArn: "arn:aws:kms:ap-south-1:111122223333:key/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-  };
-  const result = await runPreflight(adapters);
-  assert.equal(result.ready, true);
-  assert.equal(result.releaseAllowed, false);
+  adapters.keyManagement.expectedKeyMetadata = { ...expectedKeyPin };
+  const untrustedOnly = await preflightProductionAdapters(adapters);
+  assert.equal(untrustedOnly.ready, false);
+  assert.equal(untrustedOnly.releaseAllowed, false);
+
+  const trustedConfig = await runPreflight(adapters);
+  assert.equal(trustedConfig.ready, true);
+  assert.equal(trustedConfig.releaseAllowed, false);
 });
 
 test("nonce store must explicitly attest atomic consume semantics", async () => {
