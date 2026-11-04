@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   preflight:
-    name: Check test-suite readiness
+    name: Required QQQ source readiness
     runs-on: ubuntu-latest
     outputs:
       ready: ${{ steps.check.outputs.ready }}
@@ -32,36 +32,63 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check required QQQ source and tests
+      - name: Validate reviewed QQQ migration manifest and QQQ tests
         id: check
         shell: bash
         run: |
-          missing=0
-          for path in supabase/config.toml supabase/functions/qqq-read-api/index.ts; do
-            if [ ! -f "$path" ]; then
-              echo "::notice::Waiting for source file: $path"
-              missing=1
-            fi
+          set -euo pipefail
+          fail() {
+            echo "::error::$1"
+            exit 1
+          }
+
+          for path in supabase/config.toml supabase/functions/qqq-read-api/index.ts supabase/qqq-migration-manifest.json; do
+            [ -s "$path" ] || fail "Required QQQ source or reviewed migration manifest is missing: $path"
           done
 
-          if ! find supabase/migrations -maxdepth 1 -type f -name '*.sql' -print -quit 2>/dev/null | grep -q .; then
-            echo "::notice::No version-controlled SQL migrations found under supabase/migrations/"
-            missing=1
-          fi
+          manifest="supabase/qqq-migration-manifest.json"
+          jq -e '
+            .schema_version == 1 and
+            .project == "QQQ" and
+            .review_status == "approved" and
+            (.reviewed_by | type == "string" and length > 0) and
+            (.review_reference | type == "string" and length > 0) and
+            (.reviewed_at | type == "string" and length > 0) and
+            (.migrations | type == "array" and length > 0) and
+            all(.migrations[];
+              (.version | type == "string" and length > 0) and
+              (.file | type == "string" and startswith("supabase/migrations/")) and
+              (.sha256 | test("^[a-f0-9]{64}$"))
+            )
+          ' "$manifest" >/dev/null || fail "QQQ migration manifest is invalid or lacks attributable approval metadata."
 
-          if ! find supabase/tests -maxdepth 1 -type f -name '*.sql' -print -quit 2>/dev/null | grep -q .; then
-            echo "::notice::No pgTAP SQL tests found under supabase/tests/"
-            missing=1
-          fi
+          mapfile -t migration_files < <(find supabase/migrations -type f -name '*.sql' -print | sort)
+          [ "${#migration_files[@]}" -gt 0 ] || fail "No SQL migrations found recursively under supabase/migrations/."
 
-          if [ "$missing" -eq 0 ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-            echo "QQQ test sources are present. Local test execution may proceed."
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::error::NOT READY — no database tests were run. Recover and review the real QQQ migrations, Edge Function source, and pgTAP tests before enabling execution."
-            exit 1
-          fi
+          mapfile -t manifest_files < <(jq -r '.migrations[].file' "$manifest" | sort)
+          [ "${#manifest_files[@]}" -eq "${#migration_files[@]}" ] || fail "Manifest migration count does not match repository SQL migration count."
+
+          for file in "${migration_files[@]}"; do
+            grep -Fxq "$file" <(printf '%s\n' "${manifest_files[@]}") || fail "Migration is not covered by the reviewed manifest: $file"
+            expected="$(jq -r --arg file "$file" '.migrations[] | select(.file == $file) | .sha256' "$manifest")"
+            actual="$(sha256sum "$file" | awk '{print $1}')"
+            [ "$expected" = "$actual" ] || fail "Migration SHA-256 mismatch: $file"
+          done
+
+          [ -s supabase/tests ] || fail "supabase/tests is missing."
+          mapfile -t test_files < <(find supabase/tests -type f -name '*.sql' -print | sort)
+          [ "${#test_files[@]}" -gt 0 ] || fail "No SQL tests found recursively beneath supabase/tests/."
+          qqq_test_found=0
+          for file in "${test_files[@]}"; do
+            if grep -Eiq -- '--[[:space:]]*QQQ_TEST_SUITE:[[:space:]]*[A-Za-z0-9._-]+' "$file"; then
+              qqq_test_found=1
+              break
+            fi
+          done
+          [ "$qqq_test_found" -eq 1 ] || fail "No QQQ-specific SQL test marker found (expected: -- QQQ_TEST_SUITE: <suite-name>)."
+
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "Reviewed QQQ manifest, migration hashes, and recursive QQQ test discovery validated."
 
   local-tests:
     name: Isolated local Supabase tests
