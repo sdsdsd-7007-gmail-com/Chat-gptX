@@ -35,9 +35,10 @@ export async function verifySignedApproval({attestation,expectedAction,expectedR
     if(publicKey.asymmetricKeyType!=='ed25519'||digest(publicKey)!==key.fingerprint)return{valid:false,reason:'APPROVAL_KEY_FINGERPRINT_INVALID'};
     const sig=Buffer.from(s.value,'base64');
     if(sig.length!==64||sig.toString('base64')!==s.value||!verifySignature(null,Buffer.from(canonicalize({keyId:s.keyId,algorithm:s.algorithm,payload:p}),'utf8'),publicKey,sig))return{valid:false,reason:'APPROVAL_SIGNATURE_INVALID'};
-    const acceptance=await acceptanceCoordinator.acceptApproval({authenticatedIssuerId:principal.subjectId,tenantId:p.tenantId,subjectId:p.subjectId,action:p.action,resourceId:p.resourceId,audience:p.audience,nonce:p.nonce,issuedAt:p.issuedAt,expiresAt:p.expiresAt,writerEpoch:p.writerEpoch});
+    const attestationSha256=createHash('sha256').update(canonicalize(attestation)).digest('hex');
+    const acceptance=await acceptanceCoordinator.acceptApproval({authenticatedIssuerId:principal.subjectId,tenantId:p.tenantId,subjectId:p.subjectId,action:p.action,resourceId:p.resourceId,audience:p.audience,nonce:p.nonce,issuedAt:p.issuedAt,expiresAt:p.expiresAt,attestationDigest:attestationSha256});
     if(!acceptance||acceptance.valid!==true||acceptance.accepted!==true||acceptance.retentionVerified!==true||acceptance.ledgerCommitted!==true||typeof acceptance.acceptanceId!=='string'||typeof acceptance.objectVersionId!=='string')return{valid:false,reason:'APPROVAL_ACCEPTANCE_LEDGER_NOT_FINAL'};
-    return{valid:true,approverId:p.approverId,role:p.role,scope:p.scope,action:p.action,resourceId:p.resourceId,keyId:s.keyId,manifestId:p.manifestId,backupId:p.backupId,artifactSha256:p.artifactSha256,attestationSha256:createHash('sha256').update(canonicalize(attestation)).digest('hex'),acceptanceId:acceptance.acceptanceId,acceptanceObjectVersionId:acceptance.objectVersionId};
+    return{valid:true,approverId:p.approverId,role:p.role,scope:p.scope,action:p.action,resourceId:p.resourceId,keyId:s.keyId,manifestId:p.manifestId,backupId:p.backupId,artifactSha256:p.artifactSha256,attestationSha256,acceptanceId:acceptance.acceptanceId,acceptanceObjectVersionId:acceptance.objectVersionId};
   } catch { return {valid:false,reason:'APPROVAL_TRUST_PROVIDER_FAILURE'}; }
 }
 
