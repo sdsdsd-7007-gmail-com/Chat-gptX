@@ -7,6 +7,7 @@ on:
       - 'test/sin-v1.8-production-adapter-preflight.test.mjs'
       - '.github/workflows/sin-v1.8-production-readiness.yml'
       - 'docs/SIN-v1.8-PRODUCTION-INTEGRATION-READINESS.md'
+      - 'docs/adr/**'
   push:
     branches: [sin-v1.8-production-integration-readiness]
     paths:
@@ -14,6 +15,7 @@ on:
       - 'test/sin-v1.8-production-adapter-preflight.test.mjs'
       - '.github/workflows/sin-v1.8-production-readiness.yml'
       - 'docs/SIN-v1.8-PRODUCTION-INTEGRATION-READINESS.md'
+      - 'docs/adr/**'
   workflow_dispatch:
 permissions:
   contents: read
