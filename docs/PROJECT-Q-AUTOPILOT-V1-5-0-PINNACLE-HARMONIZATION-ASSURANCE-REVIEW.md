@@ -191,7 +191,7 @@ A scoped search of the repository default branch returned no matches for:
 
 This is a bounded code-search result only. It does not prove that no external deployment, private repository, unindexed file or separate cloud resource exists.
 
-The current PR branch contains documentation-only assurance material. At review time, PR #16 was open and in draft state; the latest commit had no associated pull-request workflow runs or reported status checks, and no independent reviews or review threads were recorded. No production environment was inspected or changed.
+As of the 2026-11-02 review snapshot, PR #16 was open and in draft state; the latest commit then had no associated pull-request workflow runs or reported status checks, and no independent reviews or review threads were recorded. By reviewed head `eb399446d6a8b1c6741d1ff5004a7ef4cbc25e8c`, the branch also contained executable workflows, validators, SQL tests and automated tests, and exact-head validation runs were reported as successful. This historical statement does not describe the current PR head or current review state. No production environment was inspected or changed.
 
 ## 9. Final recommendation
 
