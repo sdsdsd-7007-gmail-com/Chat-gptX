@@ -4,17 +4,94 @@ import { readFile } from "node:fs/promises";
 
 const root = new URL("../docs/", import.meta.url);
 
-async function loadCsv(name) {
-  const raw = await readFile(new URL(name, root), "utf8");
-  const rows = raw.trimEnd().split(/\r?\n/).map((line) => line.split(","));
+function parseCsv(input) {
+  const source = input.replace(/^\uFEFF/, "");
+  const rows = [];
+  let row = [];
+  let field = "";
+  let inQuotes = false;
+  let afterQuote = false;
+
+  for (let index = 0; index < source.length; index += 1) {
+    const character = source[index];
+
+    if (inQuotes) {
+      if (character === '"') {
+        if (source[index + 1] === '"') {
+          field += '"';
+          index += 1;
+        } else {
+          inQuotes = false;
+          afterQuote = true;
+        }
+      } else {
+        field += character;
+      }
+      continue;
+    }
+
+    if (afterQuote) {
+      if (character === ",") {
+        row.push(field);
+        field = "";
+        afterQuote = false;
+      } else if (character === "\r" || character === "\n") {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = "";
+        afterQuote = false;
+        if (character === "\r" && source[index + 1] === "\n") index += 1;
+      } else {
+        throw new Error(`invalid character after closing CSV quote at offset ${index}`);
+      }
+      continue;
+    }
+
+    if (character === '"') {
+      if (field.length !== 0) {
+        throw new Error(`unexpected CSV quote inside an unquoted field at offset ${index}`);
+      }
+      inQuotes = true;
+    } else if (character === ",") {
+      row.push(field);
+      field = "";
+    } else if (character === "\r" || character === "\n") {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = "";
+      if (character === "\r" && source[index + 1] === "\n") index += 1;
+    } else {
+      field += character;
+    }
+  }
+
+  if (inQuotes) throw new Error("unterminated quoted CSV field");
+  if (afterQuote || field.length > 0 || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows;
+}
+
+function validateCsvRows(rows, name) {
   assert.ok(rows.length > 1, name + " must contain data rows");
   const header = rows[0];
   assert.equal(new Set(header).size, header.length, name + " headers must be unique");
-  for (let i = 1; i < rows.length; i += 1) {
-    assert.equal(rows[i].length, header.length, name + " row " + (i + 1) + " has inconsistent width");
-    assert.ok(rows[i].every((cell) => cell.trim().length > 0), name + " row " + (i + 1) + " has an empty field");
+  for (let index = 1; index < rows.length; index += 1) {
+    assert.equal(rows[index].length, header.length, name + " row " + (index + 1) + " has inconsistent width");
+    assert.ok(
+      rows[index].every((cell) => cell.trim().length > 0),
+      name + " row " + (index + 1) + " has an empty field",
+    );
   }
   return { header, rows: rows.slice(1) };
+}
+
+async function loadCsv(name) {
+  const raw = await readFile(new URL(name, root), "utf8");
+  return validateCsvRows(parseCsv(raw), name);
 }
 
 function columnIndex(header, key) {
@@ -22,6 +99,29 @@ function columnIndex(header, key) {
   assert.notEqual(index, -1, "missing required column: " + key);
   return index;
 }
+
+test("CSV parser handles quoted commas, escaped quotes and embedded newlines", () => {
+  assert.deepEqual(
+    parseCsv('name,note\r\nRisk,"risk, resilience"\r\nQuote,"said ""yes"""\r\nMulti,"line one\nline two"'),
+    [
+      ["name", "note"],
+      ["Risk", "risk, resilience"],
+      ["Quote", 'said "yes"'],
+      ["Multi", "line one\nline two"],
+    ],
+  );
+});
+
+test("quoted empty CSV fields remain empty and fail required-field validation", () => {
+  const rows = parseCsv('id,value\n1,""');
+  assert.equal(rows[1][1], "");
+  assert.throws(() => validateCsvRows(rows, "fixture.csv"), /has an empty field/);
+});
+
+test("CSV parser rejects malformed quoting", () => {
+  assert.throws(() => parseCsv('id,value\n1,"unterminated'), /unterminated quoted CSV field/);
+  assert.throws(() => parseCsv('id,value\n1,un"escaped'), /unexpected CSV quote/);
+});
 
 test("Z subproject registry has stable unique IDs and controlled states", async () => {
   const { header, rows } = await loadCsv("Z-VISION-SUBPROJECT-REGISTRY-v1.csv");
