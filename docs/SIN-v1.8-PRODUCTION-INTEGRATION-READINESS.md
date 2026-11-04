@@ -79,3 +79,17 @@ Operational approval must be a separate attributable record signed by the design
 - v1.8 now includes an executable acceptance-ledger protocol: authenticated issuer, tenant, subject, action, resource, audience, nonce, timestamps and writer epoch are bound into a deterministic acceptance record; nonce + outbox persistence is a single required atomic adapter operation; WORM append is idempotent by acceptance ID; exact object-version Compliance retention is checked; and approval success is withheld until the outbox is marked ledger-committed. A retry path handles a durable pending outbox without recreating the nonce. Reconciliation fences/drains the writer, suspends TTL cleanup, compares strongly consistent authoritative records with independently enumerated WORM events, and emits a deterministic manifest digest. Synthetic tests cover both crash windows, retention mismatch, missing/extra/duplicate/pending/mismatched evidence and stale writer epochs. These tests validate the protocol and mocks, not live AWS transaction semantics.
 - Test fixtures are not live integrations. No live AWS/DigiCert adapters, staging drill, production recovery, regional failover, independent human security approval or operational sign-off is claimed by this change.
 - Keep the PR in draft until real staging providers and reviewer/approver identities are supplied and their evidence is attached.
+
+
+## Approved minimum WORM retention horizon — executable contract
+
+The acceptance coordinator now requires a separately injected, independently approved `retentionPolicy`; the approval payload and provider adapter cannot supply or override it. The policy must contain `approved: true`, a stable `policyId`, and non-negative safe-integer millisecond values for `nonceRetentionMs`, `maxOutboxLifetimeMs`, `maxClockSkewMs`, `maxFailoverUncertaintyMs`, and `safetyMarginMs`. Nonce retention and outbox lifetime must both be positive.
+
+For each acceptance record, the minimum required retain-until timestamp is the maximum of:
+- `expiresAt + maxClockSkewMs + maxFailoverUncertaintyMs + safetyMarginMs`;
+- `issuedAt + nonceRetentionMs + safetyMarginMs`;
+- `issuedAt + maxOutboxLifetimeMs + safetyMarginMs`.
+
+Publication, retry, and reconciliation fail closed unless the exact WORM object version is in Compliance mode and its verified retain-until timestamp is at or beyond that computed horizon. Reconciliation recomputes the requirement from each stored acceptance record. This is a policy-enforcement contract, not approval of a real retention duration: an authorized security/compliance owner must approve the actual duration values in protected deployment configuration before staging. The synthetic test fixture's values are test-only and MUST NOT be copied into a production policy without formal approval.
+
+The coordinator must be constructed with the trusted deployment policy, for example `createApprovalAcceptanceCoordinator({ nonceOutboxStore, wormAudit, retentionPolicy: approvedDeploymentPolicy })`. Do not construct this policy from request fields, repository-controlled untrusted inputs, or adapter self-attestation. The executable contract still does not provision AWS resources or prove live Object Lock behavior.
