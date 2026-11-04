@@ -103,7 +103,7 @@ The daily automation is a scheduled review; it is not proof of a continuous 24/7
 
 - QQQ v53.2 Master Inventory: [repository document](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/61ca9855e2237647976449bc369796ed3cd925ec/docs/QQQ-MEGA-ENGINE-v53.2-MASTER-INVENTORY.md)
 - QQQ Next-Cycle Steering Charter: [repository document](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/61ca9855e2237647976449bc369796ed3cd925ec/docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md)
-- QQQ Intelligence and Recommendation Engines: [repository document](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/feature/qz-hardening-recommendations/docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md)
+- QQQ Intelligence and Recommendation Engines: [repository document](https://github.com/sdsdsd7007-uxx/Chat-gptX/blob/7137e3f2a8580101559e9fe232fc6f8647f98e90/docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md)
 - v100 Engineering Vision PR: [Draft PR #7](https://github.com/sdsdsd7007-uxx/Chat-gptX/pull/7)
 - Parent QQQ validation PR: [Draft PR #5](https://github.com/sdsdsd7007-uxx/Chat-gptX/pull/5)
 - NIST, [FIPS 203/204/205 standards announcement](https://csrc.nist.gov/News/2024/postquantum-cryptography-fips-approved), 13 August 2024.
