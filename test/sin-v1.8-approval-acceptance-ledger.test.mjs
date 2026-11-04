@@ -208,11 +208,14 @@ test('acceptance rejects altered requestDigest and extra record fields', async (
   assert.equal(stores.records.size, 0);
 });
 
-test('reconciliation rejects an authoritative epoch newer than the fenced epoch', async () => {
-  const built = createAcceptanceRecord(input({ writerEpoch: 5 }));
+test('reconciliation rejects an authoritative row claiming an epoch newer than the fenced epoch', async () => {
+  const built = createAcceptanceRecord(input());
   const stores = createStores();
   await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy });
-  assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4, retentionPolicy })).reason, 'AUTHORITATIVE_ACCEPTANCE_PENDING_OR_STALE_EPOCH');
+  const row = stores.records.get(built.record.acceptanceId);
+  row.record = createAcceptanceRecord(input({ writerEpoch: 5 })).record;
+  const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4, retentionPolicy });
+  assert.equal(result.reason, 'AUTHORITATIVE_ACCEPTANCE_PENDING_OR_STALE_EPOCH');
 });
 
 test('reconciliation hashes the stored WORM payload rather than trusting eventDigest alone', async () => {
