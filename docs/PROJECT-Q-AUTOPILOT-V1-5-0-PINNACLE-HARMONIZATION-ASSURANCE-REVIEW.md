@@ -221,8 +221,10 @@ A release is identified by its revision. A metric is trusted by its source. A me
 - Google SRE error-budget policy: https://sre.google/workbook/error-budget-policy/
 
 
-## 11. Stacked-PR synchronization note — 2026-11-04
+## 11. Stacked-PR synchronization record — 2026-11-04 snapshot
 
-PR #16 depends on PR #15. The latest PR #15 branch head recorded during this review is `7a6f426695a6b1679ebfecf6062e0a495da32a12`; PR #16's base reference remains `4089772ce69aca747048ff3c37c50f2fdeccca5b`. Therefore the PR #16 branch has not yet incorporated the latest parent-branch changes. The successful exact-head tests recorded for PR #16 head `6a6fe9d7d64ef77be5a9bd40f8c02e06962baaae` do not establish integrated validation against the latest PR #15 head. A maintainer must refresh PR #16 from PR #15, then rerun and inspect exact-head CI.
+This section is a dated checkpoint, not a live status source. At the synchronization checkpoint, PR #14 head `a468f6bd11a22910a9835c6728c95911450038ad` incorporated PR #7 head `38e51fb830cefd540c749e24e3db981b23b296dd`. PR #15 was refreshed onto that exact PR #14 head and advanced to `bc5a32d8675dc8a961864262b170366322072ed7`. PR #16 was then refreshed from that exact PR #15 head through two-parent synchronization commit `2e474aed43e38a4525a2053f8fc7bb928ee312a6`; its base at the checkpoint was `bc5a32d8675dc8a961864262b170366322072ed7`.
+
+The PR #15 exact-head checks recorded at `bc5a32d8675dc8a961864262b170366322072ed7` passed the engineering validation, Node contract tests and telemetry contract tests on Ubuntu 24.04 and 26.04. PR #16 checks recorded at `2e474aed43e38a4525a2053f8fc7bb928ee312a6` passed its catalogue validator, Node contract tests and telemetry contract tests on Ubuntu 24.04 and 26.04. These results apply only to those immutable SHAs; any subsequent commit requires fresh exact-head CI and review. Automated review is not independent human approval.
 
 Independent review and release approval remain required. Production remains HOLD.
