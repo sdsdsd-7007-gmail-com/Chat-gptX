@@ -1,0 +1,30 @@
+name: Project Equatorial Zero Foundation Validation
+
+on:
+  pull_request:
+    paths:
+      - "docs/project-equatorial-zero/**"
+      - "scripts/validate-project-equatorial-zero.mjs"
+      - ".github/workflows/project-equatorial-zero-validation.yml"
+  push:
+    branches:
+      - "feature/project-equatorial-zero-foundation-v1"
+    paths:
+      - "docs/project-equatorial-zero/**"
+      - "scripts/validate-project-equatorial-zero.mjs"
+      - ".github/workflows/project-equatorial-zero-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  foundation-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate project foundation
+        run: node scripts/validate-project-equatorial-zero.mjs
