@@ -39,12 +39,14 @@ function validateKeyMetadata(actual, expected) {
     actual?.keySpec === EXPECTED_KEY_SPEC &&
     actual?.keyUsage === "SIGN_VERIFY" &&
     actual?.keyState === "Enabled" &&
+    actual?.signingAlgorithm === EXPECTED_SIGNING_ALGORITHM &&
+    actual?.messageType === "RAW" &&
     Array.isArray(actual?.signingAlgorithms) &&
     actual.signingAlgorithms.includes(EXPECTED_SIGNING_ALGORITHM) &&
     actual?.keyPolicyDigest === expected.keyPolicyDigest;
 }
 
-export async function preflightProductionAdapters(adapters = {}) {
+export async function preflightProductionAdapters(adapters = {}, expectedKeyPins = {}) {
   const checks = [];
   for (const [name, methods] of Object.entries(required)) {
     const adapter = adapters[name];
@@ -74,7 +76,7 @@ export async function preflightProductionAdapters(adapters = {}) {
       if (missing.length === 0 && metadataOk) {
         try {
           const actual = await withDeadline(() => adapter.getKeyMetadata());
-          keyMetadataOk = validateKeyMetadata(actual, adapter.expectedKeyMetadata);
+          keyMetadataOk = validateKeyMetadata(actual, expectedKeyPins.keyManagement);
           keyMetadata = {
             ok: keyMetadataOk,
             reason: keyMetadataOk ? null : "KEY_METADATA_MISMATCH",
