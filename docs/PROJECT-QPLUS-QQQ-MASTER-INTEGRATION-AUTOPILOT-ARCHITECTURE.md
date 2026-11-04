@@ -252,7 +252,7 @@ Every proposed action must specify:
 | audit_ref | Trace, decision, evidence and ledger references |
 | stop_control | Kill switch and named operational owner |
 
-Deny execution if the target, owner, policy, evidence, approval or rollback is missing or stale.
+Deny execution if any required target, owner, policy, evidence, authorization or rollback is missing or stale. For action classes that require approval, `approval_ref` must identify the human or scoped authorization; read-only and pre-authorized actions must identify the applicable policy or pre-authorization reference.
 
 ## 8. Master action register
 
