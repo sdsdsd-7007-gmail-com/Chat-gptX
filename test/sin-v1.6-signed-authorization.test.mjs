@@ -202,8 +202,13 @@ test('verified approval snapshots cannot be mutated after verification',async()=
 });
 
 
-test('signed approval does not trust a caller-supplied writerEpoch claim', async () => {
- const args={expectedAction:'RECOVER_KEY',expectedResourceId:'key-42',requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...fixture()};
+test('signed approval does not forward a caller-supplied writerEpoch claim to the acceptance coordinator', async () => {
+ const base=fixture();
+ let observed;
+ const acceptanceCoordinator={acceptApproval:async record=>{observed=record;return base.acceptanceCoordinator.acceptApproval(record);}};
+ const args={expectedAction:'RECOVER_KEY',expectedResourceId:'key-42',requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...base,acceptanceCoordinator};
  const att=attestation('reviewer-a','server-epoch-test',{writerEpoch:999});
  assert.equal((await verifySignedApproval({...args,attestation:att})).valid,true);
+ assert.equal(Object.hasOwn(observed,'writerEpoch'),false);
+ assert.equal(observed.attestationDigest,createHash('sha256').update(canonicalize(att)).digest('hex'));
 });
