@@ -20,9 +20,9 @@ const methods = {
   identityProvider: ["getPrincipal"],
   keyManagement: ["getKeyMetadata", "sign", "verify"],
   trustedClock: ["now"],
-  nonceStore: ["consume"],
+  nonceStore: ["transactAcceptance", "markLedgerCommitted", "listAcceptanceRecords", "fenceAndDrainWriter", "suspendTtlCleanup"],
   immutableBackup: ["getObjectVersion", "readObject", "verifyRetention"],
-  wormAudit: ["append", "verifyRetention"],
+  wormAudit: ["appendOrGet", "verifyRetention", "listAcceptanceEvents"],
   timestampAuthority: ["stamp", "verify"],
 };
 
@@ -48,7 +48,7 @@ function fixture(overrides = {}) {
           keyPolicyDigest: "a".repeat(64),
         }),
       } : {}),
-      ...(name === "nonceStore" ? { atomicConsume: true } : {}),
+      ...(name === "nonceStore" ? { atomicConsume: true, atomicNonceOutbox: true } : {}),
       ...(["immutableBackup", "wormAudit"].includes(name) ? { retentionLockEnforced: true } : {}),
     };
   }
@@ -145,9 +145,9 @@ test("adapter-supplied key pins cannot replace independently trusted configurati
   assert.equal(trustedConfig.releaseAllowed, false);
 });
 
-test("nonce store must explicitly attest atomic consume semantics", async () => {
+test("nonce store must explicitly attest atomic nonce plus outbox semantics", async () => {
   const adapters = fixture();
-  delete adapters.nonceStore.atomicConsume;
+  delete adapters.nonceStore.atomicNonceOutbox;
   const result = await runPreflight(adapters);
   assert.equal(result.ready, false);
   assert.equal(result.checks.find(x => x.adapter === "nonceStore").atomicityAttested, false);
