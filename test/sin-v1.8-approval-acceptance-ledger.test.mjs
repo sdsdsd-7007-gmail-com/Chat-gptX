@@ -2,6 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAcceptanceRecord, publishApprovalAcceptance, retryPendingAcceptance, reconcileAcceptanceEvidence, createApprovalAcceptanceCoordinator } from '../src/sin/approval-acceptance-ledger.mjs';
 
+const retentionPolicy = Object.freeze({
+  approved: true,
+  policyId: 'SIN-STAGING-RETENTION-2026-01',
+  nonceRetentionMs: 365 * 24 * 60 * 60 * 1000,
+  maxOutboxLifetimeMs: 30 * 24 * 60 * 60 * 1000,
+  maxClockSkewMs: 5 * 60 * 1000,
+  maxFailoverUncertaintyMs: 2 * 24 * 60 * 60 * 1000,
+  safetyMarginMs: 24 * 60 * 60 * 1000
+});
+
 const input = (overrides = {}) => ({
   authenticatedIssuerId: 'approver-7',
   tenantId: 'tenant-1',
@@ -89,7 +99,7 @@ test('acceptance binds authenticated issuer, nonce, complete request digest and 
 test('approval is valid only after atomic nonce+outbox, WORM append and exact-version Compliance retention', async () => {
   const built = createAcceptanceRecord(input());
   const stores = createStores();
-  const result = await publishApprovalAcceptance({ record: built.record, ...stores });
+  const result = await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy });
   assert.equal(result.valid, true);
   assert.equal(result.ledgerCommitted, true);
   assert.equal(result.retentionVerified, true);
@@ -103,7 +113,7 @@ test('crash after atomic nonce+outbox transaction leaves pending record and retr
   assert.equal(first.valid, false);
   assert.equal(first.reason, 'ACCEPTANCE_PUBLICATION_PENDING_RETRY');
   assert.equal(stores.records.get(built.record.acceptanceId).status, 'PENDING');
-  const retry = await retryPendingAcceptance({ record: built.record, ...stores });
+  const retry = await retryPendingAcceptance({ record: built.record, ...stores, retentionPolicy });
   assert.equal(retry.valid, true);
 });
 
@@ -133,7 +143,7 @@ test('reconciliation detects complete matching evidence and emits deterministic 
   const built = createAcceptanceRecord(input());
   const stores = createStores();
   assert.equal((await publishApprovalAcceptance({ record: built.record, ...stores })).valid, true);
-  const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 });
+  const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4, retentionPolicy });
   assert.equal(result.valid, true, JSON.stringify(result));
   assert.equal(result.reconciled, true);
   assert.equal(result.privilegedApprovalsMayResume, false);
@@ -158,7 +168,7 @@ test('reconciliation blocks pending outbox and stale writer epoch', async () => 
   const stores = createStores({ crashBeforeAppend: true });
   await publishApprovalAcceptance({ record: built.record, ...stores });
   assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 })).reason, 'AUTHORITATIVE_ACCEPTANCE_PENDING_OR_STALE_EPOCH');
-  assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 5 })).reason, 'WRITER_FENCE_NOT_CONFIRMED');
+  assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 5, retentionPolicy })).reason, 'WRITER_FENCE_NOT_CONFIRMED');
 });
 
 test('reconciliation independently re-verifies retention for every exact WORM object version', async () => {
@@ -235,7 +245,7 @@ test('coordinator derives writer epoch from trusted server-side writer control',
     assert.equal(consistent, true);
     return { trusted: true, writerEpoch: 4 };
   };
-  const coordinator = createApprovalAcceptanceCoordinator(stores);
+  const coordinator = createApprovalAcceptanceCoordinator({ ...stores, retentionPolicy });
   const result = await coordinator.acceptApproval({
     authenticatedIssuerId: 'approver-7', tenantId: 'tenant-1', subjectId: 'subject-9',
     action: 'RECOVER_KEY', resourceId: 'key-42', audience: 'sin-recovery',
