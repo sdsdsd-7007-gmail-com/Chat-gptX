@@ -26,12 +26,12 @@ const input = (overrides = {}) => ({
   attestationDigest: 'a'.repeat(64),
   ...overrides
 });
-function createStores({ crashBeforeAppend = false, crashBeforeMark = false } = {}) {
+function createStores({ crashBeforeAppend = false, crashBeforeMark = false, crashAfterMarkResponse = false } = {}) {
   const records = new Map();
   const ledger = new Map();
   const consumedIssuerNonces = new Set();
   let crashAppend = crashBeforeAppend;
-  let crashMark = crashBeforeMark;
+  let crashMark = crashBeforeMark;\n  let loseMarkResponse = crashAfterMarkResponse;
   let fenced = false;
   const activeEpoch = 4;
   let ttlSuspended = false;
@@ -362,4 +362,18 @@ test('retry fails closed when trusted time is unavailable', async () => {
   await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy });
   const retry = await retryPendingAcceptance({ record: built.record, ...stores, trustedClock: undefined, retentionPolicy });
   assert.equal(retry.reason, 'TRUSTED_CLOCK_UNAVAILABLE');
+});
+
+
+test('retry confirms an already committed outbox row after the commit response is lost', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores({ crashAfterMarkResponse: true });
+  const first = await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy });
+  assert.equal(first.valid, false);
+  assert.equal(first.reason, 'ACCEPTANCE_PUBLICATION_PENDING_RETRY');
+  assert.equal(stores.records.get(built.record.acceptanceId).status, 'LEDGER_COMMITTED');
+  const retry = await retryPendingAcceptance({ record: built.record, ...stores, retentionPolicy });
+  assert.equal(retry.valid, true);
+  assert.equal(retry.ledgerCommitted, true);
+  assert.equal(retry.retried, true);
 });
