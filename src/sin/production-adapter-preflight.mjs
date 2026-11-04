@@ -53,7 +53,7 @@ export async function preflightProductionAdapters(adapters = {}, expectedKeyPins
     const missing = methods.filter(method => typeof adapter?.[method] !== "function");
     const metadataOk = safeId(adapter?.providerId) && adapter?.environment === "staging" &&
       typeof adapter?.version === "string" && adapter.version.length > 0;
-    const atomicityOk = name !== "nonceStore" || adapter?.atomicConsume === true;
+    const atomicityOk = name !== "nonceStore" || adapter?.atomicNonceOutbox === true;
     const immutabilityOk = name !== "immutableBackup" && name !== "wormAudit" ||
       adapter?.retentionLockEnforced === true;
     let health = { ok: false, reason: "HEALTH_CHECK_UNAVAILABLE" };
