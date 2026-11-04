@@ -120,7 +120,7 @@ test("quoted empty CSV fields remain empty and fail required-field validation", 
 
 test("CSV parser rejects malformed quoting", () => {
   assert.throws(() => parseCsv('id,value\n1,"unterminated'), /unterminated quoted CSV field/);
-  assert.throws(() => parseCsv("id,value\n1,un"escaped"), /unexpected CSV quote/);
+  assert.throws(() => parseCsv('id,value\n1,un"escaped'), /unexpected CSV quote/);
 });
 
 test("Z subproject registry has stable unique IDs and controlled states", async () => {
