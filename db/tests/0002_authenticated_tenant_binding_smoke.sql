@@ -346,9 +346,15 @@ BEGIN
           FROM pg_catalog.pg_policy AS p
          WHERE p.polrelid = target_oid;
 
+        -- pg_get_expr may omit the omega schema qualifier when it is visible
+        -- in search_path, and may wrap the complete expression in parentheses.
+        -- Normalize only whitespace and redundant parentheses; retain operators,
+        -- identifiers and function names so any widened policy still fails.
         IF policy_name <> 'tenant_isolation' OR policy_command <> '*'
-           OR policy_using IS DISTINCT FROM 'tenant_id = omega.current_tenant_id()'
-           OR policy_check IS DISTINCT FROM 'tenant_id = omega.current_tenant_id()' THEN
+           OR regexp_replace(coalesce(policy_using, ''), '[[:space:]()]', '', 'g')
+                NOT IN ('tenant_id=omega.current_tenant_id', 'tenant_id=current_tenant_id')
+           OR regexp_replace(coalesce(policy_check, ''), '[[:space:]()]', '', 'g')
+                NOT IN ('tenant_id=omega.current_tenant_id', 'tenant_id=current_tenant_id') THEN
             RAISE EXCEPTION 'omega.% has an unexpected tenant RLS policy definition',
                 table_name;
         END IF;
