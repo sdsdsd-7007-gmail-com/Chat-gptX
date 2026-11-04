@@ -161,7 +161,7 @@ test('emergency revocation requires signed incident commander attestation and au
 
 test('rejects incomplete approval sets before consuming one-use nonces',async()=>{
  const consumed=[];
- const trust=fixture({nonceStore:{consume:async({nonce})=>{consumed.push(nonce);return{accepted:true};}}});
+ const trust=fixture({acceptanceCoordinator:{acceptApproval:async record=>{consumed.push(record.nonce);return{valid:true,accepted:true,retentionVerified:true,ledgerCommitted:true,acceptanceId:'a-'+record.nonce,objectVersionId:'v-'+record.nonce};}}});
  const result=await verifyDistinctApprovalSet({attestations:[attestation('reviewer-a','incomplete-set')],minimum:2,requesterId:'operator',expectedAction:'RECOVER_KEY',expectedResourceId:'key-42',requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...trust});
  assert.equal(result.reason,'INSUFFICIENT_DISTINCT_APPROVALS');
  const duplicate=await verifyDistinctApprovalSet({attestations:[attestation('reviewer-a','dup-set-1'),attestation('reviewer-a','dup-set-2')],minimum:2,requesterId:'operator',expectedAction:'RECOVER_KEY',expectedResourceId:'key-42',requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...trust});
