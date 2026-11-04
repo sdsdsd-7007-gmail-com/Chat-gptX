@@ -1,6 +1,12 @@
 name: QQQ Free Test Lab
 
 on:
+  push:
+    branches:
+      - qqq-free-test-lab-v1
+    paths:
+      - "supabase/**"
+      - ".github/workflows/qqq-free-test-lab.yml"
   pull_request:
     paths:
       - "supabase/**"
@@ -53,7 +59,8 @@ jobs:
             echo "QQQ test sources are present. Local test execution may proceed."
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::NOT READY — no database tests were run. Recover and review the real QQQ migrations, Edge Function source, and pgTAP tests before enabling execution."
+            echo "::error::NOT READY — no database tests were run. Recover and review the real QQQ migrations, Edge Function source, and pgTAP tests before enabling execution."
+            exit 1
           fi
 
   local-tests:
