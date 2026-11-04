@@ -9,7 +9,7 @@ const hash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 
 const REQUEST_FIELDS = [
   'authenticatedIssuerId', 'tenantId', 'subjectId', 'action', 'resourceId',
-  'audience', 'nonce', 'issuedAt', 'expiresAt', 'writerEpoch'
+  'audience', 'nonce', 'issuedAt', 'expiresAt', 'writerEpoch', 'attestationDigest'
 ];
 
 /**
@@ -25,7 +25,7 @@ export function createAcceptanceRecord(input = {}) {
       !id(payload.action) || !id(payload.resourceId) || !id(payload.audience) ||
       !id(payload.nonce) || !iso(payload.issuedAt) || !iso(payload.expiresAt) ||
       Date.parse(payload.expiresAt) <= Date.parse(payload.issuedAt) ||
-      !Number.isSafeInteger(payload.writerEpoch) || payload.writerEpoch < 1) {
+      !Number.isSafeInteger(payload.writerEpoch) || payload.writerEpoch < 1 || !hash(payload.attestationDigest)) {
     return { valid: false, reason: 'INVALID_ACCEPTANCE_BINDING' };
   }
   const requestDigest = sha256(payload);
@@ -239,12 +239,35 @@ export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit,
 }
 
 /** Small coordinator facade suitable for injection into the signed-approval verifier. */
-export function createApprovalAcceptanceCoordinator({ nonceOutboxStore, wormAudit } = {}) {
+export function createApprovalAcceptanceCoordinator({ nonceOutboxStore, wormAudit, logger } = {}) {
   return Object.freeze({
     async acceptApproval(input) {
-      const built = createAcceptanceRecord(input);
+      if (typeof nonceOutboxStore?.getCurrentWriterEpoch !== 'function') {
+        return { valid: false, reason: 'TRUSTED_WRITER_EPOCH_ADAPTER_REQUIRED' };
+      }
+      let fence;
+      try { fence = await nonceOutboxStore.getCurrentWriterEpoch({ consistent: true }); }
+      catch { return { valid: false, reason: 'TRUSTED_WRITER_EPOCH_UNAVAILABLE' }; }
+      if (fence?.trusted !== true || !Number.isSafeInteger(fence.writerEpoch) || fence.writerEpoch < 1) {
+        return { valid: false, reason: 'TRUSTED_WRITER_EPOCH_UNAVAILABLE' };
+      }
+      const built = createAcceptanceRecord({ ...input, writerEpoch: fence.writerEpoch });
       if (!built.valid) return built;
-      return publishApprovalAcceptance({ record: built.record, nonceOutboxStore, wormAudit });
+      return publishApprovalAcceptance({ record: built.record, nonceOutboxStore, wormAudit, logger });
+    },
+    async retryApproval(input) {
+      if (typeof nonceOutboxStore?.getCurrentWriterEpoch !== 'function') {
+        return { valid: false, reason: 'TRUSTED_WRITER_EPOCH_ADAPTER_REQUIRED' };
+      }
+      let fence;
+      try { fence = await nonceOutboxStore.getCurrentWriterEpoch({ consistent: true }); }
+      catch { return { valid: false, reason: 'TRUSTED_WRITER_EPOCH_UNAVAILABLE' }; }
+      if (fence?.trusted !== true || !Number.isSafeInteger(fence.writerEpoch) || fence.writerEpoch < 1) {
+        return { valid: false, reason: 'TRUSTED_WRITER_EPOCH_UNAVAILABLE' };
+      }
+      const built = createAcceptanceRecord({ ...input, writerEpoch: fence.writerEpoch });
+      if (!built.valid) return built;
+      return retryPendingAcceptance({ record: built.record, nonceOutboxStore, wormAudit });
     }
   });
 }
