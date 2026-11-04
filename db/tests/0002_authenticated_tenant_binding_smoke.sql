@@ -347,8 +347,8 @@ BEGIN
          WHERE p.polrelid = target_oid;
 
         IF policy_name <> 'tenant_isolation' OR policy_command <> '*'
-           OR position('current_tenant_id' IN coalesce(policy_using, '')) = 0
-           OR position('current_tenant_id' IN coalesce(policy_check, '')) = 0 THEN
+           OR policy_using IS DISTINCT FROM 'tenant_id = omega.current_tenant_id()'
+           OR policy_check IS DISTINCT FROM 'tenant_id = omega.current_tenant_id()' THEN
             RAISE EXCEPTION 'omega.% has an unexpected tenant RLS policy definition',
                 table_name;
         END IF;

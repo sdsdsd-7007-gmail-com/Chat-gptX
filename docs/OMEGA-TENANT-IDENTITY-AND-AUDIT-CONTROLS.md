@@ -97,7 +97,7 @@ Before any staging or production consideration:
 - PostgreSQL 18 — row security policies: https://www.postgresql.org/docs/18/ddl-rowsecurity.html
 
 
-## 9. Exact-head RLS catalogue coverage — 2026-11-03
+## 9. Historical RLS catalogue coverage at `bfffe3c` (superseded) — 2026-11-03
 
 The smoke suite now includes a catalog-level assertion over all 18 tenant-scoped tables. At the exact PR #15 head `bfffe3ce7589e788e6896d14423fd7258987e697`, it verifies RLS and FORCE RLS are enabled, exactly one policy exists per table, the policy is named `tenant_isolation`, its command covers all operations, and both USING and WITH CHECK expressions reference `omega.current_tenant_id()`. This also detects extra permissive policies that could widen access through PostgreSQL's policy-combination behavior.
 
@@ -110,4 +110,25 @@ Exact-head GitHub Actions evidence:
 
 The CI result is scoped to this disposable PostgreSQL 18.6 workflow and this exact commit. It does not test a real identity provider, production pooler, runtime role graph in the target deployment, network gateway, staging environment or production. The catalog assertion is automated structural coverage, not an independent security review.
 
-**Current disposition:** synthetic CI controls PASS at the stated exact head; independent PostgreSQL/security review NOT OBTAINED; deployment NOT APPROVED; production HOLD.
+**Disposition at `bfffe3c` (superseded):** synthetic CI controls PASS at that historical exact head; independent PostgreSQL/security review NOT OBTAINED; deployment NOT APPROVED; production HOLD.
+
+
+## 10. Historical exact-head CI status at `4089772` — 2026-11-04
+
+At current PR #15 head `4089772ce69aca747048ff3c37c50f2fdeccca5b`, the connected GitHub check-run records show:
+
+- QQQ OMEGA X Engineering Validation: [run 41803776051](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/41803776051), job `validate` (126485680554): **SUCCESS**.
+- Telemetry contract tests: [run 41803782999](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/41803782999), Ubuntu 24.04 and Ubuntu 26.04 jobs: **SUCCESS**.
+- Node contract tests: [run 41803783024](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/41803783024), job `node-contract-tests` (126485703941): **SUCCESS**.
+- CodeRabbit check at this head: **IN PROGRESS** when this record was written; it is automated review, not independent human approval.
+
+These results apply only to the stated commit and reported workflow jobs. They do not establish independent PostgreSQL/security review, production identity-provider or pooler acceptance, staging acceptance, or deployment approval.
+
+**Disposition at `4089772` (historical):** exact-head automated CI PASS for the listed jobs; CodeRabbit review IN PROGRESS; independent PostgreSQL/security review NOT OBTAINED; deployment NOT APPROVED; production HOLD.
+
+
+## 11. Stacked-PR synchronization note — 2026-11-04
+
+PR #15 depends on PR #14. PR #14 now contains the RFC 4180-compatible CSV parser and regression tests at head `999f08d3e7bf9483fc856a35648a94dc7230aec3`. PR #15's recorded base SHA remains `6f40a35601184c2797c0f3152aa08bbc76524c2d`, so its branch has not yet incorporated that parent update. CI runs at PR #15 head `2e1decebf580dcdc6eb0ae41df8461b7f5b3131e` included failures in the stacked Node/telemetry jobs; those runs must not be represented as PASS. A maintainer must refresh PR #15 from its current PR #14 base, then exact-head CI must be rerun and inspected.
+
+No PR merge, staging change or production action is authorized by this note. Production remains HOLD.
