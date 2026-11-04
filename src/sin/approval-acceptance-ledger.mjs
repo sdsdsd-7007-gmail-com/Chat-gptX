@@ -116,6 +116,48 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
   }
 }
 
+
+/** Retry an already durable PENDING outbox row; never re-consume or recreate its nonce. */
+export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAudit } = {}) {
+  if (!record || typeof nonceOutboxStore?.getAcceptanceOutbox !== 'function' ||
+      typeof nonceOutboxStore?.markLedgerCommitted !== 'function' ||
+      typeof wormAudit?.appendOrGet !== 'function' || typeof wormAudit?.verifyRetention !== 'function') {
+    return { valid: false, reason: 'ACCEPTANCE_RETRY_ADAPTERS_REQUIRED' };
+  }
+  try {
+    const existing = await nonceOutboxStore.getAcceptanceOutbox({ acceptanceId: record.acceptanceId, consistent: true });
+    if (!existing || existing.status !== 'PENDING' || !existing.record ||
+        sha256(existing.record) !== sha256(record)) {
+      return { valid: false, reason: 'PENDING_OUTBOX_NOT_FOUND_OR_MISMATCHED' };
+    }
+    const event = { acceptanceId: record.acceptanceId, requestDigest: record.requestDigest, record };
+    const eventDigest = sha256(event);
+    const receipt = await wormAudit.appendOrGet({ acceptanceId: record.acceptanceId, eventDigest, event });
+    if (receipt?.accepted !== true || receipt.acceptanceId !== record.acceptanceId ||
+        receipt.eventDigest !== eventDigest || !id(receipt.objectVersionId)) {
+      return { valid: false, reason: 'WORM_APPEND_NOT_VERIFIED' };
+    }
+    const retention = await wormAudit.verifyRetention({ objectVersionId: receipt.objectVersionId });
+    if (retention?.valid !== true || retention.objectVersionId !== receipt.objectVersionId ||
+        retention.mode !== 'COMPLIANCE' || !iso(retention.retainUntil) ||
+        Date.parse(retention.retainUntil) <= Date.now()) {
+      return { valid: false, reason: 'WORM_EXACT_VERSION_RETENTION_NOT_VERIFIED' };
+    }
+    const marked = await nonceOutboxStore.markLedgerCommitted({
+      acceptanceId: record.acceptanceId, eventDigest, objectVersionId: receipt.objectVersionId
+    });
+    if (marked?.committed !== true || marked.acceptanceId !== record.acceptanceId ||
+        marked.objectVersionId !== receipt.objectVersionId) {
+      return { valid: false, reason: 'OUTBOX_COMMIT_MARKER_NOT_CONFIRMED' };
+    }
+    return { valid: true, accepted: true, acceptanceId: record.acceptanceId,
+      requestDigest: record.requestDigest, eventDigest, objectVersionId: receipt.objectVersionId,
+      retentionVerified: true, ledgerCommitted: true, retried: true };
+  } catch {
+    return { valid: false, reason: 'ACCEPTANCE_PUBLICATION_PENDING_RETRY' };
+  }
+}
+
 /** Reconcile authoritative nonce/outbox records with independently enumerated WORM events. */
 export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit, expectedWriterEpoch } = {}) {
   if (!Number.isSafeInteger(expectedWriterEpoch) || expectedWriterEpoch < 1 ||
