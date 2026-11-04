@@ -820,7 +820,7 @@ On 3 November 2026, the preceding PR #16 head `ac0b8e4848e854b507ce7193febabbec9
 - OMEGA X engineering validation run **41634246339**: Kubernetes/SQL design validation passed; migrations 0001 and 0002 applied in disposable PostgreSQL 18.6 CI; core smoke tests and authenticated tenant-binding/audit-immutability tests reported PASS.
 - Both jobs checked out merge-preview commit `190dad10b304e475f961d1c4268ee19aed64f6cf`, combining the preceding PR #16 head with its base. These results are evidence for that preceding head and do not validate this new v1.5.0 documentation/test increment.
 
-Current new-head CI and static matrix test result: **PENDING / NOT VERIFIED** until the workflows rerun and logs are read back for the resulting exact PR head. The combined commit-status API has returned empty status contexts in prior inspections; successful workflow runs are reported separately and are not described as universal required-check approval.
+**Status freshness rule:** the run IDs and merge-preview commit above are a historical 3 November 2026 snapshot only. They do not attest to a later PR head. For current verification, read the current PR #16 head SHA and accept only workflow runs whose recorded head_sha exactly matches that SHA; inspect job steps/logs and report the individual workflow conclusions. An empty combined commit-status response is not a pass and does not establish required-check configuration. This section makes no claim about the current PR head's CI or required-check approval.
 
 ### 26.6 Authority and release boundary
 
