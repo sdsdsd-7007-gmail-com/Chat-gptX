@@ -14,7 +14,7 @@ function fixture(overrides={}) {
  const keyDirectory={getKey:async keyId=>({keyId,subjectId:keyId.replace('key-',''),status:'ACTIVE',backupCustodianIds:['reviewer-c'],algorithm:'Ed25519',validFrom:'2026-01-01T00:00:00.000Z',validUntil:'2027-01-01T00:00:00.000Z',publicKeyPem,fingerprint})};
  const identityProvider={getPrincipal:async id=>principals.find(p=>p.subjectId===id)};
  const nonceStore={consume:async({nonce})=>{if(used.has(nonce))return{accepted:false};used.add(nonce);return{accepted:true};}};
- const acceptanceCoordinator={acceptApproval:async record=>{if(!record||!record.authenticatedIssuerId||!record.tenantId||!record.subjectId||!record.audience||!Number.isSafeInteger(record.writerEpoch)||used.has(record.nonce))return{valid:false,accepted:false};used.add(record.nonce);return{valid:true,accepted:true,retentionVerified:true,ledgerCommitted:true,acceptanceId:'accept-'+record.nonce,objectVersionId:'worm-'+record.nonce};}};
+ const acceptanceCoordinator={acceptApproval:async record=>{if(!record||!record.authenticatedIssuerId||!record.tenantId||!record.subjectId||!record.audience||!hash(record.attestationDigest)||used.has(record.nonce))return{valid:false,accepted:false};used.add(record.nonce);return{valid:true,accepted:true,retentionVerified:true,ledgerCommitted:true,acceptanceId:'accept-'+record.nonce,objectVersionId:'worm-'+record.nonce};}};
  return {...{keyDirectory,identityProvider,nonceStore,acceptanceCoordinator,trustedClock:{now:async()=>at},authenticatedPrincipal:{subjectId:'operator'}},...overrides};
 }
 function signedManifest(backupBytes='backup-data',issuerId='reviewer-c') {
