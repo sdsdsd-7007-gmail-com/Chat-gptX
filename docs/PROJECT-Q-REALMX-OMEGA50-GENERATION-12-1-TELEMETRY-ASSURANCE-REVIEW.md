@@ -17,7 +17,8 @@ However, the provided narratives are not telemetry exports, benchmark reports, s
 - global end-to-end latency is 0.9 ms or 0.003 s;
 - CPU overhead fell 43.5% under a reproducible workload;
 - CMARE or 15 sub-engines are processing 1,024 messages per second;
-- zero packets or messages are being dropped;
+- zero network packets are being dropped;
+- zero application messages are being lost;
 - every dead-letter queue item is recoverable without errors;
 - POA-04, ISP-05, eBPF probes or mobile command workspaces are continuously running;
 - the Drive archive is immutable or takes verified five-second checkpoints;
