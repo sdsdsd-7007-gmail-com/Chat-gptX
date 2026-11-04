@@ -2,9 +2,9 @@ const required = {
   identityProvider: ["getPrincipal"],
   keyManagement: ["getKeyMetadata", "sign", "verify"],
   trustedClock: ["now"],
-  nonceStore: ["consume"],
+  nonceStore: ["transactAcceptance", "markLedgerCommitted", "listAcceptanceRecords", "fenceAndDrainWriter", "suspendTtlCleanup"],
   immutableBackup: ["getObjectVersion", "readObject", "verifyRetention"],
-  wormAudit: ["append", "verifyRetention"],
+  wormAudit: ["appendOrGet", "verifyRetention", "listAcceptanceEvents"],
   timestampAuthority: ["stamp", "verify"],
 };
 
