@@ -91,7 +91,13 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false, cras
         } : null
       };
     },
-    async suspendTtlCleanup() { ttlSuspended = true; return { suspended: true }; },
+    async suspendTtlCleanup() {
+      ttlSuspended = true;
+      return { suspended: true, evidence: {
+        barrierId: 'ttl-barrier-staging-001', actorId: 'staging-operator-1',
+        recordedAt: '2026-11-04T10:00:00.000Z'
+      } };
+    },
     async listAcceptanceRecords({ consistent }) {
       assert.equal(consistent, true);
       assert.equal(ttlSuspended, true);
@@ -480,4 +486,19 @@ test('reconciliation fails closed when the publisher barrier lacks retry-worker 
   const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4, retentionPolicy });
   assert.equal(result.valid, false);
   assert.equal(result.reason, 'WRITER_FENCE_NOT_CONFIRMED');
+});
+
+
+test('reconciliation rechecks every verified retention against the final trusted-clock reading', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores();
+  await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy });
+  let calls = 0;
+  stores.trustedClock.now = async () => {
+    calls += 1;
+    return calls >= 4 ? '2036-01-01T00:00:00.000Z' : '2026-11-04T10:00:00.000Z';
+  };
+  const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4, retentionPolicy });
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'RECONCILIATION_FINAL_TRUSTED_TIME_CHECK_FAILED');
 });
