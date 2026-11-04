@@ -255,3 +255,40 @@ test('coordinator derives writer epoch from trusted server-side writer control',
   assert.equal(result.valid, true);
   assert.equal([...stores.records.values()][0].record.writerEpoch, 4);
 });
+
+
+test('publication fails closed without an independently approved retention policy', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores();
+  const result = await publishApprovalAcceptance({ record: built.record, ...stores });
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'APPROVED_RETENTION_POLICY_REQUIRED');
+  assert.equal(stores.records.size, 0);
+});
+
+test('publication rejects Compliance retention shorter than the approved computed horizon', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores();
+  stores.wormAudit.verifyRetention = async ({ objectVersionId }) => ({
+    valid: true, objectVersionId, mode: 'COMPLIANCE',
+    retainUntil: '2026-12-01T00:00:00.000Z'
+  });
+  const result = await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy });
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'WORM_EXACT_VERSION_RETENTION_NOT_VERIFIED');
+});
+
+test('retention policy rejects unapproved, missing and unsafe duration configuration', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores();
+  const variants = [
+    { ...retentionPolicy, approved: false },
+    { ...retentionPolicy, maxClockSkewMs: -1 },
+    { ...retentionPolicy, maxFailoverUncertaintyMs: Number.MAX_SAFE_INTEGER }
+  ];
+  for (const policy of variants) {
+    const result = await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy: policy });
+    assert.equal(result.valid, false);
+    assert.equal(result.reason, 'APPROVED_RETENTION_POLICY_REQUIRED');
+  }
+});
