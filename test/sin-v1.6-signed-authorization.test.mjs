@@ -200,3 +200,12 @@ test('verified approval snapshots cannot be mutated after verification',async()=
  assert.equal(result.approvals.every(Object.isFrozen),true);
  assert.throws(()=>result.approvals.push({approverId:'forged'}),TypeError);
 });
+
+
+test('signed approval does not trust a caller-supplied writerEpoch claim', async () => {
+ const args={expectedAction:'RECOVER_KEY',expectedResourceId:'key-42',requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...fixture()};
+ const noEpoch=attestation('reviewer-a','server-epoch-test',{writerEpoch:undefined});
+ delete noEpoch.payload.writerEpoch;
+ const resigned=(()=>{const payload=noEpoch.payload;const keyId=noEpoch.signature.keyId,algorithm=noEpoch.signature.algorithm;return {payload,signature:{keyId,algorithm,value:sign(null,Buffer.from(canonicalize({keyId,algorithm,payload})),pair.privateKey).toString('base64')}};})();
+ assert.equal((await verifySignedApproval({...args,attestation:resigned})).valid,true);
+});
