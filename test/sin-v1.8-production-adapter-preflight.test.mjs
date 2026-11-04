@@ -2,6 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { preflightProductionAdapters } from "../src/sin/production-adapter-preflight.mjs";
 
+const expectedKeyPin = {
+  keyArn: "arn:aws:kms:ap-south-1:111122223333:key/12345678-1234-1234-1234-123456789012",
+  keyVersion: "sin-signing-v1",
+  keySpec: "ECC_NIST_EDWARDS25519",
+  keyUsage: "SIGN_VERIFY",
+  signingAlgorithm: "ED25519_SHA_512",
+  messageType: "RAW",
+  keyPolicyDigest: "a".repeat(64),
+};
+
+async function runPreflight(adapters) {
+  return preflightProductionAdapters(adapters, { keyManagement: expectedKeyPin });
+}
+
 const methods = {
   identityProvider: ["getPrincipal"],
   keyManagement: ["getKeyMetadata", "sign", "verify"],
@@ -22,21 +36,14 @@ function fixture(overrides = {}) {
       healthCheck: async () => ({ ok: true }),
       ...Object.fromEntries(names.map(method => [method, async () => ({ ok: true })])),
       ...(name === "keyManagement" ? {
-        expectedKeyMetadata: {
-          keyArn: "arn:aws:kms:ap-south-1:111122223333:key/12345678-1234-1234-1234-123456789012",
-          keyVersion: "sin-signing-v1",
-          keySpec: "ECC_NIST_EDWARDS25519",
-          keyUsage: "SIGN_VERIFY",
-          signingAlgorithm: "ED25519_SHA_512",
-          messageType: "RAW",
-          keyPolicyDigest: "a".repeat(64),
-        },
         getKeyMetadata: async () => ({
           keyArn: "arn:aws:kms:ap-south-1:111122223333:key/12345678-1234-1234-1234-123456789012",
           keyVersion: "sin-signing-v1",
           keySpec: "ECC_NIST_EDWARDS25519",
           keyUsage: "SIGN_VERIFY",
           keyState: "Enabled",
+          signingAlgorithm: "ED25519_SHA_512",
+          messageType: "RAW",
           signingAlgorithms: ["ED25519_SHA_512"],
           keyPolicyDigest: "a".repeat(64),
         }),
@@ -49,7 +56,7 @@ function fixture(overrides = {}) {
 }
 
 test("all explicitly attested staging adapters pass preflight without granting release", async () => {
-  const result = await preflightProductionAdapters(fixture());
+  const result = await runPreflight(fixture());
   assert.equal(result.ready, true);
   assert.equal(result.releaseAllowed, false);
   assert.equal(result.reason, "ADAPTERS_HEALTHY_STAGING_DRILLS_STILL_REQUIRED");
@@ -59,7 +66,7 @@ test("missing identity, HSM, clock, replay, backup, WORM or timestamp methods fa
   for (const name of Object.keys(methods)) {
     const broken = fixture();
     broken[name] = undefined;
-    const result = await preflightProductionAdapters(broken);
+    const result = await runPreflight(broken);
     assert.equal(result.ready, false, name);
     assert.equal(result.releaseAllowed, false, name);
   }
@@ -70,7 +77,7 @@ test("each required method is checked independently on otherwise valid adapters"
     for (const method of requiredMethods) {
       const adapters = fixture();
       delete adapters[name][method];
-      const result = await preflightProductionAdapters(adapters);
+      const result = await runPreflight(adapters);
       assert.equal(result.ready, false, `${name}.${method}`);
       assert.equal(result.releaseAllowed, false, `${name}.${method}`);
       assert.ok(result.checks.find(check => check.adapter === name).missingMethods.includes(method));
@@ -81,7 +88,7 @@ test("each required method is checked independently on otherwise valid adapters"
 test("a provider health check that never settles fails closed at its deadline", async () => {
   const adapters = fixture();
   adapters.identityProvider.healthCheck = () => new Promise(() => {});
-  const result = await preflightProductionAdapters(adapters);
+  const result = await runPreflight(adapters);
   assert.equal(result.ready, false);
   assert.equal(result.releaseAllowed, false);
   assert.equal(result.checks.find(check => check.adapter === "identityProvider").health.reason, "HEALTH_CHECK_TIMEOUT");
@@ -90,7 +97,7 @@ test("a provider health check that never settles fails closed at its deadline", 
 test("key-management metadata lookup that never settles fails closed", async () => {
   const adapters = fixture();
   adapters.keyManagement.getKeyMetadata = () => new Promise(() => {});
-  const result = await preflightProductionAdapters(adapters);
+  const result = await runPreflight(adapters);
   assert.equal(result.ready, false);
   assert.equal(result.releaseAllowed, false);
   assert.equal(result.checks.find(check => check.adapter === "keyManagement").keyMetadata.reason, "KEY_METADATA_TIMEOUT");
@@ -103,6 +110,8 @@ test("key-management metadata must match the pinned Ed25519 signing key", async 
     { keySpec: "ECC_NIST_EDWARDS25519_OTHER" },
     { keyUsage: "ENCRYPT_DECRYPT" },
     { keyState: "Disabled" },
+    { signingAlgorithm: "ED25519_PH_SHA_512" },
+    { messageType: "DIGEST" },
     { signingAlgorithms: [] },
     { keyPolicyDigest: "b".repeat(64) },
   ];
@@ -110,7 +119,7 @@ test("key-management metadata must match the pinned Ed25519 signing key", async 
     const adapters = fixture();
     const valid = await adapters.keyManagement.getKeyMetadata();
     adapters.keyManagement.getKeyMetadata = async () => ({ ...valid, ...override });
-    const result = await preflightProductionAdapters(adapters);
+    const result = await runPreflight(adapters);
     assert.equal(result.ready, false);
     assert.equal(result.releaseAllowed, false);
     assert.equal(result.checks.find(check => check.adapter === "keyManagement").keyMetadata.reason, "KEY_METADATA_MISMATCH");
@@ -119,16 +128,26 @@ test("key-management metadata must match the pinned Ed25519 signing key", async 
 
 test("key-management preflight requires an explicit expected key pin", async () => {
   const adapters = fixture();
-  delete adapters.keyManagement.expectedKeyMetadata;
   const result = await preflightProductionAdapters(adapters);
   assert.equal(result.ready, false);
+  assert.equal(result.releaseAllowed, false);
+});
+
+test("adapter-supplied key pins cannot override trusted configuration", async () => {
+  const adapters = fixture();
+  adapters.keyManagement.expectedKeyMetadata = {
+    ...expectedKeyPin,
+    keyArn: "arn:aws:kms:ap-south-1:111122223333:key/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+  };
+  const result = await runPreflight(adapters);
+  assert.equal(result.ready, true);
   assert.equal(result.releaseAllowed, false);
 });
 
 test("nonce store must explicitly attest atomic consume semantics", async () => {
   const adapters = fixture();
   delete adapters.nonceStore.atomicConsume;
-  const result = await preflightProductionAdapters(adapters);
+  const result = await runPreflight(adapters);
   assert.equal(result.ready, false);
   assert.equal(result.checks.find(x => x.adapter === "nonceStore").atomicityAttested, false);
 });
@@ -136,14 +155,14 @@ test("nonce store must explicitly attest atomic consume semantics", async () => 
 test("backup and WORM stores must attest enforced retention lock", async () => {
   const adapters = fixture();
   adapters.immutableBackup.retentionLockEnforced = false;
-  const result = await preflightProductionAdapters(adapters);
+  const result = await runPreflight(adapters);
   assert.equal(result.ready, false);
 });
 
 test("health-check exceptions and unhealthy responses fail closed", async () => {
   const adapters = fixture();
   adapters.keyManagement.healthCheck = async () => { throw new Error("offline"); };
-  const result = await preflightProductionAdapters(adapters);
+  const result = await runPreflight(adapters);
   assert.equal(result.ready, false);
   assert.equal(result.checks.find(x => x.adapter === "keyManagement").health.reason, "HEALTH_CHECK_ERROR");
 });
@@ -151,6 +170,6 @@ test("health-check exceptions and unhealthy responses fail closed", async () => 
 test("production metadata is rejected by the staging-only preflight", async () => {
   const adapters = fixture();
   adapters.identityProvider.environment = "production";
-  const result = await preflightProductionAdapters(adapters);
+  const result = await runPreflight(adapters);
   assert.equal(result.ready, false);
 });
