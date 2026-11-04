@@ -48,7 +48,11 @@ class CatalogueValidationTests(unittest.TestCase):
 
     def test_lifecycle_stage_must_match_portfolio(self) -> None:
         row_a = next(row for row in self.rows if row["portfolio_id"] == "QQQ-PORT-A")
-        row_a["lifecycle_stage"] = "RECOMMEND_OPTIONS"
+        row_g = next(row for row in self.rows if row["portfolio_id"] == "QQQ-PORT-G")
+        row_a["lifecycle_stage"], row_g["lifecycle_stage"] = (
+            row_g["lifecycle_stage"],
+            row_a["lifecycle_stage"],
+        )
         with self.assertRaisesRegex(ValueError, "requires lifecycle STRATEGIC_FRAMING"):
             validate_rows(self.rows)
 
