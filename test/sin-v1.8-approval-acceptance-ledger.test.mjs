@@ -260,7 +260,7 @@ test('coordinator derives writer epoch from trusted server-side writer control',
 test('publication fails closed without an independently approved retention policy', async () => {
   const built = createAcceptanceRecord(input());
   const stores = createStores();
-  const result = await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy });
+  const result = await publishApprovalAcceptance({ record: built.record, ...stores });
   assert.equal(result.valid, false);
   assert.equal(result.reason, 'APPROVED_RETENTION_POLICY_REQUIRED');
   assert.equal(stores.records.size, 0);
