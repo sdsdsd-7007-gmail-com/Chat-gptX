@@ -113,7 +113,7 @@ The CI result is scoped to this disposable PostgreSQL 18.6 workflow and this exa
 **Disposition at `bfffe3c` (superseded):** synthetic CI controls PASS at that historical exact head; independent PostgreSQL/security review NOT OBTAINED; deployment NOT APPROVED; production HOLD.
 
 
-## 10. Current exact-head CI status — 2026-11-04
+## 10. Historical exact-head CI status at `4089772` — 2026-11-04
 
 At current PR #15 head `4089772ce69aca747048ff3c37c50f2fdeccca5b`, the connected GitHub check-run records show:
 
@@ -124,4 +124,11 @@ At current PR #15 head `4089772ce69aca747048ff3c37c50f2fdeccca5b`, the connected
 
 These results apply only to the stated commit and reported workflow jobs. They do not establish independent PostgreSQL/security review, production identity-provider or pooler acceptance, staging acceptance, or deployment approval.
 
-**Current disposition:** exact-head automated CI PASS for the listed jobs; CodeRabbit review IN PROGRESS; independent PostgreSQL/security review NOT OBTAINED; deployment NOT APPROVED; production HOLD.
+**Disposition at `4089772` (historical):** exact-head automated CI PASS for the listed jobs; CodeRabbit review IN PROGRESS; independent PostgreSQL/security review NOT OBTAINED; deployment NOT APPROVED; production HOLD.
+
+
+## 11. Stacked-PR synchronization note — 2026-11-04
+
+PR #15 depends on PR #14. PR #14 now contains the RFC 4180-compatible CSV parser and regression tests at head `999f08d3e7bf9483fc856a35648a94dc7230aec3`. PR #15's recorded base SHA remains `6f40a35601184c2797c0f3152aa08bbc76524c2d`, so its branch has not yet incorporated that parent update. CI runs at PR #15 head `2e1decebf580dcdc6eb0ae41df8461b7f5b3131e` included failures in the stacked Node/telemetry jobs; those runs must not be represented as PASS. A maintainer must refresh PR #15 from its current PR #14 base, then exact-head CI must be rerun and inspected.
+
+No PR merge, staging change or production action is authorized by this note. Production remains HOLD.
