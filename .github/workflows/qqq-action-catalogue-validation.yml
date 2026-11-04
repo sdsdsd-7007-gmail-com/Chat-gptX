@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - feature/omega-x-v7-v10-assurance-hardening-v1
+      - feature/omega-x-v13-v15-assurance-v1
   workflow_dispatch:
 
 permissions:
