@@ -93,7 +93,8 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
     const marked = await nonceOutboxStore.markLedgerCommitted({
       acceptanceId: record.acceptanceId,
       eventDigest,
-      objectVersionId: receipt.objectVersionId
+      objectVersionId: receipt.objectVersionId,
+      writerEpoch: record.writerEpoch
     });
     if (marked?.committed !== true || marked.acceptanceId !== record.acceptanceId ||
         marked.objectVersionId !== receipt.objectVersionId) {
@@ -144,7 +145,8 @@ export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAud
       return { valid: false, reason: 'WORM_EXACT_VERSION_RETENTION_NOT_VERIFIED' };
     }
     const marked = await nonceOutboxStore.markLedgerCommitted({
-      acceptanceId: record.acceptanceId, eventDigest, objectVersionId: receipt.objectVersionId
+      acceptanceId: record.acceptanceId, eventDigest, objectVersionId: receipt.objectVersionId,
+      writerEpoch: record.writerEpoch
     });
     if (marked?.committed !== true || marked.acceptanceId !== record.acceptanceId ||
         marked.objectVersionId !== receipt.objectVersionId) {
