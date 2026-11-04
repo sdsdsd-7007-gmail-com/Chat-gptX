@@ -7,6 +7,26 @@ const iso = value => typeof value === 'string' && Number.isFinite(Date.parse(val
 const id = value => typeof value === 'string' && /^[A-Za-z0-9._:-]{1,200}$/.test(value);
 const hash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 
+const RETENTION_POLICY_FIELDS = [
+  'nonceRetentionMs', 'maxOutboxLifetimeMs', 'maxClockSkewMs',
+  'maxFailoverUncertaintyMs', 'safetyMarginMs'
+];
+
+function minimumRetainUntil(record, policy) {
+  if (!policy || policy.approved !== true || !id(policy.policyId) ||
+      RETENTION_POLICY_FIELDS.some(field => !Number.isSafeInteger(policy[field]) || policy[field] < 0) ||
+      policy.nonceRetentionMs < 1 || policy.maxOutboxLifetimeMs < 1) return null;
+  const margin = policy.maxClockSkewMs + policy.maxFailoverUncertaintyMs + policy.safetyMarginMs;
+  const issued = Date.parse(record.issuedAt);
+  const expires = Date.parse(record.expiresAt);
+  const required = Math.max(
+    expires + margin,
+    issued + policy.nonceRetentionMs + policy.safetyMarginMs,
+    issued + policy.maxOutboxLifetimeMs + policy.safetyMarginMs
+  );
+  return Number.isSafeInteger(required) ? new Date(required).toISOString() : null;
+}
+
 const REQUEST_FIELDS = [
   'authenticatedIssuerId', 'tenantId', 'subjectId', 'action', 'resourceId',
   'audience', 'nonce', 'issuedAt', 'expiresAt', 'writerEpoch', 'attestationDigest'
@@ -49,7 +69,7 @@ export function createAcceptanceRecord(input = {}) {
  * No success is returned until the exact WORM object version has verified
  * Compliance retention and the outbox has been marked committed.
  */
-export async function publishApprovalAcceptance({ record, nonceOutboxStore, wormAudit, logger } = {}) {
+export async function publishApprovalAcceptance({ record, nonceOutboxStore, wormAudit, logger, retentionPolicy } = {}) {
   if (!record || record.contract !== 'SIN-APPROVAL-ACCEPTANCE-v1' ||
       !hash(record.requestDigest) || !hash(record.acceptanceId) ||
       typeof nonceOutboxStore?.transactAcceptance !== 'function' ||
@@ -63,6 +83,9 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
       rebuilt.record.requestDigest !== record.requestDigest || rebuilt.record.acceptanceId !== record.acceptanceId) {
     return { valid: false, reason: 'ACCEPTANCE_RECORD_TAMPERED' };
   }
+
+  const minimumRetention = minimumRetainUntil(record, retentionPolicy);
+  if (!minimumRetention) return { valid: false, reason: 'APPROVED_RETENTION_POLICY_REQUIRED' };
 
   let phase = 'NONCE_OUTBOX_TRANSACTION';
   try {
@@ -92,7 +115,7 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
     const retention = await wormAudit.verifyRetention({ objectVersionId: receipt.objectVersionId });
     if (retention?.valid !== true || retention.objectVersionId !== receipt.objectVersionId ||
         retention.mode !== 'COMPLIANCE' || !iso(retention.retainUntil) ||
-        Date.parse(retention.retainUntil) <= Date.now()) {
+        Date.parse(retention.retainUntil) < Date.parse(minimumRetention)) {
       return { valid: false, reason: 'WORM_EXACT_VERSION_RETENTION_NOT_VERIFIED' };
     }
 
@@ -127,12 +150,14 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
 
 
 /** Retry an already durable PENDING outbox row; never re-consume or recreate its nonce. */
-export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAudit } = {}) {
+export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAudit, retentionPolicy } = {}) {
   if (!record || typeof nonceOutboxStore?.getAcceptanceOutbox !== 'function' ||
       typeof nonceOutboxStore?.markLedgerCommitted !== 'function' ||
       typeof wormAudit?.appendOrGet !== 'function' || typeof wormAudit?.verifyRetention !== 'function') {
     return { valid: false, reason: 'ACCEPTANCE_RETRY_ADAPTERS_REQUIRED' };
   }
+  const minimumRetention = minimumRetainUntil(record, retentionPolicy);
+  if (!minimumRetention) return { valid: false, reason: 'APPROVED_RETENTION_POLICY_REQUIRED' };
   try {
     const existing = await nonceOutboxStore.getAcceptanceOutbox({ acceptanceId: record.acceptanceId, consistent: true });
     if (!existing || existing.status !== 'PENDING' || !existing.record ||
@@ -149,7 +174,7 @@ export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAud
     const retention = await wormAudit.verifyRetention({ objectVersionId: receipt.objectVersionId });
     if (retention?.valid !== true || retention.objectVersionId !== receipt.objectVersionId ||
         retention.mode !== 'COMPLIANCE' || !iso(retention.retainUntil) ||
-        Date.parse(retention.retainUntil) <= Date.now()) {
+        Date.parse(retention.retainUntil) < Date.parse(minimumRetention)) {
       return { valid: false, reason: 'WORM_EXACT_VERSION_RETENTION_NOT_VERIFIED' };
     }
     const marked = await nonceOutboxStore.markLedgerCommitted({
@@ -169,7 +194,7 @@ export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAud
 }
 
 /** Reconcile authoritative nonce/outbox records with independently enumerated WORM events. */
-export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit, expectedWriterEpoch } = {}) {
+export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit, expectedWriterEpoch, retentionPolicy } = {}) {
   if (!Number.isSafeInteger(expectedWriterEpoch) || expectedWriterEpoch < 1 ||
       typeof nonceOutboxStore?.fenceAndDrainWriter !== 'function' ||
       typeof nonceOutboxStore?.suspendTtlCleanup !== 'function' ||
@@ -198,9 +223,11 @@ export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit,
       if (!event || !id(event.acceptanceId) || byId.has(event.acceptanceId)) {
         return { valid: false, reason: 'LEDGER_DUPLICATE_OR_INVALID_ACCEPTANCE_ID' };
       }
+      const requiredUntil = minimumRetainUntil(event.record, retentionPolicy);
+      if (!requiredUntil) return { valid: false, reason: 'APPROVED_RETENTION_POLICY_REQUIRED' };
       const retention = await wormAudit.verifyRetention({ objectVersionId: event.objectVersionId });
       if (retention?.valid !== true || retention.objectVersionId !== event.objectVersionId ||
-          retention.mode !== 'COMPLIANCE' || !iso(retention.retainUntil) || Date.parse(retention.retainUntil) <= Date.now()) {
+          retention.mode !== 'COMPLIANCE' || !iso(retention.retainUntil) || Date.parse(retention.retainUntil) < Date.parse(requiredUntil)) {
         return { valid: false, reason: 'RECONCILIATION_WORM_RETENTION_UNVERIFIED' };
       }
       byId.set(event.acceptanceId, event);
@@ -244,7 +271,7 @@ export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit,
 }
 
 /** Small coordinator facade suitable for injection into the signed-approval verifier. */
-export function createApprovalAcceptanceCoordinator({ nonceOutboxStore, wormAudit, logger } = {}) {
+export function createApprovalAcceptanceCoordinator({ nonceOutboxStore, wormAudit, logger, retentionPolicy } = {}) {
   return Object.freeze({
     async acceptApproval(input) {
       if (typeof nonceOutboxStore?.getCurrentWriterEpoch !== 'function') {
@@ -258,12 +285,12 @@ export function createApprovalAcceptanceCoordinator({ nonceOutboxStore, wormAudi
       }
       const built = createAcceptanceRecord({ ...input, writerEpoch: fence.writerEpoch });
       if (!built.valid) return built;
-      return publishApprovalAcceptance({ record: built.record, nonceOutboxStore, wormAudit, logger });
+      return publishApprovalAcceptance({ record: built.record, nonceOutboxStore, wormAudit, logger, retentionPolicy });
     },
     async retryPendingAcceptance(record) {
       // Retry uses the exact immutable record already persisted in the outbox.
       // It must not fetch a newer writer epoch or re-consume the nonce.
-      return retryPendingAcceptance({ record, nonceOutboxStore, wormAudit });
+      return retryPendingAcceptance({ record, nonceOutboxStore, wormAudit, retentionPolicy });
     }
   });
 }
