@@ -14,7 +14,7 @@ function fixture(overrides={}) {
  const keyDirectory={getKey:async keyId=>({keyId,subjectId:keyId.replace('key-',''),status:'ACTIVE',backupCustodianIds:['reviewer-c'],algorithm:'Ed25519',validFrom:'2026-01-01T00:00:00.000Z',validUntil:'2027-01-01T00:00:00.000Z',publicKeyPem,fingerprint})};
  const identityProvider={getPrincipal:async id=>principals.find(p=>p.subjectId===id)};
  const nonceStore={consume:async({nonce})=>{if(used.has(nonce))return{accepted:false};used.add(nonce);return{accepted:true};}};
- const acceptanceCoordinator={acceptApproval:async record=>{if(!record||!record.authenticatedIssuerId||!record.tenantId||!record.subjectId||!record.audience||!hash(record.attestationDigest)||used.has(record.nonce))return{valid:false,accepted:false};used.add(record.nonce);return{valid:true,accepted:true,retentionVerified:true,ledgerCommitted:true,acceptanceId:'accept-'+record.nonce,objectVersionId:'worm-'+record.nonce};}};
+ const acceptanceCoordinator={acceptApproval:async record=>{if(!record||!record.authenticatedIssuerId||!record.tenantId||!record.subjectId||!record.audience||!/^[a-f0-9]{64}$/.test(record.attestationDigest)||used.has(record.nonce))return{valid:false,accepted:false};used.add(record.nonce);return{valid:true,accepted:true,retentionVerified:true,ledgerCommitted:true,acceptanceId:'accept-'+record.nonce,objectVersionId:'worm-'+record.nonce};}};
  return {...{keyDirectory,identityProvider,nonceStore,acceptanceCoordinator,trustedClock:{now:async()=>at},authenticatedPrincipal:{subjectId:'operator'}},...overrides};
 }
 function signedManifest(backupBytes='backup-data',issuerId='reviewer-c') {
@@ -204,8 +204,6 @@ test('verified approval snapshots cannot be mutated after verification',async()=
 
 test('signed approval does not trust a caller-supplied writerEpoch claim', async () => {
  const args={expectedAction:'RECOVER_KEY',expectedResourceId:'key-42',requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...fixture()};
- const noEpoch=attestation('reviewer-a','server-epoch-test',{writerEpoch:undefined});
- delete noEpoch.payload.writerEpoch;
- const resigned=(()=>{const payload=noEpoch.payload;const keyId=noEpoch.signature.keyId,algorithm=noEpoch.signature.algorithm;return {payload,signature:{keyId,algorithm,value:sign(null,Buffer.from(canonicalize({keyId,algorithm,payload})),pair.privateKey).toString('base64')}};})();
- assert.equal((await verifySignedApproval({...args,attestation:resigned})).valid,true);
+ const att=attestation('reviewer-a','server-epoch-test',{writerEpoch:999});
+ assert.equal((await verifySignedApproval({...args,attestation:att})).valid,true);
 });
