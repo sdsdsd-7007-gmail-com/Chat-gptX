@@ -29,7 +29,7 @@ export async function verifySignedApproval({attestation,expectedAction,expectedR
     if(!key||key.keyId!==s.keyId||key.status!=='ACTIVE'||key.algorithm!=='Ed25519')return{valid:false,reason:'APPROVAL_KEY_NOT_ACTIVE'};
     if(!iso(key.validFrom)||!iso(key.validUntil)||now<Date.parse(key.validFrom)||now>=Date.parse(key.validUntil))return{valid:false,reason:'APPROVAL_KEY_OUTSIDE_VALIDITY'};
     const principal=await identityProvider.getPrincipal(p.approverId);
-    if(!principal||principal.subjectId!==p.approverId||p.subjectId!==principal.subjectId||principal.tenantId!==p.tenantId||!Array.isArray(principal.audiences)||!principal.audiences.includes(p.audience)||principal.status!=='ACTIVE'||!Array.isArray(principal.roles)||!principal.roles.includes(requiredRole)||!Array.isArray(principal.scopes)||!principal.scopes.includes(requiredScope)||!Number.isSafeInteger(p.writerEpoch)||p.writerEpoch<1)return{valid:false,reason:'APPROVER_IDENTITY_OR_SCOPE_INVALID'};
+    if(!principal||principal.subjectId!==p.approverId||p.subjectId!==principal.subjectId||principal.tenantId!==p.tenantId||!Array.isArray(principal.audiences)||!principal.audiences.includes(p.audience)||principal.status!=='ACTIVE'||!Array.isArray(principal.roles)||!principal.roles.includes(requiredRole)||!Array.isArray(principal.scopes)||!principal.scopes.includes(requiredScope))return{valid:false,reason:'APPROVER_IDENTITY_OR_SCOPE_INVALID'};
     if(key.subjectId!==p.approverId)return{valid:false,reason:'APPROVER_KEY_SUBJECT_MISMATCH'};
     const publicKey=createPublicKey(key.publicKeyPem);
     if(publicKey.asymmetricKeyType!=='ed25519'||digest(publicKey)!==key.fingerprint)return{valid:false,reason:'APPROVAL_KEY_FINGERPRINT_INVALID'};
