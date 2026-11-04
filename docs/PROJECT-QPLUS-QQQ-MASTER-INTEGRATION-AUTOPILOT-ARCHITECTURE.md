@@ -642,18 +642,20 @@ Country comparison requires harmonized definitions, units, currencies, fiscal/ca
 
 Create a versioned catalogue of **1,000 candidate actions**, organized as ten portfolios of 100 candidates each:
 
-| Portfolio | Candidate focus |
-|---|---|
-| A | Strategy, governance and institutional alignment |
-| B | Factors, elements and measurement |
-| C | Relationships, dependencies and networks |
-| D | Exploration, discovery and horizon scanning |
-| E | Research, StudyCore and experimentation |
-| F | Data quality, evidence and assurance |
-| G | Technology, AI and innovation |
-| H | Security, risk and resilience |
-| I | Country intelligence and local development |
-| J | Operations, productivity, quality and sustainable impact |
+| Portfolio | Canonical catalogue name | Lifecycle stage |
+|---|---|---|
+| A | Strategy & governance | STRATEGIC_FRAMING |
+| B | Factor, element & conceptual models | MODEL_AND_DECOMPOSE |
+| C | Exploration & source discovery | DISCOVER_AND_SOURCE |
+| D | Data quality & evidence assurance | VALIDATE_DATA |
+| E | Analysis & relationships | ANALYZE_RELATIONSHIPS |
+| F | Research, study & testing | RESEARCH_AND_TEST |
+| G | Recommendations & options | RECOMMEND_OPTIONS |
+| H | Governed action planning | PLAN_AUTHORIZED_ACTION |
+| I | Monitoring, verification & reporting | VERIFY_AND_MONITOR |
+| J | Country federation & continuous learning | COUNTRY_FEDERATION_AND_LEARNING |
+
+This table is aligned to the canonical candidate catalogue. The validator enforces the portfolio-to-lifecycle mapping row by row.
 
 These are catalogue capacity targets, not 1,000 completed tasks. Generate, retain or schedule an action only when it has a distinct objective and evidence-backed value. Deduplicate, rank, defer or retire low-value and superseded candidates. The requested trillion-scale horizon is an extensibility metaphor, not a task quota or authorization for unbounded execution.
 
