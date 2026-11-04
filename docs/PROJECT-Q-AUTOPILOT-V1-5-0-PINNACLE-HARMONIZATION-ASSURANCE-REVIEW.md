@@ -219,3 +219,10 @@ A release is identified by its revision. A metric is trusted by its source. A me
 - OWASP Webhook Security Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Webhook_Security_Cheat_Sheet.html
 - Google SRE availability table: https://sre.google/sre-book/availability-table/
 - Google SRE error-budget policy: https://sre.google/workbook/error-budget-policy/
+
+
+## 11. Stacked-PR synchronization note — 2026-11-04
+
+PR #16 depends on PR #15. The latest PR #15 branch head recorded during this review is `7a6f426695a6b1679ebfecf6062e0a495da32a12`; PR #16's base reference remains `4089772ce69aca747048ff3c37c50f2fdeccca5b`. Therefore the PR #16 branch has not yet incorporated the latest parent-branch changes. The successful exact-head tests recorded for PR #16 head `6a6fe9d7d64ef77be5a9bd40f8c02e06962baaae` do not establish integrated validation against the latest PR #15 head. A maintainer must refresh PR #16 from PR #15, then rerun and inspect exact-head CI.
+
+Independent review and release approval remain required. Production remains HOLD.
