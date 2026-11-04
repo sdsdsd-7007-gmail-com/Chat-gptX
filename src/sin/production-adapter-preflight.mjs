@@ -8,6 +8,8 @@ const required = {
   timestampAuthority: ["stamp", "verify"],
 };
 
+const HEALTH_CHECK_TIMEOUT_MS = 5000;
+
 const safeId = value => typeof value === "string" && /^[A-Za-z0-9._:-]{3,160}$/.test(value);
 
 export async function preflightProductionAdapters(adapters = {}) {
@@ -23,11 +25,22 @@ export async function preflightProductionAdapters(adapters = {}) {
     let health = { ok: false, reason: "HEALTH_CHECK_UNAVAILABLE" };
     if (missing.length === 0 && metadataOk && atomicityOk && immutabilityOk &&
         typeof adapter.healthCheck === "function") {
+      let timer;
       try {
-        const result = await adapter.healthCheck();
+        const result = await Promise.race([
+          Promise.resolve().then(() => adapter.healthCheck()),
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error("HEALTH_CHECK_TIMEOUT")), HEALTH_CHECK_TIMEOUT_MS);
+          }),
+        ]);
         health = result?.ok === true ? { ok: true } : { ok: false, reason: "HEALTH_CHECK_FAILED" };
-      } catch {
-        health = { ok: false, reason: "HEALTH_CHECK_ERROR" };
+      } catch (error) {
+        health = {
+          ok: false,
+          reason: error?.message === "HEALTH_CHECK_TIMEOUT" ? "HEALTH_CHECK_TIMEOUT" : "HEALTH_CHECK_ERROR",
+        };
+      } finally {
+        clearTimeout(timer);
       }
     }
     checks.push({
