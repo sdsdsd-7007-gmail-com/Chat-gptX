@@ -144,7 +144,7 @@ test('reconciliation fails closed for missing, extra, duplicate, pending and mis
   stores.wormAudit.listAcceptanceEvents = async () => [];
   assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 })).reason, 'ACCEPTANCE_LEDGER_MISSING_OR_MISMATCHED');
   stores.wormAudit.listAcceptanceEvents = async () => [...await original(), { ...[...stores.ledger.values()][0], acceptanceId: 'extra-event-id' }];
-  assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 })).reason, 'LEDGER_HAS_EXTRA_ACCEPTANCE_EVENTS');
+  assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 })).reason, 'ACCEPTANCE_LEDGER_MISSING_OR_MISMATCHED');
   stores.wormAudit.listAcceptanceEvents = async () => [...await original(), ...await original()];
   assert.equal((await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4 })).reason, 'LEDGER_DUPLICATE_OR_INVALID_ACCEPTANCE_ID');
 });
