@@ -164,7 +164,7 @@ export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit,
       typeof nonceOutboxStore?.fenceAndDrainWriter !== 'function' ||
       typeof nonceOutboxStore?.suspendTtlCleanup !== 'function' ||
       typeof nonceOutboxStore?.listAcceptanceRecords !== 'function' ||
-      typeof wormAudit?.listAcceptanceEvents !== 'function') {
+      typeof wormAudit?.listAcceptanceEvents !== 'function' || typeof wormAudit?.verifyRetention !== 'function') {
     return { valid: false, reason: 'RECONCILIATION_ADAPTERS_REQUIRED' };
   }
   try {
@@ -187,6 +187,11 @@ export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit,
       if (!event || !id(event.acceptanceId) || byId.has(event.acceptanceId)) {
         return { valid: false, reason: 'LEDGER_DUPLICATE_OR_INVALID_ACCEPTANCE_ID' };
       }
+      const retention = await wormAudit.verifyRetention({ objectVersionId: event.objectVersionId });
+      if (retention?.valid !== true || retention.objectVersionId !== event.objectVersionId ||
+          retention.mode !== 'COMPLIANCE' || !iso(retention.retainUntil) || Date.parse(retention.retainUntil) <= Date.now()) {
+        return { valid: false, reason: 'RECONCILIATION_WORM_RETENTION_UNVERIFIED' };
+      }
       byId.set(event.acceptanceId, event);
     }
     const seen = new Set();
@@ -196,7 +201,7 @@ export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit,
         return { valid: false, reason: 'AUTHORITATIVE_DUPLICATE_OR_INVALID_ACCEPTANCE_ID' };
       }
       seen.add(record.acceptanceId);
-      if (record.writerEpoch !== expectedWriterEpoch || item.status !== 'LEDGER_COMMITTED') {
+      if (!Number.isSafeInteger(record.writerEpoch) || record.writerEpoch < 1 || record.writerEpoch > expectedWriterEpoch || item.status !== 'LEDGER_COMMITTED') {
         return { valid: false, reason: 'AUTHORITATIVE_ACCEPTANCE_PENDING_OR_STALE_EPOCH' };
       }
       const event = byId.get(record.acceptanceId);
