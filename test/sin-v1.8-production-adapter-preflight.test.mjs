@@ -45,6 +45,28 @@ test("missing identity, HSM, clock, replay, backup, WORM or timestamp methods fa
   }
 });
 
+test("each required method is checked independently on otherwise valid adapters", async () => {
+  for (const [name, requiredMethods] of Object.entries(methods)) {
+    for (const method of requiredMethods) {
+      const adapters = fixture();
+      delete adapters[name][method];
+      const result = await preflightProductionAdapters(adapters);
+      assert.equal(result.ready, false, `${name}.${method}`);
+      assert.equal(result.releaseAllowed, false, `${name}.${method}`);
+      assert.ok(result.checks.find(check => check.adapter === name).missingMethods.includes(method));
+    }
+  }
+});
+
+test("a provider health check that never settles fails closed at its deadline", async () => {
+  const adapters = fixture();
+  adapters.identityProvider.healthCheck = () => new Promise(() => {});
+  const result = await preflightProductionAdapters(adapters);
+  assert.equal(result.ready, false);
+  assert.equal(result.releaseAllowed, false);
+  assert.equal(result.checks.find(check => check.adapter === "identityProvider").health.reason, "HEALTH_CHECK_TIMEOUT");
+});
+
 test("nonce store must explicitly attest atomic consume semantics", async () => {
   const adapters = fixture();
   delete adapters.nonceStore.atomicConsume;
