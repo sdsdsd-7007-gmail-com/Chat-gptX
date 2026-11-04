@@ -75,7 +75,7 @@ The master architecture shall follow these rules:
 
 **Inbound request:**
 
-PROJECT Q+ workload → authenticated connection → LASTA-X identity and audience check → payload/schema validation → policy decision → tenant/rate/budget check → durable QQQ queue/outbox → processing → verified result.
+PROJECT Q+ workload → authenticated connection → LASTA-X workload identity and audience check → payload/schema validation → trusted server-side tenant binding from the authenticated identity → deterministic policy decision → tenant/rate/budget check → durable QQQ queue/outbox → processing → verified result. Reject an absent or ambiguous tenant binding before policy evaluation; never accept a caller-supplied tenant header or payload field as the authority for tenant selection.
 
 **Return path:**
 
@@ -367,7 +367,7 @@ No gate is passed by this document. No production deployment is authorized by th
 
 ## 14. Current implementation status
 
-This repository work is documentation-only. The inspected branch contains earlier assurance reviews, but the named PROJECT Q+, LASTA-X, XC-PRIME and EV-20261102 services were not verified as deployed components. No live endpoint, cloud environment, broker, identity provider, ledger, workbook daemon or production agent mesh was connected or changed.
+This repository work is documentation and static-validation artifacts only. The inspected branch contains assurance reviews, validators, tests and workflows, but the named PROJECT Q+, LASTA-X, XC-PRIME and EV-20261102 services were not verified as deployed components. No live endpoint, cloud environment, broker, identity provider, ledger, workbook daemon or production agent mesh was connected or changed.
 
 No autopilot daemon was started. No 24/7 background activity is claimed. No token rotation was configured. No production schema, routing rule, authorization policy or compliance attestation was modified.
 
@@ -665,7 +665,7 @@ Every candidate has a stable ID, parent workstream, objective, evidence referenc
 
 Use the governed lifecycle: **DISCOVERED → EVALUATED → RECOMMENDED → REVIEW_REQUIRED → AUTHORIZED → EXECUTED → VERIFIED → LEARNED**, with explicit terminal or holding states **REJECTED, DEFERRED, EXPIRED, REVOKED, BLOCKED, ROLLED_BACK**.
 
-Apply the autonomy and authorization levels already defined in Section 7. Default to read-only research and analysis. Synthetic testing must be isolated and use synthetic data. Non-production writes require scoped approval. Production, financial, procurement, personal-data, security, legal, external-communication and physical-world actions require separate accountable human authorization and any applicable independent review. No permission is inherited merely through synchronization, and no engine may self-promote its authority.
+Apply the autonomy and authorization levels already defined in Section 7. Default to read-only research and analysis. Synthetic testing must be isolated and use synthetic data. Non-production writes require scoped approval. Production, financial, procurement, personal-data, security, legal, external-communication and physical-world actions require separate accountable human authorization and any applicable independent review. A reversible L3 action may use a pre-authorization only where a versioned policy explicitly covers its action class, resource, environment, scope, budget, expiry, stop conditions and rollback; authorization does not extend to any excluded protected category above. No permission is inherited merely through synchronization, and no engine may self-promote its authority.
 
 ### 24.7 Acceptance gates and reporting
 
@@ -818,7 +818,7 @@ A successful static matrix check validates crosswalk completeness and file struc
 On 3 November 2026, the preceding PR #16 head `ac0b8e4848e854b507ce7193febabbec9d4faa9b` was included in successful merge-preview workflows:
 - QQQ action catalogue validation run **41634245927**: 9 positive/negative tests passed and the 1,000-record catalogue validator reported PASS.
 - OMEGA X engineering validation run **41634246339**: Kubernetes/SQL design validation passed; migrations 0001 and 0002 applied in disposable PostgreSQL 18.6 CI; core smoke tests and authenticated tenant-binding/audit-immutability tests reported PASS.
-- Both jobs checked out merge-preview commit `190dad1`, combining the preceding PR #16 head with its base. These results are evidence for that preceding head and do not validate this new v1.5.0 documentation/test increment.
+- Both jobs checked out merge-preview commit `190dad10b304e475f961d1c4268ee19aed64f6cf`, combining the preceding PR #16 head with its base. These results are evidence for that preceding head and do not validate this new v1.5.0 documentation/test increment.
 
 Current new-head CI and static matrix test result: **PENDING / NOT VERIFIED** until the workflows rerun and logs are read back for the resulting exact PR head. The combined commit-status API has returned empty status contexts in prior inspections; successful workflow runs are reported separately and are not described as universal required-check approval.
 
