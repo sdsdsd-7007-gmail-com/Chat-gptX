@@ -20,7 +20,7 @@ Define verifiable adapter contracts and operational gates for replacing determin
 | WORM Audit Storage | `append`, `verifyRetention`; append-only records, immutable retention and attributable actor metadata | Retention-lock evidence, append/read-back verification, deletion-denial test, audit outage behavior |
 | Trusted Timestamp | `stamp`, `verify`; independent timestamp authority and verifiable receipts | TSA trust chain, timestamp token validation, outage and invalid-token tests |
 
-The executable preflight in `src/sin/production-adapter-preflight.mjs` validates adapter shape, staging metadata, explicit atomicity/retention attestations and health checks. It is a contract gate, not proof that a provider is genuine or independently trustworthy. A passing result deliberately keeps `releaseAllowed=false`.
+The executable preflight in `src/sin/production-adapter-preflight.mjs` validates adapter shape, every required method, staging metadata, explicit atomicity/retention attestations and health checks. Each provider health check has a finite 5-second deadline; timeout, exception or unhealthy response fails closed, and the deadline timer is cleared on settlement. This is a contract gate, not proof that a provider is genuine or independently trustworthy. A passing result deliberately keeps `releaseAllowed=false`.
 
 ## Secrets and identity hygiene
 
@@ -76,6 +76,6 @@ Operational approval must be a separate attributable record signed by the design
 ## Current verified state
 
 - v1.7 PR #28 remains the parent trust-hardening proposal and has exact-head CI evidence recorded in that PR.
-- v1.8 adds adapter preflight contracts and documentation only.
+- v1.8 adds adapter preflight contracts and documentation only. Contract tests cover every required method independently and prove that a never-settling health check times out without opening the release gate.
 - Test fixtures are not live integrations. No staging drill, production recovery, failover, human security approval or operational sign-off is claimed by this change.
 - Keep the PR in draft until real staging providers and reviewer/approver identities are supplied and their evidence is attached.
