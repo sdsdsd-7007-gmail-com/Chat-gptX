@@ -58,8 +58,11 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
       typeof wormAudit?.verifyRetention !== 'function') {
     return { valid: false, reason: 'ACCEPTANCE_ADAPTERS_REQUIRED' };
   }
-  const { acceptanceId, ...recordBody } = record;
-  if (sha256(recordBody) !== acceptanceId) return { valid: false, reason: 'ACCEPTANCE_RECORD_TAMPERED' };
+  const rebuilt = createAcceptanceRecord(Object.fromEntries(REQUEST_FIELDS.map(field => [field, record[field]])));
+  if (!rebuilt.valid || canonicalize(rebuilt.record) !== canonicalize(record) ||
+      rebuilt.record.requestDigest !== record.requestDigest || rebuilt.record.acceptanceId !== record.acceptanceId) {
+    return { valid: false, reason: 'ACCEPTANCE_RECORD_TAMPERED' };
+  }
 
   try {
     const transaction = await nonceOutboxStore.transactAcceptance(record, {
@@ -171,7 +174,8 @@ export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit,
   }
   try {
     const fence = await nonceOutboxStore.fenceAndDrainWriter({ expectedWriterEpoch });
-    if (fence?.fenced !== true || fence.writerEpoch !== expectedWriterEpoch) {
+    if (fence?.fenced !== true || fence.writerEpoch !== expectedWriterEpoch ||
+        fence.publishersDrained !== true || fence.commitTransitionsBlocked !== true) {
       return { valid: false, reason: 'WRITER_FENCE_NOT_CONFIRMED' };
     }
     const ttl = await nonceOutboxStore.suspendTtlCleanup();
@@ -207,8 +211,10 @@ export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit,
         return { valid: false, reason: 'AUTHORITATIVE_ACCEPTANCE_PENDING_OR_STALE_EPOCH' };
       }
       const event = byId.get(record.acceptanceId);
-      if (!event || event.requestDigest !== record.requestDigest ||
-          event.eventDigest !== sha256({ acceptanceId: record.acceptanceId, requestDigest: record.requestDigest, record })) {
+      const expectedEvent = { acceptanceId: record.acceptanceId, requestDigest: record.requestDigest, record };
+      if (!event || !event.record || canonicalize(event.record) !== canonicalize(record) ||
+          event.objectVersionId !== item.objectVersionId || event.requestDigest !== record.requestDigest ||
+          event.eventDigest !== sha256(expectedEvent)) {
         return { valid: false, reason: 'ACCEPTANCE_LEDGER_MISSING_OR_MISMATCHED' };
       }
     }
