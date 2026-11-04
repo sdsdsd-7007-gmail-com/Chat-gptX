@@ -167,7 +167,7 @@ export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAud
   if (!iso(trustedNow)) return { valid: false, reason: 'TRUSTED_CLOCK_UNAVAILABLE' };
   try {
     const existing = await nonceOutboxStore.getAcceptanceOutbox({ acceptanceId: record.acceptanceId, consistent: true });
-    if (!existing || existing.status !== 'PENDING' || !existing.record ||
+    if (!existing || !['PENDING', 'LEDGER_COMMITTED'].includes(existing.status) || !existing.record ||
         sha256(existing.record) !== sha256(record)) {
       return { valid: false, reason: 'PENDING_OUTBOX_NOT_FOUND_OR_MISMATCHED' };
     }
@@ -183,6 +183,14 @@ export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAud
         retention.mode !== 'COMPLIANCE' || !iso(retention.retainUntil) ||
         (Date.parse(retention.retainUntil) <= Date.parse(trustedNow) || Date.parse(retention.retainUntil) < Date.parse(minimumRetention))) {
       return { valid: false, reason: 'WORM_EXACT_VERSION_RETENTION_NOT_VERIFIED' };
+    }
+    if (existing.status === 'LEDGER_COMMITTED') {
+      if (existing.eventDigest !== eventDigest || existing.objectVersionId !== receipt.objectVersionId) {
+        return { valid: false, reason: 'OUTBOX_COMMIT_MARKER_NOT_CONFIRMED' };
+      }
+      return { valid: true, accepted: true, acceptanceId: record.acceptanceId,
+        requestDigest: record.requestDigest, eventDigest, objectVersionId: receipt.objectVersionId,
+        retentionVerified: true, ledgerCommitted: true, retried: true };
     }
     const marked = await nonceOutboxStore.markLedgerCommitted({
       acceptanceId: record.acceptanceId, eventDigest, objectVersionId: receipt.objectVersionId,
