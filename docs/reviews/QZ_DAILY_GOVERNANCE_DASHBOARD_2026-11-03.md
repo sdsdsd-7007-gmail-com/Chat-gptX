@@ -3,6 +3,7 @@
 **Snapshot ID:** QZ-DASH-2026-11-03-01  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Snapshot source:** Live GitHub metadata, branch comparisons, exact file read-backs and Actions job records retrieved on 2026-11-03.  
+**Historical scope:** Sections 1–3 are the 2026-11-03 snapshot, not live current state. Sections 8–9 are separately dated follow-up observations; each SHA and CI result applies only to its stated date and exact head.  
 **Scope:** QZ/QQQ governance deltas; does not duplicate Market X market research or the separate QZ Unified Autopilot workbook.
 
 ## 1. Executive state
@@ -57,7 +58,7 @@ A repository comment may request this review, but a request is not a completed r
 
 - Owner: database/security owner — UNASSIGNED.
 - Independent reviewer: qualified PostgreSQL security reviewer — NOT ASSIGNED.
-- Evidence: current PR #15 head `e6815c70daeff8adda68c56c323e318034abccf9`, migrations 0001/0002, tenant-binding and audit smoke tests, exact-head Engineering Validation run `41730761532` (SUCCESS). The older run `41712731775` applies only to its earlier code/test SHA.
+- Evidence: current PR #15 head `e6815c70daeff8adda68c56c323e318034abccf9`, migrations 0001/0002, tenant-binding and audit smoke tests, exact-head Engineering Validation run `41730761532`, job `126247149143` (SUCCESS). The older run `41712731775` applies only to its earlier code/test SHA.
 - Acceptance: written findings tied to SHA; role-graph and pooler threat review; additional negative tests where needed; exact-head CI after fixes.
 - Rollback: retain non-production status; no staging or production connection.
 - Authorization: NOT GRANTED.
@@ -83,7 +84,7 @@ No PR merged, no deployment performed, no branch protection or IAM changed, no c
 ## 9. Follow-up correction — 2026-11-04
 
 - The repository currently returns 21 open PRs; the 16-PR count in the 3 November snapshot is historical.
-- PR #15 head `e6815c70daeff8adda68c56c323e318034abccf9` passed Engineering Validation run `41730761532`; the role-recreation smoke test is restricted to the disposable PostgreSQL service container.
+- PR #15 head `e6815c70daeff8adda68c56c323e318034abccf9` passed Engineering Validation run `41730761532`, job `126247149143`; the role-recreation smoke test is restricted to the disposable PostgreSQL service container.
 - PR #9 head `617bdceb4bac99c95213de99dc05531d2afd852b` passed Documentation Validation run `41730816108` after fail-closed ambiguous/partial execution and governance-feedback clarifications.
 - PR #11 head `cf02928db32bf1f2b8ac39b3d5f50702c7b25ff9` passed Documentation Validation run `41730596443` after evidence schema, percentile and revision-conflict updates.
 - These are exact-head CI observations, not independent security approval or production release evidence.
