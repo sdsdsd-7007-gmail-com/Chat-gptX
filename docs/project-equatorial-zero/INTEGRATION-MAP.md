@@ -39,7 +39,7 @@ QQQ PORTFOLIO GOVERNANCE
 
 `SOURCE REGISTRY → INGEST → VALIDATE → NORMALIZE / TRANSFORM → Q-TRUTH / METHOD REVIEW → Q-QUALITY → EVIDENCE LEDGER → VERSIONED RELEASE → MONITOR → CORRECT / ROLLBACK → MARKET X`
 
-This is the complete lifecycle. No publication may bypass validation, transformation provenance, review, monitoring or correction controls. The Market X stage consumes only approved, versioned outputs.
+This is the complete lifecycle. No publication may bypass validation, transformation provenance, review, monitoring or correction controls. The Market X stage consumes only approved, versioned outputs. Evidence status, reviewer disposition and approval status are separate states; a verified record is not automatically approved.
 
 ## Dependency order
 
