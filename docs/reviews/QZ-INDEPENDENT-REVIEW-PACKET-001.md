@@ -2,7 +2,7 @@
 
 **Status:** PREPARED — NOT REVIEWED  
 **Date prepared:** 2026-11-01  
-**Applies to:** QZ-AUTO-MCR-001 v2.17-draft (scope reference; verify the exact immutable commit SHA if any review is authorized) and `docs/evidence/QZ-AT-EXECUTION-RECORD-001.csv` containing QZ-AT-001 through QZ-AT-024.  
+**Applies to:** QZ-AUTO-MCR-001 v2.18-draft (scope reference; verify the exact immutable commit SHA if any review is authorized) and `docs/evidence/QZ-AT-EXECUTION-RECORD-001.csv` containing QZ-AT-001 through QZ-AT-024.  
 **Purpose:** Enable a qualified reviewer, independent of the change author, to perform a bounded review and record evidence. This packet is not an approval.
 
 ## 1. Review scope
