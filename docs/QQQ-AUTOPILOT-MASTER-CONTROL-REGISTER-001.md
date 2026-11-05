@@ -1,9 +1,9 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.13-draft  
+**Version:** 2.14-draft  
 **Review date:** 2026-11-05  
-**Revision note:** 2.13-draft — 2026-11-05 continuation: separate pull-request merge-result validation, exact-head preservation, two-parent merge-ref verification, CI evidence and review-thread disposition; production HOLD.  
+**Revision note:** 2.14-draft — 2026-11-05 continuation: trusted-approval identity/evidence/build binding, replay/revocation/outage/load test alignment, 38-case acceptance inventory, 23-column evidence CSV and exact-head/merge-result CI; production HOLD.  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
@@ -2274,4 +2274,48 @@ PR #8 remains OPEN and UNMERGED. Its base SHA remains `2c05d6678054cd9848e661581
 Independent human review remains **SKIPPED BY USER INSTRUCTION — NOT PERFORMED**. No independent approval or sign-off is claimed. Production remains **HOLD / NOT APPROVED**; CI does not prove staging acceptance, real infrastructure, trusted authorization, recovery/rollback or release authorization.
 
 **Next bounded action:** inspect the next unresolved high-impact PR #8 finding against the exact current head; keep branch ancestry refresh, dynamic registry authority, staging and production as separate controlled decisions.
+
+## 14.26 — Trusted-approval evidence binding and acceptance inventory reconciliation — 2026-11-05
+
+**PR:** #8.  
+**Prior verified head:** `79d693894f2876c3ba914c5de8eae6ce1ae2350c`.  
+**Register version:** 2.14-draft (this revision).  
+**Scope:** documentation and evidence-template alignment only; no runtime authorization service was implemented.
+
+### 14.26.1 Trust-boundary design corrections
+
+- Reviewer identity is now explicitly bound as a trusted issuer/subject pair. Separation-of-duties compares the canonical requester issuer/subject pair with the reviewer issuer/subject pair after trusted alias resolution. Subject strings alone are not compared across issuers, and caller-supplied identity fields are not proof of identity.
+- The immutable proposal digest now includes a canonical evidence manifest. Each manifest entry binds an opaque registered evidence ID to SHA-256 content digest, byte length, media type, immutable object/version ID, provenance reference and observed-at timestamp.
+- The signed approval assertion includes immutable repository ID, source commit SHA and build-artifact digest. The mutation service must verify these against trusted deployment metadata.
+- Evidence resolution is limited to registered opaque IDs in the approved evidence store. The exact immutable version and bytes are retrieved and checked against the manifest. Changed bytes, missing versions, unregistered IDs and arbitrary URL/network references are rejected.
+- The design remains PROPOSAL ONLY; these requirements have not been implemented or tested against a live authorization service.
+
+### 14.26.2 Defensive test-plan corrections
+
+- QZ-TA-T02 now compares canonical issuer/subject pairs including aliases.
+- QZ-TA-T03 accepts either DENY/REPLAY or the exact previously recorded idempotent result, while requiring exactly one consumption and one mutation.
+- QZ-TA-T05 covers changed evidence bytes/version and repository/build identity mismatch.
+- QZ-TA-T06 covers a unique approval ID revoked after issuance, in addition to expired assertions and reviewer-role revocation.
+- QZ-TA-T08 includes signing-dependency outage, BLOCK/no mutation, restoration and recovery reconciliation.
+- QZ-TA-T13 now references `QZ-TA-LOAD-PROFILE-001 v1.0`, a synthetic-only isolated-environment profile with bounded request rate, concurrency, burst, retry, latency, CPU, memory and queue thresholds. It is a test specification, not permission to run load tests against production or shared services.
+
+### 14.26.3 Acceptance inventory and evidence schema
+
+- The baseline CSV contains exactly 24 test records, QZ-AT-001 through QZ-AT-024. QZ-AT-024 is deployment-specific tenant identity, pooler isolation and audit immutability; it is defined, not missing.
+- AP-11 now requires all 38 unique test IDs: QZ-AT-001–024 plus QZ-TA-T01–T14. Each must have exactly one disposition. No silent omission, duplicate or unrecognized ID is accepted. Every PASS requires evidence; every exclusion requires an authorized decision, rationale, approver reference and evidence.
+- The traceability matrix and review packet now use the same 24-case baseline count and identify QZ-AT-024 consistently.
+- The execution CSV has 23 columns, including explicit `started_at_utc`, `completed_at_utc`, `expected_result`, `actual_result` and `cleanup_evidence`. It contains 24 baseline records, all still NOT RUN. The schema change does not imply any test was executed.
+
+### 14.26.4 Project disposition and exact-head CI
+
+- AP-10 independent security review is recorded as **SKIPPED BY USER INSTRUCTION — NOT PERFORMED**. This is a project-milestone skip only, not an independent review, security assurance, trusted policy waiver or release approval. The residual assurance gap remains explicit.
+- Final code head `79d693894f2876c3ba914c5de8eae6ce1ae2350c`:
+  - Documentation push run `42002740719`, job `127161780993`: **SUCCESS**; 11/11 catalogue tests, 1,000-slot invariant PASS and 15 Markdown/CSV files checked.
+  - Documentation PR run `42002747613`: **SUCCESS**. Exact-head job `127161803695` passed 11/11 tests and checked 15 files. Separate merge-result job `127161803909` checked merge commit `731260256729fbdf2fe6c8a866f31bf12771b7a5`, verified the two-parent merge structure, passed 11/11 tests and checked 36 Markdown/CSV files.
+  - Project QZ ASSD PR run `42002747587`: jobs `127161802743` and `127161803141` each passed 46/46 on Ubuntu 24.04 and Ubuntu 26.04.
+- The evidence CSV was re-read after correction: 24 data rows, 23 columns per row, balanced quoting, and all rows NOT RUN.
+
+PR #8 remains OPEN and UNMERGED. Its base SHA remains stale at `2c05d6678054cd9848e6615817ae5e09f0075fcd`; no rebase or merge was performed. QZ-AT-001–024 and QZ-TA-T01–T14 remain NOT RUN. No authorized isolated staging environment or real approval service has been verified. Production remains **HOLD / NOT APPROVED**.
+
+**Next bounded action:** reply to the specific trusted-approval and evidence-schema review findings with the verified changes, resolve only those findings, and inspect the remaining high-impact design findings against the new exact head.
 
