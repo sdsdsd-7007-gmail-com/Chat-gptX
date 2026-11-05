@@ -1,9 +1,9 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.10-draft  
+**Version:** 2.11-draft  
 **Review date:** 2026-11-05  
-**Revision note:** 2.10-draft — 2026-11-05 continuation: user-directed skip of independent human review, QQQ catalogue duplicate-header validation fix, exact-head CI and evidence-register synchronization; production HOLD.  
+**Revision note:** 2.11-draft — 2026-11-05 continuation: QQQ lifecycle gate ID/label validation, negative test, exact-head CI, resolved finding and evidence-register synchronization; production HOLD.  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
@@ -2160,4 +2160,43 @@ The fix hardens CSV header integrity only. It does not resolve the separate dyna
 **Production remains HOLD / NOT APPROVED.** The independent-review milestone is skipped, not a remaining task. Separate technical and governance gates still prevent production use: trusted identity and authorization binding, real adapter conformance, approved and bounded staging, immutable retention verification, organization audit coverage, recovery/rollback evidence, data-rights and legal/institutional authority where applicable, and formal release authorization. No CI pass establishes these items.
 
 **Next bounded action:** continue technical triage of one high-value unresolved finding at a time, using the exact current PR head, minimal changes, negative tests, CI read-back and evidence-ledger synchronization. Keep registry changes and production paths blocked until their actual authoritative inputs and required controls are available.
+
+## 14.23 — QQQ lifecycle gate identity-to-label validation — 2026-11-05
+
+**PR:** #8, `feature/qz-autopilot-master-control-register-001`.  
+**Pre-change head:** `157183e269d15d4fad204ef82407edd3e677a785`.  
+**Final code head:** `f3f3e5b39bc25d9b20e45e3dfb752ce53d1736bc`.  
+**Disposition:** one validator rule, one negative test, exact-head CI, review-thread reply/resolution; no merge or production action.
+
+### 14.23.1 Change
+
+The catalogue validator now enforces the architecture's exact lifecycle gate mapping:
+
+| Gate ID | Required label |
+|---|---|
+| G01 | Mandate and scope |
+| G02 | Evidence readiness |
+| G03 | Concept and design |
+| G04 | Test and independent verification |
+| G05 | Decision and learning |
+
+Each catalogue row is rejected when its `lifecycle_gate` text does not match the label associated with its `lifecycle_gate_id`. The negative test `test_lifecycle_gate_label_must_match_gate_id` deliberately assigns the G01 label to a G04 row and verifies rejection. The validator and test file were fetched from the resulting commit to confirm the persisted code.
+
+### 14.23.2 Exact-head validation
+
+For final code head `f3f3e5b39bc25d9b20e45e3dfb752ce53d1736bc`:
+
+- Documentation push run `41999927450`, job `127152307311`: **SUCCESS**; catalogue 10/10 tests, 1,000-slot fixed-constant invariant PASS, 15 Markdown/CSV files structurally checked.
+- Documentation PR run `41999933878`, job `127152296571`: **SUCCESS**; same exact PR head, 10/10 catalogue tests and 15-file structural validation.
+- QZ ASSD PR run `41999933851`: **SUCCESS**; jobs `127152296303` and `127152296868` each passed 46/46 contract tests on Ubuntu 26.04 and 24.04 respectively. These jobs checked the GitHub merge-preview commit `e16826e...`, not the PR head.
+
+### 14.23.3 Review disposition and current boundary
+
+The CodeRabbit finding about lifecycle gate ID/label mismatch was answered with the exact commit and CI evidence, then its thread `PRRT_kwDOVT7F886zXadj` was resolved. This resolution closes that specific finding only. PR #8 now has **19 unresolved threads out of 40** at the latest read; other findings remain open for separate verification.
+
+The duplicate-header validation improvement from the previous section remains in place. The separate dynamic source-registry reconciliation gap remains **NOT IMPLEMENTED**: the validator still has fixed project/family/gate ID sets and does not load approved, immutable canonical registries. PR #9 and #14 proposed registries remain proposals, not approved authorities. Keep the 1,000 slots uninstantiated, unapproved and unauthorized.
+
+The PR base remains the older main SHA `2c05d6678054cd9848e6615817ae5e09f0075fcd`; current main had previously been observed at `61ca9855e2237647976449bc369796ed3cd925ec`. No branch refresh, rebase or merge was performed. Review skip decision remains **SKIPPED BY USER INSTRUCTION — NOT PERFORMED**, not a sign-off. Production remains **HOLD / NOT APPROVED**.
+
+**Next bounded action:** inspect the next highest-impact still-unresolved PR #8 validator finding against the exact head; maintain fixed-source authority limits and avoid implementing dynamic registry loading until canonical approved source manifests and revisions are defined.
 
