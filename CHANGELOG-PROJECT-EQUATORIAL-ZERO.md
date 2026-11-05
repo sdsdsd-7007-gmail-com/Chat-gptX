@@ -9,4 +9,13 @@
 - Added coordinate/time data contract with explicit CRS, time-scale and IANA zone requirements.
 - Added append-oriented evidence ledger schema and SemVer manifest.
 - Added offline validation script and GitHub Actions workflow.
+
+## 1.0.0-draft — review hardening
+
+- Defined canonical longitude domains and endpoint semantics.
+- Added explicit vertical value type, sign direction and vertical CRS requirements.
+- Defined timestamp serialization, time-scale declarations and half-open validity intervals.
+- Strengthened CSV parsing, baseline identity checks, manifest field validation and semantic fixtures.
+- Added reproducible QQQ expansion-register source identity and version.
+- Clarified full lifecycle stages and release gates in the integration data flow.
 - No live data integration, production deployment, external storage mutation or independent approval is claimed.
