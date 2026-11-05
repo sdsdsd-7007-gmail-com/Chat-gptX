@@ -9,7 +9,7 @@ project:
     - Market X
   aliases:
     - Q&Z
-  version: 1.0.0
+  version: "1.0.0-draft"
   lifecycle: DESIGN_CANDIDATE
   release_status: HOLD
   canonical_branch: feature/project-equatorial-zero-foundation-v1
