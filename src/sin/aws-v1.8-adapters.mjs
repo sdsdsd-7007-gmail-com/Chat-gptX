@@ -76,10 +76,16 @@ function selectorField(fields, field) {
   return (fields || []).find(item => item?.Field === field);
 }
 
+const EXCLUSION_OPERATORS = ['NotEquals', 'NotStartsWith', 'NotEndsWith'];
+
+function hasExclusionSelectors(fields) {
+  return (fields || []).some(field =>
+    EXCLUSION_OPERATORS.some(operator => Object.prototype.hasOwnProperty.call(field || {}, operator)));
+}
+
 function fieldIncludes(field, expected) {
-  if (!field) return true;
-  if (Array.isArray(field.Equals)) return expected.every(value => field.Equals.includes(value));
-  return false;
+  return Boolean(field && Array.isArray(field.Equals) &&
+    expected.every(value => field.Equals.includes(value)));
 }
 
 function s3ObjectSelectorCovers(selector, bucketName) {
@@ -90,6 +96,7 @@ function s3ObjectSelectorCovers(selector, bucketName) {
   const eventName = selectorField(fields, 'eventName');
   const readOnly = selectorField(fields, 'readOnly');
   const prefix = 'arn:aws:s3:::' + bucketName + '/';
+  if (hasExclusionSelectors(fields)) return false;
   const categoryOk = Array.isArray(category?.Equals) && category.Equals.includes('Data');
   const resourceOk = Array.isArray(resourceType?.Equals) && resourceType.Equals.includes('AWS::S3::Object');
   const arnOk = !resourceArn || (Array.isArray(resourceArn.StartsWith) && resourceArn.StartsWith.includes(prefix));
@@ -104,6 +111,7 @@ function managementSelectorCovers(selector) {
   const source = selectorField(fields, 'eventSource');
   const eventName = selectorField(fields, 'eventName');
   const readOnly = selectorField(fields, 'readOnly');
+  if (hasExclusionSelectors(fields)) return false;
   const categoryOk = Array.isArray(category?.Equals) && category.Equals.includes('Management');
   const sourceOk = !source || (Array.isArray(source.Equals) &&
     source.Equals.includes('s3.amazonaws.com') && source.Equals.includes('cloudtrail.amazonaws.com'));
