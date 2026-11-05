@@ -12,6 +12,14 @@ CATALOG_PATH = ROOT / "docs/qz-intelligence/QQQ-1000-ACTION-CATALOGUE-001.csv"
 PROJECT_IDS = {f"ZP-{i:02d}" for i in range(1, 21)}
 FAMILY_IDS = {f"F{i:02d}" for i in range(1, 11)}
 GATE_IDS = {f"G{i:02d}" for i in range(1, 6)}
+
+GATE_LABELS = {
+    "G01": "Mandate and scope",
+    "G02": "Evidence readiness",
+    "G03": "Concept and design",
+    "G04": "Test and independent verification",
+    "G05": "Decision and learning",
+}
 EXPECTED_COUNT = len(PROJECT_IDS) * len(FAMILY_IDS) * len(GATE_IDS)
 EXPECTED_COLUMNS = {
     "action_id", "project_id", "project_name", "project_scope",
@@ -88,6 +96,12 @@ def validate_rows(rows: Iterable[Mapping[str, str]]) -> list[str]:
             errors.append(f"row {index}: independent_reviewer must remain UNASSIGNED until appointed")
         if row.get("evidence_status") != "UNKNOWN":
             errors.append(f"row {index}: evidence_status must remain UNKNOWN until assessed")
+        expected_gate_label = GATE_LABELS.get(gate_id)
+        if row.get("lifecycle_gate") != expected_gate_label:
+            errors.append(
+                f"row {index}: lifecycle_gate must match {gate_id} label "
+                f"{expected_gate_label!r}"
+            )
         if row.get("primary_level") not in {"Strategic", "Conceptual", "Tactical"}:
             errors.append(f"row {index}: invalid primary_level")
     if any(count != 50 for count in per_project.values()):
