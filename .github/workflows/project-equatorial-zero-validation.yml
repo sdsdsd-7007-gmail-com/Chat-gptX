@@ -3,6 +3,7 @@ name: Project Equatorial Zero Foundation Validation
 on:
   pull_request:
     paths:
+      - "CHANGELOG-PROJECT-EQUATORIAL-ZERO.md"
       - "docs/project-equatorial-zero/**"
       - "scripts/validate-project-equatorial-zero.mjs"
       - ".github/workflows/project-equatorial-zero-validation.yml"
@@ -10,6 +11,7 @@ on:
     branches:
       - "feature/project-equatorial-zero-foundation-v1"
     paths:
+      - "CHANGELOG-PROJECT-EQUATORIAL-ZERO.md"
       - "docs/project-equatorial-zero/**"
       - "scripts/validate-project-equatorial-zero.mjs"
       - ".github/workflows/project-equatorial-zero-validation.yml"
@@ -17,13 +19,17 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: pez-foundation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   foundation-contract:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
       - name: Validate project foundation
