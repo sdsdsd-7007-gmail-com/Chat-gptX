@@ -1,9 +1,9 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.19-draft  
+**Version:** 2.20-draft  
 **Review date:** 2026-11-05  
-**Revision note:** 2.19-draft — 2026-11-05 continuation: complete approval-assertion binding, durable A3 execution/outbox recovery contract, dashboard evidence-date correction and release-audit version-history reconciliation; production HOLD.  
+**Revision note:** 2.20-draft — 2026-11-05 continuation: final exact-head and merge-result CI evidence for approval-binding/recovery and audit corrections; three review findings answered and closed; production HOLD.  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
@@ -2495,4 +2495,35 @@ These are architecture/documentation changes only. They do not establish impleme
 The three corresponding CodeRabbit findings are: (a) approval-consumption must bind every assertion field and have crash-safe execution recovery; (b) date PR #15 evidence outside the 2026-11-03 dashboard snapshot; and (c) reconcile release-audit version 1.8.1 with its history. Final exact-head CI and thread dispositions must be recorded against the resulting PR head, not inferred from prior commits.
 
 All 38 required acceptance tests remain NOT RUN. Independent human review remains SKIPPED BY USER INSTRUCTION — NOT PERFORMED; no completed review, trusted policy waiver or release approval is claimed. PR #8 remains OPEN / UNMERGED; no base refresh or merge was performed. Production remains **HOLD / NOT APPROVED**.
+
+## 14.32 — Final validation and disposition of approval/recovery and audit findings — 2026-11-05
+
+**Validated PR code head:** `925ff01519bca5dbc7fac4876b9dfb3cc01ce07c`.  
+**PR #8:** OPEN / UNMERGED.  
+**Review threads at final read:** 51 total, 0 unresolved.
+
+### 14.32.1 Exact-head documentation validation
+
+- Push run `42007717559`, exact-head job `127178594519`: **SUCCESS**; 14/14 catalogue tests, 1,000-slot planning invariant, and 15 Markdown/CSV files structurally checked.
+- PR documentation run `42007731320`, exact-head job `127178638680`: **SUCCESS**; exact checkout of `925ff01519bca5dbc7fac4876b9dfb3cc01ce07c`, 14/14 catalogue tests, and 15 Markdown/CSV files checked.
+- The same PR run's separate merge-result job `127178639121`: **SUCCESS**; checked merge commit `985e3624dcadf723d8778c474f67b1170602d9f8`, verified the merge-ref parent structure, passed 14/14 tests, and checked 36 Markdown/CSV files.
+
+### 14.32.2 Supplemental QZ contract validation
+
+PR run `42007731240` completed successfully:
+- Job `127178638621`, Ubuntu 24.04: **46/46 PASS**.
+- Job `127178638131`, Ubuntu 26.04: **46/46 PASS**.
+
+These are merge-preview contract checks; they do not prove runtime integration, staging or production readiness.
+
+### 14.32.3 Review finding dispositions
+
+The following three CodeRabbit findings were answered with the changes and exact-head evidence, and all three threads were verified resolved:
+- `4478959098`: complete approval assertion binding and crash-safe A3 execution recovery.
+- `4478959132`: explicit 2026-11-04 follow-up date for PR #15 evidence in the 2026-11-03 dashboard.
+- `4478959140`: release-audit version-history reconciliation, now version 1.8.2 with a transparent metadata-only 1.8.1 entry.
+
+### 14.32.4 Remaining boundaries
+
+The approval and A3 recovery work is a design contract only; no trusted approval service, production outbox, A3 executor, external idempotency adapter or real infrastructure implementation is evidenced. All 38 required acceptance tests remain NOT RUN. Independent human review remains SKIPPED BY USER INSTRUCTION — NOT PERFORMED; it is not a completed review, trusted policy waiver or approval. PR #8's base SHA remains `2c05d6678054cd9848e6615817ae5e09f0075fcd`; no branch refresh, merge, staging or production action was performed. Production remains **HOLD / NOT APPROVED**.
 
