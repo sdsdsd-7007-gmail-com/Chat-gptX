@@ -16,7 +16,7 @@ Connect each documented threat to its defensive test case, implementation work p
 | TM-02 Self-approval / alias identity | QZ-TA-T02 | AP-02, AP-03 | QZ-AT-012 | Add same-subject and alias-account assertions |
 | TM-03 Approval replay / concurrency | QZ-TA-T03 | AP-04, AP-06, AP-07 | QZ-AT-015, QZ-AT-017 | Add concurrent duplicate-consumption test |
 | TM-04 Scope / environment confusion | QZ-TA-T04 | AP-03, AP-04, AP-07 | QZ-AT-013, QZ-AT-016 | Explicitly test wrong environment, resource and action |
-| TM-05 Proposal/evidence mutation | QZ-TA-T05 | AP-04, AP-05, AP-07 | QZ-AT-005, QZ-AT-011 | Bind evidence provenance and canonical proposal digest |
+| TM-05 Proposal/evidence mutation | QZ-TA-T05 | AP-04, AP-05, AP-07 | QZ-AT-005, QZ-AT-011 | Bind evidence provenance/content SHA-256 and immutable version, canonical proposal digest, repository ID, source commit SHA and build-artifact digest |
 | TM-06 Expired or revoked authority | QZ-TA-T06 | AP-02, AP-03, AP-04, AP-06 | QZ-AT-014 | Test role revocation at decision time, not only assertion expiry |
 | TM-07 Stale configuration / lost update | QZ-TA-T07 | AP-04, AP-07 | QZ-AT-017, QZ-AT-018 | Require atomic base-version comparison |
 | TM-08 Dependency outage / fail-open | QZ-TA-T08 | AP-05, AP-06, AP-08, AP-09 | QZ-AT-019, QZ-AT-020 | Exercise each dependency independently; verify no mutation |
