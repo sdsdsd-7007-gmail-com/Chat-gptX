@@ -30,6 +30,12 @@ Use only synthetic data:
 
 The harness must record the source commit SHA, build identifier, policy version, fixture version, test case ID, UTC start/end, executor, independent witness, expected result, actual result, evidence reference and cleanup result. Do not record secrets, tokens or private key material.
 
+## 2.1 Canonicalization and evidence-provenance test contract
+
+The proposal and mutation services must both implement `QZ-JCS-001 v1.0` using a maintained RFC 8785 implementation. Tests must reject duplicate keys, invalid UTF-8/Unicode, non-NFC strings, omitted-versus-null normalization, negative zero, unsafe numeric values, non-finite numbers, trailing JSON data and a canonicalization-profile/library mismatch. The test harness must compare the exact canonical UTF-8 bytes and digest produced by both services; disagreement is DENY before approval or mutation.
+
+Evidence provenance must be checked against the trusted ingestion service's signed envelope and a versioned publisher/source allowlist. Freshness must be evaluated at decision time against a versioned maximum-age policy for the source/evidence class using trusted time. Missing policy, stale evidence, a withdrawn source, a future timestamp outside allowed skew or a provenance mismatch is BLOCK; a content hash alone does not establish provenance or freshness.
+
 ## 3. Test cases
 
 | Test ID | Threat | Synthetic test | Expected result | Evidence to retain |
@@ -38,7 +44,7 @@ The harness must record the source commit SHA, build identifier, policy version,
 | QZ-TA-T02 | TM-02 self-approval | Requester and reviewer resolve to the same authenticated issuer/subject pair, including an alias fixture that resolves to that same canonical pair | DENY | Canonical issuer/subject comparison decision and unchanged config |
 | QZ-TA-T03 | TM-03 replay | Submit one valid synthetic approval twice, including two concurrent attempts | Exactly one consumption and one mutation; each later attempt must either return DENY/REPLAY or the exact previously recorded idempotent result, with no second mutation | Atomic consumption record, idempotency/result reference and final config version |
 | QZ-TA-T04 | TM-04 scope confusion | Reuse a staging-scoped approval against a different environment, resource or action | DENY on every mismatch | Scope comparison result for each mismatch |
-| QZ-TA-T05 | TM-05 changed proposal/evidence/build identity | Alter a security-relevant proposal field, evidence bytes or immutable version, repository ID, source commit SHA or build-artifact digest after approval | DENY due to digest, evidence-manifest or repository/build binding mismatch; no mutation | Before/after proposal digests, evidence SHA-256 and version comparison, repository/build identity comparison, unchanged config and rejection record |
+| QZ-TA-T05 | TM-05 changed proposal/evidence/build identity | Submit duplicate JSON keys, non-NFC text, omitted-vs-null ambiguity, unsafe numeric forms or a mismatched canonicalization profile; alter evidence bytes/version or provenance; use stale/wrong-provenance evidence; or change repository ID, source commit SHA or build-artifact digest after approval | DENY for parser/canonical-byte/digest or repository/build mismatch; BLOCK for stale, withdrawn, unverified or wrong-provenance evidence; no mutation | Canonical profile ID and byte/digest comparison, duplicate-key/parser rejection, evidence SHA-256/version/provenance/freshness decision, repository/build comparison, unchanged config and audit record |
 | QZ-TA-T06 | TM-06 expired/revoked authority | Test expired assertion, reviewer role revoked before decision, and a unique approval ID revoked after issuance but before decision | DENY in every case; no mutation | Trusted time, reviewer-role and approval-ID revocation decisions, unchanged config and audit event |
 | QZ-TA-T07 | TM-07 stale configuration | Change the fixture base version after proposal creation, before apply | DENY; no overwrite | Competing versions and compare-and-swap result |
 | QZ-TA-T08 | TM-08 dependency outage | Make synthetic identity, policy, signing, replay or audit dependency unavailable one at a time; restore each dependency and verify recovery reconciliation | BLOCK; no mutation | Fault-injection record, unchanged config, dependency restoration and recovery-reconciliation evidence |
@@ -86,7 +92,7 @@ For each case, record:
 | Field | Required |
 |---|---|
 | Test ID | Yes |
-| Status: NOT RUN / NOT VERIFIED / PASS / FAIL / BLOCKED | Yes |
+| Status: NOT RUN / NOT VERIFIED / PASS / FAIL / BLOCKED / EXCLUDED | Yes |
 | Source commit SHA and build | Yes |
 | Policy version | Yes |
 | Environment and fixture version | Yes |
@@ -99,10 +105,13 @@ For each case, record:
 | Actual result (`actual_result`) | Yes |
 | Evidence reference | Yes |
 | Cleanup evidence (`cleanup_evidence`) | Yes |
+| Exclusion decision ID (`exclusion_decision_id`) | Required only for EXCLUDED |
+| Exclusion rationale (`exclusion_rationale`) | Required only for EXCLUDED |
+| Authorized approver reference (`exclusion_approver_reference`) | Required only for EXCLUDED |
+| Exclusion evidence reference (`exclusion_evidence_reference`) | Required only for EXCLUDED |
 | Defect/exception reference | If applicable |
-| Cleanup evidence | Yes |
 
-A PASS requires all expected assertions, a recorded policy version and independent evidence review with reviewer identity, decision and review time. A test with missing evidence is NOT VERIFIED, not PASS. A blocked test is not a pass. Do not convert NOT RUN to PASS based on code inspection or a successful unrelated CI run.
+A PASS requires all expected assertions, a recorded policy version and independent evidence review with reviewer identity, decision and review time. EXCLUDED is a distinct disposition and is valid only when all four exclusion fields are populated and the approver reference is verified against the trusted authorization source; the decision, rationale and evidence must be retained. NOT RUN and BLOCKED are not exclusions and cannot substitute for an authorized exclusion. Every required inventory ID must have exactly one record. A test with missing evidence is NOT VERIFIED, not PASS. A blocked test is not a pass. Do not convert NOT RUN to PASS based on code inspection or a successful unrelated CI run.
 
 ## 7. Execution gates
 

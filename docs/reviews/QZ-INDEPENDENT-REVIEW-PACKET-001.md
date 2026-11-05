@@ -9,7 +9,7 @@
 
 Review the documentation and proposed staging controls for:
 - accuracy and traceability of the master register;
-- completeness and testability of all 24 baseline tests QZ-AT-001 through QZ-AT-024, plus the 14 approval-specific cases QZ-TA-T01 through QZ-TA-T14 where applicable;
+- completeness and testability of all 24 baseline tests QZ-AT-001 through QZ-AT-024 and all 14 approval-specific cases QZ-TA-T01 through QZ-TA-T14;
 - evidence provenance, freshness, retention and data minimization;
 - reviewer identity, approval scope, expiry, revocation and replay controls;
 - safe staging boundaries and production separation;
@@ -39,17 +39,19 @@ For each item select PASS, FAIL, BLOCKED, NOT APPLICABLE, or NOT REVIEWED and ci
 | RV-002 | Are all claims in the register supported by dated, inspectable evidence? | NOT REVIEWED | |
 | RV-003 | Are historical results clearly distinguished from current-head results? | NOT REVIEWED | |
 | RV-004 | Are all 24 baseline acceptance tests (QZ-AT-001 through QZ-AT-024) specific, observable and reproducible? | NOT REVIEWED | |
-| RV-005 | Are test fixtures synthetic or explicitly approved and minimized? | NOT REVIEWED | |
-| RV-006 | Are invalid, stale, duplicate and unprovenanced inputs handled safely? | NOT REVIEWED | |
-| RV-007 | Are approvals bound to exact content, target, base version and environment? | NOT REVIEWED | |
-| RV-008 | Are reviewer authority, expiry, revocation and replay protection enforced by a trusted service? | NOT REVIEWED | |
-| RV-009 | Are prohibited policy, privacy, security and release-control changes denied by default? | NOT REVIEWED | |
-| RV-010 | Are audit records complete without leaking secrets or unnecessary personal data? | NOT REVIEWED | |
-| RV-011 | Are adapter failures and channel failover observable and fail-safe? | NOT REVIEWED | |
-| RV-012 | Is restore evidence sufficient to establish integrity and reconciliation? | NOT REVIEWED | |
-| RV-013 | Is rollback demonstrated in isolated staging and independently witnessed? | NOT REVIEWED | |
-| RV-014 | Are repository protections and workflow permissions verified by an authorized owner? | NOT REVIEWED | |
-| RV-015 | Are release criteria explicit, independently approved and separated from implementation authorship? | NOT REVIEWED | |
+| RV-005 | Are all 14 approval-specific tests (QZ-TA-T01 through QZ-TA-T14) specific, observable and reproducible? | NOT REVIEWED | |
+| RV-006 | Are test fixtures synthetic or explicitly approved and minimized? | NOT REVIEWED | |
+| RV-007 | Are invalid, stale, duplicate and unprovenanced inputs handled safely? | NOT REVIEWED | |
+| RV-008 | Are approvals bound to exact content, target, base version and environment? | NOT REVIEWED | |
+| RV-009 | Are reviewer authority, expiry, revocation and replay protection enforced by a trusted service? | NOT REVIEWED | |
+| RV-010 | Are prohibited policy, privacy, security and release-control changes denied by default? | NOT REVIEWED | |
+| RV-011 | Are audit records complete without leaking secrets or unnecessary personal data? | NOT REVIEWED | |
+| RV-012 | Are adapter failures and channel failover observable and fail-safe? | NOT REVIEWED | |
+| RV-013 | Is restore evidence sufficient to establish integrity and reconciliation? | NOT REVIEWED | |
+| RV-014 | Is rollback demonstrated in isolated staging and independently witnessed? | NOT REVIEWED | |
+| RV-015 | Are repository protections and workflow permissions verified by an authorized owner? | NOT REVIEWED | |
+| RV-016 | Are release criteria explicit, independently approved and separated from implementation authorship? | NOT REVIEWED | |
+| RV-017 | Does AP-11 contain exactly one disposition for every one of the 38 required IDs, with valid authorization evidence for every EXCLUDED ID? | NOT REVIEWED | |
 
 ## 4. Findings and disposition
 

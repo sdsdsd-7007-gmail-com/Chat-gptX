@@ -38,6 +38,20 @@ Use a server-side authorization boundary between proposal generation and configu
 6. **Mutation service** re-reads the authoritative configuration, verifies the signed assertion and every bound field, re-checks the allowlist and base value, then applies the change atomically.
 7. **Audit service** records proposal, approval, decision, actor reference, policy version, build/config identities, timestamps, result and evidence references. Minimize personal data and never log credentials or tokens.
 
+
+### 3.1 Canonical proposal serialization
+
+Use a maintained, reviewed implementation of RFC 8785 JSON Canonicalization Scheme (JCS); do not implement canonicalization or cryptography by hand. The versioned profile is `QZ-JCS-001 v1.0` and its profile ID is included in the immutable proposal and signed assertion.
+
+- Parse strict JSON and reject duplicate object keys at every depth, invalid UTF-8, invalid Unicode/surrogate sequences, trailing data, NaN and infinities before constructing the canonical object.
+- Validate against the versioned proposal schema before serialization. An omitted optional field remains omitted; explicit `null` is distinct and is permitted only where the schema explicitly allows it. Do not silently default missing values to null or empty strings.
+- Require strings to already be Unicode NFC; reject non-NFC strings rather than silently normalizing them.
+- Use RFC 8785 property ordering and ECMAScript-compatible number serialization. Restrict JSON numbers to safe integers; encode exact decimal quantities as schema-validated decimal strings. Reject negative zero and non-finite numbers.
+- Preserve array order unless the schema defines a collection as order-independent. The evidence manifest is sorted by unique `evidence_id` before serialization; duplicate IDs are rejected.
+- Canonical bytes are UTF-8 without BOM, with no insignificant whitespace. Both proposal and mutation services must use the same profile and compatible pinned library version, and must hash the identical canonical byte sequence. A profile/version mismatch or any byte/digest disagreement is DENY before approval or mutation.
+
+The digest input includes the profile ID and the complete schema-validated proposal, including repository/build identity and the evidence manifest. Retain the canonical byte digest and profile identifier as evidence; do not store secrets or unnecessary personal data.
+
 ## 4. Minimum approval assertion claims
 
 A trusted approval assertion should bind, at minimum:
@@ -54,7 +68,7 @@ A trusted approval assertion should bind, at minimum:
 - issued-at and expiry timestamps;
 - the unique approval ID only; the mutation service must check that ID against current durable revocation and atomic one-time-consumption state at decision time. Do not embed revocation/consumption state snapshots in the assertion.
 
-The signing key must remain in an approved managed signing service. The verifier must validate issuer, audience, signature, algorithm allowlist, expiry, scope, exact digest, repository ID, source commit SHA and build-artifact digest against trusted deployment metadata, and the unique approval ID against the durable replay/revocation store. The evidence resolver accepts only registered opaque evidence IDs in the approved evidence store; it retrieves the exact immutable object version, verifies byte length and SHA-256 against the signed manifest, and rejects changed content, missing versions, unregistered IDs and arbitrary URL/network references. The signed assertion is not itself the source of current revocation or consumption state. Do not invent or hand-roll cryptography; use a maintained, reviewed identity/signing library and documented organization standards.
+The signing key must remain in an approved managed signing service. The verifier must validate issuer, audience, signature, algorithm allowlist, expiry, scope, exact digest, repository ID, source commit SHA and build-artifact digest against trusted deployment metadata, and the unique approval ID against the durable replay/revocation store. The evidence resolver accepts only registered opaque evidence IDs in the approved evidence store; it retrieves the exact immutable object version, verifies byte length and SHA-256 against the signed manifest, and rejects changed content, missing versions, unregistered IDs and arbitrary URL/network references. Provenance must be verified against a signed ingestion envelope issued by the trusted evidence-ingestion service and a versioned allowlist of publisher/source identities; caller-supplied provenance fields are not trusted. The envelope binds publisher/source ID, retrieval principal, trusted-clock retrieval time, publication date, observation period, rights/licence, ingestion run, immutable object version and content digest. Freshness is evaluated at decision time using a versioned source/evidence-class policy with an explicit maximum age and trusted clock; missing policy, future timestamps outside the allowed clock-skew window, stale evidence, withdrawn sources or provenance mismatch produce BLOCK pending review. The signed assertion is not itself the source of current revocation or consumption state. Do not invent or hand-roll cryptography; use a maintained, reviewed identity/signing library and documented organization standards.
 
 ## 5. Fail-closed decision sequence
 
