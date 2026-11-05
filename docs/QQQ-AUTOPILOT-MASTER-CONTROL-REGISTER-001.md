@@ -1,9 +1,9 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.15-draft  
+**Version:** 2.16-draft  
 **Review date:** 2026-11-05  
-**Revision note:** 2.15-draft — 2026-11-05 continuation: QQQ catalogue row-width/family-label validation, atomic approval-consumption lifecycle, historical evidence crosswalk corrections, 0 unresolved PR #8 review threads and exact-head/merge-result CI; production HOLD.  
+**Revision note:** 2.16-draft — 2026-11-05 continuation: read-only PR #8 ancestry reconciliation, 72-commit base drift quantified, changed-path overlap check and exact merge-preview parent verification; production HOLD.  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
@@ -2367,4 +2367,27 @@ For final PR head `a7816ae5ee5eda967b4aea49b895c1b5483f65b2`:
 The trusted approval design remains unimplemented, QZ-AT-001–024 and QZ-TA-T01–T14 remain NOT RUN, no authorized isolated staging acceptance is evidenced, and no real DynamoDB/S3 Object Lock/CloudTrail production adapter validation is claimed. Independent human review remains SKIPPED BY USER INSTRUCTION — NOT PERFORMED. Production remains **HOLD / NOT APPROVED**.
 
 **Next bounded action:** keep PR #8 unmerged pending a deliberate stale-base ancestry review and canonical source-registry authority decision; do not infer merge or release approval from 0 unresolved threads or green CI.
+
+## 14.28 — PR #8 stale-base ancestry review — 2026-11-05
+
+**PR:** #8.  
+**Exact PR head:** `5c3ce822a8466faa0de414df68c8a3025f38606c`.  
+**Main head:** `61ca9855e2237647976449bc369796ed3cd925ec`.  
+**PR-reported base SHA / common merge base:** `2c05d6678054cd9848e6615817ae5e09f0075fcd`.
+
+### 14.28.1 Read-only comparison
+
+GitHub commit comparison returned:
+- Main advanced **72 commits** beyond the PR's base/common ancestor; no reverse commits.
+- PR #8 is **141 commits ahead / 72 behind** main, status `diverged`, with merge base `2c05d6678054cd9848e6615817ae5e09f0075fcd`.
+- The base-to-main comparison returned 35 changed paths; the main-to-PR comparison returned 18 changed paths. Their path intersection was **empty** in the returned comparisons. This reduces obvious same-path conflict risk but is not a proof of semantic compatibility or absence of conflicts after a rebase.
+- GitHub reports `mergeable=true`, `mergeable_state=clean`. The PR merge-result workflow checked synthetic merge commit `38363de56799b0eb0fe63f0d3b94b8d9bffb280c`; its parents are exactly main head `61ca9855e2237647976449bc369796ed3cd925ec` and PR head `5c3ce822a8466faa0de414df68c8a3025f38606c`. The merge-result validator passed 14/14 tests and checked 36 Markdown/CSV files.
+
+### 14.28.2 Decision
+
+**Do not auto-rebase, force-update, retarget or merge.** The PR has a clean synthetic merge result and no same-path overlap in the returned path lists, but it is still a long-lived divergent branch with 72 commits of base drift and 141 commits ahead. A branch refresh would rewrite or add a large ancestry integration and needs a deliberate owner decision with an exact diff review and fresh CI. No such refresh or merge was performed.
+
+PR #8 remains OPEN / UNMERGED. The 42 inline review threads are resolved (0 unresolved), but this is not an independent human review or release approval. Independent human review remains SKIPPED BY USER INSTRUCTION — NOT PERFORMED. Production remains **HOLD / NOT APPROVED**.
+
+**Next bounded action:** retain the clean merge-preview evidence and request an explicit decision before any branch refresh; do not infer permission to merge from mergeability or zero unresolved threads.
 
