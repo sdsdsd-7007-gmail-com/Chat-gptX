@@ -76,10 +76,16 @@ function selectorField(fields, field) {
   return (fields || []).find(item => item?.Field === field);
 }
 
+const EXCLUSION_OPERATORS = ['NotEquals', 'NotStartsWith', 'NotEndsWith'];
+
+function hasExclusionSelectors(fields) {
+  return (fields || []).some(field =>
+    EXCLUSION_OPERATORS.some(operator => Object.prototype.hasOwnProperty.call(field || {}, operator)));
+}
+
 function fieldIncludes(field, expected) {
-  if (!field) return true;
-  if (Array.isArray(field.Equals)) return expected.every(value => field.Equals.includes(value));
-  return false;
+  return Boolean(field && Array.isArray(field.Equals) &&
+    expected.every(value => field.Equals.includes(value)));
 }
 
 function s3ObjectSelectorCovers(selector, bucketName) {
@@ -90,6 +96,7 @@ function s3ObjectSelectorCovers(selector, bucketName) {
   const eventName = selectorField(fields, 'eventName');
   const readOnly = selectorField(fields, 'readOnly');
   const prefix = 'arn:aws:s3:::' + bucketName + '/';
+  if (hasExclusionSelectors(fields)) return false;
   const categoryOk = Array.isArray(category?.Equals) && category.Equals.includes('Data');
   const resourceOk = Array.isArray(resourceType?.Equals) && resourceType.Equals.includes('AWS::S3::Object');
   const arnOk = !resourceArn || (Array.isArray(resourceArn.StartsWith) && resourceArn.StartsWith.includes(prefix));
@@ -104,6 +111,7 @@ function managementSelectorCovers(selector) {
   const source = selectorField(fields, 'eventSource');
   const eventName = selectorField(fields, 'eventName');
   const readOnly = selectorField(fields, 'readOnly');
+  if (hasExclusionSelectors(fields)) return false;
   const categoryOk = Array.isArray(category?.Equals) && category.Equals.includes('Management');
   const sourceOk = !source || (Array.isArray(source.Equals) &&
     source.Equals.includes('s3.amazonaws.com') && source.Equals.includes('cloudtrail.amazonaws.com'));
@@ -115,10 +123,9 @@ function managementSelectorCovers(selector) {
   return categoryOk && sourceOk && namesOk && writeEventsIncluded;
 }
 
-function advancedSelectorsCover(selectors, bucketName) {
+function advancedDataSelectorsCover(selectors, bucketName) {
   return Array.isArray(selectors) &&
-    selectors.some(selector => s3ObjectSelectorCovers(selector, bucketName)) &&
-    selectors.some(managementSelectorCovers);
+    selectors.some(selector => s3ObjectSelectorCovers(selector, bucketName));
 }
 
 function basicSelectorsCover(selectors, bucketName) {
@@ -372,7 +379,7 @@ export function createDynamoDbNonceOutboxAdapter({
       if (!Number.isSafeInteger(expectedWriterEpoch) || expectedWriterEpoch < 1 ||
           !Number.isSafeInteger(expectedWriterEpoch + 1) ||
           barrier?.publishersDrained !== true || barrier?.retryWorkersDrained !== true ||
-          barrier?.commitTransitionsBlocked !== true || !barrier?.barrierEvidence ||
+          barrier?.commitTransitionsBlocked !== true || barrier?.pendingOutboxCount !== 0 || !barrier?.barrierEvidence ||
           !safeId(barrier.barrierEvidence.barrierId) ||
           barrier.barrierEvidence.writerEpoch !== expectedWriterEpoch ||
           !safeId(barrier.barrierEvidence.actorId) ||
@@ -380,6 +387,14 @@ export function createDynamoDbNonceOutboxAdapter({
         return { fenced: false, writerEpoch: null };
       }
       const control = await readWriterControl();
+      if (control?.state === 'FENCED' && control.writerEpoch === expectedWriterEpoch + 1 &&
+          control.fenceBarrierId === barrier.barrierEvidence.barrierId) {
+        return {
+          fenced: true, writerEpoch: expectedWriterEpoch, fencingEpoch: expectedWriterEpoch + 1,
+          publishersDrained: true, retryWorkersDrained: true, commitTransitionsBlocked: true,
+          barrierEvidence: barrier.barrierEvidence, alreadyFenced: true
+        };
+      }
       if (control?.state !== 'ACTIVE' || control.writerEpoch !== expectedWriterEpoch) {
         return { fenced: false, writerEpoch: control?.writerEpoch };
       }
@@ -408,6 +423,7 @@ export function createDynamoDbNonceOutboxAdapter({
         publishersDrained: true,
         retryWorkersDrained: true,
         commitTransitionsBlocked: true,
+        pendingOutboxCount: 0,
         barrierEvidence: barrier.barrierEvidence
       };
     },
@@ -624,7 +640,7 @@ export function createCloudTrailOrganizationCoverageAdapter({
     if (status?.IsLogging !== true || status?.LatestDeliveryError || status?.LatestDeliveryErrorMessage) {
       return { valid: false, reason: 'CLOUDTRAIL_DELIVERY_NOT_HEALTHY' };
     }
-    const dataCovered = advancedSelectorsCover(selectors?.AdvancedEventSelectors, auditBucketName) ||
+    const dataCovered = advancedDataSelectorsCover(selectors?.AdvancedEventSelectors, auditBucketName) ||
       basicSelectorsCover(selectors?.EventSelectors, auditBucketName);
     if (!dataCovered) return { valid: false, reason: 'CLOUDTRAIL_S3_OBJECT_DATA_COVERAGE_MISSING' };
     const hasManagement = Array.isArray(selectors?.AdvancedEventSelectors)

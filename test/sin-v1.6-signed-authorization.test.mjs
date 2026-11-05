@@ -214,6 +214,29 @@ test('signed approval does not forward a caller-supplied writerEpoch claim to th
 });
 
 
+test('recovery rejects an authenticated requester from a different tenant than the target key', async () => {
+ const base=fixture({identityProvider:{getPrincipal:async id=>id==='operator'
+   ?{subjectId:'operator',status:'ACTIVE',tenantId:'tenant-2'}
+   :principals.find(p=>p.subjectId===id)}});
+ const result=await recoverKeyWithSignedApprovals(recoveryArgs({trust:base}));
+ assert.equal(result.reason,'RECOVERY_TENANT_OR_AUDIENCE_CONTEXT_REQUIRED');
+ assert.equal(result.stage,'TRUST_BOUNDARY');
+});
+
+test('recovery pins audience even when approver identity is allowed multiple audiences', async () => {
+ const base=fixture({identityProvider:{getPrincipal:async id=>{
+   const principal=principals.find(p=>p.subjectId===id);
+   return principal?{...principal,audiences:['sin-approval','another-service']}:undefined;
+ }}});
+ const args=recoveryArgs({trust:base,attestations:[
+   attestation('reviewer-a','multi-aud-a',{audience:'another-service'}),
+   attestation('reviewer-b','multi-aud-b')
+ ]});
+ const result=await recoverKeyWithSignedApprovals(args);
+ assert.equal(result.reason,'APPROVAL_CLAIM_MISMATCH');
+ assert.equal(result.stage,'AUTHORIZATION');
+});
+
 test('recovery rejects approval from a different tenant than the authoritative target key', async () => {
  const base=fixture();
  const args=recoveryArgs({attestations:[attestation('reviewer-a','tenant-mismatch-a',{tenantId:'tenant-2'}),attestation('reviewer-b','tenant-mismatch-b')]});

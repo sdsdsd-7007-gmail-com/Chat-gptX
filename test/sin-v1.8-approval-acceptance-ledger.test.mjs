@@ -83,6 +83,7 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false, cras
         publishersDrained: fenced,
         retryWorkersDrained: fenced,
         commitTransitionsBlocked: fenced,
+        pendingOutboxCount: 0,
         barrierEvidence: fenced ? {
           barrierId: 'barrier-staging-001',
           writerEpoch: activeEpoch,
@@ -308,7 +309,8 @@ test('coordinator derives writer epoch from trusted server-side writer control',
     authenticatedIssuerId: 'approver-7', tenantId: 'tenant-1', subjectId: 'subject-9',
     action: 'RECOVER_KEY', resourceId: 'key-42', audience: 'sin-recovery',
     nonce: 'nonce-coordinator-1', issuedAt: '2026-11-04T10:00:00.000Z',
-    expiresAt: '2026-11-04T10:05:00.000Z', attestationDigest: 'a'.repeat(64)
+    expiresAt: '2026-11-04T10:05:00.000Z', attestationDigest: 'a'.repeat(64),
+    writerEpoch: 999
   });
   assert.equal(result.valid, true);
   assert.equal([...stores.records.values()][0].record.writerEpoch, 4);
@@ -392,10 +394,10 @@ test('reconciliation rejects a WORM version different from the committed outbox 
   const built = createAcceptanceRecord(input());
   const stores = createStores();
   assert.equal((await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy })).valid, true);
-  stores.wormAudit.listAcceptanceEvents = async () => [...stores.ledger.values()].map(event => ({ ...event, objectVersionId: 'uncommitted-version' }));
+  stores.records.get(built.record.acceptanceId).objectVersionId = 'uncommitted-version';
   const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4, retentionPolicy });
   assert.equal(result.valid, false);
-  assert.equal(result.reason, 'RECONCILIATION_WORM_RETENTION_UNVERIFIED');
+  assert.equal(result.reason, 'ACCEPTANCE_LEDGER_MISSING_OR_MISMATCHED');
 });
 
 
@@ -418,6 +420,28 @@ test('retry fails closed when trusted time is unavailable', async () => {
   assert.equal(retry.reason, 'TRUSTED_CLOCK_UNAVAILABLE');
 });
 
+
+test('retry logs the failing phase and acceptance identity', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores({ crashBeforeAppend: true });
+  await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy });
+  const logs = [];
+  const wormAudit = {
+    ...stores.wormAudit,
+    appendOrGet: async () => { throw new Error('simulated WORM outage'); }
+  };
+  const result = await retryPendingAcceptance({
+    record: built.record, nonceOutboxStore: stores.nonceOutboxStore, wormAudit,
+    retentionPolicy, trustedClock: stores.trustedClock,
+    logger: { error: (message, metadata) => logs.push({ message, metadata }) }
+  });
+  assert.equal(result.valid, false);
+  assert.equal(result.phase, 'WORM_APPEND');
+  assert.equal(result.acceptanceId, built.record.acceptanceId);
+  assert.equal(logs.length, 1);
+  assert.equal(logs[0].metadata.phase, 'WORM_APPEND');
+  assert.equal(logs[0].metadata.acceptanceId, built.record.acceptanceId);
+});
 
 test('retry confirms an already committed outbox row after the commit response is lost', async () => {
   const built = createAcceptanceRecord(input());
@@ -488,6 +512,21 @@ test('reconciliation fails closed when the publisher barrier lacks retry-worker 
   assert.equal(result.reason, 'WRITER_FENCE_NOT_CONFIRMED');
 });
 
+
+test('reconciliation refuses to fence while any pending outbox row remains', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores();
+  await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy });
+  stores.nonceOutboxStore.fenceAndDrainWriter = async () => ({
+    fenced: true, writerEpoch: 4, publishersDrained: true, retryWorkersDrained: true,
+    commitTransitionsBlocked: true, pendingOutboxCount: 1,
+    barrierEvidence: { barrierId: 'barrier-staging-001', writerEpoch: 4,
+      recordedAt: '2026-11-04T10:00:00.000Z', actorId: 'staging-operator-1' }
+  });
+  const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4, retentionPolicy });
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'WRITER_FENCE_NOT_CONFIRMED');
+});
 
 test('reconciliation rechecks every verified retention against the final trusted-clock reading', async () => {
   const built = createAcceptanceRecord(input());
