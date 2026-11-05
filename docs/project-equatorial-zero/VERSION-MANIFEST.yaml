@@ -17,8 +17,10 @@ project:
     - file: الاستوائي.pdf
       repository_path: null
       source_revision: "NOT_AVAILABLE — original source is an earlier conversation attachment, not tracked in this repository"
-      source_digest: "NOT_AVAILABLE — source bytes are not currently accessible in this repository revision"
-      reproducibility_status: "BLOCKED_PENDING_SOURCE_REATTACHMENT_AND_SHA256"
+      source_digest: "sha256:b9df4ac31dfe3ca033a1ba9042ec876dad4814d87f75b70ca6f001f54be97f2f"
+      source_size_bytes: 1297575
+      source_file_version: "conversation attachment file_00000000d8d88208b170729fb7bee7a4; source content version 1"
+      reproducibility_status: "SOURCE_BYTES_HASHED; ORIGINAL_ATTACHMENT_NOT_TRACKED_IN_REPOSITORY"
       interpretation: "Four master domains, integrated Earth framing, original 15 strategic units"
       completeness: "Does not define a complete geospatial/time implementation model"
   compatibility:
