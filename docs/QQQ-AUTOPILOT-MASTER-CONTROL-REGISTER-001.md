@@ -1,9 +1,9 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.12-draft  
+**Version:** 2.13-draft  
 **Review date:** 2026-11-05  
-**Revision note:** 2.12-draft — 2026-11-05 continuation: strict CSV parsing in validator and workflow readers, malformed-quote negative test, exact-head CI and finding disposition; production HOLD.  
+**Revision note:** 2.13-draft — 2026-11-05 continuation: separate pull-request merge-result validation, exact-head preservation, two-parent merge-ref verification, CI evidence and review-thread disposition; production HOLD.  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
@@ -2233,4 +2233,45 @@ The PR base is still stale at `2c05d6678054cd9848e6615817ae5e09f0075fcd`; no bra
 Independent human review remains **SKIPPED BY USER INSTRUCTION — NOT PERFORMED**. Production remains **HOLD / NOT APPROVED**.
 
 **Next bounded action:** add a separate, pull-request-only merge-result validation job that checks out GitHub's merge ref and runs the same strict catalogue, unit-test and documentation/CSV checks; keep the exact-head job unchanged.
+
+## 14.25 — Separate PR merge-result validation — 2026-11-05
+
+**PR:** #8.  
+**Prior workflow head:** `67d56bd4d9d8b0354447d0eb982f743729083ffa`.  
+**Validated workflow head:** `afa249603d2db146e70916bf5cadea2621197181`.  
+**PR merge-preview commit:** `f58740b628df9f7d05c2e2adc9c0735e5ce88d4f`.
+
+### 14.25.1 Workflow design
+
+The existing `validate-docs` job remains the exact-head validation path. It continues to check out `github.event.pull_request.head.sha` for pull-request events, or `github.sha` for push/manual events, with checkout credentials persistence disabled.
+
+A second job, `validate-merge-result`, now runs only for `pull_request` events. It:
+1. Checks out `github.sha`, which is the event's GitHub pull-request merge ref commit.
+2. Verifies that the checked-out HEAD equals the event SHA.
+3. Reads the raw commit object and verifies that it has exactly two parent headers. The initial implementation used `git rev-list --parents`, which did not expose parent metadata in the shallow checkout and caused the guard to fail. The guard was corrected to inspect `git cat-file -p HEAD`; the corrected implementation passed.
+4. Runs the same 1,000-slot catalogue validator, all positive/negative catalogue tests, and the strict Markdown/CSV structural scan.
+
+The exact-head job was preserved rather than replaced. On push events, the merge-result job is intentionally skipped.
+
+### 14.25.2 Exact-head and merge-result evidence
+
+For PR code head `afa249603d2db146e70916bf5cadea2621197181`:
+
+- Documentation push run `42001337288`, exact-head job `127157032011`: **SUCCESS**. The merge-result job was skipped as intended for a push event.
+- Documentation PR run `42001344696`: **SUCCESS**.
+  - Exact-head job `127157056813`: **SUCCESS**; checked out the exact PR head, passed 11/11 catalogue tests, the 1,000-slot fixed-constant invariants, and structural checks over 15 Markdown/CSV files.
+  - Merge-result job `127157056386`: **SUCCESS**; checked out merge commit `f58740b628df9f7d05c2e2adc9c0735e5ce88d4f`, verified its two parents are current main `61ca9855e2237647976449bc369796ed3cd925ec` and PR head `afa249603d2db146e70916bf5cadea2621197181`, passed 11/11 catalogue tests and structurally checked 36 Markdown/CSV files from the integrated result.
+- Supplemental Project QZ ASSD PR run `42001344567`: **SUCCESS**; jobs `127157055946` and `127157056237` each passed 46/46 on Ubuntu 24.04 and Ubuntu 26.04. These jobs used the PR merge preview and are not an additional head-only claim.
+
+### 14.25.3 Review disposition and limits
+
+The CodeRabbit merge-result validation finding was answered with the implementation and raw run/job evidence. Thread `PRRT_kwDOVT7F886zXabQ` was resolved after verification. PR #8 now has **17 unresolved threads out of 40** at the latest read.
+
+The earlier parent-count attempt failed because the shallow checkout did not expose parent traversal through `git rev-list --parents`; the corrected raw-object parent-header check passed on the final PR run. The first failed attempt is retained in the review discussion, not silently represented as successful evidence.
+
+PR #8 remains OPEN and UNMERGED. Its base SHA remains `2c05d6678054cd9848e6615817ae5e09f0075fcd`; this update does not refresh the branch, reconcile its ancestry or authorize a merge. The 1,000 action rows remain planning-only and uninstantiated. Dynamic source-registry reconciliation remains NOT IMPLEMENTED because the proposed PR #9/#14 registries are not approved canonical sources.
+
+Independent human review remains **SKIPPED BY USER INSTRUCTION — NOT PERFORMED**. No independent approval or sign-off is claimed. Production remains **HOLD / NOT APPROVED**; CI does not prove staging acceptance, real infrastructure, trusted authorization, recovery/rollback or release authorization.
+
+**Next bounded action:** inspect the next unresolved high-impact PR #8 finding against the exact current head; keep branch ancestry refresh, dynamic registry authority, staging and production as separate controlled decisions.
 
