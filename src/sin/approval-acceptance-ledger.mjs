@@ -134,7 +134,6 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
     }
 
     phase = 'WORM_RETENTION_VERIFICATION';
-    phase = 'WORM_RETENTION_VERIFICATION';
     const retention = await wormAudit.verifyRetention({ objectVersionId: receipt.objectVersionId });
     if (retention?.valid !== true || retention.objectVersionId !== receipt.objectVersionId ||
         retention.mode !== 'COMPLIANCE' || !iso(retention.retainUntil) ||
@@ -215,6 +214,7 @@ export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAud
         receipt.eventDigest !== eventDigest || !id(receipt.objectVersionId)) {
       return { valid: false, reason: 'WORM_APPEND_NOT_VERIFIED' };
     }
+    phase = 'WORM_RETENTION_VERIFICATION';
     const retention = await wormAudit.verifyRetention({ objectVersionId: receipt.objectVersionId });
     if (retention?.valid !== true || retention.objectVersionId !== receipt.objectVersionId ||
         retention.mode !== 'COMPLIANCE' || !iso(retention.retainUntil) ||
