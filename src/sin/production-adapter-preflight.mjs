@@ -12,6 +12,20 @@ const required = {
 const HEALTH_CHECK_TIMEOUT_MS = 5000;
 const EXPECTED_KEY_SPEC = "ECC_NIST_EDWARDS25519";
 const EXPECTED_SIGNING_ALGORITHM = "ED25519_SHA_512";
+const RETENTION_POLICY_FIELDS = [
+  "nonceRetentionMs", "maxOutboxLifetimeMs", "maxClockSkewMs",
+  "maxFailoverUncertaintyMs", "safetyMarginMs",
+];
+
+function validExpectedRetentionPolicy(policy) {
+  if (policy?.approved !== true || !safeId(policy.policyId) ||
+      RETENTION_POLICY_FIELDS.some(field =>
+        !Number.isSafeInteger(policy[field]) || policy[field] < 0) ||
+      policy.nonceRetentionMs < 1 || policy.maxOutboxLifetimeMs < 1) return false;
+  const margin = policy.maxClockSkewMs + policy.maxFailoverUncertaintyMs + policy.safetyMarginMs;
+  return Number.isSafeInteger(margin);
+}
+
 
 const safeId = value => typeof value === "string" && /^[A-Za-z0-9._:-]{3,160}$/.test(value);
 const safeKeyArn = value => typeof value === "string" &&
@@ -77,7 +91,7 @@ export async function preflightProductionAdapters(adapters = {}, expectedConfigu
     if (name === "nonceStore") {
       nonceRetention = { ok: false, reason: "NONCE_RETENTION_CONFIGURATION_UNVERIFIED" };
       const expectedPolicyId = expectedConfiguration?.retentionPolicy?.policyId;
-      if (missing.length === 0 && safeId(expectedPolicyId) && expectedConfiguration?.retentionPolicy?.approved === true) {
+      if (missing.length === 0 && validExpectedRetentionPolicy(expectedConfiguration?.retentionPolicy) && safeId(expectedPolicyId)) {
         try {
           const actual = await withDeadline(() => adapter.verifyRetentionConfiguration());
           nonceRetentionOk = actual?.valid === true && actual.policyId === expectedPolicyId && actual.ttlDeletionDisabled === true;
