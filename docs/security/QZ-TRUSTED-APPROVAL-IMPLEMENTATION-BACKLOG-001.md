@@ -14,7 +14,7 @@ This backlog converts the proposed trusted-approval design into reviewable work 
 | AP-01 | Threat model and trust boundaries | Security architect | Assets, actors, trust boundaries, abuse cases and mitigations reviewed independently | Approved threat model and findings | NOT STARTED |
 | AP-02 | Identity-provider integration design | Identity/platform owner | Reviewer identity originates from a trusted issuer; issuer, audience, subject and authentication context are validated | Architecture decision record and negative tests | NOT STARTED |
 | AP-03 | Authorization policy | Policy owner | Role, action, environment, resource and separation-of-duties scope are explicit and least-privilege | Versioned policy and policy tests | NOT STARTED |
-| AP-04 | Approval assertion contract | Application/security architect | Assertion binds unique approval ID, requester issuer/subject in the proposal digest, distinct authenticated reviewer subject, config version, target, action, policy version, issuer, audience, issued-at and expiry | Reviewed schema and signed test fixtures | NOT STARTED |
+| AP-04 | Approval assertion contract | Application/security architect | Assertion binds unique approval ID, requester issuer/subject in the proposal digest, distinct authenticated reviewer issuer/subject pair, config version, target, action, policy version, issuer, audience, issued-at and expiry | Reviewed schema and signed test fixtures | NOT STARTED |
 | AP-05 | Signature verification | Security/platform owner | Maintained library verifies trusted issuer and approved algorithms; key rotation and invalid-signature cases fail closed | Code review, key-rotation tests and exact-head CI | NOT STARTED |
 | AP-06 | Replay and revocation store | Data/platform owner | One-time approval consumption is atomic; duplicate and concurrent requests cannot apply twice; revocation is enforced | Concurrency tests and durable-state evidence | NOT STARTED |
 | AP-07 | Atomic mutation boundary | Application owner | Re-read current config; validate digest, scope, version, allowlist and base value; no partial write on failure | Transaction tests and fault injection in staging | NOT STARTED |
@@ -60,7 +60,8 @@ Use evidence-based counts only:
 - Work packages completed: 0/12 at publication.
 - Work packages independently accepted: 0/12.
 - Baseline staging tests executed: 0/24 at publication.
-- Approval-specific additional tests: QZ-TA-T01 through QZ-TA-T14 (14 defined; 0 executed at publication).\n- AP-11 required inventory: 38 IDs (QZ-AT-001–024 plus QZ-TA-T01–T14); all remain NOT RUN until authorized isolated staging.
+- Approval-specific additional tests: QZ-TA-T01 through QZ-TA-T14 (14 defined; 0 executed at publication).
+- AP-11 required inventory: 38 IDs (QZ-AT-001–024 plus QZ-TA-T01–T14); all remain NOT RUN until authorized isolated staging.
 - Production release: HOLD.
 
 Do not infer progress from document creation, elapsed time, scheduled task start, or workflow request acceptance. Record dated observations with commit SHA and evidence references before drawing progress-over-time graphs.
