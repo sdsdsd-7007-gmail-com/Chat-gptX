@@ -1,0 +1,77 @@
+{
+  "fixture_id": "PEZ-GEO-TIME-FIXTURES-001",
+  "fixture_status": "SYNTHETIC_TEST_DATA_NOT_AUTHORITATIVE",
+  "spatial_records": [
+    {
+      "spatial_record_id": "PEZ-LOC-KLA-001",
+      "name": "Kampala test point",
+      "latitude": 0.3476,
+      "longitude": 32.5825,
+      "crs_id": "EPSG:4326",
+      "axis_order": "latitude-longitude",
+      "horizontal_accuracy_m": null,
+      "accuracy_note": "Illustrative city reference coordinate; not a survey control point",
+      "source_id": "SYNTHETIC-FIXTURE"
+    },
+    {
+      "spatial_record_id": "PEZ-LOC-GRN-001",
+      "name": "Greenwich test point",
+      "latitude": 51.4779,
+      "longitude": -0.0015,
+      "crs_id": "EPSG:4326",
+      "axis_order": "latitude-longitude",
+      "horizontal_accuracy_m": null,
+      "accuracy_note": "Illustrative landmark reference coordinate; not a survey control point",
+      "source_id": "SYNTHETIC-FIXTURE"
+    },
+    {
+      "spatial_record_id": "PEZ-LOC-QUI-001",
+      "name": "Quito test point",
+      "latitude": -0.1807,
+      "longitude": -78.4678,
+      "crs_id": "EPSG:4326",
+      "axis_order": "latitude-longitude",
+      "horizontal_accuracy_m": null,
+      "accuracy_note": "Illustrative city reference coordinate; not a survey control point",
+      "source_id": "SYNTHETIC-FIXTURE"
+    }
+  ],
+  "temporal_records": [
+    {
+      "temporal_record_id": "PEZ-TIME-UTC-001",
+      "instant": "2026-11-05T06:42:00Z",
+      "time_scale": "UTC",
+      "zone_id": "Etc/UTC",
+      "calendar": "gregory",
+      "precision": "minute",
+      "source_id": "SYNTHETIC-FIXTURE"
+    },
+    {
+      "temporal_record_id": "PEZ-TIME-KLA-001",
+      "instant": "2026-11-05T06:42:00Z",
+      "time_scale": "UTC",
+      "zone_id": "Africa/Kampala",
+      "calendar": "gregory",
+      "precision": "minute",
+      "source_id": "SYNTHETIC-FIXTURE"
+    },
+    {
+      "temporal_record_id": "PEZ-TIME-LON-001",
+      "instant": "2026-11-05T06:42:00Z",
+      "time_scale": "UTC",
+      "zone_id": "Europe/London",
+      "calendar": "gregory",
+      "precision": "minute",
+      "source_id": "SYNTHETIC-FIXTURE"
+    },
+    {
+      "temporal_record_id": "PEZ-TIME-QUI-001",
+      "instant": "2026-11-05T06:42:00Z",
+      "time_scale": "UTC",
+      "zone_id": "America/Guayaquil",
+      "calendar": "gregory",
+      "precision": "minute",
+      "source_id": "SYNTHETIC-FIXTURE"
+    }
+  ]
+}
