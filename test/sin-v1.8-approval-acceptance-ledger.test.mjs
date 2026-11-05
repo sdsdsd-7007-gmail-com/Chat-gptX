@@ -513,6 +513,21 @@ test('reconciliation fails closed when the publisher barrier lacks retry-worker 
 });
 
 
+test('reconciliation refuses to fence while any pending outbox row remains', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores();
+  await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy });
+  stores.nonceOutboxStore.fenceAndDrainWriter = async () => ({
+    fenced: true, writerEpoch: 4, publishersDrained: true, retryWorkersDrained: true,
+    commitTransitionsBlocked: true, pendingOutboxCount: 1,
+    barrierEvidence: { barrierId: 'barrier-staging-001', writerEpoch: 4,
+      recordedAt: '2026-11-04T10:00:00.000Z', actorId: 'staging-operator-1' }
+  });
+  const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4, retentionPolicy });
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'WRITER_FENCE_NOT_CONFIRMED');
+});
+
 test('reconciliation rechecks every verified retention against the final trusted-clock reading', async () => {
   const built = createAcceptanceRecord(input());
   const stores = createStores();
