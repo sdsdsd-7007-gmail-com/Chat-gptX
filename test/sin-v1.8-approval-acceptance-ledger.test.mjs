@@ -83,6 +83,7 @@ function createStores({ crashBeforeAppend = false, crashBeforeMark = false, cras
         publishersDrained: fenced,
         retryWorkersDrained: fenced,
         commitTransitionsBlocked: fenced,
+        pendingOutboxCount: 0,
         barrierEvidence: fenced ? {
           barrierId: 'barrier-staging-001',
           writerEpoch: activeEpoch,
