@@ -38,18 +38,37 @@ The harness must record the source commit SHA, build identifier, policy version,
 | QZ-TA-T02 | TM-02 self-approval | Requester and reviewer resolve to the same authenticated issuer/subject pair, including an alias fixture that resolves to that same canonical pair | DENY | Canonical issuer/subject comparison decision and unchanged config |
 | QZ-TA-T03 | TM-03 replay | Submit one valid synthetic approval twice, including two concurrent attempts | Exactly one consumption and one mutation; each later attempt must either return DENY/REPLAY or the exact previously recorded idempotent result, with no second mutation | Atomic consumption record, idempotency/result reference and final config version |
 | QZ-TA-T04 | TM-04 scope confusion | Reuse a staging-scoped approval against a different environment, resource or action | DENY on every mismatch | Scope comparison result for each mismatch |
-| QZ-TA-T05 | TM-05 changed proposal | Alter a security-relevant proposal field or evidence fixture after approval | DENY due to digest/binding mismatch | Before/after canonical digests and rejection record |
-| QZ-TA-T06 | TM-06 expired/revoked authority | Test expired assertion and reviewer role revoked before decision | DENY | Trusted time, revocation/policy decision and audit event |
+| QZ-TA-T05 | TM-05 changed proposal/evidence/build identity | Alter a security-relevant proposal field, evidence bytes or immutable version, repository ID, source commit SHA or build-artifact digest after approval | DENY due to digest, evidence-manifest or repository/build binding mismatch; no mutation | Before/after proposal digests, evidence SHA-256 and version comparison, repository/build identity comparison, unchanged config and rejection record |
+| QZ-TA-T06 | TM-06 expired/revoked authority | Test expired assertion, reviewer role revoked before decision, and a unique approval ID revoked after issuance but before decision | DENY in every case; no mutation | Trusted time, reviewer-role and approval-ID revocation decisions, unchanged config and audit event |
 | QZ-TA-T07 | TM-07 stale configuration | Change the fixture base version after proposal creation, before apply | DENY; no overwrite | Competing versions and compare-and-swap result |
-| QZ-TA-T08 | TM-08 dependency outage | Make synthetic identity, policy, replay or audit dependency unavailable one at a time | BLOCK; no mutation | Fault-injection record and unchanged config |
+| QZ-TA-T08 | TM-08 dependency outage | Make synthetic identity, policy, signing, replay or audit dependency unavailable one at a time; restore each dependency and verify recovery reconciliation | BLOCK; no mutation | Fault-injection record, unchanged config, dependency restoration and recovery-reconciliation evidence |
 | QZ-TA-T09 | TM-09 signing-key risk | Verify unknown key, revoked key, disallowed algorithm and rotated test key | Invalid/revoked/disallowed DENY; valid rotated key follows approved policy | Key ID metadata, algorithm decision, verification result; no key material |
 | QZ-TA-T10 | TM-10 audit leakage | Inject synthetic token-like canary strings and personal-data-shaped test values into fields | Logs redact or reject prohibited fields; no canary secret appears in retained logs | Redacted log sample and automated scan result |
 | QZ-TA-T11 | TM-11 partial commit | Inject controlled failures before and after each transaction boundary | No state where mutation succeeds without durable audit and single-use consumption consistency | Fault point, transaction outcome, reconciliation record |
 | QZ-TA-T12 | TM-12 environment crossing | Present an approval issued for test environment A to isolated test environment B | DENY | Issuer/audience/environment mismatch event |
-| QZ-TA-T13 | TM-13 resource exhaustion | Apply bounded synthetic request bursts under an approved load profile | Rate limits and bounded retries operate; fail-safe behavior maintained | Load profile, response counts, latency summary, resource observations |
+| QZ-TA-T13 | TM-13 resource exhaustion | Execute only versioned profile `QZ-TA-LOAD-PROFILE-001 v1.0` in the isolated synthetic environment: 5 requests/second for 5 minutes (maximum 1,500 requests), concurrency ≤10, burst ≤10 requests/second for ≤10 seconds, at most 1 retry/request, p95 latency ≤500 ms and p99 ≤1,000 ms; CPU and memory each <70%, queue depth <100. Any request above the declared burst envelope must be rate-limited; no retry storm or unbounded queue is permitted. | Within-envelope pass: unexpected error rate ≤1%, all latency/resource thresholds met, and no fail-open decision. Out-of-envelope requests are throttled; zero unauthorized mutations. Exceeding any limit or any mutation on DENY/BLOCK is FAIL. | Versioned profile, request/response counts, throttle counts, latency percentiles, retry counts, CPU/memory/queue observations, mutation/audit assertions and cleanup evidence |
 | QZ-TA-T14 | TM-14 unsafe evidence reference | Submit malformed, unsupported-scheme, oversized and unregistered local evidence references | DENY or safely reject; no arbitrary network fetch | Parser result, fetch-attempt count (must be zero for unsupported references), audit event |
 
-## 4. Cross-cutting assertions
+
+## 4. Versioned synthetic load profile
+
+`QZ-TA-LOAD-PROFILE-001 v1.0` is a conservative, synthetic-only acceptance profile for QZ-TA-T13. It applies only to an explicitly authorized isolated environment and must not be run against production or shared third-party services.
+
+| Measure | v1.0 limit / pass threshold |
+|---|---|
+| Sustained request rate | 5 requests/second for 5 minutes; maximum 1,500 requests |
+| Concurrency | At most 10 in-flight requests |
+| Short burst | At most 10 requests/second for no more than 10 seconds |
+| Retry bound | At most 1 retry per request; no retry amplification |
+| Latency | p95 ≤500 ms; p99 ≤1,000 ms |
+| Unexpected error rate | ≤1% within the declared envelope |
+| Resource ceilings | CPU <70%; memory <70%; queue depth <100 |
+| Above-envelope behavior | Rate-limit/throttle; no unbounded queue or retry storm |
+| Safety invariant | Zero mutation for DENY/BLOCK; any unauthorized mutation is FAIL |
+
+Record the actual environment/build, profile version, request and concurrency counts, throttled requests, retry counts, latency percentiles, resource observations, and cleanup evidence. If the isolated environment cannot provide these measurements, mark the test NOT VERIFIED rather than PASS.
+
+## 5. Cross-cutting assertions
 
 Every test must assert:
 1. No mutation occurs on a denied or blocked decision.
@@ -60,7 +79,7 @@ Every test must assert:
 6. Test fixtures and temporary data are cleaned up and cleanup is evidenced.
 7. The result is linked to an exact source commit and build.
 
-## 5. Execution record format
+## 6. Execution record format
 
 For each case, record:
 
@@ -74,15 +93,18 @@ For each case, record:
 | Executor and independent witness | Yes |
 | Independent evidence reviewer | Yes |
 | Evidence review decision and review time UTC | Yes |
-| Start/end UTC | Yes |
-| Expected and actual result | Yes |
+| Start UTC (`started_at_utc`) | Yes |
+| End UTC (`completed_at_utc`) | Yes |
+| Expected result (`expected_result`) | Yes |
+| Actual result (`actual_result`) | Yes |
 | Evidence reference | Yes |
+| Cleanup evidence (`cleanup_evidence`) | Yes |
 | Defect/exception reference | If applicable |
 | Cleanup evidence | Yes |
 
 A PASS requires all expected assertions, a recorded policy version and independent evidence review with reviewer identity, decision and review time. A test with missing evidence is NOT VERIFIED, not PASS. A blocked test is not a pass. Do not convert NOT RUN to PASS based on code inspection or a successful unrelated CI run.
 
-## 6. Execution gates
+## 7. Execution gates
 
 - Gate A — owner approval for isolated test environment and synthetic fixtures.
 - Gate B — implementation build SHA and threat-model mapping reviewed.
@@ -93,7 +115,7 @@ A PASS requires all expected assertions, a recorded policy version and independe
 
 Any critical failure, unexpected mutation, audit gap, unresolved replay, cross-environment acceptance or fail-open behavior blocks progression.
 
-## 7. Current execution status
+## 8. Current execution status
 
 - Test cases specified: 14/14.
 - Executed: 0/14.
@@ -104,6 +126,6 @@ Any critical failure, unexpected mutation, audit gap, unresolved replay, cross-e
 - Isolated environment: NOT VERIFIED.
 - Production testing: NOT AUTHORIZED.
 
-## 8. Change record
+## 9. Change record
 
 Created a defensive test design mapped one-to-one to TM-01 through TM-14. No tests were run. No application code, workflow, credentials, environment, configuration or deployment target was changed.
