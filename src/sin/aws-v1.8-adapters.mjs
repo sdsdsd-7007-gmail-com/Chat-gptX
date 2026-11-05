@@ -123,10 +123,9 @@ function managementSelectorCovers(selector) {
   return categoryOk && sourceOk && namesOk && writeEventsIncluded;
 }
 
-function advancedSelectorsCover(selectors, bucketName) {
+function advancedDataSelectorsCover(selectors, bucketName) {
   return Array.isArray(selectors) &&
-    selectors.some(selector => s3ObjectSelectorCovers(selector, bucketName)) &&
-    selectors.some(managementSelectorCovers);
+    selectors.some(selector => s3ObjectSelectorCovers(selector, bucketName));
 }
 
 function basicSelectorsCover(selectors, bucketName) {
@@ -632,7 +631,7 @@ export function createCloudTrailOrganizationCoverageAdapter({
     if (status?.IsLogging !== true || status?.LatestDeliveryError || status?.LatestDeliveryErrorMessage) {
       return { valid: false, reason: 'CLOUDTRAIL_DELIVERY_NOT_HEALTHY' };
     }
-    const dataCovered = advancedSelectorsCover(selectors?.AdvancedEventSelectors, auditBucketName) ||
+    const dataCovered = advancedDataSelectorsCover(selectors?.AdvancedEventSelectors, auditBucketName) ||
       basicSelectorsCover(selectors?.EventSelectors, auditBucketName);
     if (!dataCovered) return { valid: false, reason: 'CLOUDTRAIL_S3_OBJECT_DATA_COVERAGE_MISSING' };
     const hasManagement = Array.isArray(selectors?.AdvancedEventSelectors)
