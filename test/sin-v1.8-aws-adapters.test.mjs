@@ -199,7 +199,7 @@ test('DynamoDB transaction atomically writes issuer nonce plus outbox with curre
   assert.equal((await adapter.getCurrentWriterEpoch()).trusted, false);
   assert.equal((await adapter.markLedgerCommitted({
     acceptanceId: a.acceptanceId, eventDigest: 'c'.repeat(64),
-    objectVersionId: a.acceptanceId + ':dm9sLTE=', writerEpoch: 4,
+    objectVersionId: a.acceptanceId + ':dm9sLTE', writerEpoch: 4,
     retentionPolicyId: retentionPolicy.policyId, requiredRetainUntil
   })).committed, false);
 
