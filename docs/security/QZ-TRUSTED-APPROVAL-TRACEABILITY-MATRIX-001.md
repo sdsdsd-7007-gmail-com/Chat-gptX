@@ -56,8 +56,9 @@ Connect each documented threat to its defensive test case, implementation work p
 - Threats mapped: 14/14.
 - Defensive test designs mapped: 14/14.
 - Backlog packages referenced: 12/12.
-- Existing baseline suite in this branch snapshot: 23 cases; the execution tracker records QZ-AT-001 through QZ-AT-023 as NOT RUN. No QZ-AT-024 is defined in the matching master register or CSV on this branch; any later 24th case must be added to all three artifacts and versioned together.
-- Approval-specific tests executed: 0/14.
+- Existing baseline suite in this branch snapshot: 24 cases, QZ-AT-001 through QZ-AT-024, all present in `docs/evidence/QZ-AT-EXECUTION-RECORD-001.csv` and currently NOT RUN. QZ-AT-024 is `Deployment-specific tenant identity, pooler isolation and audit immutability`; its mapped coverage includes tenant isolation and audit immutability. Do not describe QZ-AT-024 as undefined.
+- Approval-specific test designs: QZ-TA-T01 through QZ-TA-T14 (14/14 defined); executed: 0/14.
+- Combined AP-11 inventory: 38 unique required IDs (24 baseline + 14 approval-specific); no case may be silently omitted.
 - Independent review: NOT PERFORMED.
 - Staging environment: NOT VERIFIED.
 - Production: HOLD / NOT APPROVED.
