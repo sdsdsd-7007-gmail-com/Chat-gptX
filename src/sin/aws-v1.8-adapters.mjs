@@ -379,7 +379,7 @@ export function createDynamoDbNonceOutboxAdapter({
       if (!Number.isSafeInteger(expectedWriterEpoch) || expectedWriterEpoch < 1 ||
           !Number.isSafeInteger(expectedWriterEpoch + 1) ||
           barrier?.publishersDrained !== true || barrier?.retryWorkersDrained !== true ||
-          barrier?.commitTransitionsBlocked !== true || !barrier?.barrierEvidence ||
+          barrier?.commitTransitionsBlocked !== true || barrier?.pendingOutboxCount !== 0 || !barrier?.barrierEvidence ||
           !safeId(barrier.barrierEvidence.barrierId) ||
           barrier.barrierEvidence.writerEpoch !== expectedWriterEpoch ||
           !safeId(barrier.barrierEvidence.actorId) ||
@@ -423,6 +423,7 @@ export function createDynamoDbNonceOutboxAdapter({
         publishersDrained: true,
         retryWorkersDrained: true,
         commitTransitionsBlocked: true,
+        pendingOutboxCount: 0,
         barrierEvidence: barrier.barrierEvidence
       };
     },
