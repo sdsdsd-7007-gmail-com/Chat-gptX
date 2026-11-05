@@ -1,9 +1,9 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.11-draft  
+**Version:** 2.12-draft  
 **Review date:** 2026-11-05  
-**Revision note:** 2.11-draft — 2026-11-05 continuation: QQQ lifecycle gate ID/label validation, negative test, exact-head CI, resolved finding and evidence-register synchronization; production HOLD.  
+**Revision note:** 2.12-draft — 2026-11-05 continuation: strict CSV parsing in validator and workflow readers, malformed-quote negative test, exact-head CI and finding disposition; production HOLD.  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
@@ -2199,4 +2199,38 @@ The duplicate-header validation improvement from the previous section remains in
 The PR base remains the older main SHA `2c05d6678054cd9848e6615817ae5e09f0075fcd`; current main had previously been observed at `61ca9855e2237647976449bc369796ed3cd925ec`. No branch refresh, rebase or merge was performed. Review skip decision remains **SKIPPED BY USER INSTRUCTION — NOT PERFORMED**, not a sign-off. Production remains **HOLD / NOT APPROVED**.
 
 **Next bounded action:** inspect the next highest-impact still-unresolved PR #8 validator finding against the exact head; maintain fixed-source authority limits and avoid implementing dynamic registry loading until canonical approved source manifests and revisions are defined.
+
+## 14.24 — Strict CSV parsing and malformed-quoting rejection — 2026-11-05
+
+**PR:** #8.  
+**Previous code head:** `78c3ad7d31b0f28c765ef0c088059d1efef311f1`.  
+**Validated code head:** `1bf9fdab7a3dcdc3eaff0e079cfca42e3c237015`.  
+**Disposition:** strict parser enforcement in both catalogue readers, one negative test, exact-head CI, and resolution of the corresponding review thread.
+
+### 14.24.1 Implementation
+
+- The catalogue validator now parses through `csv.DictReader(handle, strict=True)` in `read_catalogue_rows`; its main path reports malformed-CSV and schema errors as validation failures.
+- The documentation workflow now uses `csv.reader(handle, strict=True)` when structurally checking every CSV under `docs`.
+- Added `test_unterminated_final_notes_field_is_rejected`. It provides the catalogue schema header and a final `notes` field with an opening quote but no closing quote, and asserts that strict parsing raises `csv.Error`.
+- The validator, test and workflow files were fetched from the final code commit to verify the persisted changes.
+
+### 14.24.2 CI evidence
+
+All runs below are tied to exact PR code head `1bf9fdab7a3dcdc3eaff0e079cfca42e3c237015`:
+
+- Documentation push run `42000682585`, job `127154818764`: **SUCCESS**; 11/11 catalogue tests, including malformed final-quote rejection; 1,000-slot fixed-constant invariant PASS; 15 Markdown/CSV files structurally checked.
+- Documentation PR run `42000689313`, job `127154863176`: **SUCCESS**; same exact head, 11/11 tests and 15-file structural validation.
+- Project QZ ASSD PR run `42000689286`: **SUCCESS**; jobs `127154880105` and `127154880759` passed 46/46 each on Ubuntu 24.04 and Ubuntu 26.04. These QZ jobs run against GitHub's PR merge preview, not the head-only commit.
+
+### 14.24.3 Review and remaining gaps
+
+The malformed CSV quoting finding on `.github/workflows/qz-autopilot-docs-validation.yml` was answered with the change and evidence. Thread `PRRT_kwDOVT7F886zXabh` was resolved after verification. PR #8 currently has **18 unresolved threads out of 40** at the latest read.
+
+The separate finding requesting a second merge-result validation job remains open. The workflow currently checks out the exact PR head; this is useful for head-bound evidence but does not independently test the PR merge result. This needs a separate job using the pull request merge ref while preserving the exact-head check.
+
+The PR base is still stale at `2c05d6678054cd9848e6615817ae5e09f0075fcd`; no branch refresh, rebase, merge, deployment or staging operation was performed. The dynamic source-registry reconciliation gap remains NOT IMPLEMENTED. All catalogue rows remain uninstantiated and unauthorized.
+
+Independent human review remains **SKIPPED BY USER INSTRUCTION — NOT PERFORMED**. Production remains **HOLD / NOT APPROVED**.
+
+**Next bounded action:** add a separate, pull-request-only merge-result validation job that checks out GitHub's merge ref and runs the same strict catalogue, unit-test and documentation/CSV checks; keep the exact-head job unchanged.
 
