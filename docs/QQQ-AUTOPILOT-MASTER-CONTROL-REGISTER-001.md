@@ -1,13 +1,13 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.9-draft  
+**Version:** 2.10-draft  
 **Review date:** 2026-11-05  
-**Revision note:** 2.9-draft — 2026-11-05 live PR/base/CI/review reconciliation, 1,000-slot source-registry crosswalk gap, Uganda source freshness and Project Equatorial Zero review; documentation only, production HOLD.  
+**Revision note:** 2.10-draft — 2026-11-05 continuation: user-directed skip of independent human review, QQQ catalogue duplicate-header validation fix, exact-head CI and evidence-register synchronization; production HOLD.  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
-**Independent reviewer:** To be assigned
+**Independent reviewer:** SKIPPED BY USER INSTRUCTION — not performed; not an approval or sign-off
 
 > **Purpose and boundary.** This file is a canonical index and integration plan for the Project Q / Project Z / QZ / ASSD / ASD / SD / QQQ Mega-Engine / StudyCore / Market X work. It records evidence currently visible in the repository and recommends a safe sequence. It does not merge other ChatGPT conversations, merge pull requests, deploy services, activate background workers, connect live data, or authorize external actions.
 
@@ -2120,3 +2120,44 @@ The linked master workbook last reported 2026-11-03 and contains stale current-s
 **Production remains HOLD / NOT APPROVED.** Green CI verifies only the executed test scope. No qualified independent review, authenticated trusted approval boundary, approved live adapters, authorized staging acceptance, real DynamoDB/S3 Object Lock/CloudTrail verification, recovery/rollback evidence or formal release approval is established by this review. No secrets were read, no repository-admin controls were changed, and no production/device/financial/external actions were performed.
 
 **Single highest-value next action:** repair PR #32's two failing exact-head trust tests (trusted-clock retention reconciliation and atomic nonce+outbox/writer-epoch persistence), then rerun CI on the resulting exact head and obtain independent review. In parallel planning only, record the separate PR #8 dynamic-source-validator gap; do not activate catalogue rows.
+
+## 14.22 — User-directed review disposition and catalogue validator hardening — 2026-11-05
+
+**Inspection date:** 2026-11-05, Africa/Kampala.  
+**Register branch pre-update head:** `f887b7bdc6513052229762f6f212cd6ce3b66c59`.  
+**Disposition:** one bounded validator correction, automated exact-head/merge-preview CI inspection, and workbook synchronization; no merge, deployment, permission change, reviewer assignment, staging execution or production action.
+
+### 14.22.1 Explicit independent-review disposition
+
+The user explicitly instructed that the independent human-review step be skipped. Record the state as **SKIPPED BY USER INSTRUCTION — NOT PERFORMED**. Do not describe it as completed, passed, approved, signed off, or independently waived by repository policy. No independent human reviewer will be assigned or solicited under this instruction.
+
+This decision changes the project's review workflow only. It does not make automated review equivalent to independent human review; it does not resolve open technical findings; and it does not authorize merging, staging, deployments, repository-policy changes or production use. Automated checks, source verification, exact-head CI, threat-to-test mapping, owner-controlled release decisions and evidence read-back continue.
+
+### 14.22.2 PR #8 duplicate catalogue-header correction
+
+At PR #8 head `92936d3c6bc9f01e11c2a880c248db99c72d6ee7`, the catalogue validator compared the set of CSV header names with the expected column set. A repeated header could therefore preserve set equality while increasing the number of header fields, allowing `csv.DictReader` to collapse a duplicate key. The validator now requires both exact set equality and exact header length through `has_valid_header`; unit tests cover a valid header and a duplicate-header case.
+
+**New head:** `f887b7bdc6513052229762f6f212cd6ce3b66c59`.
+
+**Exact-head push validation:** QZ Autopilot Documentation Validation run `41999351232`, job `127150375256`, SUCCESS. The log confirms 9/9 catalogue tests passed, including duplicate-header rejection, the 1,000-slot invariant check, and structural validation of 15 Markdown/CSV files.
+
+**PR-event validation:** documentation run `41999356072`, job `127150401655`, SUCCESS on the same head, including the same nine catalogue tests and 15-file structural validation.
+
+**QZ merge-preview validation:** run `41999356097`, jobs `127150445856` and `127150446351`, SUCCESS; each ran 46/46 tests on the GitHub PR merge-preview commit `6792ac0...`, not the exact PR head. Do not report this as head-only evidence.
+
+The fix hardens CSV header integrity only. It does not resolve the separate dynamic source-registry reconciliation gap: the 1,000-slot validator still uses fixed proposed ID sets; PR #9 and #14 registry proposals are not approved canonical source registries. All 1,000 catalogue slots remain uninstantiated, unapproved, unauthorized, evidence UNKNOWN, with owner and reviewer unassigned.
+
+### 14.22.3 Current release and PR state
+
+- PR #8 remains open and unmerged. At this update, 21 inline review threads remain unresolved. These are still technical comments to triage where appropriate; skipping independent human review does not resolve them.
+- PR #34 remains open, non-draft, at `3027a8a956eca6b43f9676fdc0808e6f42d0349f`; its last recorded review-thread count was 26 with zero unresolved. The new calendar/precision validator correction and four exact-head workflows passed as recorded in CI Evidence Log QZ-CI-0043. No independent human review was performed or will be pursued under the user's instruction.
+- PR #32 remains open/draft at `1e7c8b17b73ef0a5c24f0e250a960f53e93aef05`; its exact-head contract run `41990126003` passed 78/78. Its unresolved inline-thread count is 29 of 52; test-fixture corrections do not establish real DynamoDB, S3 Object Lock, organization CloudTrail or recovery behavior.
+- PR #16 remains open with 25 unresolved inline threads. Its parent-stack alignment remains `#14 → #15 → #16`; no automatic merge or rebase is authorized.
+- Main is `61ca9855e2237647976449bc369796ed3cd925ec`. Current open PR #1, #2, #8, #9, #11, #12, #13, #22 and other stale-base branches must be assessed individually; do not mass-retarget or rebase. Branch-protection read returned 403; effective protection remains UNVERIFIED.
+
+### 14.22.4 Current execution boundary
+
+**Production remains HOLD / NOT APPROVED.** The independent-review milestone is skipped, not a remaining task. Separate technical and governance gates still prevent production use: trusted identity and authorization binding, real adapter conformance, approved and bounded staging, immutable retention verification, organization audit coverage, recovery/rollback evidence, data-rights and legal/institutional authority where applicable, and formal release authorization. No CI pass establishes these items.
+
+**Next bounded action:** continue technical triage of one high-value unresolved finding at a time, using the exact current PR head, minimal changes, negative tests, CI read-back and evidence-ledger synchronization. Keep registry changes and production paths blocked until their actual authoritative inputs and required controls are available.
+
