@@ -63,9 +63,9 @@
 
 ## Coordinate and time validation
 
-- Reject latitude outside [-90, +90].
-- Reject longitude outside the interval selected by longitude_domain_id; do not silently normalize.
-- Reject missing/unknown CRS, axis order, units or longitude domain.
+- Latitude values outside [-90, +90] are invalid.
+- Longitude values outside the interval selected by longitude_domain_id are invalid; normalization must never be silent.
+- Missing or unknown CRS, axis order, units or longitude domain invalidates the record.
 - Reject vertical values without a compatible vertical type, sign direction and vertical CRS.
 - Reject timestamps without explicit offsets or a declared time scale.
 - Reject validity intervals with mismatched scales, equal endpoints or start after end.
