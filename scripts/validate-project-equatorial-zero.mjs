@@ -54,6 +54,20 @@ function yamlScalar(text, key, indent = 2) {
   return scalar;
 }
 
+function compareUtcInstants(left, right) {
+  const pattern = /^(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2})(?:\\.(\\d+))?Z$/;
+  const a = left.match(pattern);
+  const b = right.match(pattern);
+  assert.ok(a && b, 'UTC instant comparison requires canonical timestamps');
+  if (a[1] !== b[1]) return a[1] < b[1] ? -1 : 1;
+  const fractionA = (a[2] || '').replace(/0+$/, '');
+  const fractionB = (b[2] || '').replace(/0+$/, '');
+  const width = Math.max(fractionA.length, fractionB.length);
+  const normalizedA = fractionA.padEnd(width, '0');
+  const normalizedB = fractionB.padEnd(width, '0');
+  return normalizedA === normalizedB ? 0 : normalizedA < normalizedB ? -1 : 1;
+}
+
 function validLatitude(value) {
   return Number.isFinite(value) && value >= -90 && value <= 90;
 }
@@ -86,8 +100,11 @@ function validateSpatialRecord(record) {
   assert.equal(record.crs_id, 'EPSG:4326', 'PEZ-GEO-1 accepts geographic EPSG:4326 only');
   assert.ok(record.axis_order && record.source_id,
     `Axis order and source ID are required: ${record.spatial_record_id}`);
-  assert.ok(record.accuracy_note || Number.isFinite(record.horizontal_accuracy_m),
-    'Null horizontal accuracy requires an explanatory accuracy_note');
+  if (record.horizontal_accuracy_m === null || record.horizontal_accuracy_m === undefined) {
+    assert.ok(record.accuracy_note, 'Null horizontal accuracy requires an explanatory accuracy_note');
+  } else {
+    assert.ok(Number.isFinite(record.horizontal_accuracy_m), 'Horizontal accuracy must be a finite number');
+  }
   if (record.original_longitude != null) {
     assert.ok(Number.isFinite(record.original_longitude), 'Original longitude must be numeric');
     assert.ok(record.normalization_transformation_id,
@@ -110,6 +127,11 @@ function validateSpatialRecord(record) {
   } else {
     assert.ok(record.vertical_type == null && record.vertical_positive_direction == null,
       'Vertical type/direction must not be populated without a vertical value');
+  }
+
+  for (const key of ['observed_at_utc','observed_at_source_scale','observed_at_source_reading',
+    'valid_from_utc','valid_to_utc','validity_model']) {
+    assert.ok(Object.hasOwn(record, key), `Contracted spatial field is missing: ${key}`);
   }
 
   if (record.observed_at_utc != null) {
@@ -135,8 +157,8 @@ function validateSpatialRecord(record) {
   if (hasFrom) assert.ok(hasValidUtcInstant(record.valid_from_utc), 'valid_from_utc must be valid UTC');
   if (hasTo) assert.ok(hasValidUtcInstant(record.valid_to_utc), 'valid_to_utc must be valid UTC');
   if (hasFrom && hasTo) {
-    assert.ok(Date.parse(record.valid_from_utc) < Date.parse(record.valid_to_utc),
-      'Validity interval must be non-empty and ordered [from, to)');
+    assert.ok(compareUtcInstants(record.valid_from_utc, record.valid_to_utc) < 0,
+      'Validity interval must be non-empty and ordered [from, to) at full fractional precision');
   }
   if (record.is_transformed === true) {
     assert.ok(record.transformation_id, 'Transformed coordinates require transformation_id');
@@ -251,7 +273,7 @@ for (const record of fixture.temporal_records) {
   assert.doesNotThrow(() => {
     resolvedZone = new Intl.DateTimeFormat('en', { timeZone: record.zone_id }).resolvedOptions().timeZone;
   }, `Unknown or unsupported IANA time zone: ${record.zone_id}`);
-  assert.equal(resolvedZone.toLowerCase(), record.zone_id.toLowerCase(),
+  assert.equal(resolvedZone, record.zone_id,
     `Zone ID must use canonical IANA spelling: ${record.zone_id}`);
   assert.ok(record.source_id, 'Temporal fixture must have provenance');
 }
@@ -265,12 +287,34 @@ assert.equal(validLongitude(180, 'UNKNOWN_DOMAIN'), false, 'Unknown longitude do
 assert.equal(hasValidUtcInstant('2026-02-30T00:00:00Z'), false, 'Calendar-invalid date must be rejected');
 assert.equal(hasValidUtcInstant('2026-11-05T06:42:00+00:00'), false, 'Canonical wire instant requires Z');
 assert.equal(hasValidUtcInstant('2026-11-05T06:42:00Z'), true, 'Valid UTC instant must be accepted');
+assert.equal(compareUtcInstants('2026-11-05T06:42:00.0001Z','2026-11-05T06:42:00.0002Z'), -1,
+  'Sub-millisecond increasing instants must remain ordered');
+assert.equal(compareUtcInstants('2026-11-05T06:42:00.1Z','2026-11-05T06:42:00.1000Z'), 0,
+  'Equivalent fractional representations must compare equal');
 
+assert.throws(() => validateSpatialRecord({
+  spatial_record_id:'MISSING-TIME-KEY-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
+  crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic negative test',
+  validity_model:'UNBOUNDED'
+}), /Contracted spatial field is missing/);
+assert.throws(() => validateSpatialRecord({
+  spatial_record_id:'STRING-ACCURACY-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
+  crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', horizontal_accuracy_m:'5',
+  accuracy_note:'Must not override invalid numeric type', validity_model:'UNBOUNDED',
+  observed_at_utc:null, observed_at_source_scale:null, observed_at_source_reading:null,
+  valid_from_utc:null, valid_to_utc:null
+}), /Horizontal accuracy must be a finite number/);
 assert.throws(() => validateSpatialRecord({
   spatial_record_id:'NEGATIVE-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
   crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic negative test',
   vertical_value_m:12, vertical_type:'DEPTH', vertical_positive_direction:'UP', vertical_crs_id:'TEST'
 }), /Vertical sign direction/);
+assert.throws(() => validateSpatialRecord({
+  spatial_record_id:'FRACTION-INTERVAL-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
+  crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic negative test',
+  valid_from_utc:'2026-11-05T06:42:00.0002Z', valid_to_utc:'2026-11-05T06:42:00.0001Z', validity_model:'BOUNDED',
+  observed_at_utc:null, observed_at_source_scale:null, observed_at_source_reading:null
+}), /Validity interval/);
 assert.throws(() => validateSpatialRecord({
   spatial_record_id:'INTERVAL-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
   crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic negative test',
