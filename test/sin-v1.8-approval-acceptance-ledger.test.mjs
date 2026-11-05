@@ -496,7 +496,7 @@ test('reconciliation rechecks every verified retention against the final trusted
   let calls = 0;
   stores.trustedClock.now = async () => {
     calls += 1;
-    return calls >= 4 ? '2036-01-01T00:00:00.000Z' : '2026-11-04T10:00:00.000Z';
+    return calls >= 3 ? '2036-01-01T00:00:00.000Z' : '2026-11-04T10:00:00.000Z';
   };
   const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4, retentionPolicy });
   assert.equal(result.valid, false);
