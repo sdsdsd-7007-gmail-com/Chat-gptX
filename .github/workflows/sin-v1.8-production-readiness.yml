@@ -1,7 +1,7 @@
 name: SIN v1.8 Production Readiness Contracts
 on:
   pull_request:
-    branches: [sin-v1.7-rebased-20261104]
+    branches: [sin-v1.7-rebased-20261104, sin-v1.8-acceptance-ledger-hardening]
     paths:
       - 'src/sin/production-adapter-preflight.mjs'
       - 'src/sin/approval-acceptance-ledger.mjs'
