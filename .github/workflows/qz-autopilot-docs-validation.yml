@@ -50,3 +50,46 @@ jobs:
                       assert len(row) == width, f"{path}:{number}: expected {width} columns, got {len(row)}"
           print(f"PASS: {len(files)} Markdown/CSV files structurally checked")
           PY
+
+  validate-merge-result:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout GitHub pull-request merge ref
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify merge-ref commit identity and two-parent merge
+        env:
+          EXPECTED_MERGE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_MERGE_SHA"
+          parent_count="$(git rev-list --parents -n 1 HEAD | awk '{print NF - 1}')"
+          test "$parent_count" -eq 2
+      - name: Validate QQQ 1,000-slot catalogue invariants on merge result
+        run: python3 scripts/validate_qqq_1000_catalog.py
+      - name: Run catalogue positive and negative tests on merge result
+        run: python3 -m unittest discover -s test -p "test_qqq_1000_catalog.py" -v
+      - name: Validate documentation and CSV structure on merge result
+        run: |
+          python3 - <<'PY'
+          import csv
+          from pathlib import Path
+          root = Path("docs")
+          files = sorted(root.rglob("*.md")) + sorted(root.rglob("*.csv"))
+          assert files, "No documentation or CSV files found"
+          for path in files:
+              assert path.stat().st_size > 0, f"Empty file: {path}"
+              if path.suffix == ".csv":
+                  with path.open(encoding="utf-8-sig", newline="") as handle:
+                      rows = list(csv.reader(handle, strict=True))
+                  assert rows and rows[0], f"Empty CSV: {path}"
+                  width = len(rows[0])
+                  assert len(set(rows[0])) == width, f"Duplicate CSV header: {path}"
+                  for number, row in enumerate(rows[1:], 2):
+                      assert len(row) == width, f"{path}:{number}: expected {width} columns, got {len(row)}"
+          print(f"PASS: {len(files)} Markdown/CSV files structurally checked on PR merge result")
+          PY
