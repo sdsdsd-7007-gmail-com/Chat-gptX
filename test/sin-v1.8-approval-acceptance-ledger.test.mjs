@@ -420,6 +420,28 @@ test('retry fails closed when trusted time is unavailable', async () => {
 });
 
 
+test('retry logs the failing phase and acceptance identity', async () => {
+  const built = createAcceptanceRecord(input());
+  const stores = createStores({ crashBeforeAppend: true });
+  await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy });
+  const logs = [];
+  const wormAudit = {
+    ...stores.wormAudit,
+    appendOrGet: async () => { throw new Error('simulated WORM outage'); }
+  };
+  const result = await retryPendingAcceptance({
+    record: built.record, nonceOutboxStore: stores.nonceOutboxStore, wormAudit,
+    retentionPolicy, trustedClock: stores.trustedClock,
+    logger: { error: (message, metadata) => logs.push({ message, metadata }) }
+  });
+  assert.equal(result.valid, false);
+  assert.equal(result.phase, 'WORM_APPEND');
+  assert.equal(result.acceptanceId, built.record.acceptanceId);
+  assert.equal(logs.length, 1);
+  assert.equal(logs[0].metadata.phase, 'WORM_APPEND');
+  assert.equal(logs[0].metadata.acceptanceId, built.record.acceptanceId);
+});
+
 test('retry confirms an already committed outbox row after the commit response is lost', async () => {
   const built = createAcceptanceRecord(input());
   const stores = createStores({ crashAfterMarkResponse: true });
