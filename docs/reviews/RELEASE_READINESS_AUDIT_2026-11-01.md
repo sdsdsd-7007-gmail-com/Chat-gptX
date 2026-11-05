@@ -23,7 +23,7 @@ No PR was merged, no branch-protection rule was changed, no release or deploymen
 | #2 | project-q/controlled-foundation | project-q/security-hardening-q-sec-02 | `2c1068f2` | Open | Yes | 0 | PASS — 85/85 |
 | #4 | main | feature/qz-assd-foundation | `8aa8c07e` | Open | Yes | 0 | PASS — 39/39 on Ubuntu 24.04 and 39/39 on Ubuntu 26.04 |
 | #5 | main | feature/qz-hardening-recommendations | `6ff8a503` | Open | Yes | 0 | PASS — 22/22 |
-| #7 | #5 branch | feature/qqq-isp-study-megaengine-v100-vision | `0003a1f6` | Open | Yes | 0 | PASS — 59/59 |
+| #7 | #5 branch | feature/qqq-isp-study-megaengine-v100-vision | `6a00f910` | Open | Yes | 0 | PASS — 59/59 on this exact head |
 | #8 | main | feature/qz-autopilot-master-control-register-001 | `e4f9ab0b` | Open | Yes | 0 | PASS — documentation/CSV structural validation |
 | #9 | main | feature/qz-intelligence-subprojects-v1 | `9f00d287` | Open | Yes | 0 | PASS — 22 Markdown, 2 CSV, 6 SVG |
 | #11 | main | feature/qz-docs-validation-gates-v1 | `39fcf500` | Open | Yes | 0 | PASS — documentation/evidence validation |
