@@ -1,10 +1,12 @@
 # Project Q / QZ Release Readiness Audit — 2026-11-02
 
 **Report ID:** QZ-RRA-2026-11-02  
-**Version:** 1.8.0  
+**Version:** 1.8.1  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Audit branch:** `feature/qz-autopilot-master-control-register-001`  
 **Audit date:** 2026-11-02  
+**Revision date:** 2026-11-05  
+**Historical scope:** The original audit is dated 2026-11-02. Later addenda are separately dated observations; their SHAs, PR counts and CI runs apply only to the retrieval date stated in each addendum and are not live current-head claims.  
 **Decision:** NO-GO — PRODUCTION HOLD  
 **Purpose:** Current, evidence-based update to the 2026-11-01 release-readiness record.
 
@@ -161,7 +163,7 @@ The architecture revision is design-only. It is not deployed and confers no prod
 ### 8.4 Updated release position
 
 **Repository design and documentation:** advancing.  
-**Exact-head configured CI:** PASS for the current PR #8, #14, #15 and #16 heads recorded above; PR #13 remains green on its integration head.  
+**Exact-head configured CI:** PASS for the specific PR #8, #14, #15 and #16 heads recorded in the dated 2026-11-04 follow-up; these are historical observations, not live current-head claims; PR #13 remains green on its integration head.  
 **Independent review:** BLOCKED — zero reviews across all thirteen PRs.  
 **Branch protection:** owner/admin verification remains required; the integration cannot read the detailed branch-protection endpoint.  
 **Live PostgreSQL / Kubernetes / Istio / S3 / Odoo / GIS / municipal telemetry:** NOT VERIFIED / NOT ACTIVATED.  
@@ -294,7 +296,7 @@ The three child branches have now been refreshed in dependency order using expli
 The PR #16 OMEGA validation workflow was then expanded to test the PR #16 base branch. Final PR #16 head: `aed973ee945f691b2eccbffa8d727ab8ab5cf652`.
 
 ### 12.2 Final dependency graph verification
-Live branch comparisons report:
+Branch comparisons retrieved on 2026-11-04 reported:
 - PR #14 vs current PR #7: **ahead 15 / behind 0**.
 - PR #15 vs current PR #14: **ahead 17 / behind 0**.
 - PR #16 vs current PR #15: **ahead 39 / behind 0**.
@@ -321,4 +323,4 @@ No PR was merged into `main`; no production deployment, live database migration,
 
 ## Historical SHA interpretation
 
-This audit is dated 2026-11-02. Every branch SHA, run association and PR count above is a historical observation from that date, not a live current-head assertion. For any later decision, retrieve the live PR head SHA and require a workflow run that checks out that exact SHA. Do not carry a historical PASS forward to a newer commit.
+The original audit date is 2026-11-02. Addenda carry their own explicit dates; every branch SHA, run association and PR count is historical to the dated section that records it, not a live current-head assertion. For any later decision, retrieve the live PR head SHA and require a workflow run that checks out that exact SHA. Do not carry a historical PASS forward to a newer commit.
