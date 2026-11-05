@@ -45,6 +45,13 @@ class CatalogueValidationTests(unittest.TestCase):
         errors = validate_rows(rows)
         self.assertTrue(any("action_id does not match row identity" in error for error in errors))
 
+    def test_lifecycle_gate_label_must_match_gate_id(self):
+        rows = [dict(row) for row in self.rows]
+        target = next(row for row in rows if row["lifecycle_gate_id"] == "G04")
+        target["lifecycle_gate"] = "Mandate and scope"
+        errors = validate_rows(rows)
+        self.assertTrue(any("lifecycle_gate must match G04 label" in error for error in errors))
+
     def test_unapproved_slot_cannot_be_marked_approved(self):
         rows = [dict(row) for row in self.rows]
         rows[0]["approval_status"] = "APPROVED"
