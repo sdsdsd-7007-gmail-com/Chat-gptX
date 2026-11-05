@@ -36,6 +36,27 @@ class CatalogueValidationTests(unittest.TestCase):
         with self.assertRaises(csv.Error):
             read_catalogue_rows(io.StringIO(malformed_csv))
 
+    def test_extra_csv_field_is_rejected(self):
+        columns = sorted(EXPECTED_COLUMNS)
+        header = ",".join(columns)
+        row = ",".join(["value"] * len(columns) + ["unexpected"])
+        with self.assertRaises(ValueError):
+            read_catalogue_rows(io.StringIO(header + "\n" + row + "\n"))
+
+    def test_missing_csv_field_is_rejected(self):
+        columns = sorted(EXPECTED_COLUMNS)
+        header = ",".join(columns)
+        row = ",".join(["value"] * (len(columns) - 1))
+        with self.assertRaises(ValueError):
+            read_catalogue_rows(io.StringIO(header + "\n" + row + "\n"))
+
+    def test_action_family_label_must_match_family_id(self):
+        rows = [dict(row) for row in self.rows]
+        target = next(row for row in rows if row["action_family_id"] == "F01")
+        target["action_family"] = "Source and provenance"
+        errors = validate_rows(rows)
+        self.assertTrue(any("action_family must match F01 label" in error for error in errors))
+
     def test_duplicate_action_id_is_rejected(self):
         rows = [dict(row) for row in self.rows]
         rows[-1]["action_id"] = rows[0]["action_id"]

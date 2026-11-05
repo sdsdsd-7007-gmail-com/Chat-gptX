@@ -389,9 +389,9 @@ The same agent or individual must not silently propose, approve, execute and ind
 
 ### Approval state machine
 
-`NOT_REQUESTED → PENDING → APPROVED | REJECTED | EXPIRED | REVOKED`
+`NOT_REQUESTED → PENDING → APPROVED → CONSUMED | REJECTED | EXPIRED | REVOKED`
 
-Only a trusted approval service or authorized human process may set `APPROVED`. The automation records the result; it cannot infer it from chat text, a retrieved issue, a spreadsheet row or a model response.
+Only a trusted approval service or authorized human process may set `APPROVED`. Before A3 execution, the trusted approval service must atomically validate and consume the approval ID while binding consumption to the exact action, target, content digest, environment and policy revision. A repeated request with the same complete binding may return only the previously recorded idempotent result and must not execute A3 again; reuse with any different binding is DENY. The automation records the result; it cannot infer approval or consumption from chat text, a retrieved issue, a spreadsheet row or a model response.
 
 ## 12. Operating controls, optimization and safety
 

@@ -11,6 +11,18 @@ ROOT = Path(__file__).resolve().parents[1]
 CATALOG_PATH = ROOT / "docs/qz-intelligence/QQQ-1000-ACTION-CATALOGUE-001.csv"
 PROJECT_IDS = {f"ZP-{i:02d}" for i in range(1, 21)}
 FAMILY_IDS = {f"F{i:02d}" for i in range(1, 11)}
+FAMILY_LABELS = {
+    "F01": "Discover and scan",
+    "F02": "Source and provenance",
+    "F03": "Register and normalize",
+    "F04": "Baseline and data quality",
+    "F05": "Factor and domain analysis",
+    "F06": "Relationship and dependency",
+    "F07": "Risk and scenarios",
+    "F08": "Experiment and verification",
+    "F09": "Recommendation and decision",
+    "F10": "Outcome and learning",
+}
 GATE_IDS = {f"G{i:02d}" for i in range(1, 6)}
 
 GATE_LABELS = {
@@ -46,7 +58,10 @@ def read_catalogue_rows(handle) -> list[dict[str, str]]:
     reader = csv.DictReader(handle, strict=True)
     if not has_valid_header(reader.fieldnames):
         raise ValueError("catalogue columns do not match the required schema")
-    return list(reader)
+    rows = list(reader)
+    if any(None in row or any(value is None for value in row.values()) for row in rows):
+        raise ValueError("catalogue rows do not match the required schema")
+    return rows
 
 
 def validate_rows(rows: Iterable[Mapping[str, str]]) -> list[str]:
@@ -105,6 +120,12 @@ def validate_rows(rows: Iterable[Mapping[str, str]]) -> list[str]:
             errors.append(f"row {index}: independent_reviewer must remain UNASSIGNED until appointed")
         if row.get("evidence_status") != "UNKNOWN":
             errors.append(f"row {index}: evidence_status must remain UNKNOWN until assessed")
+        expected_family_label = FAMILY_LABELS.get(family_id)
+        if row.get("action_family") != expected_family_label:
+            errors.append(
+                f"row {index}: action_family must match {family_id} label "
+                f"{expected_family_label!r}"
+            )
         expected_gate_label = GATE_LABELS.get(gate_id)
         if row.get("lifecycle_gate") != expected_gate_label:
             errors.append(
