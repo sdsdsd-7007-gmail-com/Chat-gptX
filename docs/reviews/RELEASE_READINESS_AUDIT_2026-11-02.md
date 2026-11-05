@@ -1,7 +1,7 @@
 # Project Q / QZ Release Readiness Audit — 2026-11-02
 
 **Report ID:** QZ-RRA-2026-11-02  
-**Version:** 1.8.1  
+**Version:** 1.8.2  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Audit branch:** `feature/qz-autopilot-master-control-register-001`  
 **Audit date:** 2026-11-02  
@@ -320,7 +320,24 @@ No PR was merged into `main`; no production deployment, live database migration,
 | Version | Date | Change |
 |---|---|---|
 | 1.8.0 | 2026-11-02 | Refreshed PR #14 → #15 → #16 parent stack with three expected-head merge commits, verified zero-behind comparisons and exact-head CI across catalogue, QZ and PostgreSQL/OMEGA checks. |
+| 1.8.1 | 2026-11-05 | Metadata-only trace entry: version 1.8.1 was present in the document header without a matching history row. This row records that label; no distinct technical change or additional validation is claimed. |
+| 1.8.2 | 2026-11-05 | Added a dated PR #8 addendum recording the approval-assertion binding and crash-recovery contract review, dashboard evidence-date correction, and the boundary between documentation design and unimplemented runtime controls. |
 
 ## Historical SHA interpretation
 
 The original audit date is 2026-11-02. Addenda carry their own explicit dates; every branch SHA, run association and PR count is historical to the dated section that records it, not a live current-head assertion. For any later decision, retrieve the live PR head SHA and require a workflow run that checks out that exact SHA. Do not carry a historical PASS forward to a newer commit.
+
+## 13. 2026-11-05 addendum — PR #8 approval-consumption and execution-recovery contract
+
+At the reviewed PR #8 snapshot, head was `9bb39984c17be1c8a0aa78f565aa53c849356e33`. The architecture document was updated in commits `6d737855862c830dbe925c631cdd3852318b802e` and `7e09290cbfeb32329b6ce9aa8cdcaee3373b3c3a`.
+
+The design now requires approval consumption to bind the full assertion: authenticated issuer and principal, approval ID, action, target, exact content digest or immutable version, environment, policy revision, audience, issue and expiry times, authoritative revocation state/version, and unique nonce/replay identifier. Consumption, durable execution record creation, outbox event and acceptance audit event are specified as one authoritative transaction. The durable record includes the complete binding, execution/idempotency ID, request digest, state, attempt counter, outbox reference, lease/fencing data and eventual result or reconciliation reference.
+
+The execution state machine explicitly records `INVOCATION_PENDING` before A3 invocation. Recovery distinguishes crashes before invocation from uncertain outcomes after invocation may have started. Retries reuse the same execution ID and request digest; an uncertain outcome requires authoritative target lookup or `RECONCILIATION_REQUIRED`, never blind reapplication. Stale workers are fenced from overwriting newer state.
+
+**Scope limitation:** these are architecture and documentation contract changes. They do not demonstrate that a trusted approval service, durable outbox, A3 executor, external idempotency adapter, real AWS storage adapter, or production recovery path has been implemented or tested. No staging, live external write, merge or deployment is claimed.
+
+A related dashboard evidence-date finding was corrected by labeling the PR #15 head/run record as a 2026-11-04 follow-up, separate from the 2026-11-03 snapshot.
+
+PR #8 remains open and unmerged. The user's instruction to skip independent human review is recorded as a skipped project milestone, not as completed review or approval. Production remains **NO-GO / HOLD**.
+
