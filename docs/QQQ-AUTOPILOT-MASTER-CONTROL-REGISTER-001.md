@@ -1,9 +1,9 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.8-draft  
-**Review date:** 2026-11-03  
-**Revision note:** 2.8-draft — 2026-11-03 live 16-PR inventory, OMEGA exact-head CI evidence, parent-stack drift, global evidence crosswalk and dated governance dashboard; documentation only, production HOLD.  
+**Version:** 2.9-draft  
+**Review date:** 2026-11-05  
+**Revision note:** 2.9-draft — 2026-11-05 live PR/base/CI/review reconciliation, 1,000-slot source-registry crosswalk gap, Uganda source freshness and Project Equatorial Zero review; documentation only, production HOLD.  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
@@ -2069,3 +2069,54 @@ The earlier PR #16 base drift was reconciled with a two-parent merge commit. Its
 - QQQ Action Catalogue Validation, push run **41715766783** — SUCCESS.
 
 These results apply to the exact reconciled head and the workflows listed; they do not establish production identity/pooler behavior, staging acceptance, independent security approval, branch-protection compliance or production readiness. The merge commit is not asserted to be signed. PR #16 remains OPEN / UNMERGED. Independent reviews remain absent; production remains HOLD.
+
+
+## 14.21 — Live repository, catalogue and Uganda source reconciliation — 2026-11-05
+
+**Inspection time:** 2026-11-05 08:05 Africa/Kampala.  
+**Repository default branch:** `main` at `61ca9855e2237647976449bc369796ed3cd925ec`.  
+**Register branch before this documentation update:** `feature/qz-autopilot-master-control-register-001` at `86ce4bcdf8930583347b30490fdcfd997558f43a`.  
+**Disposition:** read-only evidence review plus this bounded register update; no merge, rebase, force-push, deployment, permission change or production action.
+
+### 14.21.1 Current PR and ancestry facts
+
+- PRs **#4 and #5 are now MERGED**; older workbook/register statements that still call them open are historical and must not be reused as current status.
+- PR #1 remains open/draft at `a65228ff3d1d06c9cd8341e23858649335449039`, based on `2c05d6678054cd9848e6615817ae5e09f0075fcd`. Compared with current `main`, its branch is **37 ahead / 72 behind**. PR #2 remains open/draft at `2c1068f2c94ef8edb5d72f6eb238a5aa6ff385a7`, stacked on PR #1, and inherits that parent-base drift. Their last observed exact-head push runs are historical 2026-10-28 successes (#1 run 35 / `40607551562`; #2 run 162 / `40628239392`), not new 2026-11-05 executions.
+- PR #7 is open/draft at `5798d5961f5ce05e3adbb28f1935237a59d27686` and is based on current `main`. Its exact-head push runs #49 / `41835493925` (QQQ Node contracts) and #348 / `41835494153` (QZ validation) succeeded.
+- PRs #8, #9, #11, #12 and #13 still record base `2c05d6678054cd9848e6615817ae5e09f0075fcd`, which is 72 commits behind current `main`. Their branches must not be refreshed or retargeted automatically. A maintainer must compare each full diff against current main and authorize any controlled refresh.
+- PR #8 is open/draft at `86ce4bcdf8930583347b30490fdcfd997558f43a`. Exact-head push run #107 / `41732719653` and PR run #108 / `41732729840` succeeded; the PR workflow explicitly checked out the exact head. Its job validated the catalogue, ran seven positive/negative unit tests and structurally checked 15 Markdown/CSV files. PR #8 has 15 unresolved review threads; its submitted reviews are automated comments, not independent human approval.
+- PR #9 is open/draft at `617bdceb4bac99c95213de99dc05531d2afd852b`. Exact-head push run #12 / `41730807887` succeeded and checked 22 Markdown, 2 CSV and 6 SVG files. This is structural validation, not source, legal, runtime or country-integration acceptance. PR #9 has 19 unresolved review threads.
+- PR #11 is open/draft at `cf02928db32bf1f2b8ac39b3d5f50702c7b25ff9` (push #80 / `41730591189`, PR #81 / `41730596443`, both success); PR #12 is open/draft at `3bc9f5bb69215bc6bb6a04b12d77f9495064f960` (push #40 / `41268033517`, PR #41 / `41268037674`, both success); PR #13 is open and not draft at `126e3e5570e6fa8ae3349bb926ff2908319b2dd1` (push #47 / `41449382338`, PR #48 / `41449390587`, both success). These are offline documentation/validator checks only; PR #11 and #13 overlap materially and require a reviewed integration plan.
+- The Z Vision sequence remains ancestry-aligned: PR #14 head `ee2d6fe64523ccd300b8860b2f20dcf0a99431ea` is PR #7's base; PR #15 head `432bed4e07d6f7347bdeca678497df479a97bbef` is PR #14's base; PR #16 head `4d388a4569604b5472919ebfd82eb9d2683a85ae` is PR #15's base. Exact-head push evidence: #14 QZ run #378 / `41837649025` SUCCESS; #15 QZ #380 / `41837801227` and OMEGA #78 / `41837801299` SUCCESS; #16 QZ #390 / `41838485838`, OMEGA #83 / `41838485984`, and action-catalogue #101 / `41838485824` SUCCESS. For #14–#16, the observed QQQ Node contract checks were PR-event runs only; do not relabel them as exact-head push checks. PR #14 has no unresolved review threads, PR #15 has none, and PR #16 has 25 unresolved threads. All observed review submissions are automated/comment-only; no qualified independent human approval is recorded.
+- PR #17 and #19 are parent-stale against the current PR #16 branch head. Their common recorded base is `13bf3fc5b1b548018b8599f3eefeb9022b9f164e`; comparison with PR #16 head `4d388a4569604b5472919ebfd82eb9d2683a85ae` is divergent. PR #17 comparison is 5 ahead / 52 behind; PR #19 is also divergent (the branch contains a substantially separate 135-commit line). Do not refresh either without maintainer-led diff and conflict review.
+- The separate SIN stack has PR #24 one base-only commit behind its PR #22 parent; PR #28 is the parent for both PR #30 and #32. PR #30 exact-head push #38 / `41795150225` and PR #39 / `41795157219` succeeded, but nine review threads remain unresolved. PR #32 exact-head push #148 / `41809673463` and PR #149 / `41809683409` both FAILED: 78 tests, 76 passed, 2 failed. The failures are (1) final trusted-clock retention recheck and (2) DynamoDB atomic issuer-nonce plus outbox/current-writer-epoch transaction. PR #32 has 30 unresolved review threads. This is a production-blocking trust/evidence gap, not a green release candidate.
+- PR #34, Project Equatorial Zero foundation, is open on current main at head `c395cbaea234fe18416ba50d15271f3e493008dd`. Exact-head push #4 / `41884328129` passed the foundation contract; push #404 / `41884327993` passed QZ telemetry tests (46/46 on each of Ubuntu 24.04 and 26.04). Nine review threads remain unresolved, including longitude normalization domain, vertical-value semantics, timestamp types, complete CSV parsing and baseline-ID identity checks. Its workflow uses `actions/checkout@v4` rather than a verified full commit SHA and `ubuntu-latest`; keep it open pending review and workflow hardening.
+- The branch-protection API returned HTTP 403 (`Resource not accessible by integration`). Effective branch protection/rulesets are **UNVERIFIED**, not enabled or disabled. An authorized repository owner must inspect and record them.
+
+### 14.21.2 Registry and 1,000-slot catalogue verification
+
+The current source artefacts remain distinct axes, not an additive service count:
+
+- PR #9: 24 proposed factor families and 10 proposed Relationship Intelligence subunits; country template is a catalogue shell.
+- PR #14: 20 unique ZP project records (all `PROPOSED`), 12 unique ZE logical engines (all `PROPOSED`) and 16 unique KPI definitions (all `PROPOSED`).
+- StudyCore: 8 logical study units, not deployed services.
+- PR #16: Q+ ↔ QQQ / OMEGA and federation assurance architecture remains design/pre-flight, not proof of deployed federation.
+- PR #8 catalogue blob was parsed in full: 1,000 data rows, 19 columns, 1,000 unique action IDs, exact present Cartesian product ZP-01–ZP-20 × F01–F10 × G01–G05, no missing/unexpected IDs, and consistent row widths. All 1,000 rows remain `UNINSTANTIATED`, `NOT_REQUESTED`, `FALSE`, `UNKNOWN`, with owner and reviewer `UNASSIGNED`.
+
+**Material validator gap:** `scripts/validate_qqq_1000_catalog.py` currently hard-codes the 20 project IDs, 10 family IDs, 5 gate IDs, expected count 1,000 and 50 rows per project. It does not load or reconcile the current canonical source registries. The present 1,000 rows match the current proposed PR #14 IDs, but the validator does not prove that the dimensions match a newly approved source registry after future changes. The catalogue is therefore structurally VERIFIED against its current fixed constants, while dynamic source-registry reconciliation is **NOT IMPLEMENTED**. Keep every slot uninstantiated and unauthorized; any dimension change requires versioned source manifest, migration/crosswalk, negative tests, independent review and read-back.
+
+The shared logical engine design should map onto the existing ZE/QQQ taxonomy (including factor adapters, RIE, discovery, StudyCore, DIIP, evaluation, recommendation, governance, bounded workflow, KPI/benefits and country localization). It does not authorize duplicate engines or services. The 1,000 rows are finite planning slots, not completed actions, active agents or approvals.
+
+### 14.21.3 Country identity and Uganda reference-source pilot
+
+- Use the live ISO 3166 Maintenance Agency / Online Browsing Platform for current country and jurisdiction codes. ISO 3166-1:2020 (Edition 4, published 2020-08) was reviewed and confirmed in 2025; its live code list is maintained separately. Do not hard-code a fixed country count. Country records remain shells, not mandates, partnerships, integrations or permission to access government data.
+- Uganda primary-source metadata checked: NDP IV document cover dated March 2025 (FY2025/26–FY2029/30; NPA records launch on 2025-06-05); MoICT Digital Transformation Roadmap period 2023/24–2027/28 (official page does not state a precise publication date; its PDF cover says 2023–2027); Uganda National Data Strategy listed/launched 2026-10-20; Data Protection and Privacy Act, Cap. 97, consolidated ULII version dated 2023-12-31 (original Gazette 2019-05-03); Data Protection and Privacy Regulations, SI 21 of 2021, Gazette publication 2021-03-12; UBOS October 2026 CPI release published 2026-11-02 (annual inflation 5.8%); BoU October 2026 Monetary Policy Statement reports the 2026-10-14 special MPC decision raising CBR from 9.75% to 12.0%; MoFPED September 2026 Performance of the Economy report published 2026-10-21.
+- These are dated source references, not live feeds or approved KPI baselines. Publication date and observation period must be stored separately. The National Data Strategy PDF was discoverable but not fully retrieved in this review; no targets or legal requirements were extracted from it. No government endorsement, partnership, mandate or data-sharing permission is inferred. Any legal applicability or processing decision requires qualified Ugandan privacy/legal review.
+
+### 14.21.4 Workbook, issues and release controls
+
+The linked master workbook last reported 2026-11-03 and contains stale current-state text: it still describes PR #4/#5 as open, uses older PR #7/#14/#15/#16 SHAs, and records branch protection as `protected=false` despite the current API read being 403. Treat those entries as historical until the dated dashboard refresh is read back. Issue #6 also needs its PR #4 status corrected from open to merged; its independent-review, staging and QZ-AT backlog remains open. Issue #3's branch-protection state remains UNVERIFIED.
+
+**Production remains HOLD / NOT APPROVED.** Green CI verifies only the executed test scope. No qualified independent review, authenticated trusted approval boundary, approved live adapters, authorized staging acceptance, real DynamoDB/S3 Object Lock/CloudTrail verification, recovery/rollback evidence or formal release approval is established by this review. No secrets were read, no repository-admin controls were changed, and no production/device/financial/external actions were performed.
+
+**Single highest-value next action:** repair PR #32's two failing exact-head trust tests (trusted-clock retention reconciliation and atomic nonce+outbox/writer-epoch persistence), then rerun CI on the resulting exact head and obtain independent review. In parallel planning only, record the separate PR #8 dynamic-source-validator gap; do not activate catalogue rows.
