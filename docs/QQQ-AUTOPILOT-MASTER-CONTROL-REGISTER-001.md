@@ -1,9 +1,9 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.18-draft  
+**Version:** 2.19-draft  
 **Review date:** 2026-11-05  
-**Revision note:** 2.18-draft — 2026-11-05 continuation: QZ-JCS-001 canonical bytes, signed provenance/freshness rules, mandatory 38-case review packet and authorized EXCLUDED disposition evidence; production HOLD.  
+**Revision note:** 2.19-draft — 2026-11-05 continuation: complete approval-assertion binding, durable A3 execution/outbox recovery contract, dashboard evidence-date correction and release-audit version-history reconciliation; production HOLD.  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
@@ -2464,4 +2464,35 @@ For final register head `e8dc6039e4e79386387ab5927d6a5dab629af344`:
 - PR #8 review threads: **47 total, 0 unresolved** at final read. This is not independent human review or release approval.
 
 All 38 required acceptance tests remain NOT RUN. AP-10 independent human review remains SKIPPED BY USER INSTRUCTION — NOT PERFORMED; no independent review, security assurance or trusted policy waiver is claimed. PR #8 remains OPEN / UNMERGED with 72 commits of base drift; no branch refresh or merge was performed. Production remains **HOLD / NOT APPROVED**.
+
+## 14.31 — Approval binding, A3 crash recovery and audit-date corrections — 2026-11-05
+
+**PR:** #8.  
+**Prior inspected head:** `9b7da4aed4e08340a2ad95ab73f91765fbed86f3`.  
+**Architecture commits:** `6d737855862c830dbe925c631cdd3852318b802e`, `7e09290cbfeb32329b6ce9aa8cdcaee3373b3c3a`.  
+**Dashboard date correction:** `9bb39984c17be1c8a0aa78f565aa53c849356e33`.  
+**Release audit update:** `dd916edb1d8ba18eec6e1e0b316d23c57da1cf3c`.
+
+### 14.31.1 Complete approval-consumption binding
+
+The approval assertion and atomic consumption contract now explicitly bind authenticated issuer and principal, approval ID, action, target, exact content digest or immutable version, environment, policy revision, audience, issue time, expiry time, authoritative revocation state/version and unique nonce/replay identifier. The trusted approval service must revalidate the full assertion at consumption time. A uniqueness constraint prevents replay/duplicate consumption. Identical complete retries return the existing durable execution record; any changed field is DENY.
+
+### 14.31.2 Durable execution record and crash recovery
+
+The architecture requires one authoritative transaction to consume approval and persist the durable execution record, outbox event and acceptance audit event. The record carries the complete approval binding, execution/idempotency ID, canonical request digest, state, attempt counter, outbox reference, lease/fencing data and result/reconciliation reference.
+
+The execution state machine now includes `INVOCATION_PENDING` before A3 invocation. Recovery distinguishes a crash before invocation from an uncertain outcome after invocation may have begun. Safe retries reuse the same execution ID and request digest. Uncertain target outcomes require authoritative lookup or `RECONCILIATION_REQUIRED`; blind reapplication is prohibited. Expired leases are reclaimed only by atomic compare-and-set with a newer fencing token.
+
+### 14.31.3 Audit record corrections
+
+- The 2026-11-03 daily dashboard now labels PR #15 head/run evidence as a 2026-11-04 follow-up, separate from the original 2026-11-03 snapshot.
+- The release-readiness audit is now version 1.8.2. Its history explicitly records the previously unmatched 1.8.1 header as metadata-only, without inventing technical validation, and records the new dated addendum.
+
+### 14.31.4 Validation and disposition
+
+These are architecture/documentation changes only. They do not establish implementation of a trusted approval service, production outbox, A3 executor, external idempotency adapter, real infrastructure, staging or production recovery.
+
+The three corresponding CodeRabbit findings are: (a) approval-consumption must bind every assertion field and have crash-safe execution recovery; (b) date PR #15 evidence outside the 2026-11-03 dashboard snapshot; and (c) reconcile release-audit version 1.8.1 with its history. Final exact-head CI and thread dispositions must be recorded against the resulting PR head, not inferred from prior commits.
+
+All 38 required acceptance tests remain NOT RUN. Independent human review remains SKIPPED BY USER INSTRUCTION — NOT PERFORMED; no completed review, trusted policy waiver or release approval is claimed. PR #8 remains OPEN / UNMERGED; no base refresh or merge was performed. Production remains **HOLD / NOT APPROVED**.
 
