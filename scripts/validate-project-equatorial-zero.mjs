@@ -274,7 +274,7 @@ assert.throws(() => validateSpatialRecord({
 assert.throws(() => validateSpatialRecord({
   spatial_record_id:'INTERVAL-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
   crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic negative test',
-  valid_from:'2026-11-06T00:00:00Z', valid_to:'2026-11-05T00:00:00Z', valid_time_scale:'UTC'
+  valid_from_utc:'2026-11-06T00:00:00Z', valid_to_utc:'2026-11-05T00:00:00Z', validity_model:'BOUNDED'
 }), /Validity interval/);
 assert.throws(() => validateSpatialRecord({
   spatial_record_id:'TRANSFORM-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
