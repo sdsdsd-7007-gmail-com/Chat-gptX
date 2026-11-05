@@ -389,9 +389,26 @@ The same agent or individual must not silently propose, approve, execute and ind
 
 ### Approval state machine
 
-`NOT_REQUESTED → PENDING → APPROVED → CONSUMED | REJECTED | EXPIRED | REVOKED`
+`NOT_REQUESTED → PENDING`
+`PENDING → APPROVED | REJECTED | EXPIRED`
+`APPROVED → CONSUMED | EXPIRED | REVOKED`
 
-Only a trusted approval service or authorized human process may set `APPROVED`. Before A3 execution, the trusted approval service must atomically validate and consume the approval ID while binding consumption to the exact action, target, content digest, environment and policy revision. A repeated request with the same complete binding may return only the previously recorded idempotent result and must not execute A3 again; reuse with any different binding is DENY. The automation records the result; it cannot infer approval or consumption from chat text, a retrieved issue, a spreadsheet row or a model response.
+Only a trusted approval service or authorized human process may set `APPROVED`. `REJECTED` and `EXPIRED` are valid outcomes from `PENDING`; an approved request is not retroactively rejected. `REVOKED` applies to an issued approval before it is consumed. Before A3 can run, the trusted approval service must atomically validate and consume the approval ID, create a durable execution record, enqueue its outbox event and persist the acceptance audit event in one transaction. All records bind the exact action, target, content digest, environment, policy revision and execution ID. If the transaction aborts, neither consumption nor queued execution exists. If it commits but the response is lost, a retry with the identical complete binding returns the existing execution record; a different binding is DENY.
+
+### Execution and recovery state machine
+
+`QUEUED → RUNNING → SUCCEEDED | FAILED_RETRYABLE | FAILED_FINAL | RECONCILIATION_REQUIRED`
+
+The outbox worker claims work with a bounded lease and fencing token. It passes the durable execution ID as the idempotency key to A3 and records the terminal result against that same ID. Where A3 and the execution ledger share a transactional store, mutation and result recording must commit atomically. For an external target, the adapter must enforce the execution ID as an idempotency key. If the target does not support idempotent application or a reliable lookup by execution ID, the operation is BLOCKED from automatic retry.
+
+Recovery rules:
+- Crash before the acceptance transaction commits: no approval consumption/outbox exists; the exact same request may be retried.
+- Crash after commit but before response: return the existing durable execution record; never create a second outbox event.
+- Crash before A3 starts: recover the existing queued execution under the same execution ID.
+- Crash after A3 may have applied but before result recording: query the target using the same execution ID or authoritative target state. If the outcome is uncertain, set `RECONCILIATION_REQUIRED`; do not blindly reapply.
+- Lease expiry requires a new fencing token; stale workers cannot mutate or overwrite the result.
+
+The automation records these states; it cannot infer approval or execution completion from chat text, a retrieved issue, a spreadsheet row or a model response.
 
 ## 12. Operating controls, optimization and safety
 
