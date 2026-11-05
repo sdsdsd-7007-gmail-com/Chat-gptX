@@ -8,13 +8,14 @@ const at='2026-11-04T10:00:00.000Z';
 const pair=generateKeyPairSync('ed25519');
 const publicKeyPem=pair.publicKey.export({type:'spki',format:'pem'});
 const fingerprint=createHash('sha256').update(pair.publicKey.export({type:'spki',format:'der'})).digest('hex');
-const principals=['reviewer-a','reviewer-b','reviewer-c','operator'].map(subjectId=>({subjectId,status:'ACTIVE',roles:['RECOVERY_APPROVER','INCIDENT_COMMANDER','BACKUP_CUSTODIAN'],scopes:['SIN:KEY_RECOVERY','SIN:KEY_REVOCATION','SIN:BACKUP_MANIFEST']}));
+const principals=['reviewer-a','reviewer-b','reviewer-c','operator'].map(subjectId=>({subjectId,status:'ACTIVE',tenantId:'tenant-1',audiences:['sin-approval'],roles:['RECOVERY_APPROVER','INCIDENT_COMMANDER','BACKUP_CUSTODIAN'],scopes:['SIN:KEY_RECOVERY','SIN:KEY_REVOCATION','SIN:BACKUP_MANIFEST']}));
 function fixture(overrides={}) {
  const used=new Set();
- const keyDirectory={getKey:async keyId=>({keyId,subjectId:keyId.replace('key-',''),status:'ACTIVE',backupCustodianIds:['reviewer-c'],algorithm:'Ed25519',validFrom:'2026-01-01T00:00:00.000Z',validUntil:'2027-01-01T00:00:00.000Z',publicKeyPem,fingerprint})};
+ const keyDirectory={getKey:async keyId=>({keyId,subjectId:keyId.replace('key-',''),tenantId:'tenant-1',status:'ACTIVE',backupCustodianIds:['reviewer-c'],algorithm:'Ed25519',validFrom:'2026-01-01T00:00:00.000Z',validUntil:'2027-01-01T00:00:00.000Z',publicKeyPem,fingerprint})};
  const identityProvider={getPrincipal:async id=>principals.find(p=>p.subjectId===id)};
  const nonceStore={consume:async({nonce})=>{if(used.has(nonce))return{accepted:false};used.add(nonce);return{accepted:true};}};
- return {...{keyDirectory,identityProvider,nonceStore,trustedClock:{now:async()=>at},authenticatedPrincipal:{subjectId:'operator'}},...overrides};
+ const acceptanceCoordinator={acceptApproval:async record=>{if(!record||!record.authenticatedIssuerId||!record.tenantId||!record.subjectId||!record.audience||!/^[a-f0-9]{64}$/.test(record.attestationDigest)||used.has(record.nonce))return{valid:false,accepted:false};used.add(record.nonce);return{valid:true,accepted:true,retentionVerified:true,ledgerCommitted:true,acceptanceId:'accept-'+record.nonce,objectVersionId:'worm-'+record.nonce};}};
+ return {...{keyDirectory,identityProvider,nonceStore,acceptanceCoordinator,trustedClock:{now:async()=>at},approvalAudience:'sin-approval',authenticatedPrincipal:{subjectId:'operator',tenantId:'tenant-1'}},...overrides};
 }
 function signedManifest(backupBytes='backup-data',issuerId='reviewer-c') {
  const signingKeyId='key-'+issuerId;
@@ -24,7 +25,7 @@ function signedManifest(backupBytes='backup-data',issuerId='reviewer-c') {
  return {payload,signature:{keyId,algorithm,value}};
 }
 function attestation(approverId,nonce,claims={}) {
- const payload={approverId,action:'RECOVER_KEY',resourceId:'key-42',role:'RECOVERY_APPROVER',scope:'SIN:KEY_RECOVERY',manifestId:'manifest-42',backupId:'backup-1',artifactSha256:createHash('sha256').update('backup-data').digest('hex'),nonce,issuedAt:'2026-11-04T09:59:00.000Z',expiresAt:'2026-11-04T10:05:00.000Z',...claims};
+ const payload={approverId,tenantId:'tenant-1',subjectId:approverId,audience:'sin-approval',writerEpoch:1,action:'RECOVER_KEY',resourceId:'key-42',role:'RECOVERY_APPROVER',scope:'SIN:KEY_RECOVERY',manifestId:'manifest-42',backupId:'backup-1',artifactSha256:createHash('sha256').update('backup-data').digest('hex'),nonce,issuedAt:'2026-11-04T09:59:00.000Z',expiresAt:'2026-11-04T10:05:00.000Z',...claims};
  const keyId='key-'+approverId,algorithm='Ed25519';
  const value=sign(null,Buffer.from(canonicalize({keyId,algorithm,payload})),pair.privateKey).toString('base64');
  return {payload,signature:{keyId,algorithm,value}};
@@ -50,8 +51,8 @@ test('rejects nonce replay and fails closed if replay store is unavailable',asyn
  const args={expectedAction:'RECOVER_KEY',expectedResourceId:'key-42',requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...fixture()};
  const a=attestation('reviewer-a','replay');
  assert.equal((await verifySignedApproval({...args,attestation:a})).valid,true);
- assert.equal((await verifySignedApproval({...args,attestation:a})).reason,'APPROVAL_NONCE_REPLAY_OR_STORE_FAILURE');
- assert.equal((await verifySignedApproval({...args,nonceStore:undefined,attestation:attestation('reviewer-a','n7')})).valid,false);
+ assert.equal((await verifySignedApproval({...args,attestation:a})).reason,'APPROVAL_ACCEPTANCE_LEDGER_NOT_FINAL');
+ assert.equal((await verifySignedApproval({...args,acceptanceCoordinator:undefined,attestation:attestation('reviewer-a','n7')})).valid,false);
 });
 test('rejects identity disablement, key mismatch and fingerprint drift',async()=>{
  const args={expectedAction:'RECOVER_KEY',expectedResourceId:'key-42',requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...fixture()};
@@ -69,13 +70,13 @@ test('requires distinct non-requester approvals for two-person recovery',async()
 
 function recoveryArgs(overrides={}) {
  const base=fixture();
- const keyDirectory={getKey:async id=>id==='key-42'?{keyId:id,status:'SUSPENDED',validUntil:'2027-01-01T00:00:00.000Z',backupCustodianIds:['reviewer-c']}:base.keyDirectory.getKey(id),setKeyStatus:async()=>({accepted:true})};
+ const keyDirectory={getKey:async id=>id==='key-42'?{keyId:id,tenantId:'tenant-1',status:'SUSPENDED',validUntil:'2027-01-01T00:00:00.000Z',backupCustodianIds:['reviewer-c']}:base.keyDirectory.getKey(id),setKeyStatus:async()=>({accepted:true})};
  return {attestations:[attestation('reviewer-a','helper-a'),attestation('reviewer-b','helper-b')],requesterId:'operator',keyId:'key-42',at,trust:base,recoveryManifestEnvelope:signedManifest(),backupBytes:'backup-data',recoveryManifestTrust:{keyDirectory:base.keyDirectory,identityProvider:base.identityProvider},recoveryProvider:{restoreKeyReference:async({expectedArtifactSha256})=>({keyId:'key-42',status:'STAGED',referenceId:'opaque-ref',objectVersionId:'backup-version-9',artifactSha256:expectedArtifactSha256,immutable:true,privateMaterialReturned:false})},keyDirectory,...overrides};
 }
 test('recovery state machine is gated by two cryptographically verified approvals',async()=>{
  const base=fixture();let transitionMetadata;
- const keyDirectory={getKey:async id=>id==='key-42'?{keyId:id,status:'SUSPENDED',validUntil:'2027-01-01T00:00:00.000Z',backupCustodianIds:['reviewer-c']}:base.keyDirectory.getKey(id),setKeyStatus:async(_id,_status,metadata)=>{transitionMetadata=metadata;return{accepted:true};}};
- const args={attestations:[attestation('reviewer-a','wrap-r1'),attestation('reviewer-b','wrap-r2')],requesterId:'operator',keyId:'key-42',at,trust:{keyDirectory,identityProvider:base.identityProvider,nonceStore:base.nonceStore,trustedClock:base.trustedClock,authenticatedPrincipal:base.authenticatedPrincipal},recoveryManifestEnvelope:signedManifest(),backupBytes:'backup-data',recoveryManifestTrust:{keyDirectory:base.keyDirectory,identityProvider:base.identityProvider},recoveryProvider:{restoreKeyReference:async({expectedArtifactSha256})=>({keyId:'key-42',status:'STAGED',referenceId:'opaque-ref',objectVersionId:'backup-version-9',artifactSha256:expectedArtifactSha256,immutable:true,privateMaterialReturned:false})},keyDirectory};
+ const keyDirectory={getKey:async id=>id==='key-42'?{keyId:id,tenantId:'tenant-1',status:'SUSPENDED',validUntil:'2027-01-01T00:00:00.000Z',backupCustodianIds:['reviewer-c']}:base.keyDirectory.getKey(id),setKeyStatus:async(_id,_status,metadata)=>{transitionMetadata=metadata;return{accepted:true};}};
+ const args={attestations:[attestation('reviewer-a','wrap-r1'),attestation('reviewer-b','wrap-r2')],requesterId:'operator',keyId:'key-42',at,trust:{keyDirectory,identityProvider:base.identityProvider,nonceStore:base.nonceStore,acceptanceCoordinator:base.acceptanceCoordinator,trustedClock:base.trustedClock,approvalAudience:base.approvalAudience,authenticatedPrincipal:base.authenticatedPrincipal},recoveryManifestEnvelope:signedManifest(),backupBytes:'backup-data',recoveryManifestTrust:{keyDirectory:base.keyDirectory,identityProvider:base.identityProvider},recoveryProvider:{restoreKeyReference:async({expectedArtifactSha256})=>({keyId:'key-42',status:'STAGED',referenceId:'opaque-ref',objectVersionId:'backup-version-9',artifactSha256:expectedArtifactSha256,immutable:true,privateMaterialReturned:false})},keyDirectory};
  const result=await recoverKeyWithSignedApprovals(args);
  assert.equal(result.status,'PENDING_REVALIDATION',JSON.stringify(result));assert.equal(result.productionUse,false);assert.equal(transitionMetadata.actorId,'operator');assert.equal(transitionMetadata.manifestId,'manifest-42');assert.equal(transitionMetadata.artifactSha256,createHash('sha256').update('backup-data').digest('hex'));
  const denied=await recoverKeyWithSignedApprovals({...args,attestations:[attestation('reviewer-a','wrap-r3')]});
@@ -113,7 +114,7 @@ test('recovery approvals must bind the exact manifest, backup and digest',async(
  assert.equal(result.stage,'AUTHORIZATION');
 });
 test('recovery rejects a custodian not authorized for the target key',async()=>{
- const base=fixture({keyDirectory:{getKey:async id=>id==='key-42'?{keyId:id,status:'ACTIVE',backupCustodianIds:[]}: {keyId:id,subjectId:id.replace('key-',''),status:'ACTIVE',algorithm:'Ed25519',validFrom:'2026-01-01T00:00:00.000Z',validUntil:'2027-01-01T00:00:00.000Z',publicKeyPem,fingerprint}}});
+ const base=fixture({keyDirectory:{getKey:async id=>id==='key-42'?{keyId:id,tenantId:'tenant-1',status:'ACTIVE',backupCustodianIds:[]}: {keyId:id,subjectId:id.replace('key-',''),status:'ACTIVE',algorithm:'Ed25519',validFrom:'2026-01-01T00:00:00.000Z',validUntil:'2027-01-01T00:00:00.000Z',publicKeyPem,fingerprint}}});
  const args=recoveryArgs({trust:base});
  assert.equal((await recoverKeyWithSignedApprovals(args)).reason,'MANIFEST_ISSUER_NOT_AUTHORIZED_FOR_TARGET_KEY');
 });
@@ -160,7 +161,7 @@ test('emergency revocation requires signed incident commander attestation and au
 
 test('rejects incomplete approval sets before consuming one-use nonces',async()=>{
  const consumed=[];
- const trust=fixture({nonceStore:{consume:async({nonce})=>{consumed.push(nonce);return{accepted:true};}}});
+ const trust=fixture({acceptanceCoordinator:{acceptApproval:async record=>{consumed.push(record.nonce);return{valid:true,accepted:true,retentionVerified:true,ledgerCommitted:true,acceptanceId:'a-'+record.nonce,objectVersionId:'v-'+record.nonce};}}});
  const result=await verifyDistinctApprovalSet({attestations:[attestation('reviewer-a','incomplete-set')],minimum:2,requesterId:'operator',expectedAction:'RECOVER_KEY',expectedResourceId:'key-42',requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...trust});
  assert.equal(result.reason,'INSUFFICIENT_DISTINCT_APPROVALS');
  const duplicate=await verifyDistinctApprovalSet({attestations:[attestation('reviewer-a','dup-set-1'),attestation('reviewer-a','dup-set-2')],minimum:2,requesterId:'operator',expectedAction:'RECOVER_KEY',expectedResourceId:'key-42',requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...trust});
@@ -198,4 +199,41 @@ test('verified approval snapshots cannot be mutated after verification',async()=
  assert.equal(Object.isFrozen(result.approvals),true);
  assert.equal(result.approvals.every(Object.isFrozen),true);
  assert.throws(()=>result.approvals.push({approverId:'forged'}),TypeError);
+});
+
+
+test('signed approval does not forward a caller-supplied writerEpoch claim to the acceptance coordinator', async () => {
+ const base=fixture();
+ let observed;
+ const acceptanceCoordinator={acceptApproval:async record=>{observed=record;return base.acceptanceCoordinator.acceptApproval(record);}};
+ const args={expectedAction:'RECOVER_KEY',expectedResourceId:'key-42',requiredRole:'RECOVERY_APPROVER',requiredScope:'SIN:KEY_RECOVERY',at,...base,acceptanceCoordinator};
+ const att=attestation('reviewer-a','server-epoch-test',{writerEpoch:999});
+ assert.equal((await verifySignedApproval({...args,attestation:att})).valid,true);
+ assert.equal(Object.hasOwn(observed,'writerEpoch'),false);
+ assert.equal(observed.attestationDigest,createHash('sha256').update(canonicalize(att)).digest('hex'));
+});
+
+
+test('recovery rejects approval from a different tenant than the authoritative target key', async () => {
+ const base=fixture();
+ const args=recoveryArgs({attestations:[attestation('reviewer-a','tenant-mismatch-a',{tenantId:'tenant-2'}),attestation('reviewer-b','tenant-mismatch-b')]});
+ const result=await recoverKeyWithSignedApprovals(args);
+ assert.equal(result.reason,'APPROVAL_CLAIM_MISMATCH');
+ assert.equal(result.stage,'AUTHORIZATION');
+});
+
+test('recovery rejects an approval audience not configured for this relying-party flow', async () => {
+ const args=recoveryArgs({attestations:[attestation('reviewer-a','audience-mismatch-a',{audience:'another-service'}),attestation('reviewer-b','audience-mismatch-b')]});
+ const result=await recoverKeyWithSignedApprovals(args);
+ assert.equal(result.reason,'APPROVAL_CLAIM_MISMATCH');
+ assert.equal(result.stage,'AUTHORIZATION');
+});
+
+test('recovery fails closed when target tenant or trusted audience configuration is absent', async () => {
+ const noTenant=fixture({keyDirectory:{getKey:async id=>({keyId:id,backupCustodianIds:['reviewer-c']})}});
+ const tenantResult=await recoverKeyWithSignedApprovals(recoveryArgs({trust:noTenant}));
+ assert.equal(tenantResult.reason,'RECOVERY_TENANT_OR_AUDIENCE_CONTEXT_REQUIRED');
+ const noAudience=fixture({approvalAudience:undefined});
+ const audienceResult=await recoverKeyWithSignedApprovals(recoveryArgs({trust:noAudience}));
+ assert.equal(audienceResult.reason,'RECOVERY_TENANT_OR_AUDIENCE_CONTEXT_REQUIRED');
 });
