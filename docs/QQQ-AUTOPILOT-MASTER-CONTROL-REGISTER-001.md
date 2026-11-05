@@ -1,9 +1,9 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.16-draft  
+**Version:** 2.17-draft  
 **Review date:** 2026-11-05  
-**Revision note:** 2.16-draft — 2026-11-05 continuation: read-only PR #8 ancestry reconciliation, 72-commit base drift quantified, changed-path overlap check and exact merge-preview parent verification; production HOLD.  
+**Revision note:** 2.17-draft — 2026-11-05 continuation: canonical proposal serialization, signed evidence provenance/freshness, explicit EXCLUDED test disposition and mandatory 38-case review checklist; production HOLD.  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
@@ -2390,4 +2390,45 @@ GitHub commit comparison returned:
 PR #8 remains OPEN / UNMERGED. The 42 inline review threads are resolved (0 unresolved), but this is not an independent human review or release approval. Independent human review remains SKIPPED BY USER INSTRUCTION — NOT PERFORMED. Production remains **HOLD / NOT APPROVED**.
 
 **Next bounded action:** retain the clean merge-preview evidence and request an explicit decision before any branch refresh; do not infer permission to merge from mergeability or zero unresolved threads.
+
+## 14.29 — Canonical approval bytes, evidence provenance and complete execution dispositions — 2026-11-05
+
+**PR:** #8.  
+**Prior code/design head:** `723b7e12554e9945ac80e82e1ff6c8bf3fd0221e`.  
+**Register version:** 2.17-draft.  
+**Disposition:** security-design and evidence-schema specification only; no canonicalization library, trusted ingestion service, approval service or mutation service was implemented.
+
+### 14.29.1 Canonical proposal serialization
+
+- Added versioned profile `QZ-JCS-001 v1.0` based on RFC 8785 JSON Canonicalization Scheme, using a maintained implementation rather than hand-rolled cryptography/canonicalization.
+- The profile rejects duplicate keys, invalid UTF-8/Unicode, invalid surrogate sequences, trailing data, NaN/infinity, non-NFC strings and negative zero; omitted optional fields remain distinct from explicit schema-permitted nulls.
+- Numbers are RFC 8785/ECMAScript serialized, with JSON numbers restricted to safe integers and exact decimals represented as schema-validated decimal strings.
+- Object property order follows JCS; evidence manifest entries are sorted by unique evidence ID; other arrays preserve order unless their schema explicitly defines set semantics.
+- Canonical bytes are UTF-8 without BOM or insignificant whitespace. Proposal and mutation services must use the same versioned profile/library and hash identical bytes. Parser/profile/byte disagreement is DENY before approval or mutation.
+- QZ-TA-T05 now explicitly tests duplicate keys, Unicode/number/null ambiguity and parser/canonicalization-profile disagreement.
+
+### 14.29.2 Evidence provenance and freshness
+
+- Evidence provenance must be validated against a signed ingestion envelope from the trusted evidence-ingestion service and a versioned publisher/source allowlist; caller-supplied provenance is not trusted.
+- The envelope binds publisher/source identity, retrieval principal/time from trusted clock, publication date, observation period, rights/licence, ingestion run, immutable object version and content digest.
+- Freshness is evaluated at decision time under a versioned source/evidence-class maximum-age policy. Missing policy, stale/withdrawn evidence, provenance mismatch or future timestamps outside permitted clock skew produce BLOCK pending review.
+- QZ-TA-T05 covers stale/wrong-provenance evidence. A content hash alone is not proof of provenance or freshness.
+
+### 14.29.3 Complete execution dispositions and review checklist
+
+- The test execution status vocabulary now includes EXCLUDED, distinct from NOT RUN and BLOCKED.
+- EXCLUDED requires all four recorded fields: `exclusion_decision_id`, `exclusion_rationale`, `exclusion_approver_reference` and `exclusion_evidence_reference`. The approver reference must resolve through the trusted authorization source. Missing any field makes the exclusion invalid; NOT RUN/BLOCKED cannot substitute.
+- The baseline execution CSV now has 27 columns and 24 rows. The four new exclusion fields are blank for all 24 rows, which remain NOT RUN.
+- The review packet now requires all 24 baseline cases AND all 14 approval-specific cases, without an applicability qualifier. Checklist rows RV-004/RV-005 cover those inventories; RV-017 checks the exact 38-ID AP-11 inventory and authorized evidence for each exclusion.
+- Removed the duplicate cleanup-evidence field from the test-plan schema.
+
+### 14.29.4 Exact-head CI
+
+For PR code/design head `723b7e12554e9945ac80e82e1ff6c8bf3fd0221e`:
+
+- Documentation push run `42005289815`, job `127170367959`: **SUCCESS**; 14/14 catalogue tests, 1,000-slot invariant PASS, 15 Markdown/CSV files checked.
+- Documentation PR run `42005298344`: **SUCCESS**; exact-head job `127170398140` passed 14/14 and checked 15 files; merge-result job `127170398544` passed 14/14 and checked 36 files after verifying the two-parent merge ref.
+- Project QZ ASSD PR run `42005298639`: jobs `127170399934` and `127170400154` each **SUCCESS**, 46/46 on Ubuntu 26.04 and Ubuntu 24.04.
+
+All 38 required acceptance tests remain NOT RUN. PR #8 remains OPEN / UNMERGED. The independent-review milestone remains SKIPPED BY USER INSTRUCTION — NOT PERFORMED; this is not a completed review, trusted policy waiver or release approval. Production remains **HOLD / NOT APPROVED**.
 
