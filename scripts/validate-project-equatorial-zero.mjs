@@ -268,17 +268,17 @@ assert.equal(hasValidUtcInstant('2026-11-05T06:42:00Z'), true, 'Valid UTC instan
 
 assert.throws(() => validateSpatialRecord({
   spatial_record_id:'NEGATIVE-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
-  crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST',
+  crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic negative test',
   vertical_value_m:12, vertical_type:'DEPTH', vertical_positive_direction:'UP', vertical_crs_id:'TEST'
 }), /Vertical sign direction/);
 assert.throws(() => validateSpatialRecord({
   spatial_record_id:'INTERVAL-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
-  crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST',
+  crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic negative test',
   valid_from:'2026-11-06T00:00:00Z', valid_to:'2026-11-05T00:00:00Z', valid_time_scale:'UTC'
 }), /Validity interval/);
 assert.throws(() => validateSpatialRecord({
   spatial_record_id:'TRANSFORM-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
-  crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', is_transformed:true
+  crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic negative test', is_transformed:true
 }), /transformation_id/);
 
 console.log('PROJECT EQUATORIAL ZERO foundation validation: PASS');
