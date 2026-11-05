@@ -134,6 +134,7 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
     }
 
     phase = 'WORM_RETENTION_VERIFICATION';
+    phase = 'WORM_RETENTION_VERIFICATION';
     const retention = await wormAudit.verifyRetention({ objectVersionId: receipt.objectVersionId });
     if (retention?.valid !== true || retention.objectVersionId !== receipt.objectVersionId ||
         retention.mode !== 'COMPLIANCE' || !iso(retention.retainUntil) ||
@@ -179,7 +180,7 @@ export async function publishApprovalAcceptance({ record, nonceOutboxStore, worm
 
 
 /** Retry an already durable PENDING outbox row; never re-consume or recreate its nonce. */
-export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAudit, retentionPolicy, trustedClock } = {}) {
+export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAudit, logger, retentionPolicy, trustedClock } = {}) {
   if (!record || typeof nonceOutboxStore?.getAcceptanceOutbox !== 'function' ||
       typeof nonceOutboxStore?.markLedgerCommitted !== 'function' ||
       typeof wormAudit?.appendOrGet !== 'function' || typeof wormAudit?.verifyRetention !== 'function') {
@@ -189,6 +190,7 @@ export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAud
   if (!minimumRetention) return { valid: false, reason: 'APPROVED_RETENTION_POLICY_REQUIRED' };
   const trustedNow = await readTrustedTime(trustedClock);
   if (!trustedNow) return { valid: false, reason: 'TRUSTED_CLOCK_UNAVAILABLE' };
+  let phase = 'OUTBOX_READ';
   try {
     const existing = await nonceOutboxStore.getAcceptanceOutbox({ acceptanceId: record.acceptanceId, consistent: true });
     if (!existing || !['PENDING', 'LEDGER_COMMITTED'].includes(existing.status) || !existing.record ||
@@ -207,6 +209,7 @@ export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAud
       record
     };
     const eventDigest = sha256(event);
+    phase = 'WORM_APPEND';
     const receipt = await wormAudit.appendOrGet({ acceptanceId: record.acceptanceId, eventDigest, event });
     if (receipt?.accepted !== true || receipt.acceptanceId !== record.acceptanceId ||
         receipt.eventDigest !== eventDigest || !id(receipt.objectVersionId)) {
@@ -231,6 +234,7 @@ export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAud
         requestDigest: record.requestDigest, eventDigest, objectVersionId: receipt.objectVersionId,
         retentionVerified: true, ledgerCommitted: true, retried: true };
     }
+    phase = 'OUTBOX_COMMIT_MARKER';
     const marked = await nonceOutboxStore.markLedgerCommitted({
       acceptanceId: record.acceptanceId, eventDigest, objectVersionId: receipt.objectVersionId,
       writerEpoch: record.writerEpoch,
@@ -244,8 +248,9 @@ export async function retryPendingAcceptance({ record, nonceOutboxStore, wormAud
     return { valid: true, accepted: true, acceptanceId: record.acceptanceId,
       requestDigest: record.requestDigest, eventDigest, objectVersionId: receipt.objectVersionId,
       retentionVerified: true, ledgerCommitted: true, retried: true };
-  } catch {
-    return { valid: false, reason: 'ACCEPTANCE_PUBLICATION_PENDING_RETRY' };
+  } catch (error) {
+    try { logger?.error?.('SIN approval acceptance retry pending', { phase, acceptanceId: record.acceptanceId, errorName: error?.name || 'Error' }); } catch {}
+    return { valid: false, reason: 'ACCEPTANCE_PUBLICATION_PENDING_RETRY', phase, acceptanceId: record.acceptanceId };
   }
 }
 
@@ -381,7 +386,7 @@ export function createApprovalAcceptanceCoordinator({ nonceOutboxStore, wormAudi
     async retryPendingAcceptance(record) {
       // Retry uses the exact immutable record already persisted in the outbox.
       // It must not fetch a newer writer epoch or re-consume the nonce.
-      return retryPendingAcceptance({ record, nonceOutboxStore, wormAudit, retentionPolicy, trustedClock });
+      return retryPendingAcceptance({ record, nonceOutboxStore, wormAudit, logger, retentionPolicy, trustedClock });
     }
   });
 }
