@@ -23,6 +23,15 @@ EXPECTED_COLUMNS = {
 }
 
 
+def has_valid_header(fieldnames: list[str] | None) -> bool:
+    """Return whether the CSV header has exactly the required unique columns."""
+    return (
+        fieldnames is not None
+        and len(fieldnames) == len(EXPECTED_COLUMNS)
+        and set(fieldnames) == EXPECTED_COLUMNS
+    )
+
+
 def validate_rows(rows: Iterable[Mapping[str, str]]) -> list[str]:
     records = list(rows)
     errors: list[str] = []
@@ -92,7 +101,7 @@ def main() -> int:
         return 1
     with CATALOG_PATH.open(encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
-        if set(reader.fieldnames or []) != EXPECTED_COLUMNS:
+        if not has_valid_header(reader.fieldnames):
             print("FAIL: catalogue columns do not match the required schema", file=sys.stderr)
             return 1
         errors = validate_rows(reader)
