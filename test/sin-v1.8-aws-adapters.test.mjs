@@ -342,7 +342,12 @@ function trailFixture() {
       { Field: 'readOnly', Equals: ['false'] }
     ]},
     { Name: 'management writes', FieldSelectors: [
-      { Field: 'eventCategory', Equals: ['Management'] }
+      { Field: 'eventCategory', Equals: ['Management'] },
+      { Field: 'eventName', Equals: [
+        'PutBucketObjectLockConfiguration', 'PutBucketVersioning',
+        'StopLogging', 'DeleteTrail', 'UpdateTrail', 'PutEventSelectors'
+      ]},
+      { Field: 'readOnly', Equals: ['false'] }
     ]}
   ];
   return {
@@ -396,4 +401,48 @@ test('CloudTrail verifier rejects selectors that omit Object Lock retention-chan
   const result = await adapter.verifyOrganizationCoverage();
   assert.equal(result.valid, false);
   assert.equal(result.reason, 'CLOUDTRAIL_S3_OBJECT_DATA_COVERAGE_MISSING');
+});
+
+
+test('CloudTrail verifier rejects exclusion operators that can carve out audit object events', async () => {
+  const client = trailFixture();
+  const originalSend = client.send.bind(client);
+  client.send = async command => {
+    if (command.name === 'GetEventSelectorsCommand') {
+      const selectors = await originalSend(command);
+      selectors.AdvancedEventSelectors[0].FieldSelectors[2].NotStartsWith = ['arn:aws:s3:::sin-audit-staging/sin/'];
+      return selectors;
+    }
+    return originalSend(command);
+  };
+  const adapter = createCloudTrailOrganizationCoverageAdapter({
+    client, commands: cloudTrailCommands,
+    trailArn: 'arn:aws:cloudtrail:ap-south-1:111122223333:trail/SIN-ORG-STAGING',
+    auditBucketName: 'sin-audit-staging', homeRegion: 'ap-south-1'
+  });
+  const result = await adapter.verifyOrganizationCoverage();
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'CLOUDTRAIL_S3_OBJECT_DATA_COVERAGE_MISSING');
+});
+
+test('CloudTrail verifier requires explicit management write-event names', async () => {
+  const client = trailFixture();
+  const originalSend = client.send.bind(client);
+  client.send = async command => {
+    if (command.name === 'GetEventSelectorsCommand') {
+      const selectors = await originalSend(command);
+      selectors.AdvancedEventSelectors[1].FieldSelectors =
+        [{ Field: 'eventCategory', Equals: ['Management'] }];
+      return selectors;
+    }
+    return originalSend(command);
+  };
+  const adapter = createCloudTrailOrganizationCoverageAdapter({
+    client, commands: cloudTrailCommands,
+    trailArn: 'arn:aws:cloudtrail:ap-south-1:111122223333:trail/SIN-ORG-STAGING',
+    auditBucketName: 'sin-audit-staging', homeRegion: 'ap-south-1'
+  });
+  const result = await adapter.verifyOrganizationCoverage();
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'CLOUDTRAIL_MANAGEMENT_WRITE_COVERAGE_MISSING');
 });
