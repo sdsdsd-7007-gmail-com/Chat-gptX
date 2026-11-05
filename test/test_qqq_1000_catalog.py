@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 import csv
+import io
 import unittest
 
-from scripts.validate_qqq_1000_catalog import CATALOG_PATH, EXPECTED_COLUMNS, has_valid_header, validate_rows
+from scripts.validate_qqq_1000_catalog import CATALOG_PATH, EXPECTED_COLUMNS, has_valid_header, read_catalogue_rows, validate_rows
 
 
 class CatalogueValidationTests(unittest.TestCase):
@@ -26,6 +27,14 @@ class CatalogueValidationTests(unittest.TestCase):
         header.append(header[0])
         self.assertEqual(set(header), EXPECTED_COLUMNS)
         self.assertFalse(has_valid_header(header))
+
+    def test_unterminated_final_notes_field_is_rejected(self):
+        columns = [column for column in EXPECTED_COLUMNS if column != "notes"] + ["notes"]
+        header = ",".join(columns)
+        values = ["value" for _ in columns[:-1]] + ['"unterminated final notes']
+        malformed_csv = header + "\n" + ",".join(values) + "\n"
+        with self.assertRaises(csv.Error):
+            read_catalogue_rows(io.StringIO(malformed_csv))
 
     def test_duplicate_action_id_is_rejected(self):
         rows = [dict(row) for row in self.rows]
