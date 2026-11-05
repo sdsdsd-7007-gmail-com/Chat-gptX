@@ -30,7 +30,7 @@ The function receives `approval` as a caller-supplied object. The inspected func
 
 Use a server-side authorization boundary between proposal generation and configuration mutation:
 
-1. **Proposal service** creates an immutable proposal with canonical content, proposal ID, authenticated requester issuer and stable subject from the trusted identity provider, exact base configuration version, target environment, permitted path/value, evidence references and content digest. The requester issuer/subject are part of the canonical proposal digest and cannot be supplied or changed by the model/client.
+1. **Proposal service** creates an immutable proposal with canonical content, proposal ID, authenticated requester issuer and stable subject from the trusted identity provider, exact base configuration version, target environment, permitted path/value, immutable repository ID, source commit SHA, build-artifact digest, and a canonical evidence manifest. Each evidence manifest entry binds an opaque registered evidence ID to its content SHA-256, byte length, media type, immutable object/version ID, provenance reference and observed-at timestamp; the manifest itself is included in the proposal digest. The requester issuer/subject are part of the canonical proposal digest and cannot be supplied or changed by the model/client.
 2. **Identity provider** authenticates the requester and reviewer using the organization's approved authentication mechanism. The application must not accept either identity merely because it appears in a JSON body. Resolve aliases to the same canonical issuer/subject principal before applying separation-of-duties rules.
 3. **Authorization policy service** checks role, scope, separation of duties, environment, policy version and current authorization state. Compare the proposal's authenticated requester issuer/subject pair with the reviewer's authenticated reviewer issuer/subject pair after trusted alias resolution; deny when the canonical pairs identify the same principal. Do not compare subject strings alone across issuers, and do not accept issuer or subject values supplied by the caller as proof of identity.
 4. **Approval service** records an approval over the exact proposal digest, repository/build identity, target environment, config version and action scope. Prefer a signed, short-lived approval assertion issued by a trusted service.
@@ -46,6 +46,7 @@ A trusted approval assertion should bind, at minimum:
 - authenticated requester issuer/subject bound into the immutable proposal digest;
 - authenticated reviewer issuer and subject, plus authorized role/scope, distinct from the canonical requester issuer/subject principal;
 - proposal ID and canonical proposal digest;
+- immutable repository ID, source commit SHA and build-artifact digest, bound into the proposal digest and signed assertion;
 - exact base configuration version;
 - exact target environment and resource;
 - allowed action and configuration path;
@@ -53,7 +54,7 @@ A trusted approval assertion should bind, at minimum:
 - issued-at and expiry timestamps;
 - the unique approval ID only; the mutation service must check that ID against current durable revocation and atomic one-time-consumption state at decision time. Do not embed revocation/consumption state snapshots in the assertion.
 
-The signing key must remain in an approved managed signing service. The verifier must validate issuer, audience, signature, algorithm allowlist, expiry, scope, exact digest and the unique approval ID against the durable replay/revocation store. The signed assertion is not itself the source of current revocation or consumption state. Do not invent or hand-roll cryptography; use a maintained, reviewed identity/signing library and documented organization standards.
+The signing key must remain in an approved managed signing service. The verifier must validate issuer, audience, signature, algorithm allowlist, expiry, scope, exact digest, repository ID, source commit SHA and build-artifact digest against trusted deployment metadata, and the unique approval ID against the durable replay/revocation store. The evidence resolver accepts only registered opaque evidence IDs in the approved evidence store; it retrieves the exact immutable object version, verifies byte length and SHA-256 against the signed manifest, and rejects changed content, missing versions, unregistered IDs and arbitrary URL/network references. The signed assertion is not itself the source of current revocation or consumption state. Do not invent or hand-roll cryptography; use a maintained, reviewed identity/signing library and documented organization standards.
 
 ## 5. Fail-closed decision sequence
 
