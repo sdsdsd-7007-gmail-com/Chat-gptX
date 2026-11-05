@@ -7,7 +7,7 @@ Q-DIPLOMACY,Q-Diplomacy,Civilian diplomacy and mediation context,Public statemen
 Q-HUMANITY,Q-Humanity,Humanitarian needs and civilian impact,Aggregated humanitarian indicators,Protection and needs summaries,Project Q,BASELINE
 Q-ECONOMY,Q-Economy,Macroeconomic and market context,Official statistics and public market data,Qualified economic indicators,QQQ,BASELINE
 Q-LAW,Q-Law,Legal framework and obligations,Primary legal texts and authoritative commentary,Legal reference notes,Project Q,BASELINE
-Q-ENVIRONMENT,Q-Environment,Climate, environment and disaster monitoring,Scientific and public environmental data,Environmental indicators and alerts,PROJECT EQUATORIAL ZERO,BASELINE
+Q-ENVIRONMENT,Q-Environment,"Climate, environment and disaster monitoring",Scientific and public environmental data,Environmental indicators and alerts,PROJECT EQUATORIAL ZERO,BASELINE
 Q-MEDIA,Q-Media,Public media context and information quality,Publicly available media and source metadata,Media summaries with provenance,QQQ,BASELINE
 Q-RESEARCH,Q-Research,Methods and scientific research,Studies and datasets,Research syntheses and methods,Project Q,BASELINE
 Q-RISK,Q-Risk,Civilian systemic risk and resilience,Verified indicators and dependencies,Risk registers and thresholds,QQQ,BASELINE
