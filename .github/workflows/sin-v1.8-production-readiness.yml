@@ -15,7 +15,7 @@ on:
       - 'docs/SIN-v1.8-PRODUCTION-INTEGRATION-READINESS.md'
       - 'docs/adr/**'
   push:
-    branches: [sin-v1.8-production-integration-readiness, sin-v1.8-acceptance-ledger-hardening]
+    branches: [sin-v1.8-production-integration-readiness, sin-v1.8-acceptance-ledger-hardening, sin-v1.8-cloudtrail-selector-hardening-20261105]
     paths:
       - 'src/sin/production-adapter-preflight.mjs'
       - 'src/sin/approval-acceptance-ledger.mjs'
