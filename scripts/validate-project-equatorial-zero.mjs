@@ -65,10 +65,17 @@ function validLongitude(value, domain) {
   return false;
 }
 
-function hasExplicitOffset(value) {
-  return typeof value === 'string' &&
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(value) &&
-    Number.isFinite(Date.parse(value));
+function hasValidUtcInstant(value) {
+  if (typeof value !== 'string') return false;
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?Z$/);
+  if (!match || !Number.isFinite(Date.parse(value))) return false;
+  const [year, month, day, hour, minute, second] = match.slice(1, 7).map(Number);
+  const check = new Date(0);
+  check.setUTCFullYear(year, month - 1, day);
+  check.setUTCHours(hour, minute, second, 0);
+  return check.getUTCFullYear() === year && check.getUTCMonth() === month - 1 &&
+    check.getUTCDate() === day && check.getUTCHours() === hour &&
+    check.getUTCMinutes() === minute && check.getUTCSeconds() === second;
 }
 
 function validateSpatialRecord(record) {
@@ -76,8 +83,19 @@ function validateSpatialRecord(record) {
   assert.ok(validLatitude(record.latitude), `Invalid latitude: ${record.spatial_record_id}`);
   assert.ok(validLongitude(record.longitude, record.longitude_domain_id),
     `Invalid longitude or missing domain: ${record.spatial_record_id}`);
-  assert.ok(record.crs_id && record.axis_order && record.source_id,
-    `CRS, axis order and source ID are required: ${record.spatial_record_id}`);
+  assert.equal(record.crs_id, 'EPSG:4326', 'PEZ-GEO-1 accepts geographic EPSG:4326 only');
+  assert.ok(record.axis_order && record.source_id,
+    `Axis order and source ID are required: ${record.spatial_record_id}`);
+  assert.ok(record.accuracy_note || Number.isFinite(record.horizontal_accuracy_m),
+    'Null horizontal accuracy requires an explanatory accuracy_note');
+  if (record.original_longitude != null) {
+    assert.ok(Number.isFinite(record.original_longitude), 'Original longitude must be numeric');
+    assert.ok(record.normalization_transformation_id,
+      'A differing original longitude requires named normalization transformation lineage');
+  } else {
+    assert.ok(record.normalization_transformation_id == null,
+      'Normalization transformation cannot exist without original_longitude');
+  }
   assert.ok(['latitude-longitude','longitude-latitude'].includes(record.axis_order),
     `Unsupported axis order: ${record.spatial_record_id}`);
 
@@ -94,25 +112,30 @@ function validateSpatialRecord(record) {
       'Vertical type/direction must not be populated without a vertical value');
   }
 
-  if (record.observed_at != null) {
-    assert.ok(hasExplicitOffset(record.observed_at), 'observed_at must have an explicit offset');
-    assert.ok(['UTC','TAI','UT1'].includes(record.observed_at_time_scale),
-      'observed_at time scale is required');
+  if (record.observed_at_utc != null) {
+    assert.ok(hasValidUtcInstant(record.observed_at_utc), 'observed_at_utc must be a calendar-valid UTC instant ending Z');
+    assert.ok(['UTC','TAI','UT1'].includes(record.observed_at_source_scale),
+      'Observed source time scale is required');
+    if (record.observed_at_source_scale !== 'UTC') {
+      assert.ok(record.observed_at_source_reading, 'TAI/UT1 source reading must be retained verbatim');
+    }
   } else {
-    assert.ok(record.observed_at_time_scale == null,
-      'observed_at time scale cannot exist without observed_at');
+    assert.ok(record.observed_at_source_scale == null && record.observed_at_source_reading == null,
+      'Source scale/reading cannot exist without observed_at_utc');
   }
 
-  const hasFrom = record.valid_from != null;
-  const hasTo = record.valid_to != null;
-  if (hasFrom || hasTo) {
-    assert.ok(['UTC','TAI','UT1'].includes(record.valid_time_scale),
-      'Validity time scale is required when an endpoint exists');
-  }
-  if (hasFrom) assert.ok(hasExplicitOffset(record.valid_from), 'valid_from must have explicit offset');
-  if (hasTo) assert.ok(hasExplicitOffset(record.valid_to), 'valid_to must have explicit offset');
+  const hasFrom = record.valid_from_utc != null;
+  const hasTo = record.valid_to_utc != null;
+  assert.ok(['BOUNDED','OPEN_START','OPEN_END','UNBOUNDED'].includes(record.validity_model),
+    'A recognized validity_model is required');
+  if (record.validity_model === 'BOUNDED') assert.ok(hasFrom && hasTo, 'BOUNDED requires both endpoints');
+  if (record.validity_model === 'OPEN_START') assert.ok(!hasFrom && hasTo, 'OPEN_START requires only valid_to_utc');
+  if (record.validity_model === 'OPEN_END') assert.ok(hasFrom && !hasTo, 'OPEN_END requires only valid_from_utc');
+  if (record.validity_model === 'UNBOUNDED') assert.ok(!hasFrom && !hasTo, 'UNBOUNDED requires both endpoints null');
+  if (hasFrom) assert.ok(hasValidUtcInstant(record.valid_from_utc), 'valid_from_utc must be valid UTC');
+  if (hasTo) assert.ok(hasValidUtcInstant(record.valid_to_utc), 'valid_to_utc must be valid UTC');
   if (hasFrom && hasTo) {
-    assert.ok(Date.parse(record.valid_from) < Date.parse(record.valid_to),
+    assert.ok(Date.parse(record.valid_from_utc) < Date.parse(record.valid_to_utc),
       'Validity interval must be non-empty and ordered [from, to)');
   }
   if (record.is_transformed === true) {
@@ -141,9 +164,37 @@ assert.ok(units.every(row => row[unitIndex.scope_status] === 'BASELINE'),
   'Every original unit must retain BASELINE scope status');
 
 const ledger = parseCsv(readFileSync(root + 'EVIDENCE-LEDGER.csv', 'utf8'));
+assert.ok(ledger.length > 0, 'Evidence ledger must contain a header row');
 const ledgerHeader = ledger[0];
 for (const required of ['evidence_id','project_id','version','claim_or_change','source_id','verification_status','confidence','approval_status','integrity_hash']) {
   assert.ok(ledgerHeader.includes(required), `Evidence ledger missing column: ${required}`);
+}
+assert.ok(ledger.every(row => row.length === ledgerHeader.length),
+  'Every evidence ledger CSV record must have exactly the header field count');
+const ledgerIndex = Object.fromEntries(ledgerHeader.map((key, index) => [key, index]));
+const evidenceIds = new Set();
+for (const row of ledger.slice(1)) {
+  const id = row[ledgerIndex.evidence_id];
+  assert.ok(id && !evidenceIds.has(id), 'Evidence IDs must be non-empty and unique');
+  evidenceIds.add(id);
+  assert.ok(row[ledgerIndex.project_id] === 'PEZ-001', 'Evidence project_id must be PEZ-001');
+  assert.ok(row[ledgerIndex.version], 'Evidence version is required');
+  assert.ok(row[ledgerIndex.claim_or_change], 'Evidence claim_or_change is required');
+  assert.ok(row[ledgerIndex.source_id], 'Evidence source_id is required');
+  assert.ok(['UNVERIFIED','IN_REVIEW','VERIFIED','REJECTED'].includes(row[ledgerIndex.verification_status]),
+    'Evidence verification_status must use a controlled value');
+  assert.ok(['LOW','MEDIUM','HIGH','UNASSESSED'].includes(row[ledgerIndex.confidence]),
+    'Evidence confidence must use a controlled value');
+  assert.ok(['NOT_REQUESTED','PENDING','APPROVED','REJECTED'].includes(row[ledgerIndex.approval_status]),
+    'Evidence approval_status must use a controlled value');
+  if (row[ledgerIndex.verification_status] !== 'VERIFIED') {
+    assert.notEqual(row[ledgerIndex.approval_status], 'APPROVED',
+      'Unverified evidence cannot be approved');
+  }
+  if (row[ledgerIndex.integrity_hash]) {
+    assert.match(row[ledgerIndex.integrity_hash], /^sha256:[a-f0-9]{64}$/,
+      'Integrity hash must be a lowercase SHA-256 digest');
+  }
 }
 
 const manifest = readFileSync(root + 'VERSION-MANIFEST.yaml', 'utf8');
@@ -161,7 +212,7 @@ assert.ok(changelog.split(/\r?\n/).some(line => line.startsWith(`## ${version} â
 
 const coordinateContract = readFileSync(root + 'COORDINATE-TIME-DATA-CONTRACT.md', 'utf8');
 for (const required of ['longitude_domain_id','LON_NEG180_POS180','LON_0_360','vertical_type',
-  'vertical_positive_direction','observed_at_time_scale','valid_time_scale','half-open','transformation_id']) {
+  'vertical_positive_direction','observed_at_source_scale','validity_model','instant_utc','source_time_scale','half-open','transformation_id','EPSG:4326']) {
   assert.ok(coordinateContract.includes(required), `Coordinate/time contract missing semantic rule: ${required}`);
 }
 
@@ -182,11 +233,26 @@ for (const record of fixture.temporal_records) {
   assert.ok(record.temporal_record_id && !temporalIds.has(record.temporal_record_id),
     'Temporal IDs must exist and be unique');
   temporalIds.add(record.temporal_record_id);
-  assert.ok(['UTC','TAI','UT1'].includes(record.time_scale), 'Time scale must be declared');
-  assert.ok(hasExplicitOffset(record.instant), 'Instant must be ISO-8601 with an explicit offset');
+  assert.ok(hasValidUtcInstant(record.instant_utc), 'instant_utc must be a calendar-valid UTC instant ending Z');
+  assert.ok(['UTC','TAI','UT1'].includes(record.source_time_scale), 'Source time scale must be declared');
+  if (record.source_time_scale !== 'UTC') {
+    assert.ok(record.source_scale_reading, 'TAI/UT1 source reading must be retained');
+  }
+  assert.ok(typeof record.leap_second_policy === 'string' && record.leap_second_policy.length > 0,
+    'Leap-second policy is required');
+  assert.ok(record.local_time === null || typeof record.local_time === 'string',
+    'local_time must be a string or explicit null');
+  assert.ok(record.uncertainty === null || typeof record.uncertainty === 'string',
+    'uncertainty must be a string or explicit null');
   assert.ok(record.zone_id, 'A zone ID must be declared for fixture rendering');
-  assert.doesNotThrow(() => new Intl.DateTimeFormat('en', { timeZone: record.zone_id })
-    .format(new Date(record.instant)), `Unknown or unsupported IANA time zone: ${record.zone_id}`);
+  assert.match(record.zone_id, /^[A-Za-z_]+(?:\\/[A-Za-z0-9_+-]+)*$/,
+    'Zone ID must be a region-style IANA identifier, not an offset');
+  let resolvedZone;
+  assert.doesNotThrow(() => {
+    resolvedZone = new Intl.DateTimeFormat('en', { timeZone: record.zone_id }).resolvedOptions().timeZone;
+  }, `Unknown or unsupported IANA time zone: ${record.zone_id}`);
+  assert.equal(resolvedZone.toLowerCase(), record.zone_id.toLowerCase(),
+    `Zone ID must use canonical IANA spelling: ${record.zone_id}`);
   assert.ok(record.source_id, 'Temporal fixture must have provenance');
 }
 
@@ -196,6 +262,9 @@ assert.equal(validLongitude(-180, 'LON_NEG180_POS180'), true, '-180 must be incl
 assert.equal(validLongitude(360, 'LON_0_360'), false, '360 must be excluded from the 0-360 domain');
 assert.equal(validLongitude(0, 'LON_0_360'), true, '0 must be included');
 assert.equal(validLongitude(180, 'UNKNOWN_DOMAIN'), false, 'Unknown longitude domain must be rejected');
+assert.equal(hasValidUtcInstant('2026-02-30T00:00:00Z'), false, 'Calendar-invalid date must be rejected');
+assert.equal(hasValidUtcInstant('2026-11-05T06:42:00+00:00'), false, 'Canonical wire instant requires Z');
+assert.equal(hasValidUtcInstant('2026-11-05T06:42:00Z'), true, 'Valid UTC instant must be accepted');
 
 assert.throws(() => validateSpatialRecord({
   spatial_record_id:'NEGATIVE-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
@@ -214,7 +283,7 @@ assert.throws(() => validateSpatialRecord({
 
 console.log('PROJECT EQUATORIAL ZERO foundation validation: PASS');
 console.log('CSV structure and all 15 baseline identities: PASS');
-console.log('Evidence ledger schema: PASS');
+console.log('Evidence ledger header, row shape, IDs and controlled states: PASS');
 console.log('Typed manifest, HOLD controls and changelog version: PASS');
 console.log(`Synthetic spatial records and semantics: ${fixture.spatial_records.length} PASS`);
 console.log(`Synthetic temporal records and IANA zones: ${fixture.temporal_records.length} PASS`);
