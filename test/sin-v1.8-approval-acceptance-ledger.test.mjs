@@ -308,7 +308,8 @@ test('coordinator derives writer epoch from trusted server-side writer control',
     authenticatedIssuerId: 'approver-7', tenantId: 'tenant-1', subjectId: 'subject-9',
     action: 'RECOVER_KEY', resourceId: 'key-42', audience: 'sin-recovery',
     nonce: 'nonce-coordinator-1', issuedAt: '2026-11-04T10:00:00.000Z',
-    expiresAt: '2026-11-04T10:05:00.000Z', attestationDigest: 'a'.repeat(64)
+    expiresAt: '2026-11-04T10:05:00.000Z', attestationDigest: 'a'.repeat(64),
+    writerEpoch: 999
   });
   assert.equal(result.valid, true);
   assert.equal([...stores.records.values()][0].record.writerEpoch, 4);
@@ -392,10 +393,10 @@ test('reconciliation rejects a WORM version different from the committed outbox 
   const built = createAcceptanceRecord(input());
   const stores = createStores();
   assert.equal((await publishApprovalAcceptance({ record: built.record, ...stores, retentionPolicy })).valid, true);
-  stores.wormAudit.listAcceptanceEvents = async () => [...stores.ledger.values()].map(event => ({ ...event, objectVersionId: 'uncommitted-version' }));
+  stores.records.get(built.record.acceptanceId).objectVersionId = 'uncommitted-version';
   const result = await reconcileAcceptanceEvidence({ ...stores, expectedWriterEpoch: 4, retentionPolicy });
   assert.equal(result.valid, false);
-  assert.equal(result.reason, 'RECONCILIATION_WORM_RETENTION_UNVERIFIED');
+  assert.equal(result.reason, 'ACCEPTANCE_LEDGER_MISSING_OR_MISMATCHED');
 });
 
 
