@@ -269,7 +269,7 @@ export async function reconcileAcceptanceEvidence({ nonceOutboxStore, wormAudit,
     const fence = await nonceOutboxStore.fenceAndDrainWriter({ expectedWriterEpoch });
     if (fence?.fenced !== true || fence.writerEpoch !== expectedWriterEpoch ||
         fence.publishersDrained !== true || fence.retryWorkersDrained !== true || fence.commitTransitionsBlocked !== true ||
-        !fence.barrierEvidence || !id(fence.barrierEvidence.barrierId) ||
+        fence.pendingOutboxCount !== 0 || !fence.barrierEvidence || !id(fence.barrierEvidence.barrierId) ||
         fence.barrierEvidence.writerEpoch !== expectedWriterEpoch ||
         !iso(fence.barrierEvidence.recordedAt) || !id(fence.barrierEvidence.actorId)) {
       return { valid: false, reason: 'WRITER_FENCE_NOT_CONFIRMED' };
