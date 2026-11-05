@@ -1,78 +1,89 @@
 # Coordinate and Time Data Contract
 
-**Contract ID:** PEZ-DATA-001 · **Status:** Draft
+**Contract ID:** PEZ-DATA-001 · **Status:** Draft · **Profile:** PEZ-GEO-1
 
-## Spatial record (required fields)
+## Spatial record
 
 | Field | Type | Rule |
 |---|---|---|
 | spatial_record_id | string | Stable unique identifier |
 | latitude | decimal | Degrees; inclusive range [-90, +90] |
-| longitude | decimal | Degrees; range and endpoint semantics are selected by required longitude_domain_id |
-| longitude_domain_id | enum | Required: `LON_NEG180_POS180` or `LON_0_360`; definitions below |
-| crs_id | string | Explicit authority/code (for example EPSG identifier) |
-| axis_order | enum | Explicitly latitude-longitude or longitude-latitude |
+| longitude | decimal | Canonical longitude in the declared domain |
+| longitude_domain_id | enum | Required: `LON_NEG180_POS180` or `LON_0_360` |
+| original_longitude | decimal/null | Unnormalized source value, if normalization was required |
+| normalization_transformation_id | string/null | Required iff original_longitude is populated and differs from canonical longitude |
+| crs_id | string | PEZ-GEO-1 accepts geographic CRS EPSG:4326 only; coordinate units are degrees |
+| axis_order | enum | Explicitly `latitude-longitude` or `longitude-latitude`; stored fields remain named, never positional |
 | coordinate_epoch | date/decimal/null | Required for time-dependent high-precision coordinates |
-| horizontal_accuracy_m | decimal/null | Metres; null only with an explicit reason |
-| vertical_value_m | decimal/null | Metres; if populated, vertical_type, vertical_positive_direction and vertical_crs_id are required |
-| vertical_type | enum/null | `ELLIPSOIDAL_HEIGHT`, `ORTHOMETRIC_HEIGHT`, or `DEPTH`; required iff vertical_value_m is populated |
-| vertical_positive_direction | enum/null | `UP` for height types or `DOWN` for depth; required iff vertical_value_m is populated |
-| vertical_crs_id | string/null | Required iff vertical_value_m is populated; must identify the vertical reference |
+| horizontal_accuracy_m | decimal/null | Metres; null requires accuracy_note |
+| accuracy_note | string/null | Required when horizontal_accuracy_m is null |
+| vertical_value_m | decimal/null | Metres; requires vertical_type, vertical_positive_direction and vertical_crs_id |
+| vertical_type | enum/null | `ELLIPSOIDAL_HEIGHT`, `ORTHOMETRIC_HEIGHT`, or `DEPTH` |
+| vertical_positive_direction | enum/null | `UP` for height types or `DOWN` for depth |
+| vertical_crs_id | string/null | Identifies the vertical reference |
 | source_id | string | Foreign key to source registry |
-| observed_at | ISO-8601 string/null | Observation instant with explicit `Z` or numeric UTC offset; time scale declared in observed_at_time_scale |
-| observed_at_time_scale | enum/null | `UTC`, `TAI`, or `UT1`; required iff observed_at is populated |
-| valid_from / valid_to | ISO-8601 string/null | Explicit `Z` or numeric UTC offset; both endpoints use valid_time_scale |
-| valid_time_scale | enum/null | `UTC`, `TAI`, or `UT1`; required iff either validity endpoint is populated |
-| transformation_id | string/null | Required for transformed coordinates; stable reference to a versioned transformation definition |
+| observed_at_utc | RFC3339 string/null | UTC wire instant only; explicit `Z` required |
+| observed_at_source_scale | enum/null | `UTC`, `TAI`, or `UT1`; records the scale of the source reading |
+| observed_at_source_reading | string/null | Original TAI/UT1 reading, retained verbatim when source scale is non-UTC |
+| valid_from_utc / valid_to_utc | RFC3339 string/null | UTC wire instants; explicit `Z` required |
+| validity_model | enum | `BOUNDED`, `OPEN_START`, `OPEN_END`, or `UNBOUNDED` |
+| transformation_id | string/null | Required for any coordinate transformation; stable versioned definition |
 
-### Longitude domain registry
+### Longitude domains
 
-- `LON_NEG180_POS180`: canonical interval **[-180, 180)**. -180 is included; +180 is excluded and normalizes to -180 through an explicitly named transformation.
-- `LON_0_360`: canonical interval **[0, 360)**. 0 is included; 360 is excluded and normalizes to 0 through an explicitly named transformation.
-- A producer MUST send a longitude already in the declared canonical interval or provide the original value plus a named normalization transformation. Validators MUST NOT silently normalize values.
-- Domain IDs are independent of CRS axis order. Axis order determines tuple ordering; longitude_domain_id determines longitude value semantics.
+- `LON_NEG180_POS180`: canonical interval **[-180, 180)**.
+- `LON_0_360`: canonical interval **[0, 360)**.
+- The value in `longitude` MUST always be inside its declared canonical interval. Out-of-range source values belong in `original_longitude`; normalization requires a named, versioned `normalization_transformation_id`. Validators never silently normalize.
+- Domain semantics are independent of axis order.
 
-### Vertical value semantics
+### CRS profile
 
-- `ELLIPSOIDAL_HEIGHT` and `ORTHOMETRIC_HEIGHT` use positive-up values.
-- `DEPTH` uses positive-down values.
-- A record with a vertical value but missing or inconsistent type, direction or vertical CRS is invalid. Do not infer a geoid model or vertical datum from a horizontal CRS.
+- PEZ-GEO-1 is deliberately limited to geographic coordinates in EPSG:4326, degrees, with explicit axis-order metadata.
+- Projected coordinates are not accepted in latitude/longitude fields. A future projected profile must define separate easting/northing fields, linear units, projected CRS and transformation rules before use.
+- EPSG:4326 is a geographic CRS; axis order in this project is an explicit serialization choice and must not be inferred from authority axis order.
+- High-precision, time-dependent work requires a separately approved reference-frame profile, coordinate epoch and transformation provenance. PEZ-GEO-1 does not claim survey-grade accuracy.
 
-## Temporal record (required fields)
+### Vertical semantics
+
+- Ellipsoidal and orthometric heights are positive up; depth is positive down.
+- A vertical value without a compatible vertical CRS, type and sign direction is invalid. Do not infer a geoid model or vertical datum from EPSG:4326.
+
+## Temporal record
 
 | Field | Type | Rule |
 |---|---|---|
 | temporal_record_id | string | Stable unique identifier |
-| instant | ISO-8601 string | Include UTC offset or Z; do not use an ambiguous local timestamp |
-| time_scale | enum | UTC, TAI, UT1, or explicitly defined scale |
+| instant_utc | RFC3339 string | Canonical wire representation; explicit `Z`, UTC only |
+| source_time_scale | enum | `UTC`, `TAI`, or `UT1`; describes the original source reading |
+| source_scale_reading | string/null | Required verbatim source reading when source_time_scale is TAI or UT1 |
 | zone_id | IANA identifier/null | Required for jurisdictional civil-time rendering |
-| local_time | string/null | Presentation value; never the sole stored instant |
+| local_time | string/null | Presentation value; never sole stored instant |
 | calendar | string | Explicit calendar system |
-| precision | string | Declared precision; precision is not accuracy |
-| leap_second_policy | string | Explicit handling rule for leap-second-aware systems |
+| precision | string | Declared precision; not accuracy |
+| leap_second_policy | string | Explicit policy for source and conversion handling |
 | source_id | string | Source provenance |
 | uncertainty | string/null | Quantified or qualified uncertainty |
 
 ## Time serialization and interval rules
 
-- All serialized instants use RFC 3339 / ISO-8601 extended form with `Z` or an explicit numeric UTC offset. Naive local timestamps are invalid.
-- Every timestamp has a separately declared time scale. UTC, TAI and UT1 are not interchangeable; conversion requires authoritative leap-second or Earth-orientation data and a versioned conversion method.
-- Validity intervals are half-open: **[valid_from, valid_to)**. The start is inclusive and the end is exclusive.
-- If both endpoints exist, they MUST use the same declared time scale and satisfy `valid_from < valid_to`. Equal or reversed endpoints are rejected. A missing endpoint is allowed only when the dataset's documented model explicitly permits an open interval.
-- Observation time, valid time, ingestion time and publication time are distinct fields and must not be substituted for one another.
+- Wire instants are RFC 3339 UTC strings ending in `Z`. Numeric offsets and naive local timestamps are not accepted in canonical storage.
+- `source_time_scale` records the scale of the source reading; it does not change the meaning of `instant_utc`. TAI/UT1 source readings must be retained in `source_scale_reading` and must not be converted unless authoritative leap-second / IERS Earth-orientation data, version, provenance and conversion method are available.
+- TAI and UT1 are not represented by appending `Z` to their clock readings. Such a reading would be misinterpreted as UTC.
+- Validity intervals are half-open: **[valid_from_utc, valid_to_utc)**.
+- `validity_model` governs null endpoints: BOUNDED requires both; OPEN_START requires null start and finite end; OPEN_END requires finite start and null end; UNBOUNDED requires both null. Dataset documentation must justify any open model.
+- When both endpoints exist, require `valid_from_utc < valid_to_utc`; equality or reversal is invalid.
+- Observation, validity, ingestion and publication times are distinct.
 
-## Coordinate and time validation
+## Validation requirements
 
-- Latitude values outside [-90, +90] are invalid.
-- Longitude values outside the interval selected by longitude_domain_id are invalid; normalization must never be silent.
-- Missing or unknown CRS, axis order, units or longitude domain invalidates the record.
-- Reject vertical values without a compatible vertical type, sign direction and vertical CRS.
-- Reject timestamps without explicit offsets or a declared time scale.
-- Reject validity intervals with mismatched scales, equal endpoints or start after end.
-- Reject transformed coordinates without transformation_id and a resolvable transformation definition.
-- Reject unknown IANA zone identifiers; do not infer legal time from longitude.
+- Reject latitude outside [-90, +90] and longitude outside its selected canonical interval.
+- Reject missing or non-EPSG:4326 CRS under PEZ-GEO-1, unknown axis order or non-degree units.
+- Reject vertical values without compatible type, sign and vertical CRS.
+- Reject invalid calendar dates, non-UTC wire instants, missing source scale and incomplete TAI/UT1 provenance.
+- Reject invalid validity_model/null-endpoint combinations and reversed intervals.
+- Reject transformed coordinates without a resolvable, versioned transformation definition.
+- Reject non-canonical or unknown IANA zone identifiers; never infer legal time from longitude.
 - Preserve original source values and transformation lineage.
-- Apply freshness policies per dataset; never assume all data is real-time.
 
 ## Reference standards
 
@@ -80,12 +91,11 @@
 - IERS Conventions and terrestrial reference systems: https://www.iers.org/
 - ITRF reference frames: https://itrf.ign.fr/
 - IANA Time Zone Database: https://www.iana.org/time-zones
-- NOAA National Geodetic Survey: https://www.ngs.noaa.gov/
+- RFC 3339: https://www.rfc-editor.org/rfc/rfc3339
 
 ## Core distinctions
 
-- Equator = 0° latitude.
-- Greenwich meridian = 0° longitude.
-- International Date Line = conventional date boundary, not a single immutable geodetic meridian.
-- UTC = civil-time reference; TAI and UT1 are different time scales.
-- WGS 84 and ITRF are related global terrestrial reference systems but must not be treated as identical for every high-precision/time-dependent use case.
+- Equator = 0° latitude; Greenwich meridian = 0° longitude.
+- International Date Line is a conventional date boundary, not one immutable geodetic meridian.
+- UTC, TAI and UT1 are distinct time scales.
+- WGS 84 and ITRF are related but not interchangeable for every high-precision/time-dependent use.
