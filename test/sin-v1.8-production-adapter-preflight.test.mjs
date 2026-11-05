@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { preflightProductionAdapters } from "../src/sin/production-adapter-preflight.mjs";
 
-const expectedRetentionPolicy = { approved: true, policyId: "SIN-STAGING-RETENTION-2026-01" };
+const expectedRetentionPolicy = { approved: true, policyId: "SIN-STAGING-RETENTION-2026-01", nonceRetentionMs: 31536000000, maxOutboxLifetimeMs: 2592000000, maxClockSkewMs: 300000, maxFailoverUncertaintyMs: 172800000, safetyMarginMs: 86400000 };
 const expectedCloudTrail = {
   trailArn: "arn:aws:cloudtrail:ap-south-1:111122223333:trail/SIN-ORG-STAGING",
   auditBucketName: "sin-audit-staging",
@@ -203,6 +203,24 @@ test("production metadata is rejected by the staging-only preflight", async () =
   assert.equal(result.ready, false);
 });
 
+
+test("preflight rejects incomplete, unapproved, negative and overflowing expected retention policies", async () => {
+  const invalidPolicies = [
+    { ...expectedRetentionPolicy, approved: false },
+    { ...expectedRetentionPolicy, nonceRetentionMs: undefined },
+    { ...expectedRetentionPolicy, maxOutboxLifetimeMs: 0 },
+    { ...expectedRetentionPolicy, maxClockSkewMs: -1 },
+    { ...expectedRetentionPolicy, maxClockSkewMs: Number.MAX_SAFE_INTEGER, maxFailoverUncertaintyMs: Number.MAX_SAFE_INTEGER },
+  ];
+  for (const retentionPolicy of invalidPolicies) {
+    const result = await preflightProductionAdapters(fixture(), {
+      keyManagement: expectedKeyPin, retentionPolicy, cloudTrail: expectedCloudTrail,
+    });
+    assert.equal(result.ready, false);
+    assert.equal(result.releaseAllowed, false);
+    assert.equal(result.checks.find(check => check.adapter === "nonceStore").nonceRetention.ok, false);
+  }
+});
 
 test("preflight rejects nonce cleanup that is not disabled during retention", async () => {
   const adapters = fixture();
