@@ -4,7 +4,7 @@ from __future__ import annotations
 import csv
 import unittest
 
-from scripts.validate_qqq_1000_catalog import CATALOG_PATH, validate_rows
+from scripts.validate_qqq_1000_catalog import CATALOG_PATH, EXPECTED_COLUMNS, has_valid_header, validate_rows
 
 
 class CatalogueValidationTests(unittest.TestCase):
@@ -15,6 +15,17 @@ class CatalogueValidationTests(unittest.TestCase):
 
     def test_full_catalogue_is_valid(self):
         self.assertEqual(validate_rows(self.rows), [])
+
+    def test_catalogue_header_has_exact_unique_columns(self):
+        with CATALOG_PATH.open(encoding="utf-8", newline="") as handle:
+            header = next(csv.reader(handle))
+        self.assertTrue(has_valid_header(header))
+
+    def test_duplicate_catalogue_header_is_rejected(self):
+        header = list(EXPECTED_COLUMNS)
+        header.append(header[0])
+        self.assertEqual(set(header), EXPECTED_COLUMNS)
+        self.assertFalse(has_valid_header(header))
 
     def test_duplicate_action_id_is_rejected(self):
         rows = [dict(row) for row in self.rows]
