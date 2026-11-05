@@ -387,6 +387,14 @@ export function createDynamoDbNonceOutboxAdapter({
         return { fenced: false, writerEpoch: null };
       }
       const control = await readWriterControl();
+      if (control?.state === 'FENCED' && control.writerEpoch === expectedWriterEpoch + 1 &&
+          control.fenceBarrierId === barrier.barrierEvidence.barrierId) {
+        return {
+          fenced: true, writerEpoch: expectedWriterEpoch, fencingEpoch: expectedWriterEpoch + 1,
+          publishersDrained: true, retryWorkersDrained: true, commitTransitionsBlocked: true,
+          barrierEvidence: barrier.barrierEvidence, alreadyFenced: true
+        };
+      }
       if (control?.state !== 'ACTIVE' || control.writerEpoch !== expectedWriterEpoch) {
         return { fenced: false, writerEpoch: control?.writerEpoch };
       }
