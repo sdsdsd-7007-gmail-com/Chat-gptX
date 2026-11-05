@@ -1,9 +1,9 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.17-draft  
+**Version:** 2.18-draft  
 **Review date:** 2026-11-05  
-**Revision note:** 2.17-draft — 2026-11-05 continuation: canonical proposal serialization, signed evidence provenance/freshness, explicit EXCLUDED test disposition and mandatory 38-case review checklist; production HOLD.  
+**Revision note:** 2.18-draft — 2026-11-05 continuation: QZ-JCS-001 canonical bytes, signed provenance/freshness rules, mandatory 38-case review packet and authorized EXCLUDED disposition evidence; production HOLD.  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
@@ -2431,4 +2431,37 @@ For PR code/design head `723b7e12554e9945ac80e82e1ff6c8bf3fd0221e`:
 - Project QZ ASSD PR run `42005298639`: jobs `127170399934` and `127170400154` each **SUCCESS**, 46/46 on Ubuntu 26.04 and Ubuntu 24.04.
 
 All 38 required acceptance tests remain NOT RUN. PR #8 remains OPEN / UNMERGED. The independent-review milestone remains SKIPPED BY USER INSTRUCTION — NOT PERFORMED; this is not a completed review, trusted policy waiver or release approval. Production remains **HOLD / NOT APPROVED**.
+
+## 14.30 — Canonicalization, provenance and exclusion-record review closure — 2026-11-05
+
+**PR:** #8.  
+**Prior verified design head:** `723b7e12554e9945ac80e82e1ff6c8bf3fd0221e`.  
+**Final register head:** `e8dc6039e4e79386387ab5927d6a5dab629af344`.  
+**Register version:** 2.18-draft.
+
+### 14.30.1 Canonicalization contract
+
+The design now specifies `QZ-JCS-001 v1.0` based on maintained RFC 8785 JCS software. It defines duplicate-key rejection, strict UTF-8/Unicode parsing, NFC-only strings, omitted-vs-null behavior, safe-integer numeric limits, exact-decimal strings, deterministic property/manifest ordering, UTF-8 canonical bytes and identical profile/library use across proposal and mutation services. Any parser/profile/canonical-byte disagreement is DENY before approval or mutation. QZ-TA-T05 includes the corresponding negative cases.
+
+### 14.30.2 Evidence provenance/freshness
+
+Evidence provenance must be backed by a signed envelope from the trusted ingestion service and a versioned publisher/source allowlist. Freshness is checked at decision time against a versioned source/evidence-class maximum-age policy and trusted clock. Missing policy, stale or withdrawn source, provenance mismatch or out-of-window future timestamp causes BLOCK. Caller-supplied provenance is not trusted. This remains a specification; no ingestion service or policy registry is configured.
+
+### 14.30.3 Complete execution and review records
+
+- Review packet now mandates all 24 baseline cases and all 14 approval-specific cases, with no applicability qualifier. RV-005 covers the 14 approval tests; RV-017 verifies the complete 38-ID inventory and exclusion evidence.
+- Execution status vocabulary includes EXCLUDED, distinct from NOT RUN and BLOCKED.
+- EXCLUDED requires decision ID, rationale, trusted approver reference and evidence reference. The 27-column baseline CSV contains these four fields; all 24 baseline rows remain NOT RUN and all exclusion fields remain blank.
+- Duplicate cleanup-evidence field removed; only `cleanup_evidence` remains.
+
+### 14.30.4 Exact-head CI and review status
+
+For final register head `e8dc6039e4e79386387ab5927d6a5dab629af344`:
+
+- Documentation push run `42005461353`, job `127170946854`: **SUCCESS**, 14/14 catalogue tests and 15 Markdown/CSV files checked.
+- Documentation PR run `42005468884`: **SUCCESS**; exact-head job `127170972869` passed 14/14 and checked 15 files; merge-result job `127170973182` passed 14/14 and checked 36 files with the two-parent merge-ref check.
+- Project QZ ASSD PR run `42005468823`: jobs `127170972081` and `127170972821` each **SUCCESS**, 46/46 on Ubuntu 24.04 and Ubuntu 26.04.
+- PR #8 review threads: **47 total, 0 unresolved** at final read. This is not independent human review or release approval.
+
+All 38 required acceptance tests remain NOT RUN. AP-10 independent human review remains SKIPPED BY USER INSTRUCTION — NOT PERFORMED; no independent review, security assurance or trusted policy waiver is claimed. PR #8 remains OPEN / UNMERGED with 72 commits of base drift; no branch refresh or merge was performed. Production remains **HOLD / NOT APPROVED**.
 
