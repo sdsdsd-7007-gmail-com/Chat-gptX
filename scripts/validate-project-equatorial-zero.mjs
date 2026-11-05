@@ -68,6 +68,12 @@ function compareUtcInstants(left, right) {
   return normalizedA === normalizedB ? 0 : normalizedA < normalizedB ? -1 : 1;
 }
 
+
+function requireNonEmptyString(record, key, label) {
+  assert.ok(typeof record[key] === 'string' && record[key].trim().length > 0,
+    `${label} must be a non-empty string`);
+}
+
 function validLatitude(value) {
   return Number.isFinite(value) && value >= -90 && value <= 90;
 }
@@ -255,6 +261,8 @@ for (const record of fixture.temporal_records) {
   assert.ok(record.temporal_record_id && !temporalIds.has(record.temporal_record_id),
     'Temporal IDs must exist and be unique');
   temporalIds.add(record.temporal_record_id);
+  requireNonEmptyString(record, 'calendar', 'Temporal calendar');
+  requireNonEmptyString(record, 'precision', 'Temporal precision');
   assert.ok(hasValidUtcInstant(record.instant_utc), 'instant_utc must be a calendar-valid UTC instant ending Z');
   assert.ok(['UTC','TAI','UT1'].includes(record.source_time_scale), 'Source time scale must be declared');
   if (record.source_time_scale !== 'UTC') {
@@ -291,6 +299,10 @@ assert.equal(compareUtcInstants('2026-11-05T06:42:00.0001Z','2026-11-05T06:42:00
   'Sub-millisecond increasing instants must remain ordered');
 assert.equal(compareUtcInstants('2026-11-05T06:42:00.1Z','2026-11-05T06:42:00.1000Z'), 0,
   'Equivalent fractional representations must compare equal');
+assert.throws(() => requireNonEmptyString({ calendar: null }, 'calendar', 'Temporal calendar'),
+  /Temporal calendar/);
+assert.throws(() => requireNonEmptyString({ precision: '' }, 'precision', 'Temporal precision'),
+  /Temporal precision/);
 
 assert.throws(() => validateSpatialRecord({
   spatial_record_id:'MISSING-TIME-KEY-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
