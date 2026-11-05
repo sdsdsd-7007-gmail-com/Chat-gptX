@@ -37,9 +37,9 @@ QQQ PORTFOLIO GOVERNANCE
 
 ## Complete governed data flow
 
-`SOURCE REGISTRY → INGEST → VALIDATE → NORMALIZE / TRANSFORM → Q-TRUTH / METHOD REVIEW → Q-QUALITY → EVIDENCE LEDGER → VERSIONED RELEASE → MONITOR → CORRECT / ROLLBACK → MARKET X`
+`SOURCE REGISTRY → INGEST → VALIDATE → NORMALIZE / TRANSFORM → Q-TRUTH / METHOD REVIEW → Q-QUALITY → EVIDENCE LEDGER → INDEPENDENT REVIEW → OWNER SIGN-OFF / RELEASE GATE → VERSIONED RELEASE → MONITOR → CORRECT / ROLLBACK → MARKET X`
 
-This is the complete lifecycle. No publication may bypass validation, transformation provenance, review, monitoring or correction controls. The Market X stage consumes only approved, versioned outputs. Evidence status, reviewer disposition and approval status are separate states; a verified record is not automatically approved.
+This is the complete lifecycle. No release may bypass validation, transformation provenance, independent review or owner sign-off. Published outputs remain subject to monitoring and correction controls. The Market X stage consumes only approved, versioned outputs. Evidence status, reviewer disposition and approval status are separate states; a verified record is not automatically approved.
 
 ## Dependency order
 
