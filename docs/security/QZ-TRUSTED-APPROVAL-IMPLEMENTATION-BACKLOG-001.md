@@ -20,9 +20,9 @@ This backlog converts the proposed trusted-approval design into reviewable work 
 | AP-07 | Atomic mutation boundary | Application owner | Re-read current config; validate digest, scope, version, allowlist and base value; no partial write on failure | Transaction tests and fault injection in staging | NOT STARTED |
 | AP-08 | Audit and evidence pipeline | Audit/data owner | Decision records are durable, attributable, time-stamped and minimized; secrets and unnecessary personal data are excluded | Audit schema, retention decision and redaction tests | NOT STARTED |
 | AP-09 | Failure-mode and recovery tests | QA/platform owner | Identity, policy, signing, replay-store and audit-store outages fail closed; recovery is reconciled | Staging test evidence and independent witness | NOT STARTED |
-| AP-10 | Independent security review | Independent reviewer | Reviewer is not an author; findings have severity, evidence and disposition | Review record with exact commit and scope | NOT STARTED |
-| AP-11 | Staging acceptance | QA lead | Relevant baseline QZ-AT tests plus approval-specific negative/concurrency cases pass with retained evidence | Completed execution records | NOT STARTED |
-| AP-12 | Release decision | Release manager and separate approver | All release-blocking findings closed; no BLOCKED or NOT VERIFIED release-gate tests; exact-head CI and authorized staging evidence reviewed; independent review completed; separate authorized approval recorded. No waiver may bypass legal, safety, identity, authorization, evidence-integrity or data-loss gates. | Signed release decision and rollback evidence | NOT STARTED |
+| AP-10 | Independent security review | Independent reviewer | Project disposition: SKIPPED BY USER INSTRUCTION — NOT PERFORMED. This is a project-milestone skip only, not an independent review, security assurance, trusted policy waiver or release approval. Record the residual assurance gap; do not represent the step as completed. | This instruction and the explicit residual-risk record; no review evidence is claimed | SKIPPED BY USER INSTRUCTION — NOT PERFORMED |
+| AP-11 | Staging acceptance | QA lead | Require the complete versioned inventory: QZ-AT-001 through QZ-AT-024 AND QZ-TA-T01 through QZ-TA-T14 (38 unique test IDs). The execution record must contain exactly one disposition per required ID; every PASS must link retained evidence, and every exclusion must have an authorized decision, rationale, approver reference and evidence. Missing, duplicate, unrecognized or silently omitted IDs block acceptance. | Versioned baseline CSV plus this versioned approval test plan; 38-row reconciliation report; per-case evidence or authorized exclusion record; cleanup evidence | NOT STARTED |
+| AP-12 | Release decision | Release manager and separate approver | All release-blocking findings closed; no BLOCKED or NOT VERIFIED release-gate tests; exact-head CI and authorized staging evidence reviewed; the independent-review disposition and any residual assurance gap explicitly disclosed; separate trusted, authorized release approval recorded. The project-level skip of AP-10 is not a trusted policy waiver, does not count as review completion, and cannot itself authorize release. No waiver may bypass legal, safety, identity, authorization, evidence-integrity or data-loss gates. | Signed release decision and rollback evidence | NOT STARTED |
 
 ## Traceability to existing QZ acceptance tests
 
@@ -60,7 +60,7 @@ Use evidence-based counts only:
 - Work packages completed: 0/12 at publication.
 - Work packages independently accepted: 0/12.
 - Baseline staging tests executed: 0/24 at publication.
-- Approval-specific additional tests: scope not yet finalized.
+- Approval-specific additional tests: QZ-TA-T01 through QZ-TA-T14 (14 defined; 0 executed at publication).\n- AP-11 required inventory: 38 IDs (QZ-AT-001–024 plus QZ-TA-T01–T14); all remain NOT RUN until authorized isolated staging.
 - Production release: HOLD.
 
 Do not infer progress from document creation, elapsed time, scheduled task start, or workflow request acceptance. Record dated observations with commit SHA and evidence references before drawing progress-over-time graphs.
