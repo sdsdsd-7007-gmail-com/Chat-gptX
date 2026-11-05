@@ -397,7 +397,8 @@ Only a trusted approval service or authorized human process may set `APPROVED`. 
 
 ### Execution and recovery state machine
 
-`QUEUED → RUNNING → SUCCEEDED | FAILED_RETRYABLE | FAILED_FINAL | RECONCILIATION_REQUIRED`
+`QUEUED → RUNNING → INVOCATION_PENDING → SUCCEEDED | FAILED_RETRYABLE | FAILED_FINAL | RECONCILIATION_REQUIRED`  
+`FAILED_RETRYABLE → QUEUED` is permitted only when non-application is established or the target's durable idempotency contract makes same-ID retry safe; `RECONCILIATION_REQUIRED` is not automatically retryable.
 
 The outbox worker claims work with a bounded lease and monotonically increasing fencing token, using compare-and-set on the durable execution record. Before calling A3 it durably records `INVOCATION_PENDING` against the same execution ID. It passes that execution ID as the idempotency key and records the result against that ID only if its fencing token is still current. Where A3 and the execution ledger share a transactional store, mutation and result recording must commit atomically. For an external target, the adapter must durably deduplicate by execution ID and expose an authoritative result lookup by that ID. A retry must reuse the same execution ID and full request digest; it must never mint a new idempotency key for the same approval. If the target cannot guarantee idempotent application and reliable result lookup, the operation is BLOCKED from automatic retry and requires reconciliation.
 
