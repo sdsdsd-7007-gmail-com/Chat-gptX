@@ -15,6 +15,10 @@ project:
   canonical_branch: feature/project-equatorial-zero-foundation-v1
   source_baseline:
     - file: الاستوائي.pdf
+      repository_path: null
+      source_revision: "NOT_AVAILABLE — original source is an earlier conversation attachment, not tracked in this repository"
+      source_digest: "NOT_AVAILABLE — source bytes are not currently accessible in this repository revision"
+      reproducibility_status: "BLOCKED_PENDING_SOURCE_REATTACHMENT_AND_SHA256"
       interpretation: "Four master domains, integrated Earth framing, original 15 strategic units"
       completeness: "Does not define a complete geospatial/time implementation model"
   compatibility:
