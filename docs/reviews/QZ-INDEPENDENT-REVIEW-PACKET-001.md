@@ -2,14 +2,14 @@
 
 **Status:** PREPARED — NOT REVIEWED  
 **Date prepared:** 2026-11-01  
-**Applies to:** QZ-AUTO-MCR-001 v1.4-draft and QZ-AT-EXECUTION-RECORD-001.csv  
+**Applies to:** QZ-AUTO-MCR-001 v2.13-draft (scope reference; verify the exact immutable commit SHA if any review is authorized) and `docs/evidence/QZ-AT-EXECUTION-RECORD-001.csv` containing QZ-AT-001 through QZ-AT-024.  
 **Purpose:** Enable a qualified reviewer, independent of the change author, to perform a bounded review and record evidence. This packet is not an approval.
 
 ## 1. Review scope
 
 Review the documentation and proposed staging controls for:
 - accuracy and traceability of the master register;
-- completeness and testability of QZ-AT-001 through QZ-AT-024;
+- completeness and testability of all 24 baseline tests QZ-AT-001 through QZ-AT-024, plus the 14 approval-specific cases QZ-TA-T01 through QZ-TA-T14 where applicable;
 - evidence provenance, freshness, retention and data minimization;
 - reviewer identity, approval scope, expiry, revocation and replay controls;
 - safe staging boundaries and production separation;
@@ -38,7 +38,7 @@ For each item select PASS, FAIL, BLOCKED, NOT APPLICABLE, or NOT REVIEWED and ci
 | RV-001 | Is the reviewed commit SHA exact and immutable for this review? | NOT REVIEWED | |
 | RV-002 | Are all claims in the register supported by dated, inspectable evidence? | NOT REVIEWED | |
 | RV-003 | Are historical results clearly distinguished from current-head results? | NOT REVIEWED | |
-| RV-004 | Are all 23 baseline acceptance tests specific, observable and reproducible? | NOT REVIEWED | |
+| RV-004 | Are all 24 baseline acceptance tests (QZ-AT-001 through QZ-AT-024) specific, observable and reproducible? | NOT REVIEWED | |
 | RV-005 | Are test fixtures synthetic or explicitly approved and minimized? | NOT REVIEWED | |
 | RV-006 | Are invalid, stale, duplicate and unprovenanced inputs handled safely? | NOT REVIEWED | |
 | RV-007 | Are approvals bound to exact content, target, base version and environment? | NOT REVIEWED | |
@@ -85,4 +85,4 @@ Record each finding with a unique ID, severity, affected component, reproducible
 
 ## Change record
 
-Prepared a reusable independent-review checklist and finding template. No review was performed, no reviewer was appointed, and no approval was granted.
+Prepared a reusable independent-review checklist and finding template. The project has since marked the independent-review milestone SKIPPED BY USER INSTRUCTION — NOT PERFORMED. This packet remains unused; no review was performed, no reviewer was appointed, and no approval was granted.
