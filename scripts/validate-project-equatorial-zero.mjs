@@ -245,7 +245,7 @@ for (const record of fixture.temporal_records) {
   assert.ok(record.uncertainty === null || typeof record.uncertainty === 'string',
     'uncertainty must be a string or explicit null');
   assert.ok(record.zone_id, 'A zone ID must be declared for fixture rendering');
-  assert.match(record.zone_id, /^[A-Za-z_]+(?:\\/[A-Za-z0-9_+-]+)*$/,
+  assert.match(record.zone_id, /^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)*$/,
     'Zone ID must be a region-style IANA identifier, not an offset');
   let resolvedZone;
   assert.doesNotThrow(() => {
