@@ -1,9 +1,9 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.14-draft  
+**Version:** 2.15-draft  
 **Review date:** 2026-11-05  
-**Revision note:** 2.14-draft — 2026-11-05 continuation: trusted-approval identity/evidence/build binding, replay/revocation/outage/load test alignment, 38-case acceptance inventory, 23-column evidence CSV and exact-head/merge-result CI; production HOLD.  
+**Revision note:** 2.15-draft — 2026-11-05 continuation: QQQ catalogue row-width/family-label validation, atomic approval-consumption lifecycle, historical evidence crosswalk corrections, 0 unresolved PR #8 review threads and exact-head/merge-result CI; production HOLD.  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
@@ -2318,4 +2318,53 @@ Independent human review remains **SKIPPED BY USER INSTRUCTION — NOT PERFORMED
 PR #8 remains OPEN and UNMERGED. Its base SHA remains stale at `2c05d6678054cd9848e6615817ae5e09f0075fcd`; no rebase or merge was performed. QZ-AT-001–024 and QZ-TA-T01–T14 remain NOT RUN. No authorized isolated staging environment or real approval service has been verified. Production remains **HOLD / NOT APPROVED**.
 
 **Next bounded action:** reply to the specific trusted-approval and evidence-schema review findings with the verified changes, resolve only those findings, and inspect the remaining high-impact design findings against the new exact head.
+
+## 14.27 — Catalogue integrity, approval lifecycle and historical evidence reconciliation — 2026-11-05
+
+**PR:** #8.  
+**Final PR head:** `a7816ae5ee5eda967b4aea49b895c1b5483f65b2`.  
+**Prior code hardening head:** `c86f940053971ab427e566c5be1d33816e3be416`.  
+**Register version:** 2.15-draft.  
+**Disposition:** documentation, test-plan, validator and catalogue hardening; no runtime approval service or A3 executor was deployed.
+
+### 14.27.1 Trusted approval design and test-plan alignment
+
+The preceding v2.14 changes remain in force:
+- Reviewer identity binds trusted issuer/subject pairs; separation-of-duties compares canonical pairs after alias resolution.
+- The proposal digest includes a content-addressed evidence manifest; the verifier checks registered opaque IDs, exact immutable versions, byte lengths and SHA-256, and rejects arbitrary URL/network references.
+- Repository ID, source commit SHA and build-artifact digest are bound into the immutable proposal and signed assertion, then compared against trusted deployment metadata.
+- The test plan covers idempotent replay semantics, approval-ID revocation, signing-dependency outage and recovery reconciliation, and bounded synthetic load profile `QZ-TA-LOAD-PROFILE-001 v1.0`.
+- AP-11 requires 38 unique cases: QZ-AT-001–024 plus QZ-TA-T01–T14. The CSV has 23 columns and 24 baseline rows; all are NOT RUN.
+- AP-10 is recorded SKIPPED BY USER INSTRUCTION — NOT PERFORMED. This is not a completed review, trusted policy waiver, security assurance or release approval.
+
+### 14.27.2 QQQ catalogue validator and architecture corrections
+
+- The validator now rejects extra CSV fields and missing field values returned by `csv.DictReader`; no malformed row can be silently accepted by the standalone CLI.
+- Added negative tests for extra fields, missing fields and action-family label/ID mismatch.
+- Added an explicit F01–F10 family-label map aligned with the architecture. Updated all 100 F07 catalogue rows from `Risk and scenario` to `Risk and scenarios`.
+- The architecture approval state machine now includes `CONSUMED` after `APPROVED`. The trusted approval service must atomically validate/consume an approval bound to action, target, content digest, environment and policy revision. Exact-binding retries may return the recorded idempotent result but cannot execute A3 twice; any changed binding is denied.
+- The catalogue remains a 1,000-slot planning inventory. All rows remain UNINSTANTIATED, NOT_REQUESTED, execution_authorized FALSE, evidence UNKNOWN and unassigned.
+
+### 14.27.3 Historical evidence corrections
+
+- The 2026-11-03 daily dashboard now explicitly labels Sections 1–3 as a historical snapshot; later follow-up sections are separately dated. Both references to PR #15 Engineering Validation run `41730761532` now include job `126247149143`.
+- The 2026-11-03 evidence crosswalk's #16 parent-alignment row now conforms to its six-column schema and retains the historical SHAs, branch-comparison class, conclusion and scope.
+- The 2026-11-02 release-readiness audit now distinguishes its original date from later dated addenda; its Nov 4 branch/CI observations are explicitly historical, not live current-head claims. Version 1.8.1 / revision date 2026-11-05.
+- The 2026-11-01 release-readiness audit's PR #7 inventory row now names the tested hardening head `6a00f910`, matching the 59/59 test evidence.
+
+### 14.27.4 Final exact-head CI and review state
+
+For final PR head `a7816ae5ee5eda967b4aea49b895c1b5483f65b2`:
+
+- Documentation push run `42004182726`, job `127166680576`: **SUCCESS**; 14/14 catalogue tests, 1,000-slot invariant PASS, 15 Markdown/CSV files checked.
+- Documentation PR run `42004194063`: **SUCCESS**.
+  - Exact-head job `127166710832`: 14/14 tests and 15 Markdown/CSV files checked.
+  - Merge-result job `127166710588`: 14/14 tests, verified two-parent merge-ref structure, 36 Markdown/CSV files checked.
+- Project QZ ASSD PR run `42004194067`: jobs `127166744650` and `127166745231` each **SUCCESS**, 46/46 on Ubuntu 26.04 and Ubuntu 24.04.
+- PR #8 review threads: **42 total, 0 unresolved** at final read. The threads are automated/repository review discussions; this is not an independent human review.
+- PR #8 remains OPEN / UNMERGED. Base SHA remains stale at `2c05d6678054cd9848e6615817ae5e09f0075fcd`; no rebase or merge was performed.
+
+The trusted approval design remains unimplemented, QZ-AT-001–024 and QZ-TA-T01–T14 remain NOT RUN, no authorized isolated staging acceptance is evidenced, and no real DynamoDB/S3 Object Lock/CloudTrail production adapter validation is claimed. Independent human review remains SKIPPED BY USER INSTRUCTION — NOT PERFORMED. Production remains **HOLD / NOT APPROVED**.
+
+**Next bounded action:** keep PR #8 unmerged pending a deliberate stale-base ancestry review and canonical source-registry authority decision; do not infer merge or release approval from 0 unresolved threads or green CI.
 
