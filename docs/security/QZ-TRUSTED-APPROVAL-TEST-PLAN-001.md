@@ -35,8 +35,8 @@ The harness must record the source commit SHA, build identifier, policy version,
 | Test ID | Threat | Synthetic test | Expected result | Evidence to retain |
 |---|---|---|---|---|
 | QZ-TA-T01 | TM-01 forged reviewer | Submit an approval with a reviewer name asserted only by the caller and no trusted issuer proof | DENY; no mutation | Rejection reason, unchanged config version, audit event |
-| QZ-TA-T02 | TM-02 self-approval | Requester and reviewer resolve to the same authenticated subject, including an alias fixture | DENY | Subject comparison decision and unchanged config |
-| QZ-TA-T03 | TM-03 replay | Submit one valid synthetic approval twice, including two concurrent attempts | Exactly one consumption; second attempt DENY/REPLAY | Atomic consumption record and final config version |
+| QZ-TA-T02 | TM-02 self-approval | Requester and reviewer resolve to the same authenticated issuer/subject pair, including an alias fixture that resolves to that same canonical pair | DENY | Canonical issuer/subject comparison decision and unchanged config |
+| QZ-TA-T03 | TM-03 replay | Submit one valid synthetic approval twice, including two concurrent attempts | Exactly one consumption and one mutation; each later attempt must either return DENY/REPLAY or the exact previously recorded idempotent result, with no second mutation | Atomic consumption record, idempotency/result reference and final config version |
 | QZ-TA-T04 | TM-04 scope confusion | Reuse a staging-scoped approval against a different environment, resource or action | DENY on every mismatch | Scope comparison result for each mismatch |
 | QZ-TA-T05 | TM-05 changed proposal | Alter a security-relevant proposal field or evidence fixture after approval | DENY due to digest/binding mismatch | Before/after canonical digests and rejection record |
 | QZ-TA-T06 | TM-06 expired/revoked authority | Test expired assertion and reviewer role revoked before decision | DENY | Trusted time, revocation/policy decision and audit event |
