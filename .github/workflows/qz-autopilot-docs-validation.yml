@@ -67,7 +67,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_MERGE_SHA"
-          parent_count="$(git rev-list --parents -n 1 HEAD | awk '{print NF - 1}')"
+          parent_count="$(git cat-file -p HEAD | awk '$1 == "parent" { count++ } END { print count + 0 }')"
           test "$parent_count" -eq 2
       - name: Validate QQQ 1,000-slot catalogue invariants on merge result
         run: python3 scripts/validate_qqq_1000_catalog.py
