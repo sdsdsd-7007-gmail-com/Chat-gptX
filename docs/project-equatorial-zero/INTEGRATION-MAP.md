@@ -35,9 +35,11 @@ QQQ PORTFOLIO GOVERNANCE
 7. Every interface declares schema version, owner, data classification, retention, freshness, error handling and rollback.
 8. No direct production connection is enabled by this design.
 
-## Data flow
+## Complete governed data flow
 
-`SOURCE REGISTRY → Q-TRUTH → PEZ NORMALIZATION → Q-QUALITY → EVIDENCE LEDGER → VERSIONED RELEASE → MARKET X`
+`SOURCE REGISTRY → INGEST → VALIDATE → NORMALIZE / TRANSFORM → Q-TRUTH / METHOD REVIEW → Q-QUALITY → EVIDENCE LEDGER → VERSIONED RELEASE → MONITOR → CORRECT / ROLLBACK → MARKET X`
+
+This is the complete lifecycle. No publication may bypass validation, transformation provenance, review, monitoring or correction controls. The Market X stage consumes only approved, versioned outputs.
 
 ## Dependency order
 
