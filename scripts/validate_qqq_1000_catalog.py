@@ -40,6 +40,15 @@ def has_valid_header(fieldnames: list[str] | None) -> bool:
     )
 
 
+
+def read_catalogue_rows(handle) -> list[dict[str, str]]:
+    """Read the catalogue with strict CSV quoting and its exact header schema."""
+    reader = csv.DictReader(handle, strict=True)
+    if not has_valid_header(reader.fieldnames):
+        raise ValueError("catalogue columns do not match the required schema")
+    return list(reader)
+
+
 def validate_rows(rows: Iterable[Mapping[str, str]]) -> list[str]:
     records = list(rows)
     errors: list[str] = []
@@ -113,12 +122,13 @@ def main() -> int:
     if not CATALOG_PATH.is_file():
         print(f"FAIL: catalogue not found: {CATALOG_PATH}", file=sys.stderr)
         return 1
-    with CATALOG_PATH.open(encoding="utf-8", newline="") as handle:
-        reader = csv.DictReader(handle)
-        if not has_valid_header(reader.fieldnames):
-            print("FAIL: catalogue columns do not match the required schema", file=sys.stderr)
-            return 1
-        errors = validate_rows(reader)
+    try:
+        with CATALOG_PATH.open(encoding="utf-8", newline="") as handle:
+            rows = read_catalogue_rows(handle)
+    except (csv.Error, ValueError) as exc:
+        print(f"FAIL: {exc}", file=sys.stderr)
+        return 1
+    errors = validate_rows(rows)
     if errors:
         for error in errors:
             print(f"FAIL: {error}", file=sys.stderr)
