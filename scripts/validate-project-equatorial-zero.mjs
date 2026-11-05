@@ -55,7 +55,7 @@ function yamlScalar(text, key, indent = 2) {
 }
 
 function compareUtcInstants(left, right) {
-  const pattern = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\\.(\d+))?Z$/;
+  const pattern = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d+))?Z$/;
   const a = left.match(pattern);
   const b = right.match(pattern);
   assert.ok(a && b, 'UTC instant comparison requires canonical timestamps');
