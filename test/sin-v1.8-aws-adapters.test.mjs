@@ -191,6 +191,10 @@ test('DynamoDB transaction atomically writes issuer nonce plus outbox with curre
   assert.equal(fenced.fenced, true);
   assert.equal(fenced.writerEpoch, 4);
   assert.equal(fenced.fencingEpoch, 5);
+  const repeatedFence = await adapter.fenceAndDrainWriter({ expectedWriterEpoch: 4 });
+  assert.equal(repeatedFence.fenced, true);
+  assert.equal(repeatedFence.alreadyFenced, true);
+  assert.equal(repeatedFence.fencingEpoch, 5);
   assert.equal((await adapter.getCurrentWriterEpoch()).trusted, false);
   assert.equal((await adapter.markLedgerCommitted({
     acceptanceId: a.acceptanceId, eventDigest: 'c'.repeat(64),
