@@ -61,7 +61,7 @@ All 16 open PRs returned by the live repository listing are included. SHA values
 | #15 documentation-updated Engineering Validation | `d0e5874942f245622cb8aeff766b2f4594b4b840` | CI EXECUTION | Run `41713477748`, job `126187312680` | SUCCESS | Disposable PostgreSQL 18.6 migration and smoke tests |
 | #15 independent review | — | REVIEW EVIDENCE | — | NOT OBTAINED | No submitted independent review or qualified reviewer identity supplied |
 | #16 exact-head checks | `ef6ebccbb46084940fc5a8bf71e00443332ae480` | CI EXECUTION | Runs `41649224912` and `41649224934` | SUCCESS (reported) | Catalogue and engineering workflows; historical exact-head association |
-| #16 parent alignment | Compare to #15 current head | NOT ALIGNED | 50 ahead / 4 behind |
+| #16 parent alignment | #15: `d0e5874942f245622cb8aeff766b2f4594b4b840`; #16: `ef6ebccbb46084940fc5a8bf71e00443332ae480` | BRANCH COMPARISON | — | NOT ALIGNED | 50 commits ahead / 4 behind; merge base `9418a586f6e48d3653ee3f24e71486a7872038be` |
 
 The RLS catalog assertion covers 18 tenant-scoped tables and requires RLS + FORCE RLS, exactly one expected policy, all-command policy semantics, and tenant-function references in USING and WITH CHECK. Passing CI is not an independent security review or a test of the actual identity provider/pooler/gateway.
 
