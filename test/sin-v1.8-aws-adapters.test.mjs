@@ -146,6 +146,7 @@ test('DynamoDB transaction atomically writes issuer nonce plus outbox with curre
     publisherBarrier: {
       fenceAndDrainWriter: async () => ({
         publishersDrained: true, retryWorkersDrained: true, commitTransitionsBlocked: true,
+        pendingOutboxCount: 0,
         barrierEvidence: {
           barrierId: 'barrier-4', writerEpoch: 4, actorId: 'operator-1',
           recordedAt: '2026-11-04T10:00:00.000Z'
