@@ -32,7 +32,7 @@ Use a server-side authorization boundary between proposal generation and configu
 
 1. **Proposal service** creates an immutable proposal with canonical content, proposal ID, authenticated requester issuer and stable subject from the trusted identity provider, exact base configuration version, target environment, permitted path/value, evidence references and content digest. The requester issuer/subject are part of the canonical proposal digest and cannot be supplied or changed by the model/client.
 2. **Identity provider** authenticates the requester and reviewer using the organization's approved authentication mechanism. The application must not accept either identity merely because it appears in a JSON body. Resolve aliases to the same canonical issuer/subject principal before applying separation-of-duties rules.
-3. **Authorization policy service** checks role, scope, separation of duties, environment, policy version and current authorization state. Compare the proposal's authenticated requester issuer/subject with the reviewer's authenticated issuer/subject; deny when they identify the same principal, including aliases.
+3. **Authorization policy service** checks role, scope, separation of duties, environment, policy version and current authorization state. Compare the proposal's authenticated requester issuer/subject pair with the reviewer's authenticated reviewer issuer/subject pair after trusted alias resolution; deny when the canonical pairs identify the same principal. Do not compare subject strings alone across issuers, and do not accept issuer or subject values supplied by the caller as proof of identity.
 4. **Approval service** records an approval over the exact proposal digest, repository/build identity, target environment, config version and action scope. Prefer a signed, short-lived approval assertion issued by a trusted service.
 5. **Replay and revocation control** checks a unique approval ID/nonce, expiry, revocation state and one-time consumption in durable storage. A retry must be idempotent and must not apply the same approval twice.
 6. **Mutation service** re-reads the authoritative configuration, verifies the signed assertion and every bound field, re-checks the allowlist and base value, then applies the change atomically.
@@ -44,7 +44,7 @@ A trusted approval assertion should bind, at minimum:
 - issuer and audience;
 - unique approval ID;
 - authenticated requester issuer/subject bound into the immutable proposal digest;
-- authenticated reviewer subject and authorized role/scope, distinct from the canonical requester principal;
+- authenticated reviewer issuer and subject, plus authorized role/scope, distinct from the canonical requester issuer/subject principal;
 - proposal ID and canonical proposal digest;
 - exact base configuration version;
 - exact target environment and resource;
