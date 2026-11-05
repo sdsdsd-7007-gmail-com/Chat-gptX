@@ -2,6 +2,15 @@
 
 **Status:** Source-derived mapping; no action is approved by this crosswalk.
 
+## Canonical source identity
+
+- **File:** `QQQ_EXPANSION_1000_ACTION_REGISTER.csv`
+- **Library version:** `1`
+- **Library artifact ID:** `libfile_7abfb642ae9c819197a5314cd3254576`
+- **File reference:** `turn61file0`
+- **Observed modified timestamp:** 2026-11-02T13:45:22.519508+00:00
+- **Register type:** QQQ expansion action register / governance planning template
+
 | Existing source identity | Canonical PEZ identity | Treatment |
 |---|---|---|
 | "المشروع الاستوائي" / "الاستوائي" | PEZ-001 | Historical project title retained as an alias/source label |
@@ -12,7 +21,7 @@
 
 ## Evidence from the QQQ action register
 
-The QQQ expansion register contains records for ZP-09 / "Grip N Zero and GeoTime", including:
+The source register file and version above contain records for ZP-09 / "Grip N Zero and GeoTime", including:
 - QQQ-EXP-0411: synthesize findings with explicit confidence labels.
 - QQQ-EXP-0412: compare methods and competing explanations.
 - QQQ-EXP-0421: rank alternatives with transparent criteria.
