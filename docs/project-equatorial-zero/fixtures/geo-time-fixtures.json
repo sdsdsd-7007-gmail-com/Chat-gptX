@@ -22,7 +22,10 @@
       "valid_from": null,
       "valid_to": null,
       "valid_time_scale": null,
-      "transformation_id": null
+      "transformation_id": null,
+      "validity_model": "UNBOUNDED",
+      "original_longitude": null,
+      "normalization_transformation_id": null
     },
     {
       "spatial_record_id": "PEZ-LOC-GRN-001",
@@ -44,7 +47,10 @@
       "valid_from": null,
       "valid_to": null,
       "valid_time_scale": null,
-      "transformation_id": null
+      "transformation_id": null,
+      "validity_model": "UNBOUNDED",
+      "original_longitude": null,
+      "normalization_transformation_id": null
     },
     {
       "spatial_record_id": "PEZ-LOC-QUI-001",
@@ -66,45 +72,68 @@
       "valid_from": null,
       "valid_to": null,
       "valid_time_scale": null,
-      "transformation_id": null
+      "transformation_id": null,
+      "validity_model": "UNBOUNDED",
+      "original_longitude": null,
+      "normalization_transformation_id": null
     }
   ],
   "temporal_records": [
     {
       "temporal_record_id": "PEZ-TIME-UTC-001",
-      "instant": "2026-11-05T06:42:00Z",
       "time_scale": "UTC",
       "zone_id": "Etc/UTC",
       "calendar": "gregory",
       "precision": "minute",
-      "source_id": "SYNTHETIC-FIXTURE"
+      "source_id": "SYNTHETIC-FIXTURE",
+      "instant_utc": "2026-11-05T06:42:00Z",
+      "source_time_scale": "UTC",
+      "source_scale_reading": null,
+      "leap_second_policy": "UTC input; preserve leap-second provenance; no TAI/UT1 conversion in this fixture",
+      "local_time": null,
+      "uncertainty": null
     },
     {
       "temporal_record_id": "PEZ-TIME-KLA-001",
-      "instant": "2026-11-05T06:42:00Z",
       "time_scale": "UTC",
       "zone_id": "Africa/Kampala",
       "calendar": "gregory",
       "precision": "minute",
-      "source_id": "SYNTHETIC-FIXTURE"
+      "source_id": "SYNTHETIC-FIXTURE",
+      "instant_utc": "2026-11-05T06:42:00Z",
+      "source_time_scale": "UTC",
+      "source_scale_reading": null,
+      "leap_second_policy": "UTC input; preserve leap-second provenance; no TAI/UT1 conversion in this fixture",
+      "local_time": null,
+      "uncertainty": null
     },
     {
       "temporal_record_id": "PEZ-TIME-LON-001",
-      "instant": "2026-11-05T06:42:00Z",
       "time_scale": "UTC",
       "zone_id": "Europe/London",
       "calendar": "gregory",
       "precision": "minute",
-      "source_id": "SYNTHETIC-FIXTURE"
+      "source_id": "SYNTHETIC-FIXTURE",
+      "instant_utc": "2026-11-05T06:42:00Z",
+      "source_time_scale": "UTC",
+      "source_scale_reading": null,
+      "leap_second_policy": "UTC input; preserve leap-second provenance; no TAI/UT1 conversion in this fixture",
+      "local_time": null,
+      "uncertainty": null
     },
     {
       "temporal_record_id": "PEZ-TIME-QUI-001",
-      "instant": "2026-11-05T06:42:00Z",
       "time_scale": "UTC",
       "zone_id": "America/Guayaquil",
       "calendar": "gregory",
       "precision": "minute",
-      "source_id": "SYNTHETIC-FIXTURE"
+      "source_id": "SYNTHETIC-FIXTURE",
+      "instant_utc": "2026-11-05T06:42:00Z",
+      "source_time_scale": "UTC",
+      "source_scale_reading": null,
+      "leap_second_policy": "UTC input; preserve leap-second provenance; no TAI/UT1 conversion in this fixture",
+      "local_time": null,
+      "uncertainty": null
     }
   ]
 }
