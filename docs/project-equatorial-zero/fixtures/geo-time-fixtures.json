@@ -82,7 +82,7 @@
     {
       "temporal_record_id": "PEZ-TIME-UTC-001",
       "time_scale": "UTC",
-      "zone_id": "Etc/UTC",
+      "zone_id": "UTC",
       "calendar": "gregory",
       "precision": "minute",
       "source_id": "SYNTHETIC-FIXTURE",
