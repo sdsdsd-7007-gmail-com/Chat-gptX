@@ -55,7 +55,7 @@ function yamlScalar(text, key, indent = 2) {
 }
 
 function compareUtcInstants(left, right) {
-  const pattern = /^(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2})(?:\\.(\\d+))?Z$/;
+  const pattern = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\\.(\d+))?Z$/;
   const a = left.match(pattern);
   const b = right.match(pattern);
   assert.ok(a && b, 'UTC instant comparison requires canonical timestamps');
@@ -320,7 +320,8 @@ assert.throws(() => validateSpatialRecord({
 assert.throws(() => validateSpatialRecord({
   spatial_record_id:'INTERVAL-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
   crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic negative test',
-  valid_from_utc:'2026-11-06T00:00:00Z', valid_to_utc:'2026-11-05T00:00:00Z', validity_model:'BOUNDED'
+  valid_from_utc:'2026-11-06T00:00:00Z', valid_to_utc:'2026-11-05T00:00:00Z', validity_model:'BOUNDED',
+  observed_at_utc:null, observed_at_source_scale:null, observed_at_source_reading:null
 }), /Validity interval/);
 assert.throws(() => validateSpatialRecord({
   spatial_record_id:'TRANSFORM-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
