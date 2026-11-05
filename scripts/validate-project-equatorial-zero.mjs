@@ -278,7 +278,7 @@ assert.throws(() => validateSpatialRecord({
 }), /Validity interval/);
 assert.throws(() => validateSpatialRecord({
   spatial_record_id:'TRANSFORM-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
-  crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic negative test', is_transformed:true
+  crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic negative test', validity_model:'UNBOUNDED', is_transformed:true
 }), /transformation_id/);
 
 console.log('PROJECT EQUATORIAL ZERO foundation validation: PASS');
