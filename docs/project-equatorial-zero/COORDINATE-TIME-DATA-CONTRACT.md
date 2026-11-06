@@ -27,7 +27,7 @@
 | observed_at_source_reading | string/null | Original TAI/UT1 reading, retained verbatim when source scale is non-UTC |
 | valid_from_utc / valid_to_utc | RFC3339 string/null | UTC wire instants; explicit `Z` required |
 | validity_model | enum | `BOUNDED`, `OPEN_START`, `OPEN_END`, or `UNBOUNDED` |
-| transformation_id | string/null | Required for any coordinate transformation; stable versioned definition |
+| is_transformed | boolean | Required explicit transformation status; true requires transformation_id |\n| transformation_id | string/null | Required for any coordinate transformation; stable versioned definition |
 
 ### Longitude domains
 
