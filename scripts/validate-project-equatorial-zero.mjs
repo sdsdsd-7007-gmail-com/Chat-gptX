@@ -339,7 +339,7 @@ assert.throws(() => validateSpatialRecord({
 assert.throws(() => validateSpatialRecord({
   spatial_record_id:'STRING-ACCURACY-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
   crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', horizontal_accuracy_m:'5',
-  accuracy_note:'Must not override invalid numeric type', validity_model:'UNBOUNDED',, is_transformed:false
+  accuracy_note:'Must not override invalid numeric type', validity_model:'UNBOUNDED', is_transformed:false
   observed_at_utc:null, observed_at_source_scale:null, observed_at_source_reading:null,
   valid_from_utc:null, valid_to_utc:null
 }), /Horizontal accuracy must be a finite number/);
@@ -347,19 +347,19 @@ assert.throws(() => validateSpatialRecord({
   spatial_record_id:'NEGATIVE-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
   crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic negative test',
   vertical_value_m:12, vertical_type:'DEPTH', vertical_positive_direction:'UP', vertical_crs_id:'TEST',
-  validity_model:'UNBOUNDED', observed_at_utc:null, observed_at_source_scale:null,, is_transformed:false
+  validity_model:'UNBOUNDED', observed_at_utc:null, observed_at_source_scale:null, is_transformed:false
   observed_at_source_reading:null, valid_from_utc:null, valid_to_utc:null
 }), /Vertical sign direction/);
 assert.throws(() => validateSpatialRecord({
   spatial_record_id:'FRACTION-INTERVAL-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
   crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic negative test',
-  valid_from_utc:'2026-11-05T06:42:00.0002Z', valid_to_utc:'2026-11-05T06:42:00.0001Z', validity_model:'BOUNDED',, is_transformed:false
+  valid_from_utc:'2026-11-05T06:42:00.0002Z', valid_to_utc:'2026-11-05T06:42:00.0001Z', validity_model:'BOUNDED', is_transformed:false
   observed_at_utc:null, observed_at_source_scale:null, observed_at_source_reading:null
 }), /Validity interval/);
 assert.throws(() => validateSpatialRecord({
   spatial_record_id:'INTERVAL-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
   crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic negative test',
-  valid_from_utc:'2026-11-06T00:00:00Z', valid_to_utc:'2026-11-05T00:00:00Z', validity_model:'BOUNDED',, is_transformed:false
+  valid_from_utc:'2026-11-06T00:00:00Z', valid_to_utc:'2026-11-05T00:00:00Z', validity_model:'BOUNDED', is_transformed:false
   observed_at_utc:null, observed_at_source_scale:null, observed_at_source_reading:null
 }), /Validity interval/);
 assert.throws(() => validateSpatialRecord({
