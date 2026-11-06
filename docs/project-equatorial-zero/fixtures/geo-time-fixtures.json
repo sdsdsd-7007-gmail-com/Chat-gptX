@@ -25,7 +25,8 @@
       "transformation_id": null,
       "validity_model": "UNBOUNDED",
       "original_longitude": null,
-      "normalization_transformation_id": null
+      "normalization_transformation_id": null,
+      "is_transformed": false
     },
     {
       "spatial_record_id": "PEZ-LOC-GRN-001",
@@ -50,7 +51,8 @@
       "transformation_id": null,
       "validity_model": "UNBOUNDED",
       "original_longitude": null,
-      "normalization_transformation_id": null
+      "normalization_transformation_id": null,
+      "is_transformed": false
     },
     {
       "spatial_record_id": "PEZ-LOC-QUI-001",
@@ -75,7 +77,8 @@
       "transformation_id": null,
       "validity_model": "UNBOUNDED",
       "original_longitude": null,
-      "normalization_transformation_id": null
+      "normalization_transformation_id": null,
+      "is_transformed": false
     }
   ],
   "temporal_records": [
