@@ -106,6 +106,19 @@ function hasValidUtcInstant(value) {
 }
 
 /** Validate spatial fields, CRS, provenance, vertical semantics and validity intervals. */
+/** Validate that non-UTC source readings remain distinct from UTC wire instants. */
+function validateSourceScaleReading(scale, reading) {
+  if (scale === 'UTC') {
+    assert.ok(reading == null, 'UTC source scale must not carry a separate source-scale reading');
+    return;
+  }
+  assert.ok(['TAI','UT1'].includes(scale), 'Source time scale must be UTC, TAI or UT1');
+  assert.ok(typeof reading === 'string' && reading.trim(),
+    'TAI/UT1 source reading must be retained as a non-empty string');
+  assert.ok(!hasValidUtcInstant(reading),
+    'TAI/UT1 source reading must not be encoded as a UTC instant');
+}
+
 function validateSpatialRecord(record) {
   assert.ok(record.spatial_record_id, 'Spatial record ID is required');
   assert.ok(validLatitude(record.latitude), `Invalid latitude: ${record.spatial_record_id}`);
@@ -157,12 +170,7 @@ function validateSpatialRecord(record) {
     assert.ok(hasValidUtcInstant(record.observed_at_utc), 'observed_at_utc must be a calendar-valid UTC instant ending Z');
     assert.ok(['UTC','TAI','UT1'].includes(record.observed_at_source_scale),
       'Observed source time scale is required');
-    if (record.observed_at_source_scale !== 'UTC') {
-      assert.ok(typeof record.observed_at_source_reading === 'string' && record.observed_at_source_reading.trim(),
-        'TAI/UT1 source reading must be retained verbatim');
-      assert.ok(!hasValidUtcInstant(record.observed_at_source_reading),
-        'TAI/UT1 source reading must not be encoded as a UTC instant');
-    }
+    validateSourceScaleReading(record.observed_at_source_scale, record.observed_at_source_reading);
   } else {
     assert.ok(record.observed_at_source_scale == null && record.observed_at_source_reading == null,
       'Source scale/reading cannot exist without observed_at_utc');
@@ -283,12 +291,7 @@ for (const record of fixture.temporal_records) {
   requireNonEmptyString(record, 'precision', 'Temporal precision');
   assert.ok(hasValidUtcInstant(record.instant_utc), 'instant_utc must be a calendar-valid UTC instant ending Z');
   assert.ok(['UTC','TAI','UT1'].includes(record.source_time_scale), 'Source time scale must be declared');
-  if (record.source_time_scale !== 'UTC') {
-    assert.ok(typeof record.source_scale_reading === 'string' && record.source_scale_reading.trim(),
-      'TAI/UT1 source reading must be retained');
-    assert.ok(!hasValidUtcInstant(record.source_scale_reading),
-      'TAI/UT1 source reading must not be encoded as a UTC instant');
-  }
+  validateSourceScaleReading(record.source_time_scale, record.source_scale_reading);
   assert.ok(typeof record.leap_second_policy === 'string' && record.leap_second_policy.length > 0,
     'Leap-second policy is required');
   assert.ok(record.local_time === null || typeof record.local_time === 'string',
@@ -316,6 +319,11 @@ assert.equal(validLongitude(180, 'UNKNOWN_DOMAIN'), false, 'Unknown longitude do
 assert.equal(hasValidUtcInstant('2026-02-30T00:00:00Z'), false, 'Calendar-invalid date must be rejected');
 assert.equal(hasValidUtcInstant('2026-11-05T06:42:00+00:00'), false, 'Canonical wire instant requires Z');
 assert.equal(hasValidUtcInstant('2026-11-05T06:42:00Z'), true, 'Valid UTC instant must be accepted');
+assert.throws(() => validateSourceScaleReading('TAI', '2026-11-05T06:42:00Z'),
+  /must not be encoded as a UTC instant/);
+assert.throws(() => validateSourceScaleReading('UT1', ''),
+  /must be retained as a non-empty string/);
+assert.doesNotThrow(() => validateSourceScaleReading('UTC', null));
 assert.equal(compareUtcInstants('2026-11-05T06:42:00.0001Z','2026-11-05T06:42:00.0002Z'), -1,
   'Sub-millisecond increasing instants must remain ordered');
 assert.equal(compareUtcInstants('2026-11-05T06:42:00.1Z','2026-11-05T06:42:00.1000Z'), 0,
