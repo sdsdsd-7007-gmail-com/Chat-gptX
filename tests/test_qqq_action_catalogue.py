@@ -23,6 +23,11 @@ class CatalogueValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not unique"):
             validate_rows(self.rows)
 
+    def test_unapproved_default_access_mode_is_rejected(self) -> None:
+        self.rows[0]["default_access_mode"] = "WRITE_ACCESS"
+        with self.assertRaisesRegex(ValueError, "unsupported default_access_mode"):
+            validate_rows(self.rows)
+
     def test_unrestricted_permission_language_is_rejected(self) -> None:
         self.rows[0]["permission_candidate"] = "full access"
         with self.assertRaisesRegex(ValueError, "broad or unrestricted"):
