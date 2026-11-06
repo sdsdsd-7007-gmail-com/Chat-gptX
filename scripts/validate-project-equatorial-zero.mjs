@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const root = 'docs/project-equatorial-zero/';
 
+/** Parse CSV text while preserving quoted commas and escaped quotes. */
 function parseCsv(text) {
   const rows = [];
   let row = [];
@@ -41,6 +42,7 @@ function parseCsv(text) {
   return rows;
 }
 
+/** Read and type-convert one supported scalar from the version manifest. */
 function yamlScalar(text, key, indent = 2) {
   const prefix = ' '.repeat(indent);
   const line = text.split(/\r?\n/).find(value => value.startsWith(prefix + key + ':'));
@@ -54,6 +56,7 @@ function yamlScalar(text, key, indent = 2) {
   return scalar;
 }
 
+/** Compare canonical UTC instants without losing fractional-second precision. */
 function compareUtcInstants(left, right) {
   const pattern = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d+))?Z$/;
   const a = left.match(pattern);
@@ -69,15 +72,18 @@ function compareUtcInstants(left, right) {
 }
 
 
+/** Assert that a record field is a non-empty string. */
 function requireNonEmptyString(record, key, label) {
   assert.ok(typeof record[key] === 'string' && record[key].trim().length > 0,
     `${label} must be a non-empty string`);
 }
 
+/** Return whether a latitude is finite and within the inclusive WGS 84 range. */
 function validLatitude(value) {
   return Number.isFinite(value) && value >= -90 && value <= 90;
 }
 
+/** Validate longitude against one of the project's explicit canonical domains. */
 function validLongitude(value, domain) {
   if (!Number.isFinite(value)) return false;
   if (domain === 'LON_NEG180_POS180') return value >= -180 && value < 180;
@@ -85,6 +91,7 @@ function validLongitude(value, domain) {
   return false;
 }
 
+/** Validate a calendar-correct RFC 3339 UTC instant with an explicit Z suffix. */
 function hasValidUtcInstant(value) {
   if (typeof value !== 'string') return false;
   const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?Z$/);
@@ -98,6 +105,7 @@ function hasValidUtcInstant(value) {
     check.getUTCMinutes() === minute && check.getUTCSeconds() === second;
 }
 
+/** Validate spatial fields, CRS, provenance, vertical semantics and validity intervals. */
 function validateSpatialRecord(record) {
   assert.ok(record.spatial_record_id, 'Spatial record ID is required');
   assert.ok(validLatitude(record.latitude), `Invalid latitude: ${record.spatial_record_id}`);
@@ -113,8 +121,10 @@ function validateSpatialRecord(record) {
   }
   if (record.original_longitude != null) {
     assert.ok(Number.isFinite(record.original_longitude), 'Original longitude must be numeric');
-    assert.ok(record.normalization_transformation_id,
-      'A differing original longitude requires named normalization transformation lineage');
+    if (record.original_longitude !== record.longitude) {
+      assert.ok(record.normalization_transformation_id,
+        'A differing original longitude requires named normalization transformation lineage');
+    }
   } else {
     assert.ok(record.normalization_transformation_id == null,
       'Normalization transformation cannot exist without original_longitude');
@@ -135,6 +145,9 @@ function validateSpatialRecord(record) {
       'Vertical type/direction must not be populated without a vertical value');
   }
 
+  assert.equal(typeof record.is_transformed, 'boolean',
+    'is_transformed must be an explicit boolean');
+
   for (const key of ['observed_at_utc','observed_at_source_scale','observed_at_source_reading',
     'valid_from_utc','valid_to_utc','validity_model']) {
     assert.ok(Object.hasOwn(record, key), `Contracted spatial field is missing: ${key}`);
@@ -145,7 +158,10 @@ function validateSpatialRecord(record) {
     assert.ok(['UTC','TAI','UT1'].includes(record.observed_at_source_scale),
       'Observed source time scale is required');
     if (record.observed_at_source_scale !== 'UTC') {
-      assert.ok(record.observed_at_source_reading, 'TAI/UT1 source reading must be retained verbatim');
+      assert.ok(typeof record.observed_at_source_reading === 'string' && record.observed_at_source_reading.trim(),
+        'TAI/UT1 source reading must be retained verbatim');
+      assert.ok(!hasValidUtcInstant(record.observed_at_source_reading),
+        'TAI/UT1 source reading must not be encoded as a UTC instant');
     }
   } else {
     assert.ok(record.observed_at_source_scale == null && record.observed_at_source_reading == null,
@@ -166,7 +182,9 @@ function validateSpatialRecord(record) {
     assert.ok(compareUtcInstants(record.valid_from_utc, record.valid_to_utc) < 0,
       'Validity interval must be non-empty and ordered [from, to) at full fractional precision');
   }
-  if (record.is_transformed === true) {
+  assert.equal(typeof record.is_transformed, 'boolean',
+    'is_transformed must be an explicit boolean');
+  if (record.is_transformed) {
     assert.ok(record.transformation_id, 'Transformed coordinates require transformation_id');
   }
 }
@@ -266,7 +284,10 @@ for (const record of fixture.temporal_records) {
   assert.ok(hasValidUtcInstant(record.instant_utc), 'instant_utc must be a calendar-valid UTC instant ending Z');
   assert.ok(['UTC','TAI','UT1'].includes(record.source_time_scale), 'Source time scale must be declared');
   if (record.source_time_scale !== 'UTC') {
-    assert.ok(record.source_scale_reading, 'TAI/UT1 source reading must be retained');
+    assert.ok(typeof record.source_scale_reading === 'string' && record.source_scale_reading.trim(),
+      'TAI/UT1 source reading must be retained');
+    assert.ok(!hasValidUtcInstant(record.source_scale_reading),
+      'TAI/UT1 source reading must not be encoded as a UTC instant');
   }
   assert.ok(typeof record.leap_second_policy === 'string' && record.leap_second_policy.length > 0,
     'Leap-second policy is required');
@@ -335,6 +356,16 @@ assert.throws(() => validateSpatialRecord({
   valid_from_utc:'2026-11-06T00:00:00Z', valid_to_utc:'2026-11-05T00:00:00Z', validity_model:'BOUNDED',
   observed_at_utc:null, observed_at_source_scale:null, observed_at_source_reading:null
 }), /Validity interval/);
+assert.throws(() => validateSpatialRecord({
+  spatial_record_id:'MISSING-TRANSFORM-STATUS-TEST', latitude:0, longitude:0,
+  longitude_domain_id:'LON_NEG180_POS180', crs_id:'EPSG:4326',
+  axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic negative test',
+  validity_model:'UNBOUNDED', observed_at_utc:null, observed_at_source_scale:null,
+  observed_at_source_reading:null, valid_from_utc:null, valid_to_utc:null
+}), /is_transformed must be an explicit boolean/);
+assert.equal(hasValidUtcInstant('2026-11-05T06:42:00Z'), true,
+  'UTC-shaped source reading must be distinguishable from non-UTC source scales');
+
 assert.throws(() => validateSpatialRecord({
   spatial_record_id:'TRANSFORM-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
   crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic negative test',
