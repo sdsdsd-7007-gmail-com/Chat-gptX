@@ -42,6 +42,17 @@ COUNTRY_SCOPE_PREFIX = "Country-specific"
 GLOBAL_SCOPE_PREFIX = "Global design template"
 GLOBAL_SCOPE_RULE = "Global design template; country adoption requires local governance and legal review."
 LEVEL_COUNTS = {"STRATEGIC": 300, "CONCEPTUAL": 300, "TACTICAL": 400}
+ALLOWED_ACCESS_MODES = frozenset({
+    "READ_ONLY_OR_DOCUMENTATION_PROPOSAL",
+    "DESIGN_OR_READ_ONLY_ONLY",
+    "ANALYSIS_ONLY",
+    "PUBLIC_READ_ONLY_BY_DEFAULT",
+    "SYNTHETIC_TEST_ONLY_FOR_TESTING",
+    "RECOMMENDATION_ONLY",
+    "PLAN_ONLY_UNLESS_SEPARATELY_AUTHORIZED",
+    "OBSERVE_ONLY_BY_DEFAULT",
+    "READ_ONLY_COUNTRY_RESEARCH_AND_REPORTING",
+})
 STAGES = {
     "STRATEGIC_FRAMING", "MODEL_AND_DECOMPOSE", "DISCOVER_AND_SOURCE",
     "VALIDATE_DATA", "ANALYZE_RELATIONSHIPS", "RESEARCH_AND_TEST",
@@ -175,6 +186,12 @@ def validate_rows(rows: list[dict[str, str]]) -> None:
             fail(f"{row['action_id']}: priority must remain UNRANKED until assessed")
         if row["execution_status"] != "PROPOSED_NOT_SCHEDULED_NOT_EXECUTED":
             fail(f"{row['action_id']}: candidate must not be presented as executed")
+
+        if row["default_access_mode"] not in ALLOWED_ACCESS_MODES:
+            fail(
+                f"{row['action_id']}: unsupported default_access_mode "
+                f"{row['default_access_mode']!r}"
+            )
 
         permission_text = f"{row['default_access_mode']} {row['permission_candidate']}"
         if BROAD_PERMISSION_PATTERN.search(permission_text):
