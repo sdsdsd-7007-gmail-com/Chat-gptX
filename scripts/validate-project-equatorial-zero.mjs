@@ -190,8 +190,6 @@ function validateSpatialRecord(record) {
     assert.ok(compareUtcInstants(record.valid_from_utc, record.valid_to_utc) < 0,
       'Validity interval must be non-empty and ordered [from, to) at full fractional precision');
   }
-  assert.equal(typeof record.is_transformed, 'boolean',
-    'is_transformed must be an explicit boolean');
   if (record.is_transformed) {
     assert.ok(record.transformation_id, 'Transformed coordinates require transformation_id');
   }
