@@ -336,7 +336,7 @@ assert.throws(() => requireNonEmptyString({ precision: '' }, 'precision', 'Tempo
 assert.throws(() => validateSpatialRecord({
   spatial_record_id:'MISSING-TIME-KEY-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
   crs_id:'EPSG:4326', axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic negative test',
-  validity_model:'UNBOUNDED'
+  validity_model:'UNBOUNDED', is_transformed:false
 }), /Contracted spatial field is missing/);
 assert.throws(() => validateSpatialRecord({
   spatial_record_id:'STRING-ACCURACY-TEST', latitude:0, longitude:0, longitude_domain_id:'LON_NEG180_POS180',
