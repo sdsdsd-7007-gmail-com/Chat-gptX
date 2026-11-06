@@ -315,26 +315,33 @@ Store ISO3 as a separately versioned alias; do not embed ISO3 as the immutable p
 
 A registry entry is a **catalogue shell**, not an activated project. Do not assert an exact number of countries or territories from memory; reconcile the current ISO registration list when generating the registry.
 
-### 9.2 Country workstream modules
+### 9.2 Canonical 17-module country workstream template
 
-For each selected jurisdiction, consider these modules, subject to relevance and local approval:
-1. National profile, institutions and administrative geography.
-2. National plans, public policy, budget and programme implementation.
-3. Economy, labor, prices, FX, trade and investment.
-4. Agriculture, food systems and rural livelihoods.
-5. Health and wellbeing.
-6. Education, skills and research.
-7. Energy, water, transport and infrastructure.
-8. Digital public infrastructure, connectivity and interoperability.
-9. Data governance, privacy, cybersecurity and AI.
-10. Industry, SMEs, productivity and supply chains.
-11. Climate, biodiversity, natural resources and disaster resilience.
-12. Justice, governance, human rights and public accountability.
-13. Regional relations, cross-border dependencies and trade corridors.
-14. Local government and subnational service delivery.
-15. Culture, language, heritage and knowledge stewardship.
+Use the same 17-module template for every selected jurisdiction, with relevance and local approval gates. A module may be marked NOT_APPLICABLE only with a recorded reason; it must not silently disappear from the jurisdiction schema.
 
-For each module, preserve country context, legal differences, source coverage, unit/definition comparability, publication vs observation dates, local language, data residency/sovereignty, privacy and uncertainty. International comparisons must normalize time periods, currency basis, population denominator, definitions and methods before comparison.
+| # | Canonical module | Minimum scope |
+|---:|---|---|
+| 1 | National profile | Geography, institutions, administrative identity and national context |
+| 2 | Economy & labor | Output, prices, employment, labor markets, productivity, FX and macroeconomic conditions |
+| 3 | Policy & budget | National plans, public policy, budgets, public programmes and implementation |
+| 4 | Trade & industry | Trade flows, industry, manufacturing, SMEs, value chains and supply networks |
+| 5 | Agriculture & food | Agriculture, food systems, nutrition, rural livelihoods and food security |
+| 6 | Health | Population health, health systems, access, capacity and service delivery |
+| 7 | Education & skills | Education, skills, research, training and workforce capability |
+| 8 | Energy, water, transport & digital infrastructure | Energy, water, transport, broadband, connectivity, public digital infrastructure and interoperability |
+| 9 | Technology, AI, cyber & data protection | Technology adoption, AI governance, cybersecurity, privacy and data-protection institutions |
+| 10 | Finance & investment | Banking, credit, capital markets, public finance, investment and financial inclusion |
+| 11 | Climate & environment | Climate, biodiversity, natural resources, pollution and environmental conditions |
+| 12 | Risk & resilience | Disaster risk, continuity, critical dependencies, resilience and recovery |
+| 13 | Law & regulation | Laws, regulations, courts/justice, human rights, effective dates and enforcement context |
+| 14 | People & productivity | Demography, inclusion, livelihoods, capability, wellbeing and productivity |
+| 15 | Markets & customers | Demand, supply, competition, prices, consumers, access and service experience |
+| 16 | Regional relations | Diplomacy, regional institutions, agreements, cross-border dependencies and corridors |
+| 17 | Local & subnational overlay | District/local-government profiles, administrative boundaries, local services and subnational indicator overlays |
+
+Culture, language, heritage and knowledge stewardship remain cross-cutting context fields within the national-profile and local/subnational modules; they are not a reason to create an eighteenth module or a duplicate service.
+
+For every module, preserve country context, legal differences, source coverage, unit/definition comparability, publication versus observation dates, local language, data residency/sovereignty, privacy, uncertainty and subnational applicability. International comparisons must normalize time periods, currency basis, population denominator, definitions and methods before comparison.
 
 ### 9.3 Country approval and privacy
 
