@@ -67,7 +67,7 @@ export function createQqqExecutionAuditCoordinator({
 
     async append({
       execution, eventType, actorId, workerId, fencingToken,
-      outcome, reason, occurredAt: suppliedOccurredAt
+      outcome, outcomeDigest: suppliedOutcomeDigest, reason, occurredAt: suppliedOccurredAt
     } = {}) {
       if (!execution || execution.contract !== 'QQQ-EXECUTION-v1' ||
           !DIGEST.test(execution.executionId) || !DIGEST.test(execution.requestDigest) ||
@@ -93,8 +93,16 @@ export function createQqqExecutionAuditCoordinator({
       }
 
       let outcomeDigest;
-      try { outcomeDigest = digestOutcome(outcome); }
-      catch { return { valid: false, reason: 'INVALID_AUDIT_OUTCOME' }; }
+      try {
+        if (suppliedOutcomeDigest !== undefined) {
+          if (suppliedOutcomeDigest !== null && !DIGEST.test(suppliedOutcomeDigest)) {
+            return { valid: false, reason: 'INVALID_AUDIT_OUTCOME_DIGEST' };
+          }
+          outcomeDigest = suppliedOutcomeDigest;
+        } else {
+          outcomeDigest = digestOutcome(outcome);
+        }
+      } catch { return { valid: false, reason: 'INVALID_AUDIT_OUTCOME' }; }
 
       const eventIdentity = {
         executionId: execution.executionId,
