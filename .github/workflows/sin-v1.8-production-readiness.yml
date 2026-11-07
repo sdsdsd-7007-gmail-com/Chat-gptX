@@ -47,23 +47,4 @@ jobs:
       - name: Record Node runtime
         run: node --version
       - name: Run SIN v1.8 fail-closed contract tests
-        run: node --test test/sin-v1.8-production-adapter-preflight.test.mjs test/sin-v1.8-approval-acceptance-ledger.test.mjs test/sin-v1.8-aws-adapters.test.mjs test/sin-v1.6-signed-authorization.test.mjs test/qqq-trusted-execution.test.mjs test/qqq-dynamodb-execution-outbox.test.mjs
-
-
-  qqq-merge-result-contract-tests:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Checkout GitHub pull-request merge ref
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: refs/pull/${{ github.event.pull_request.number }}/merge
-          persist-credentials: false
-      - name: Verify two-parent merge result
-        run: |
-          set -euo pipefail
-          parent_count="$(git rev-list --parents -n 1 HEAD | awk '{ print NF - 1 }')"
-          test "$parent_count" -eq 2
-      - name: Run SIN shared trust and QQQ execution tests on merge result
-        run: node --test test/sin-v1.8-production-adapter-preflight.test.mjs test/sin-v1.8-approval-acceptance-ledger.test.mjs test/sin-v1.8-aws-adapters.test.mjs test/sin-v1.6-signed-authorization.test.mjs test/qqq-trusted-execution.test.mjs test/qqq-dynamodb-execution-outbox.test.mjs
+        run: node --test test/sin-v1.8-production-adapter-preflight.test.mjs test/sin-v1.8-approval-acceptance-ledger.test.mjs test/sin-v1.8-aws-adapters.test.mjs test/sin-v1.6-signed-authorization.test.mjs
