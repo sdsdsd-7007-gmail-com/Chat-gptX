@@ -21,6 +21,7 @@ This repository contains a small, dependency-free foundation for validating tele
 - [QQQ Next-Cycle Steering Charter](docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md)
 - [Intelligence + Recommendation Engine Contract](docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md)
 - [Google Platform Sub-project](docs/QQQ-SP-Google.md)
+- [Google Platform Integrated Delivery Blueprint](docs/QQQ-SP-Google-INTEGRATED-DELIVERY-BLUEPRINT.md)
 - [Google Site Verification Child Project](docs/QQQ-SP-Google-Site-Verification.md)
 
 ## Study & Knowledge Assimilation
