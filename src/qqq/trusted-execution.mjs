@@ -2,10 +2,13 @@ import { createHash } from 'node:crypto';
 import { canonicalize } from '../sin/evidence-integrity.mjs';
 import { verifyDistinctApprovalSet } from '../sin/signed-authorization.mjs';
 
-const DIGEST = /^[a-f0-9]{64}$/;
-const COMMIT = /^[a-f0-9]{40,64}$/;
-const ID = /^[A-Za-z0-9._:-]{1,200}$/;
-const isId = value => typeof value === 'string' && ID.test(value);
+const strictly = pattern => Object.freeze({
+  test: value => typeof value === 'string' && pattern.test(value)
+});
+const DIGEST = strictly(/^[a-f0-9]{64}$/);
+const COMMIT = strictly(/^[a-f0-9]{40,64}$/);
+const ID = strictly(/^[A-Za-z0-9._:-]{1,200}$/);
+const isId = value => ID.test(value);
 const verifiedBindings = new WeakMap();
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
@@ -110,7 +113,14 @@ function buildBinding({ request, target, policy, requester, trustedNow }) {
   }
   const evidenceManifest = normalizeEvidenceManifest(r.evidenceManifest, trustedNow);
   const evidenceManifestDigest = sha256(canonicalize(evidenceManifest));
-  const proposalContentDigest = sha256(canonicalize(r.proposalContent));
+  let proposalContentCanonical;
+  try { proposalContentCanonical = canonicalize(r.proposalContent); }
+  catch { throw new TypeError('PROPOSAL_CONTENT_NOT_CANONICAL_JSON'); }
+  if (Buffer.byteLength(proposalContentCanonical, 'utf8') > 64 * 1024) {
+    throw new TypeError('PROPOSAL_CONTENT_TOO_LARGE');
+  }
+  const proposalContent = JSON.parse(proposalContentCanonical);
+  const proposalContentDigest = sha256(proposalContentCanonical);
   const proposalBinding = {
     contract: 'QQQ-PROPOSAL-BINDING-v1',
     action: r.action,
@@ -138,6 +148,7 @@ function buildBinding({ request, target, policy, requester, trustedNow }) {
     requestDigest,
     evidenceManifest,
     evidenceManifestDigest,
+    proposalContent,
     minimumApprovals: actionRule.minimumApprovals,
     requiredRole: actionRule.role,
     requiredScope: actionRule.scope,
@@ -344,6 +355,8 @@ export async function acceptQqqExecution({ request, verifiedApprovals, trust } =
       requestDigest: b.requestDigest,
       proposalDigest: b.proposalDigest,
       evidenceManifestDigest: b.evidenceManifestDigest,
+      proposalContentDigest: b.proposalContentDigest,
+      proposalContent: b.proposalContent,
       acceptanceIds: provenance.acceptanceIds,
       requesterIssuerId: b.requesterIssuerId,
       requesterSubjectId: b.requesterSubjectId,
@@ -648,6 +661,24 @@ export async function dispatchQqqExecution({
       });
     }
 
+    let storedProposalDigest;
+    try {
+      storedProposalDigest = sha256(canonicalize(claim.record.proposalContent));
+    } catch {
+      return holdForReconciliation({
+        execution: claim.record, reason: 'PERSISTED_PROPOSAL_CONTENT_INVALID',
+        fencingToken: claim.fencingToken, actorId: workerId, at: now, worker: workerId
+      });
+    }
+    if (!DIGEST.test(claim.record.proposalContentDigest) ||
+        storedProposalDigest !== claim.record.proposalContentDigest ||
+        storedProposalDigest !== claim.record.proposalDigest && !DIGEST.test(claim.record.proposalDigest)) {
+      return holdForReconciliation({
+        execution: claim.record, reason: 'PERSISTED_PROPOSAL_CONTENT_DIGEST_MISMATCH',
+        fencingToken: claim.fencingToken, actorId: workerId, at: now, worker: workerId
+      });
+    }
+
     let lookup;
     try {
       lookup = await targetAdapter.lookupByIdempotencyKey(common);
@@ -669,7 +700,9 @@ export async function dispatchQqqExecution({
           buildArtifactSha256: claim.record.buildArtifactSha256,
           configVersion: claim.record.configVersion,
           proposalDigest: claim.record.proposalDigest,
-          evidenceManifestDigest: claim.record.evidenceManifestDigest
+          evidenceManifestDigest: claim.record.evidenceManifestDigest,
+          proposalContentDigest: claim.record.proposalContentDigest,
+          proposalContent: claim.record.proposalContent
         });
         if (applied?.applied !== true || applied.idempotencyKey !== executionId) {
           throw new Error('TARGET_IDEMPOTENCY_RESULT_NOT_CONFIRMED');
