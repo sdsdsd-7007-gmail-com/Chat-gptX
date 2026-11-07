@@ -685,11 +685,11 @@ export async function dispatchQqqExecution({
       at
     });
     if (held?.marked !== true) return deny('RECONCILIATION_HOLD_NOT_CONFIRMED');
-    const event = held.auditEventSequence
-      ? await publishQqqAuditIntent({
-          executionId, eventSequence: held.auditEventSequence, trust
-        })
+    const drained = await drainQqqAuditOutbox({ executionId, trust });
+    const intent = held.auditEventSequence
+      ? await store.getAuditEvent({ executionId, eventSequence: held.auditEventSequence })
       : null;
+    const event = drained.valid && intent?.state === 'PUBLISHED' ? intent : null;
     return Object.freeze({
       valid: false,
       reason: event ? 'RECONCILIATION_REQUIRED' : 'RECONCILIATION_AUDIT_PENDING',
