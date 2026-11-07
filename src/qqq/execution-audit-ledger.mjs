@@ -131,6 +131,7 @@ export function createQqqExecutionAuditCoordinator({
         executionId: execution.executionId,
         requestDigest: execution.requestDigest,
         proposalDigest: execution.proposalDigest,
+        proposalContentDigest: execution.proposalContentDigest,
         evidenceManifestDigest: execution.evidenceManifestDigest,
         approvalAcceptanceIds: execution.acceptanceIds,
         tenantId: execution.tenantId,
@@ -233,6 +234,7 @@ export function createQqqExecutionAuditCoordinator({
             !isId(event.eventId) || event.acceptanceId !== event.eventId ||
             !DIGEST.test(event.executionId) || !EVENT_TYPES.has(event.eventType) ||
             !DIGEST.test(event.requestDigest) || !DIGEST.test(event.proposalDigest) ||
+            !DIGEST.test(event.proposalContentDigest) ||
             !DIGEST.test(event.evidenceManifestDigest) || !isId(event.tenantId) ||
             !isId(event.targetId) || !isId(event.action) ||
             event.environment !== retentionPolicy.environment ||
