@@ -239,6 +239,12 @@ export function createQqqExecutionAuditCoordinator({
             !isId(event.repositoryId) || !isId(event.policyVersion) ||
             !Number.isSafeInteger(event.writerEpoch) || event.writerEpoch < 1 ||
             !Number.isSafeInteger(event.eventSequence) || event.eventSequence < 0 ||
+            !isId(event.actorId) ||
+            (event.workerId !== null && !isId(event.workerId)) ||
+            (event.reason !== null && !isId(event.reason)) ||
+            (event.outcomeDigest !== null && !DIGEST.test(event.outcomeDigest)) ||
+            !Array.isArray(event.approvalAcceptanceIds) ||
+            event.approvalAcceptanceIds.some(value => !isId(value)) ||
             !iso(event.occurredAt) ||
             event.retentionPolicyId !== retentionPolicy.policyId ||
             !iso(event.requiredRetainUntil) ||
@@ -262,8 +268,26 @@ export function createQqqExecutionAuditCoordinator({
               : (event.fencingToken * 3);
         if (!Number.isSafeInteger(event.fencingToken ?? 0) ||
             event.eventSequence !== expectedSequence ||
-            (event.eventType === 'ACCEPTED' && event.fencingToken !== null)) {
+            (event.eventType === 'ACCEPTED' && event.fencingToken !== null) ||
+            (event.eventType !== 'ACCEPTED' &&
+              (!Number.isSafeInteger(event.fencingToken) || event.fencingToken < 1))) {
           return { valid: false, reason: 'QQQ_WORM_EVENT_SEQUENCE_INVALID' };
+        }
+        const identity = {
+          executionId: event.executionId,
+          eventType: event.eventType,
+          writerEpoch: event.writerEpoch,
+          fencingToken: event.fencingToken ?? 0,
+          workerId: event.workerId ?? null,
+          actorId: event.actorId,
+          reason: event.reason ?? null,
+          outcomeDigest: event.outcomeDigest ?? null,
+          eventSequence: event.eventSequence
+        };
+        const expectedEventId = event.executionId + ':' + String(event.eventSequence) + ':' +
+          sha256(canonicalize(identity)).slice(0, 16);
+        if (event.eventId !== expectedEventId) {
+          return { valid: false, reason: 'QQQ_WORM_EVENT_ID_MISMATCH' };
         }
         const minimumRetention = buildRetentionDate(event.occurredAt, retentionPolicy);
         if (!minimumRetention || Date.parse(event.requiredRetainUntil) < Date.parse(minimumRetention)) {
