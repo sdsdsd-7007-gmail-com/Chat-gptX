@@ -118,6 +118,55 @@ export function createDynamoDbExecutionOutboxAdapter({
       return readOutbox(executionId);
     },
 
+    async markAcceptanceAuditPublished({
+      executionId, eventId, eventDigest, objectVersionId, writerEpoch
+    } = {}) {
+      if (!ID.test(executionId) || !ID.test(eventId) || !DIGEST.test(eventDigest) ||
+          !ID.test(objectVersionId) || !Number.isSafeInteger(writerEpoch) || writerEpoch < 1) {
+        return { committed: false };
+      }
+      try {
+        await send('TransactWriteCommand', {
+          TransactItems: [
+            writerCondition(writerEpoch),
+            {
+              Update: {
+                TableName: tableName,
+                Key: outboxKey(executionId),
+                UpdateExpression:
+                  'SET #state = :auditCommitted, #auditEventId = :eventId, #auditDigest = :eventDigest, #auditVersion = :version',
+                ConditionExpression:
+                  '(#state = :ready OR (#state = :auditCommitted AND #auditDigest = :eventDigest AND #auditVersion = :version)) AND #writerEpoch = :epoch',
+                ExpressionAttributeNames: {
+                  '#state': 'state', '#auditEventId': 'acceptanceAuditEventId',
+                  '#auditDigest': 'acceptanceAuditEventDigest',
+                  '#auditVersion': 'acceptanceAuditObjectVersionId',
+                  '#writerEpoch': 'writerEpoch'
+                },
+                ExpressionAttributeValues: {
+                  ':auditCommitted': 'AUDIT_COMMITTED', ':ready': 'READY',
+                  ':eventId': eventId, ':eventDigest': eventDigest,
+                  ':version': objectVersionId, ':epoch': writerEpoch
+                }
+              }
+            }
+          ]
+        });
+      } catch (error) {
+        if (errorCode(error) === 'TransactionCanceledException' ||
+            errorCode(error) === 'ConditionalCheckFailedException') return { committed: false };
+        throw error;
+      }
+      const row = await readOutbox(executionId);
+      return row?.state === 'AUDIT_COMMITTED' &&
+        row.acceptanceAuditEventId === eventId &&
+        row.acceptanceAuditEventDigest === eventDigest &&
+        row.acceptanceAuditObjectVersionId === objectVersionId &&
+        row.writerEpoch === writerEpoch
+        ? { committed: true, executionId, eventId, objectVersionId }
+        : { committed: false };
+    },
+
     async transactAcceptAndEnqueue(record, options = {}) {
       if (!record || record.contract !== 'QQQ-EXECUTION-v1' ||
           !ID.test(record.executionId) || !DIGEST.test(record.requestDigest) ||
@@ -253,12 +302,12 @@ export function createDynamoDbExecutionOutboxAdapter({
                 TableName: tableName, Key: outboxKey(executionId),
                 UpdateExpression: 'SET #state = :inProgress, #updatedAt = :now',
                 ConditionExpression:
-                  '((#state = :ready) OR (#state = :inProgress)) AND #writerEpoch = :epoch',
+                  '((#state = :auditCommitted) OR (#state = :inProgress)) AND #writerEpoch = :epoch',
                 ExpressionAttributeNames: {
                   '#state': 'state', '#updatedAt': 'updatedAt', '#writerEpoch': 'writerEpoch'
                 },
                 ExpressionAttributeValues: {
-                  ':ready': 'READY', ':inProgress': 'IN_PROGRESS', ':now': now,
+                  ':auditCommitted': 'AUDIT_COMMITTED', ':inProgress': 'IN_PROGRESS', ':now': now,
                   ':epoch': expectedWriterEpoch
                 }
               }
