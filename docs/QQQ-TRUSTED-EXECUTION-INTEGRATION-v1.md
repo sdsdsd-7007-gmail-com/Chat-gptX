@@ -154,16 +154,16 @@ The following remain **NOT VERIFIED / NOT IMPLEMENTED**:
 - KMS/HSM key pinning, rotation/revocation and production identity-provider integration.
 - Trusted-time drift/outage evidence from the approved external time source.
 - Target service idempotency, tenant/environment/config-version compare-and-swap and writer-fence enforcement under real concurrent workers.
-- A separate immutable WORM audit stream for QQQ execution lifecycle events; the shared SIN WORM ledger in this integration records approval acceptance, not every QQQ action state transition.
+- Atomic DynamoDB audit-outbox persistence for every post-acceptance lifecycle transition is not yet implemented as one transaction with each state update. The synchronous WORM publish/retry and current-state reconciliation reduce risk, but a process crash between a durable transition and WORM append can leave a temporarily incomplete lifecycle stream; reconciliation must report that state as NOT VERIFIED.
 - Regional recovery, reconciliation, backup restore and rollback evidence.
 
-The release backlog remains 38 acceptance IDs: QZ-AT-001–024 and QZ-TA-T01–T14. Existing CI and synthetic tests do not convert those staging records from NOT RUN to PASS. Every ID still requires its own retained evidence or a separately authorized, evidenced exclusion.
+The release backlog remains 38 acceptance IDs: QZ-AT-001–024 and QZ-TA-T01–T14. The repository execution record currently shows 38/38 NOT RUN. Existing CI and synthetic tests do not convert those staging records from NOT RUN to PASS. Every ID still requires its own retained evidence or a separately authorized, evidenced exclusion.
 
 ## 8. Governance and release posture
 
 - Independent human review: SKIPPED BY USER INSTRUCTION; not performed and not represented as approval.
 - Automated review: not a substitute for independent human review.
-- QQQ implementation: reference integration and adapter contracts added. Latest exact-head CI passed 53/53 synthetic tests on head `dfcdb943cc95b70dfa025b2c89713fd3188b511b` (run `42358134624`). The PR merge-ref workflow is being re-run after the lifecycle WORM test expansion; its final result must be checked before treating merge validation as complete.
+- QQQ implementation: signed approval integration, separate lifecycle WORM stream, acceptance audit gate/retry, and execution-state-to-WORM reconciliation contracts added. Exact-head and PR merge-ref CI both passed 53/53 synthetic tests on head `19c72229a534136f07ea67954b04bac0904d195e` and merge-preview `fedcfcb77c7463f11cd930066d0026bd255ae953` (run `42358278083`).
 - Staging acceptance: NOT RUN / NOT VERIFIED.
 - Production release: **NO-GO / HOLD**.
 
