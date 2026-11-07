@@ -7,6 +7,7 @@ import {
   acceptQqqExecution,
   computeQqqProposalBinding,
   dispatchQqqExecution,
+  retryQqqAcceptanceAudit,
   verifyQqqApprovalSet
 } from '../src/qqq/trusted-execution.mjs';
 
@@ -594,6 +595,154 @@ test('dispatches a not-yet-applied action once and completes with the current fe
   assert.equal(store.state.outbox.state, 'COMPLETED');
   const lifecycleTypes = [...f.wormObjects.values()].map(item => item.event.eventType).sort();
   assert.deepEqual(lifecycleTypes, ['ACCEPTED', 'COMPLETED', 'TARGET_APPLIED', 'WORKER_CLAIMED']);
+});
+
+test('reconciles independently enumerated WORM events against the exact execution ID', async () => {
+  const f = fixture();
+  const approvals = await verified(f);
+  const store = fakeExecutionStore();
+  const trust = { ...f.trust, executionStore: store };
+  const accepted = await acceptQqqExecution({
+    request: f.request, verifiedApprovals: approvals.approvals, trust
+  });
+  const dispatched = await dispatchQqqExecution({
+    executionId: accepted.executionId, workerId: 'worker-audit', trust,
+    targetAdapter: {
+      async lookupByIdempotencyKey() { return { outcome: 'NOT_APPLIED' }; },
+      async applyOnce(input) {
+        return { applied: true, idempotencyKey: input.idempotencyKey, result: { version: 'config-v8' } };
+      }
+    }
+  });
+  assert.equal(dispatched.completed, true);
+  const reconciliation = await trust.executionAudit.reconcile({
+    expectedExecutionId: accepted.executionId
+  });
+  assert.equal(reconciliation.valid, true, reconciliation.reason);
+  assert.equal(reconciliation.reconciled, true);
+  assert.equal(reconciliation.executionCount, 1);
+  assert.equal(reconciliation.eventCount, 4);
+  assert.deepEqual(reconciliation.eventTypes, [
+    'ACCEPTED', 'COMPLETED', 'TARGET_APPLIED', 'WORKER_CLAIMED'
+  ]);
+});
+
+test('does not dispatch until a failed acceptance WORM publication is retried and committed', async () => {
+  const f = fixture();
+  const approvals = await verified(f);
+  const store = fakeExecutionStore();
+  const trust = { ...f.trust, executionStore: store };
+  const originalAppend = trust.executionAudit.append.bind(trust.executionAudit);
+  trust.executionAudit.append = async input => input.eventType === 'ACCEPTED'
+    ? { valid: false, reason: 'SIMULATED_WORM_OUTAGE' }
+    : originalAppend(input);
+  const refused = await acceptQqqExecution({
+    request: f.request, verifiedApprovals: approvals.approvals, trust
+  });
+  assert.equal(refused.reason, 'QQQ_ACCEPTANCE_WORM_AUDIT_PENDING');
+  assert.equal(store.state.outbox.state, 'READY');
+  let applyCalls = 0;
+  const blocked = await dispatchQqqExecution({
+    executionId: store.state.record.executionId, workerId: 'worker-blocked', trust,
+    targetAdapter: {
+      async lookupByIdempotencyKey() { return { outcome: 'NOT_APPLIED' }; },
+      async applyOnce() { applyCalls += 1; return { applied: true }; }
+    }
+  });
+  assert.equal(blocked.reason, 'EXECUTION_CLAIM_OR_FENCING_FAILED');
+  assert.equal(applyCalls, 0);
+
+  trust.executionAudit.append = originalAppend;
+  const retried = await retryQqqAcceptanceAudit({
+    executionId: store.state.record.executionId, trust
+  });
+  assert.equal(retried.valid, true, retried.reason);
+  assert.equal(store.state.outbox.state, 'AUDIT_COMMITTED');
+  const nowAllowed = await dispatchQqqExecution({
+    executionId: store.state.record.executionId, workerId: 'worker-retry', trust,
+    targetAdapter: {
+      async lookupByIdempotencyKey() { return { outcome: 'NOT_APPLIED' }; },
+      async applyOnce(input) {
+        applyCalls += 1;
+        return { applied: true, idempotencyKey: input.idempotencyKey, result: { version: 'config-v8' } };
+      }
+    }
+  });
+  assert.equal(nowAllowed.completed, true, nowAllowed.reason);
+  assert.equal(applyCalls, 1);
+});
+
+test('holds a claimed action if its WORM claim event is unavailable before target mutation', async () => {
+  const f = fixture();
+  const approvals = await verified(f);
+  const store = fakeExecutionStore();
+  const trust = { ...f.trust, executionStore: store };
+  const accepted = await acceptQqqExecution({
+    request: f.request, verifiedApprovals: approvals.approvals, trust
+  });
+  const originalAppend = trust.executionAudit.append.bind(trust.executionAudit);
+  trust.executionAudit.append = async input => input.eventType === 'WORKER_CLAIMED'
+    ? { valid: false, reason: 'SIMULATED_WORM_OUTAGE' }
+    : originalAppend(input);
+  let applyCalls = 0;
+  const result = await dispatchQqqExecution({
+    executionId: accepted.executionId, workerId: 'worker-audit-fail', trust,
+    targetAdapter: {
+      async lookupByIdempotencyKey() { return { outcome: 'NOT_APPLIED' }; },
+      async applyOnce() { applyCalls += 1; return { applied: true }; }
+    }
+  });
+  assert.equal(result.reason, 'RECONCILIATION_REQUIRED');
+  assert.equal(applyCalls, 0);
+  assert.equal(store.state.record.state, 'RECONCILIATION_REQUIRED');
+  trust.executionAudit.append = originalAppend;
+  const reconciliation = await dispatchQqqExecution({
+    executionId: accepted.executionId, workerId: 'worker-audit-fail', trust,
+    targetAdapter: {
+      async lookupByIdempotencyKey() { return { outcome: 'UNKNOWN' }; },
+      async applyOnce() { applyCalls += 1; return { applied: true }; }
+    }
+  });
+  assert.equal(reconciliation.reason, 'RECONCILIATION_REQUIRED');
+  assert.equal(applyCalls, 0);
+});
+
+test('retries a missing terminal WORM event without claiming or applying a completed action again', async () => {
+  const f = fixture();
+  const approvals = await verified(f);
+  const store = fakeExecutionStore();
+  const trust = { ...f.trust, executionStore: store };
+  const accepted = await acceptQqqExecution({
+    request: f.request, verifiedApprovals: approvals.approvals, trust
+  });
+  const originalAppend = trust.executionAudit.append.bind(trust.executionAudit);
+  trust.executionAudit.append = async input => input.eventType === 'COMPLETED'
+    ? { valid: false, reason: 'SIMULATED_WORM_OUTAGE' }
+    : originalAppend(input);
+  let applyCalls = 0;
+  const pending = await dispatchQqqExecution({
+    executionId: accepted.executionId, workerId: 'worker-terminal', trust,
+    targetAdapter: {
+      async lookupByIdempotencyKey() { return { outcome: 'NOT_APPLIED' }; },
+      async applyOnce(input) {
+        applyCalls += 1;
+        return { applied: true, idempotencyKey: input.idempotencyKey, result: { version: 'config-v8' } };
+      }
+    }
+  });
+  assert.equal(pending.reason, 'QQQ_COMPLETION_AUDIT_PENDING');
+  assert.equal(store.state.record.state, 'COMPLETED');
+  trust.executionAudit.append = originalAppend;
+  const retried = await dispatchQqqExecution({
+    executionId: accepted.executionId, workerId: 'worker-terminal', trust,
+    targetAdapter: {
+      async lookupByIdempotencyKey() { throw new Error('must not query target after completion'); },
+      async applyOnce() { applyCalls += 1; throw new Error('must not apply again'); }
+    }
+  });
+  assert.equal(retried.completed, true);
+  assert.equal(retried.replayedAudit, true);
+  assert.equal(applyCalls, 1);
 });
 
 test('recovers an already-applied target result without invoking the mutation again', async () => {
