@@ -425,20 +425,104 @@ export async function dispatchQqqExecution({
   executionId, workerId, trust, targetAdapter, leaseMs = 30_000
 } = {}) {
   const store = trust?.executionStore;
+  const audit = trust?.executionAudit;
   if (!ID.test(executionId) || !ID.test(workerId) || !Number.isSafeInteger(leaseMs) ||
       leaseMs < 1 || typeof trust?.trustedClock?.now !== 'function' ||
       typeof store?.getCurrentWriterEpoch !== 'function' ||
+      typeof store?.getExecution !== 'function' ||
       typeof store?.claimExecution !== 'function' ||
       typeof store?.completeExecution !== 'function' ||
       typeof store?.markReconciliationRequired !== 'function' ||
+      typeof audit?.append !== 'function' ||
       typeof targetAdapter?.lookupByIdempotencyKey !== 'function' ||
       typeof targetAdapter?.applyOnce !== 'function') {
     return deny('QQQ_EXECUTION_DISPATCH_ADAPTERS_REQUIRED');
   }
+
+  async function appendEvent(execution, eventType, actorId, extra = {}) {
+    try {
+      const result = await audit.append({ execution, eventType, actorId, ...extra });
+      return result?.valid === true && result.published === true &&
+        typeof result.eventId === 'string' && DIGEST.test(result.eventDigest) &&
+        typeof result.objectVersionId === 'string'
+        ? result : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function holdForReconciliation({
+    execution, reason, fencingToken, actorId, at, worker
+  }) {
+    const held = await store.markReconciliationRequired({
+      executionId,
+      workerId: worker,
+      writerEpoch: execution.writerEpoch,
+      fencingToken,
+      reason,
+      at
+    });
+    if (held?.marked !== true) return deny('RECONCILIATION_HOLD_NOT_CONFIRMED');
+    const current = await store.getExecution({ executionId });
+    const event = await appendEvent(
+      current || execution, 'RECONCILIATION_REQUIRED', actorId,
+      { workerId: worker, fencingToken, reason }
+    );
+    return Object.freeze({
+      valid: false,
+      reason: event ? 'RECONCILIATION_REQUIRED' : 'RECONCILIATION_AUDIT_PENDING',
+      executionId,
+      auditEventId: event?.eventId || null,
+      auditObjectVersionId: event?.objectVersionId || null
+    });
+  }
+
   let claim;
   try {
+    const existing = await store.getExecution({ executionId });
+    if (!existing || existing.contract !== 'QQQ-EXECUTION-v1') {
+      return deny('QQQ_EXECUTION_RECORD_NOT_FOUND');
+    }
+
+    // A completed mutation is never re-dispatched. Retry only its immutable
+    // terminal event until the WORM ledger can confirm it.
+    if (existing.state === 'COMPLETED') {
+      const completedAudit = await appendEvent(
+        existing, 'COMPLETED', existing.leaseOwner || workerId,
+        { workerId: existing.leaseOwner || workerId, fencingToken: existing.fencingToken,
+          outcome: existing.result }
+      );
+      return completedAudit
+        ? Object.freeze({ valid: true, completed: true, executionId,
+            auditEventId: completedAudit.eventId,
+            auditObjectVersionId: completedAudit.objectVersionId,
+            replayedAudit: true })
+        : deny('QQQ_COMPLETION_AUDIT_PENDING');
+    }
+
+    // Unknown outcomes are quarantined. This path retries the immutable hold
+    // event only; an operator-led reconciliation remains a separate decision.
+    if (existing.state === 'RECONCILIATION_REQUIRED') {
+      const reconciliationAudit = await appendEvent(
+        existing, 'RECONCILIATION_REQUIRED',
+        existing.leaseOwner || workerId,
+        { workerId: existing.leaseOwner || workerId,
+          fencingToken: existing.fencingToken, reason: existing.reason || 'RECONCILIATION_REQUIRED' }
+      );
+      return Object.freeze({
+        valid: false,
+        reason: 'RECONCILIATION_REQUIRED',
+        executionId,
+        auditEventId: reconciliationAudit?.eventId || null,
+        auditObjectVersionId: reconciliationAudit?.objectVersionId || null
+      });
+    }
+
     const now = await trust.trustedClock.now();
     if (!iso(now)) return deny('TRUSTED_CLOCK_UNAVAILABLE');
+    if (!iso(existing.acceptedAt) || Date.parse(now) < Date.parse(existing.acceptedAt)) {
+      return deny('TRUSTED_CLOCK_PRECEDES_EXECUTION_ACCEPTANCE');
+    }
     const writer = await store.getCurrentWriterEpoch({ consistent: true });
     if (writer?.trusted !== true || writer.state !== 'ACTIVE' ||
         !Number.isSafeInteger(writer.writerEpoch) || writer.writerEpoch < 1) {
@@ -453,10 +537,7 @@ export async function dispatchQqqExecution({
         claim.writerEpoch !== writer.writerEpoch || claim.record?.executionId !== executionId) {
       return deny('EXECUTION_CLAIM_OR_FENCING_FAILED');
     }
-    if (!claim.record.acceptedAt || !iso(claim.record.acceptedAt) ||
-        Date.parse(now) < Date.parse(claim.record.acceptedAt)) {
-      return deny('TRUSTED_CLOCK_PRECEDES_EXECUTION_ACCEPTANCE');
-    }
+
     const common = {
       executionId,
       idempotencyKey: executionId,
@@ -465,12 +546,26 @@ export async function dispatchQqqExecution({
       writerEpoch: writer.writerEpoch,
       fencingToken: claim.fencingToken
     };
+
+    // No target call occurs before the claim itself has a verified WORM event.
+    const claimAudit = await appendEvent(
+      claim.record, 'WORKER_CLAIMED', workerId,
+      { workerId, fencingToken: claim.fencingToken }
+    );
+    if (!claimAudit) {
+      return holdForReconciliation({
+        execution: claim.record, reason: 'CLAIM_AUDIT_PUBLISH_FAILED',
+        fencingToken: claim.fencingToken, actorId: workerId, at: now, worker: workerId
+      });
+    }
+
     let lookup;
     try {
       lookup = await targetAdapter.lookupByIdempotencyKey(common);
     } catch {
       lookup = { outcome: 'UNKNOWN' };
     }
+
     let result;
     if (lookup?.outcome === 'APPLIED') {
       result = lookup.result;
@@ -492,25 +587,37 @@ export async function dispatchQqqExecution({
         }
         result = applied.result;
       } catch {
-        const held = await store.markReconciliationRequired({
-          ...common, workerId, reason: 'TARGET_OUTCOME_UNKNOWN', at: now
+        return holdForReconciliation({
+          execution: claim.record, reason: 'TARGET_OUTCOME_UNKNOWN',
+          fencingToken: claim.fencingToken, actorId: workerId, at: now, worker: workerId
         });
-        if (held?.marked !== true) return deny('RECONCILIATION_HOLD_NOT_CONFIRMED');
-        return Object.freeze({ valid: false, reason: 'RECONCILIATION_REQUIRED', executionId });
       }
     } else {
-      const held = await store.markReconciliationRequired({
-        ...common, workerId, reason: 'TARGET_OUTCOME_UNKNOWN', at: now
+      return holdForReconciliation({
+        execution: claim.record, reason: 'TARGET_OUTCOME_UNKNOWN',
+        fencingToken: claim.fencingToken, actorId: workerId, at: now, worker: workerId
       });
-      if (held?.marked !== true) return deny('RECONCILIATION_HOLD_NOT_CONFIRMED');
-      return Object.freeze({ valid: false, reason: 'RECONCILIATION_REQUIRED', executionId });
     }
+
+    // Record the externally observed application before completing the durable
+    // execution state. A failed audit leaves the action held for reconciliation.
+    const targetAppliedAudit = await appendEvent(
+      claim.record, 'TARGET_APPLIED', workerId,
+      { workerId, fencingToken: claim.fencingToken, outcome: result }
+    );
+    if (!targetAppliedAudit) {
+      return holdForReconciliation({
+        execution: claim.record, reason: 'TARGET_APPLIED_AUDIT_FAILED',
+        fencingToken: claim.fencingToken, actorId: workerId, at: now, worker: workerId
+      });
+    }
+
     const completedAt = await trust.trustedClock.now();
     if (!iso(completedAt) || Date.parse(completedAt) < Date.parse(now)) {
-      await store.markReconciliationRequired({
-        ...common, workerId, reason: 'TRUSTED_CLOCK_INVALID_AT_COMPLETION', at: now
+      return holdForReconciliation({
+        execution: claim.record, reason: 'TRUSTED_CLOCK_INVALID_AT_COMPLETION',
+        fencingToken: claim.fencingToken, actorId: workerId, at: now, worker: workerId
       });
-      return deny('TRUSTED_CLOCK_INVALID_AT_COMPLETION');
     }
     const completion = await store.completeExecution({
       ...common, workerId, result, completedAt
@@ -519,17 +626,36 @@ export async function dispatchQqqExecution({
         completion.fencingToken !== claim.fencingToken) {
       return deny('STALE_WORKER_FENCE_OR_COMPLETION_NOT_CONFIRMED');
     }
+
+    const completedRecord = await store.getExecution({ executionId });
+    const completionAudit = await appendEvent(
+      completedRecord || claim.record, 'COMPLETED', workerId,
+      { workerId, fencingToken: claim.fencingToken, outcome: result }
+    );
+    if (!completionAudit) return deny('QQQ_COMPLETION_AUDIT_PENDING');
+
     return Object.freeze({
-      valid: true, completed: true, executionId, writerEpoch: writer.writerEpoch,
-      fencingToken: claim.fencingToken, recoveredByIdempotencyLookup: lookup?.outcome === 'APPLIED'
+      valid: true,
+      completed: true,
+      executionId,
+      writerEpoch: writer.writerEpoch,
+      fencingToken: claim.fencingToken,
+      recoveredByIdempotencyLookup: lookup?.outcome === 'APPLIED',
+      auditEventIds: Object.freeze([
+        claimAudit.eventId, targetAppliedAudit.eventId, completionAudit.eventId
+      ]),
+      auditObjectVersionIds: Object.freeze([
+        claimAudit.objectVersionId, targetAppliedAudit.objectVersionId,
+        completionAudit.objectVersionId
+      ])
     });
   } catch {
     if (claim?.claimed === true) {
       try {
         const now = await trust.trustedClock.now();
-        await store.markReconciliationRequired({
-          executionId, workerId, writerEpoch: claim.writerEpoch,
-          fencingToken: claim.fencingToken, reason: 'DISPATCH_FAILURE_UNKNOWN', at: now
+        return await holdForReconciliation({
+          execution: claim.record, reason: 'DISPATCH_FAILURE_UNKNOWN',
+          fencingToken: claim.fencingToken, actorId: workerId, at: now, worker: workerId
         });
       } catch {}
     }
