@@ -8,6 +8,7 @@ import {
   computeQqqProposalBinding,
   dispatchQqqExecution,
   retryQqqAcceptanceAudit,
+  reconcileQqqExecutionAudit,
   verifyQqqApprovalSet
 } from '../src/qqq/trusted-execution.mjs';
 
@@ -619,8 +620,8 @@ test('reconciles independently enumerated WORM events against the exact executio
     }
   });
   assert.equal(dispatched.completed, true);
-  const reconciliation = await trust.executionAudit.reconcile({
-    expectedExecutionId: accepted.executionId
+  const reconciliation = await reconcileQqqExecutionAudit({
+    executionId: accepted.executionId, trust
   });
   assert.equal(reconciliation.valid, true, reconciliation.reason);
   assert.equal(reconciliation.reconciled, true);
