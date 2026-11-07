@@ -170,7 +170,7 @@ function claimsMatch(payload, binding) {
  * state, protected policy, Ed25519 approver attestations and the shared
  * acceptance/WORM coordinator. This function never executes the proposal.
  */
-export async function verifyQqqApprovalSet({ request, attestations, trust } = {}) {
+export function computeQqqProposalBinding(input = {}) {\n  return buildBinding(input);\n}\n\nexport async function verifyQqqApprovalSet({ request, attestations, trust } = {}) {
   try {
     if (!trust?.authenticatedPrincipal ||
         typeof trust.authenticatedPrincipal.issuerId !== 'string' ||
@@ -203,7 +203,7 @@ export async function verifyQqqApprovalSet({ request, attestations, trust } = {}
     if (policy?.audience !== trust.approvalAudience) return deny('TRUSTED_AUDIENCE_MISMATCH');
     const binding = buildBinding({ request, target, policy, requester, trustedNow });
 
-    if (!Array.isArray(attestations) || attestations.length < binding.minimumApprovals) {
+    if (!Array.isArray(attestations) || attestations.length !== binding.minimumApprovals) {
       return deny('INSUFFICIENT_DISTINCT_APPROVALS');
     }
     const seen = new Set();
