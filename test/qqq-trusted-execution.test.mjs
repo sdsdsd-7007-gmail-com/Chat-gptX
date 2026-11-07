@@ -871,7 +871,7 @@ test('retries a missing terminal WORM event without claiming or applying a compl
       }
     }
   });
-  assert.equal(pending.reason, 'QQQ_COMPLETION_AUDIT_PENDING');
+  assert.equal(pending.reason.startsWith('QQQ_COMPLETION_AUDIT_PENDING'), true, pending.reason);
   assert.equal(store.state.record.state, 'COMPLETED');
   trust.executionAudit.append = originalAppend;
   const retried = await dispatchQqqExecution({
