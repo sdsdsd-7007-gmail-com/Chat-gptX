@@ -592,7 +592,12 @@ test('dispatches a not-yet-applied action once and completes with the current fe
       async applyOnce(input) {
         applyCalls += 1;
         appliedInput = input;
-        return { applied: true, idempotencyKey: input.idempotencyKey, result: { version: 'config-v8' } };
+        return {
+          applied: true,
+          idempotencyKey: input.idempotencyKey,
+          proposalContentDigest: input.proposalContentDigest,
+          result: { version: 'config-v8' }
+        };
       }
     }
   });
@@ -619,7 +624,12 @@ test('reconciles independently enumerated WORM events against the exact executio
     targetAdapter: {
       async lookupByIdempotencyKey() { return { outcome: 'NOT_APPLIED' }; },
       async applyOnce(input) {
-        return { applied: true, idempotencyKey: input.idempotencyKey, result: { version: 'config-v8' } };
+        return {
+          applied: true,
+          idempotencyKey: input.idempotencyKey,
+          proposalContentDigest: input.proposalContentDigest,
+          result: { version: 'config-v8' }
+        };
       }
     }
   });
@@ -673,7 +683,12 @@ test('does not dispatch until a failed acceptance WORM publication is retried an
       async lookupByIdempotencyKey() { return { outcome: 'NOT_APPLIED' }; },
       async applyOnce(input) {
         applyCalls += 1;
-        return { applied: true, idempotencyKey: input.idempotencyKey, result: { version: 'config-v8' } };
+        return {
+          applied: true,
+          idempotencyKey: input.idempotencyKey,
+          proposalContentDigest: input.proposalContentDigest,
+          result: { version: 'config-v8' }
+        };
       }
     }
   });
@@ -735,7 +750,12 @@ test('retries a missing terminal WORM event without claiming or applying a compl
       async lookupByIdempotencyKey() { return { outcome: 'NOT_APPLIED' }; },
       async applyOnce(input) {
         applyCalls += 1;
-        return { applied: true, idempotencyKey: input.idempotencyKey, result: { version: 'config-v8' } };
+        return {
+          applied: true,
+          idempotencyKey: input.idempotencyKey,
+          proposalContentDigest: input.proposalContentDigest,
+          result: { version: 'config-v8' }
+        };
       }
     }
   });
@@ -764,7 +784,11 @@ test('recovers an already-applied target result without invoking the mutation ag
   const result = await dispatchQqqExecution({
     executionId: accepted.executionId, workerId: 'worker-02', trust,
     targetAdapter: {
-      async lookupByIdempotencyKey() { return { outcome: 'APPLIED', result: { version: 'config-v8' } }; },
+      async lookupByIdempotencyKey() { return {
+        outcome: 'APPLIED',
+        proposalContentDigest: sha(canonicalize(f.request.proposalContent)),
+        result: { version: 'config-v8' }
+      }; },
       async applyOnce() { applyCalls += 1; throw new Error('must not be called'); }
     }
   });
@@ -801,7 +825,11 @@ test('stale worker completion is rejected by the fencing contract', async () => 
   const result = await dispatchQqqExecution({
     executionId: accepted.executionId, workerId: 'worker-04', trust,
     targetAdapter: {
-      async lookupByIdempotencyKey() { return { outcome: 'APPLIED', result: { version: 'config-v8' } }; },
+      async lookupByIdempotencyKey() { return {
+        outcome: 'APPLIED',
+        proposalContentDigest: sha(canonicalize(f.request.proposalContent)),
+        result: { version: 'config-v8' }
+      }; },
       async applyOnce() { throw new Error('must not be called'); }
     }
   });
