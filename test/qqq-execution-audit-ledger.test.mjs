@@ -56,6 +56,14 @@ function setup({ retainExtraMs = 1000, failClock = false } = {}) {
         valid: true, objectVersionId, mode: 'COMPLIANCE',
         retainUntil: version.retainUntil
       } : { valid: false };
+    },
+    async listAcceptanceEvents({ independentlyEnumerated }) {
+      if (independentlyEnumerated !== true) throw new Error('INDEPENDENT_ENUMERATION_REQUIRED');
+      return [...events.values()].map(item => ({
+        ...item.event,
+        eventDigest: item.eventDigest,
+        objectVersionId: item.objectVersionId
+      }));
     }
   };
   const trustedClock = {
@@ -151,6 +159,72 @@ test('rejects an unapproved or incomplete retention policy', () => {
     trustedClock: f.trustedClock,
     retentionPolicy: { ...f.retentionPolicy, approved: false }
   }), /QQQ_EXECUTION_AUDIT_CONFIGURATION_REQUIRED/);
+});
+
+test('independently reconciles the complete accepted-claimed-applied-completed WORM chain', async () => {
+  const f = setup();
+  const record = execution();
+  const accepted = await f.coordinator.append({
+    execution: record, eventType: 'ACCEPTED', actorId: 'requester-1'
+  });
+  const claimed = await f.coordinator.append({
+    execution: record, eventType: 'WORKER_CLAIMED', actorId: 'worker-1',
+    workerId: 'worker-1', fencingToken: 1
+  });
+  const applied = await f.coordinator.append({
+    execution: record, eventType: 'TARGET_APPLIED', actorId: 'worker-1',
+    workerId: 'worker-1', fencingToken: 1, outcome: { configVersion: 'config-v8' }
+  });
+  const completed = await f.coordinator.append({
+    execution: record, eventType: 'COMPLETED', actorId: 'worker-1',
+    workerId: 'worker-1', fencingToken: 1, outcome: { configVersion: 'config-v8' }
+  });
+  assert.equal(accepted.valid, true);
+  assert.equal(claimed.valid, true);
+  assert.equal(applied.valid, true);
+  assert.equal(completed.valid, true);
+  const result = await f.coordinator.reconcile({ expectedExecutionId: record.executionId });
+  assert.equal(result.valid, true, result.reason);
+  assert.equal(result.reconciled, true);
+  assert.equal(result.eventCount, 4);
+  assert.equal(result.executionCount, 1);
+  assert.deepEqual(result.eventTypes, ['ACCEPTED', 'COMPLETED', 'TARGET_APPLIED', 'WORKER_CLAIMED']);
+  assert.match(result.manifestDigest, /^[a-f0-9]{64}$/);
+});
+
+test('fails independent reconciliation on a WORM event digest mismatch', async () => {
+  const f = setup();
+  const record = execution();
+  await f.coordinator.append({
+    execution: record, eventType: 'ACCEPTED', actorId: 'requester-1'
+  });
+  const originalList = f.wormAudit.listAcceptanceEvents.bind(f.wormAudit);
+  f.wormAudit.listAcceptanceEvents = async input => {
+    const events = await originalList(input);
+    return events.map(event => ({ ...event, eventDigest: '0'.repeat(64) }));
+  };
+  const result = await f.coordinator.reconcile({ expectedExecutionId: record.executionId });
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'QQQ_WORM_EVENT_DIGEST_MISMATCH');
+});
+
+test('fails independent reconciliation when a completion has no matching target-applied event', async () => {
+  const f = setup();
+  const record = execution();
+  await f.coordinator.append({
+    execution: record, eventType: 'ACCEPTED', actorId: 'requester-1'
+  });
+  await f.coordinator.append({
+    execution: record, eventType: 'WORKER_CLAIMED', actorId: 'worker-1',
+    workerId: 'worker-1', fencingToken: 1
+  });
+  await f.coordinator.append({
+    execution: record, eventType: 'COMPLETED', actorId: 'worker-1',
+    workerId: 'worker-1', fencingToken: 1, outcome: { configVersion: 'config-v8' }
+  });
+  const result = await f.coordinator.reconcile({ expectedExecutionId: record.executionId });
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'QQQ_WORM_COMPLETION_WITHOUT_TARGET_EVENT');
 });
 
 test('rejects unsupported event types and missing actor identity', async () => {
