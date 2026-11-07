@@ -1,9 +1,13 @@
 import { createHash } from 'node:crypto';
 import { canonicalize } from '../sin/evidence-integrity.mjs';
 
-const ID = /^[A-Za-z0-9._:-]{1,200}$/;
-const DIGEST = /^[a-f0-9]{64}$/;
-const isId = value => typeof value === 'string' && ID.test(value);
+const strictly = pattern => Object.freeze({
+  test: value => typeof value === 'string' && pattern.test(value)
+});
+const ID = strictly(/^[A-Za-z0-9._:-]{1,200}$/);
+const DIGEST = strictly(/^[a-f0-9]{64}$/);
+const COMMIT = strictly(/^[a-f0-9]{40,64}$/);
+const isId = value => ID.test(value);
 const isConditionFailure = error =>
   errorCode(error) === 'ConditionalCheckFailedException' ||
   (errorCode(error) === 'TransactionCanceledException' &&
@@ -207,7 +211,7 @@ export function createDynamoDbExecutionOutboxAdapter({
           !isId(record.tenantId) || !isId(record.action) || !isId(record.targetId) ||
           !isId(record.repositoryId) || !isId(record.configVersion) ||
           !isId(record.policyVersion) || !isId(record.audience) ||
-          !/^[a-f0-9]{40,64}$/.test(record.sourceCommitSha || '') ||
+          !COMMIT.test(record.sourceCommitSha) ||
           !DIGEST.test(record.buildArtifactSha256) ||
           !Array.isArray(record.acceptanceIds) || record.acceptanceIds.length < 2 ||
           record.acceptanceIds.some(value => !isId(value)) ||
@@ -304,9 +308,16 @@ export function createDynamoDbExecutionOutboxAdapter({
           readExecution(record.executionId), readOutbox(record.executionId)
         ]);
         const exact = existing && existingOutbox &&
+          existing.executionId === record.executionId &&
           existing.requestDigest === record.requestDigest &&
           existing.proposalDigest === record.proposalDigest &&
+          existing.proposalContentDigest === record.proposalContentDigest &&
+          existing.tenantId === record.tenantId &&
+          existing.targetId === record.targetId &&
+          existing.configVersion === record.configVersion &&
           existing.writerEpoch === record.writerEpoch &&
+          sha256(canonicalize(existing.proposalContent)) === record.proposalContentDigest &&
+          existingOutbox.executionId === record.executionId &&
           existingOutbox.requestDigest === record.requestDigest &&
           existingOutbox.proposalDigest === record.proposalDigest &&
           existingOutbox.writerEpoch === record.writerEpoch;
