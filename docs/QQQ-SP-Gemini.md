@@ -1,5 +1,5 @@
 # QQQ-SP-Gemini — Gemini Platform Intelligence
-**Parent:** QQQ-SP Next-Generation AI Ecosystem  
+**Parent:** QQQ-SP-Google (Google platform sub-project); cross-linked to QQQ-SP Next-Generation AI Ecosystem  
 **Status:** research / adapter design; no live API integration implied  
 **Last source review:** 2026-10-28
 
