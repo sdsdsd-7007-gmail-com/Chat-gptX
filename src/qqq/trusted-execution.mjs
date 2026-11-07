@@ -418,6 +418,31 @@ export async function acceptQqqExecution({ request, verifiedApprovals, trust } =
 }
 
 /**
+ * Reconcile the independently enumerated QQQ WORM stream against the current
+ * durable execution record. A ledger-only pass is insufficient: the active
+ * execution state must have its matching lifecycle evidence.
+ */
+export async function reconcileQqqExecutionAudit({ executionId, trust } = {}) {
+  if (!isId(executionId) ||
+      typeof trust?.executionStore?.getExecution !== 'function' ||
+      typeof trust?.executionAudit?.reconcile !== 'function') {
+    return deny('QQQ_EXECUTION_AUDIT_RECONCILIATION_ADAPTERS_REQUIRED');
+  }
+  try {
+    const execution = await trust.executionStore.getExecution({ executionId });
+    if (!execution || execution.executionId !== executionId) {
+      return deny('QQQ_EXECUTION_RECORD_NOT_FOUND');
+    }
+    return await trust.executionAudit.reconcile({
+      expectedExecutionId: executionId,
+      expectedExecutionRecord: execution
+    });
+  } catch {
+    return deny('QQQ_EXECUTION_AUDIT_RECONCILIATION_FAILED_CLOSED');
+  }
+}
+
+/**
  * Retry the durable acceptance event when the execution transaction committed
  * but the WORM publication or its DynamoDB commit marker was unavailable.
  * This recovery path reads the accepted record; it does not recreate approval
