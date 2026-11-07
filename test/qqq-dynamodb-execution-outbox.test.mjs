@@ -361,20 +361,28 @@ test('rejects unapproved record fields and malformed proposal content before wri
 });
 
 test('rethrows transaction conflicts rather than presenting them as condition failures', async () => {
+  const resultValue = {};
+  const resultDigest = createHash('sha256').update(JSON.stringify(resultValue), 'utf8').digest('hex');
   const adapter = adapterWith(async command => {
     if (command.name === 'TransactWriteCommand') {
       const error = new Error('transaction conflict');
       error.name = 'TransactionCanceledException';
       error.CancellationReasons = [
-        { Code: 'None' }, { Code: 'TransactionConflict' }, { Code: 'None' }
+        { Code: 'None' }, { Code: 'TransactionConflict' }, { Code: 'None' },
+        { Code: 'None' }, { Code: 'None' }
       ];
       throw error;
     }
-    return { Item: null };
+    return { Item: {
+      ...makeRecord(), entityType: 'QQQ_EXECUTION',
+      state: 'INVOCATION_PENDING', targetResultDigest: resultDigest,
+      leaseOwner: 'worker-01', leaseUntil: '2026-11-07T11:01:00.000Z',
+      fencingToken: 9
+    } };
   });
   await assert.rejects(() => adapter.completeExecution({
     executionId: EXECUTION_ID, workerId: 'worker-01', writerEpoch: 7,
-    fencingToken: 9, result: {}, completedAt: '2026-11-07T11:00:10.000Z'
+    fencingToken: 9, result: resultValue, completedAt: '2026-11-07T11:00:10.000Z'
   }), /transaction conflict/);
 });
 
