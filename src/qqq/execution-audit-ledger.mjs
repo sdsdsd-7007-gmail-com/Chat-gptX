@@ -19,7 +19,7 @@ const iso = value => typeof value === 'string' &&
 const safeInteger = value => Number.isSafeInteger(value) && value >= 0;
 
 function validRetentionPolicy(policy) {
-  if (!policy || policy.approved !== true || !isId(policy.policyId) ||
+  if (!policy || policy.approved !== true || policy.environment !== 'staging' || !isId(policy.policyId) ||
       RETENTION_FIELDS.some(field => !safeInteger(policy[field])) ||
       policy.auditRetentionMs < 1) return false;
   const margin = policy.maxClockSkewMs +
@@ -67,13 +67,14 @@ export function createQqqExecutionAuditCoordinator({
 
     async append({
       execution, eventType, actorId, workerId, fencingToken,
-      outcome, reason
+      outcome, reason, occurredAt: suppliedOccurredAt
     } = {}) {
       if (!execution || execution.contract !== 'QQQ-EXECUTION-v1' ||
           !DIGEST.test(execution.executionId) || !DIGEST.test(execution.requestDigest) ||
           !isId(execution.tenantId) || !isId(execution.targetId) ||
           !isId(execution.action) || !isId(execution.environment) ||
           !isId(execution.repositoryId) || !isId(execution.policyVersion) ||
+          execution.environment !== retentionPolicy.environment ||
           !Number.isSafeInteger(execution.writerEpoch) || execution.writerEpoch < 1 ||
           !EVENT_TYPES.has(eventType) || !isId(actorId) ||
           (workerId !== undefined && !isId(workerId)) ||
@@ -81,10 +82,13 @@ export function createQqqExecutionAuditCoordinator({
           (reason !== undefined && !isId(reason))) {
         return { valid: false, reason: 'INVALID_QQQ_EXECUTION_AUDIT_EVENT' };
       }
-      let occurredAt;
-      try { occurredAt = await trustedClock.now(); }
+      let trustedNow;
+      try { trustedNow = await trustedClock.now(); }
       catch { return { valid: false, reason: 'TRUSTED_CLOCK_UNAVAILABLE' }; }
-      if (!iso(occurredAt) || Date.parse(occurredAt) < Date.parse(execution.acceptedAt)) {
+      const occurredAt = suppliedOccurredAt ?? execution.acceptedAt;
+      if (!iso(trustedNow) || !iso(occurredAt) ||
+          Date.parse(occurredAt) < Date.parse(execution.acceptedAt) ||
+          Date.parse(occurredAt) > Date.parse(trustedNow)) {
         return { valid: false, reason: 'TRUSTED_CLOCK_INVALID_FOR_EXECUTION_AUDIT' };
       }
 
@@ -102,9 +106,19 @@ export function createQqqExecutionAuditCoordinator({
         reason: reason ?? null,
         outcomeDigest
       };
+      const eventSequence = eventType === 'ACCEPTED'
+        ? 0
+        : eventType === 'WORKER_CLAIMED'
+          ? ((fencingToken - 1) * 3) + 1
+          : eventType === 'TARGET_APPLIED'
+            ? ((fencingToken - 1) * 3) + 2
+            : (fencingToken * 3);
+      if (!Number.isSafeInteger(eventSequence) || eventSequence < 0) {
+        return { valid: false, reason: 'INVALID_QQQ_AUDIT_EVENT_SEQUENCE' };
+      }
+      eventIdentity.eventSequence = eventSequence;
       const eventSuffix = sha256(canonicalize(eventIdentity)).slice(0, 16);
-      const eventId = execution.executionId + ':' + eventType + ':' +
-        String(fencingToken ?? 0) + ':' + eventSuffix;
+      const eventId = execution.executionId + ':' + String(eventSequence) + ':' + eventSuffix;
       const requiredRetainUntil = buildRetentionDate(occurredAt, retentionPolicy);
       if (!requiredRetainUntil) return { valid: false, reason: 'AUDIT_RETENTION_HORIZON_INVALID' };
 
@@ -113,6 +127,7 @@ export function createQqqExecutionAuditCoordinator({
         acceptanceId: eventId,
         eventId,
         eventType,
+        eventSequence,
         executionId: execution.executionId,
         requestDigest: execution.requestDigest,
         proposalDigest: execution.proposalDigest,
@@ -171,7 +186,7 @@ export function createQqqExecutionAuditCoordinator({
       let verifiedAt;
       try { verifiedAt = await trustedClock.now(); }
       catch { return { valid: false, reason: 'TRUSTED_CLOCK_UNAVAILABLE_AT_FINAL_CHECK', eventId, eventDigest }; }
-      if (!iso(verifiedAt) || Date.parse(verifiedAt) < Date.parse(occurredAt) ||
+      if (!iso(verifiedAt) || Date.parse(verifiedAt) < Date.parse(trustedNow) ||
           Date.parse(retention.retainUntil) <= Date.parse(verifiedAt)) {
         return { valid: false, reason: 'QQQ_WORM_RETENTION_FAILED_FINAL_TIME_CHECK', eventId, eventDigest };
       }
