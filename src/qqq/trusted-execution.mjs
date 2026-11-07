@@ -413,10 +413,6 @@ export async function dispatchQqqExecution({
   try {
     const now = await trust.trustedClock.now();
     if (!iso(now)) return deny('TRUSTED_CLOCK_UNAVAILABLE');
-    if (!claim?.record?.acceptedAt || !iso(claim.record.acceptedAt) ||
-        Date.parse(now) < Date.parse(claim.record.acceptedAt)) {
-      return deny('TRUSTED_CLOCK_PRECEDES_EXECUTION_ACCEPTANCE');
-    }
     const writer = await store.getCurrentWriterEpoch({ consistent: true });
     if (writer?.trusted !== true || writer.state !== 'ACTIVE' ||
         !Number.isSafeInteger(writer.writerEpoch) || writer.writerEpoch < 1) {
@@ -430,6 +426,10 @@ export async function dispatchQqqExecution({
         !Number.isSafeInteger(claim.fencingToken) || claim.fencingToken < 1 ||
         claim.writerEpoch !== writer.writerEpoch || claim.record?.executionId !== executionId) {
       return deny('EXECUTION_CLAIM_OR_FENCING_FAILED');
+    }
+    if (!claim.record.acceptedAt || !iso(claim.record.acceptedAt) ||
+        Date.parse(now) < Date.parse(claim.record.acceptedAt)) {
+      return deny('TRUSTED_CLOCK_PRECEDES_EXECUTION_ACCEPTANCE');
     }
     const common = {
       executionId,
