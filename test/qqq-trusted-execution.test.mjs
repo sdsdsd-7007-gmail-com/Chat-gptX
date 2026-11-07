@@ -503,8 +503,11 @@ test('atomically accepts a verified execution and action outbox', async () => {
   assert.equal(accepted.accepted, true, accepted.reason);
   assert.equal(accepted.state, 'ACCEPTED');
   assert.equal(store.state.record.executionId, accepted.executionId);
-  assert.equal(store.state.outbox.state, 'READY');
+  assert.equal(store.state.outbox.state, 'AUDIT_COMMITTED');
+  assert.ok(store.state.outbox.acceptanceAuditEventId);
+  assert.ok(store.state.outbox.acceptanceAuditObjectVersionId);
   assert.deepEqual(store.state.record.acceptanceIds, result.acceptanceIds);
+  assert.ok(f.wormObjects.size >= 3);
 });
 
 test('acceptance retries return the same execution identity without a second outbox', async () => {
