@@ -5,6 +5,7 @@ import { verifyDistinctApprovalSet } from '../sin/signed-authorization.mjs';
 const DIGEST = /^[a-f0-9]{64}$/;
 const COMMIT = /^[a-f0-9]{40,64}$/;
 const ID = /^[A-Za-z0-9._:-]{1,200}$/;
+const isId = value => typeof value === 'string' && isId(value);
 const verifiedBindings = new WeakMap();
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
@@ -54,8 +55,8 @@ function normalizeEvidenceManifest(manifest, trustedNow) {
         [...allowed].some(key => !Object.prototype.hasOwnProperty.call(item, key))) {
       throw new TypeError('EVIDENCE_MUST_BE_CONTENT_ADDRESSED_AND_IMMUTABLE');
     }
-    if (!ID.test(item.evidenceId) || !DIGEST.test(item.contentSha256) ||
-        !ID.test(item.immutableVersionId) || !DIGEST.test(item.provenanceSha256) ||
+    if (!isId(item.evidenceId) || !DIGEST.test(item.contentSha256) ||
+        !isId(item.immutableVersionId) || !DIGEST.test(item.provenanceSha256) ||
         !iso(item.observedAt) || !iso(item.expiresAt) ||
         Date.parse(item.observedAt) > Date.parse(trustedNow) ||
         Date.parse(item.expiresAt) <= Date.parse(trustedNow) ||
@@ -79,20 +80,20 @@ function normalizeEvidenceManifest(manifest, trustedNow) {
 
 function buildBinding({ request, target, policy, requester, trustedNow }) {
   const r = requestShape(request);
-  if (!ID.test(r.action) || !ID.test(r.targetId) || r.environment !== 'staging' ||
-      !ID.test(r.repositoryId) || !COMMIT.test(r.sourceCommitSha) ||
-      !DIGEST.test(r.buildArtifactSha256) || !ID.test(r.configVersion) ||
-      !ID.test(r.policyVersion) || !plainObject(r.proposalContent)) {
+  if (!isId(r.action) || !isId(r.targetId) || r.environment !== 'staging' ||
+      !isId(r.repositoryId) || !COMMIT.test(r.sourceCommitSha) ||
+      !DIGEST.test(r.buildArtifactSha256) || !isId(r.configVersion) ||
+      !isId(r.policyVersion) || !plainObject(r.proposalContent)) {
     throw new TypeError('INVALID_QQQ_PROPOSAL_BINDING');
   }
   if (!policy || policy.status !== 'ACTIVE' || policy.environment !== 'staging' ||
-      !ID.test(policy.version) || policy.version !== r.policyVersion ||
-      !ID.test(policy.audience) || !Array.isArray(policy.allowedRepositoryIds) ||
+      !isId(policy.version) || policy.version !== r.policyVersion ||
+      !isId(policy.audience) || !Array.isArray(policy.allowedRepositoryIds) ||
       !policy.allowedRepositoryIds.includes(r.repositoryId)) {
     throw new TypeError('TRUSTED_POLICY_MISMATCH');
   }
   const actionRule = policy.actions?.[r.action];
-  if (!actionRule || !ID.test(actionRule.role) || !ID.test(actionRule.scope) ||
+  if (!actionRule || !isId(actionRule.role) || !isId(actionRule.scope) ||
       !Number.isSafeInteger(actionRule.minimumApprovals) || actionRule.minimumApprovals < 2) {
     throw new TypeError('ACTION_POLICY_REQUIRES_TWO_DISTINCT_APPROVERS');
   }
@@ -101,10 +102,10 @@ function buildBinding({ request, target, policy, requester, trustedNow }) {
       target.repositoryId !== r.repositoryId || target.configVersion !== r.configVersion) {
     throw new TypeError('TARGET_TENANT_ENVIRONMENT_OR_CONFIG_VERSION_MISMATCH');
   }
-  if (typeof requester?.issuerId !== 'string' || !ID.test(requester.issuerId) ||
-      typeof requester?.subjectId !== 'string' || !ID.test(requester.subjectId) ||
+  if (typeof requester?.issuerId !== 'string' || !isId(requester.issuerId) ||
+      typeof requester?.subjectId !== 'string' || !isId(requester.subjectId) ||
       requester.status !== 'ACTIVE' || typeof requester.tenantId !== 'string' ||
-      !ID.test(requester.tenantId)) {
+      !isId(requester.tenantId)) {
     throw new TypeError('AUTHENTICATED_REQUESTER_INVALID');
   }
   const evidenceManifest = normalizeEvidenceManifest(r.evidenceManifest, trustedNow);
@@ -277,7 +278,7 @@ export async function verifyQqqApprovalSet({ request, attestations, trust } = {}
     if (!verified.valid) return deny(verified.reason || 'QQQ_APPROVAL_VERIFICATION_FAILED');
     const acceptanceIds = verified.approvals.map(item => item.acceptanceId).sort();
     if (acceptanceIds.length !== binding.minimumApprovals ||
-        acceptanceIds.some(id => typeof id !== 'string' || !ID.test(id))) {
+        acceptanceIds.some(id => typeof id !== 'string' || !isId(id))) {
       return deny('APPROVAL_ACCEPTANCE_LEDGER_NOT_FINAL');
     }
     verifiedBindings.set(verified.approvals, Object.freeze({
@@ -424,7 +425,7 @@ export async function acceptQqqExecution({ request, verifiedApprovals, trust } =
  */
 export async function retryQqqAcceptanceAudit({ executionId, trust } = {}) {
   const store = trust?.executionStore;
-  if (!ID.test(executionId) || typeof store?.getExecution !== 'function' ||
+  if (!isId(executionId) || typeof store?.getExecution !== 'function' ||
       typeof store?.getExecutionOutbox !== 'function' ||
       typeof store?.getCurrentWriterEpoch !== 'function' ||
       typeof store?.markAcceptanceAuditPublished !== 'function' ||
@@ -486,7 +487,7 @@ export async function dispatchQqqExecution({
 } = {}) {
   const store = trust?.executionStore;
   const audit = trust?.executionAudit;
-  if (!ID.test(executionId) || !ID.test(workerId) || !Number.isSafeInteger(leaseMs) ||
+  if (!isId(executionId) || !isId(workerId) || !Number.isSafeInteger(leaseMs) ||
       leaseMs < 1 || typeof trust?.trustedClock?.now !== 'function' ||
       typeof store?.getCurrentWriterEpoch !== 'function' ||
       typeof store?.getExecution !== 'function' ||
@@ -526,7 +527,8 @@ export async function dispatchQqqExecution({
     const current = await store.getExecution({ executionId });
     const event = await appendEvent(
       current || execution, 'RECONCILIATION_REQUIRED', actorId,
-      { workerId: worker, fencingToken, reason }
+      { workerId: worker, fencingToken, reason,
+        occurredAt: current?.updatedAt || at || execution.acceptedAt }
     );
     return Object.freeze({
       valid: false,
