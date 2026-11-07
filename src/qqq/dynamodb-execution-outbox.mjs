@@ -1,8 +1,24 @@
 import { createHash } from 'node:crypto';
+import { canonicalize } from '../sin/evidence-integrity.mjs';
 
 const ID = /^[A-Za-z0-9._:-]{1,200}$/;
 const DIGEST = /^[a-f0-9]{64}$/;
 const isId = value => typeof value === 'string' && ID.test(value);
+const isConditionFailure = error =>
+  errorCode(error) === 'ConditionalCheckFailedException' ||
+  (errorCode(error) === 'TransactionCanceledException' &&
+    Array.isArray(error?.CancellationReasons) &&
+    error.CancellationReasons.some(reason => reason?.Code === 'ConditionalCheckFailed') &&
+    error.CancellationReasons.every(reason =>
+      reason?.Code === 'None' || reason?.Code === 'ConditionalCheckFailed'));
+const EXECUTION_FIELDS = Object.freeze([
+  'contract', 'executionId', 'requestDigest', 'proposalDigest',
+  'evidenceManifestDigest', 'proposalContentDigest', 'proposalContent',
+  'acceptanceIds', 'requesterIssuerId', 'requesterSubjectId', 'tenantId',
+  'action', 'targetId', 'environment', 'repositoryId', 'sourceCommitSha',
+  'buildArtifactSha256', 'configVersion', 'policyVersion', 'audience',
+  'writerEpoch', 'acceptedAt', 'state'
+]);
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const command = (commands, name, input) => {
@@ -163,8 +179,7 @@ export function createDynamoDbExecutionOutboxAdapter({
           ]
         });
       } catch (error) {
-        if (errorCode(error) === 'TransactionCanceledException' ||
-            errorCode(error) === 'ConditionalCheckFailedException') return { committed: false };
+        if (isConditionFailure(error)) return { committed: false };
         throw error;
       }
       const row = await readOutbox(executionId);
@@ -178,11 +193,27 @@ export function createDynamoDbExecutionOutboxAdapter({
     },
 
     async transactAcceptAndEnqueue(record, options = {}) {
-      if (!record || record.contract !== 'QQQ-EXECUTION-v1' ||
+      if (!record || typeof record !== 'object' || Array.isArray(record) ||
+          Object.keys(record).some(field => !EXECUTION_FIELDS.includes(field)) ||
+          EXECUTION_FIELDS.some(field => !Object.prototype.hasOwnProperty.call(record, field)) ||
+          record.contract !== 'QQQ-EXECUTION-v1' ||
           !isId(record.executionId) || !DIGEST.test(record.requestDigest) ||
-          !DIGEST.test(record.proposalDigest) || !Number.isSafeInteger(options.writerEpoch) ||
-          options.writerEpoch < 1 || options.writerEpoch !== record.writerEpoch ||
-          options.atomic !== true || record.state !== 'ACCEPTED' ||
+          !DIGEST.test(record.proposalDigest) || !DIGEST.test(record.evidenceManifestDigest) ||
+          !DIGEST.test(record.proposalContentDigest) ||
+          !Number.isSafeInteger(options.writerEpoch) || options.writerEpoch < 1 ||
+          options.writerEpoch !== record.writerEpoch || options.atomic !== true ||
+          record.state !== 'ACCEPTED' || record.environment !== 'staging' ||
+          !isId(record.requesterIssuerId) || !isId(record.requesterSubjectId) ||
+          !isId(record.tenantId) || !isId(record.action) || !isId(record.targetId) ||
+          !isId(record.repositoryId) || !isId(record.configVersion) ||
+          !isId(record.policyVersion) || !isId(record.audience) ||
+          !/^[a-f0-9]{40,64}$/.test(record.sourceCommitSha || '') ||
+          !DIGEST.test(record.buildArtifactSha256) ||
+          !Array.isArray(record.acceptanceIds) || record.acceptanceIds.length < 2 ||
+          record.acceptanceIds.some(value => !isId(value)) ||
+          new Set(record.acceptanceIds).size !== record.acceptanceIds.length ||
+          !record.proposalContent || typeof record.proposalContent !== 'object' ||
+          Array.isArray(record.proposalContent) ||
           !options.expectedTarget || options.expectedTarget.targetId !== record.targetId ||
           options.expectedTarget.tenantId !== record.tenantId ||
           options.expectedTarget.environment !== record.environment ||
@@ -191,10 +222,20 @@ export function createDynamoDbExecutionOutboxAdapter({
           !validIso(record.acceptedAt)) {
         return { accepted: false };
       }
+      let canonicalProposal;
+      try { canonicalProposal = canonicalize(record.proposalContent); }
+      catch { return { accepted: false }; }
+      if (Buffer.byteLength(canonicalProposal, 'utf8') > 64 * 1024 ||
+          sha256(canonicalProposal) !== record.proposalContentDigest) {
+        return { accepted: false };
+      }
+      const persistedRecord = Object.fromEntries(
+        EXECUTION_FIELDS.map(field => [field, record[field]])
+      );
       const execution = {
+        ...persistedRecord,
         ...executionKey(record.executionId),
         entityType: 'QQQ_EXECUTION',
-        ...record,
         state: 'ACCEPTED',
         fencingToken: 0,
         attemptCount: 0,
@@ -255,8 +296,8 @@ export function createDynamoDbExecutionOutboxAdapter({
           state: 'ACCEPTED', replay: false
         };
       } catch (error) {
-        if (errorCode(error) !== 'TransactionCanceledException' &&
-            errorCode(error) !== 'ConditionalCheckFailedException') throw error;
+        if (!isConditionFailure(error) &&
+            errorCode(error) !== 'IdempotentParameterMismatchException') throw error;
         // A retry may encounter the same committed idempotent execution. It is
         // accepted only when both durable rows exactly match the original bind.
         const [existing, existingOutbox] = await Promise.all([
@@ -325,8 +366,7 @@ export function createDynamoDbExecutionOutboxAdapter({
           ]
         });
       } catch (error) {
-        if (errorCode(error) === 'TransactionCanceledException' ||
-            errorCode(error) === 'ConditionalCheckFailedException') return { claimed: false };
+        if (isConditionFailure(error)) return { claimed: false };
         throw error;
       }
       const item = await readExecution(executionId);
@@ -375,8 +415,7 @@ export function createDynamoDbExecutionOutboxAdapter({
           ]
         });
       } catch (error) {
-        if (errorCode(error) === 'TransactionCanceledException' ||
-            errorCode(error) === 'ConditionalCheckFailedException') return { completed: false };
+        if (isConditionFailure(error)) return { completed: false };
         throw error;
       }
       const item = await readExecution(executionId);
@@ -398,13 +437,16 @@ export function createDynamoDbExecutionOutboxAdapter({
               Update: {
                 TableName: tableName, Key: executionKey(executionId),
                 UpdateExpression: 'SET #state = :reconcile, #reason = :reason, #updatedAt = :at',
-                ...fenceCondition({ workerId, writerEpoch, fencingToken, at }),
+                ConditionExpression:
+                  '#state = :pending AND #worker = :worker AND #fence = :fence AND #epoch = :epoch',
                 ExpressionAttributeNames: {
-                  ...fenceCondition({ workerId, writerEpoch, fencingToken, at }).ExpressionAttributeNames,
+                  '#state': 'state', '#worker': 'leaseOwner',
+                  '#fence': 'fencingToken', '#epoch': 'writerEpoch',
                   '#reason': 'reason', '#updatedAt': 'updatedAt'
                 },
                 ExpressionAttributeValues: {
-                  ...fenceCondition({ workerId, writerEpoch, fencingToken, at }).ExpressionAttributeValues,
+                  ':pending': 'INVOCATION_PENDING', ':worker': workerId,
+                  ':fence': fencingToken, ':epoch': writerEpoch,
                   ':reconcile': 'RECONCILIATION_REQUIRED', ':reason': reason, ':at': at
                 }
               }
@@ -422,8 +464,7 @@ export function createDynamoDbExecutionOutboxAdapter({
         });
         return { marked: true, executionId, fencingToken };
       } catch (error) {
-        if (errorCode(error) === 'TransactionCanceledException' ||
-            errorCode(error) === 'ConditionalCheckFailedException') return { marked: false };
+        if (isConditionFailure(error)) return { marked: false };
         throw error;
       }
     }
