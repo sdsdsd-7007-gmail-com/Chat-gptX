@@ -238,6 +238,7 @@ export function createQqqExecutionAuditCoordinator({
       const manifest = [];
       for (const item of listed) {
         const { eventDigest, objectVersionId, ...event } = item || {};
+        if (expectedExecutionId && event?.executionId !== expectedExecutionId) continue;
         if (!event || event.contract !== 'QQQ-EXECUTION-AUDIT-v1' ||
             !isId(event.eventId) || event.acceptanceId !== event.eventId ||
             !DIGEST.test(event.executionId) || !EVENT_TYPES.has(event.eventType) ||
@@ -264,7 +265,6 @@ export function createQqqExecutionAuditCoordinator({
             typeof eventDigest !== 'string' || !DIGEST.test(eventDigest)) {
           return { valid: false, reason: 'QQQ_WORM_EVENT_SCHEMA_INVALID' };
         }
-        if (expectedExecutionId && event.executionId !== expectedExecutionId) continue;
         if (byEventId.has(event.eventId)) {
           return { valid: false, reason: 'QQQ_WORM_DUPLICATE_EVENT_ID' };
         }
