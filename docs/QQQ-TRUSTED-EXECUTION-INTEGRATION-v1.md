@@ -75,7 +75,7 @@ REUSE RESULT       APPLY ONCE
    (no blind re-application)
 ```
 
-The target adapter must enforce idempotency on the stable execution ID and reject stale writer/fencing tokens. If the target outcome cannot be determined, the execution is held for reconciliation; the dispatcher does not blindly submit the mutation again.
+The target adapter must enforce idempotency on the stable execution ID, compare-and-swap the current target version against the approved `configVersion`, verify tenant/environment/repository scope, and reject stale writer/fencing tokens at the actual mutation boundary. Those target-side atomic guarantees are adapter obligations, not proven by the in-memory tests. If the target outcome cannot be determined, the execution is held for reconciliation; the dispatcher does not blindly submit the mutation again.
 
 ## 4. DynamoDB table contract
 
@@ -88,7 +88,7 @@ The QQQ execution adapter expects these item shapes in one single-table design:
 
 The acceptance transaction condition-checks the writer and target records and inserts the execution and outbox rows. The worker state transitions are separately conditional and are tied to the same active writer epoch. Use one authoritative writer Region. A replicated copy is not permission to activate a second writer.
 
-The adapter receives an already-authorized DynamoDB DocumentClient and SDK command constructors. It does not create AWS accounts, tables, IAM roles, credentials, keys or network access. The shared SIN adapter separately handles approval nonce/outbox acceptance and WORM audit publication.
+The adapter receives an already-authorized DynamoDB DocumentClient and SDK command constructors. It does not create AWS accounts, tables, IAM roles, credentials, keys or network access. The shared SIN adapter separately handles approval nonce/outbox acceptance and WORM audit publication. The QQQ action-execution outbox is a separate mutable operational state record; it is not yet a complete append-only WORM event history for every QQQ claim, invocation, completion and reconciliation transition.
 
 ## 5. Reuse of the shared SIN v1.8 trust stack
 
@@ -106,7 +106,7 @@ This integration does not duplicate or weaken those shared controls. The approva
 
 The automated tests are synthetic contract tests. They use in-process keys, fixture identities, an in-memory execution-store double and fake DynamoDB command clients. They do not call AWS, provision infrastructure, or prove that any provider resource exists.
 
-The following remain **NOT VERIFIED**:
+The following remain **NOT VERIFIED / NOT IMPLEMENTED**:
 
 - Live isolated AWS staging account and least-privilege role provisioning.
 - DynamoDB transaction isolation, writer-control configuration, native TTL disabled state and retention-controller behavior in the actual account.
@@ -114,7 +114,8 @@ The following remain **NOT VERIFIED**:
 - CloudTrail organization-trail and S3 data-event configuration plus end-to-end log delivery.
 - KMS/HSM key pinning, rotation/revocation and production identity-provider integration.
 - Trusted-time drift/outage evidence from the approved external time source.
-- Target service idempotency and writer-fence enforcement under real concurrent workers.
+- Target service idempotency, tenant/environment/config-version compare-and-swap and writer-fence enforcement under real concurrent workers.
+- A separate immutable WORM audit stream for QQQ execution lifecycle events; the shared SIN WORM ledger in this integration records approval acceptance, not every QQQ action state transition.
 - Regional recovery, reconciliation, backup restore and rollback evidence.
 
 The release backlog remains 38 acceptance IDs: QZ-AT-001–024 and QZ-TA-T01–T14. Existing CI and synthetic tests do not convert those staging records from NOT RUN to PASS. Every ID still requires its own retained evidence or a separately authorized, evidenced exclusion.
@@ -123,7 +124,7 @@ The release backlog remains 38 acceptance IDs: QZ-AT-001–024 and QZ-TA-T01–T
 
 - Independent human review: SKIPPED BY USER INSTRUCTION; not performed and not represented as approval.
 - Automated review: not a substitute for independent human review.
-- QQQ implementation: reference integration and adapter contracts added; exact-head CI pending until this branch's workflow completes.
+- QQQ implementation: reference integration and adapter contracts added. Exact-head CI and PR merge-ref CI passed 36/36 synthetic tests on head `f710bd53b47d2a92e9188291bf11855a38b02e85` and merge-preview `df23acfc41bdd2879d3647308eccb201d67ad61a` (run `42356560209`).
 - Staging acceptance: NOT RUN / NOT VERIFIED.
 - Production release: **NO-GO / HOLD**.
 
