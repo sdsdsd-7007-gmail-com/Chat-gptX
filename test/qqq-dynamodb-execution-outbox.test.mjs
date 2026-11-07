@@ -230,3 +230,61 @@ test('marks uncertain outcomes as reconciliation-required under the current fenc
   assert.equal(transaction.TransactItems.length, 3);
   assert.equal(transaction.TransactItems[1].Update.ExpressionAttributeValues[':reconcile'], 'RECONCILIATION_REQUIRED');
 });
+
+test('requires an exact WORM acceptance event before the action outbox becomes claimable', async () => {
+  let transaction;
+  let row = {
+    entityType: 'QQQ_EXECUTION_OUTBOX',
+    executionId: EXECUTION_ID,
+    writerEpoch: 7,
+    state: 'READY'
+  };
+  const adapter = adapterWith(async command => {
+    if (command.name === 'TransactWriteCommand') {
+      transaction = command.input;
+      row = {
+        ...row,
+        state: 'AUDIT_COMMITTED',
+        acceptanceAuditEventId: 'event-accepted-001',
+        acceptanceAuditEventDigest: '9'.repeat(64),
+        acceptanceAuditObjectVersionId: 'worm-version-001'
+      };
+      return {};
+    }
+    return { Item: row };
+  });
+  const result = await adapter.markAcceptanceAuditPublished({
+    executionId: EXECUTION_ID,
+    eventId: 'event-accepted-001',
+    eventDigest: '9'.repeat(64),
+    objectVersionId: 'worm-version-001',
+    writerEpoch: 7
+  });
+  assert.equal(result.committed, true);
+  assert.equal(transaction.TransactItems.length, 2);
+  assert.equal(transaction.TransactItems[0].ConditionCheck.ExpressionAttributeValues[':epoch'], 7);
+  assert.match(transaction.TransactItems[1].Update.ConditionExpression, /#state = :ready/);
+  assert.equal(transaction.TransactItems[1].Update.ExpressionAttributeValues[':auditCommitted'], 'AUDIT_COMMITTED');
+  assert.equal(row.state, 'AUDIT_COMMITTED');
+});
+
+test('does not treat a different WORM version or digest as an idempotent audit marker', async () => {
+  const row = {
+    entityType: 'QQQ_EXECUTION_OUTBOX',
+    executionId: EXECUTION_ID,
+    writerEpoch: 7,
+    state: 'AUDIT_COMMITTED',
+    acceptanceAuditEventId: 'event-accepted-001',
+    acceptanceAuditEventDigest: '9'.repeat(64),
+    acceptanceAuditObjectVersionId: 'worm-version-001'
+  };
+  const adapter = adapterWith(async () => ({ Item: row }));
+  const result = await adapter.markAcceptanceAuditPublished({
+    executionId: EXECUTION_ID,
+    eventId: 'event-accepted-001',
+    eventDigest: '8'.repeat(64),
+    objectVersionId: 'worm-version-002',
+    writerEpoch: 7
+  });
+  assert.equal(result.committed, false);
+});
