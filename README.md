@@ -20,6 +20,8 @@ This repository contains a small, dependency-free foundation for validating tele
 - [Autopilot Engine Protocol](docs/AUTOPILOT-ENGINE-PROTOCOL.md)
 - [QQQ Next-Cycle Steering Charter](docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md)
 - [Intelligence + Recommendation Engine Contract](docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md)
+- [Google Platform Sub-project](docs/QQQ-SP-Google.md)
+- [Google Site Verification Child Project](docs/QQQ-SP-Google-Site-Verification.md)
 
 ## Study & Knowledge Assimilation
 - [QQQ-Study & Knowledge Assimilation Core](docs/QQQ-STUDY-KNOWLEDGE-CORE.md)
@@ -34,6 +36,7 @@ The Next-Cycle design separates an evidence-based Intelligence Engine (all analy
 
 ## NextGen AI project family
 - [NextGen AI Ecosystem](docs/QQQ-SP-NEXTGEN-AI-ECOSYSTEM.md)
+- [Google Platform — parent of Gemini](docs/QQQ-SP-Google.md)
 - [Gemini](docs/QQQ-SP-Gemini.md)
 - [ChatGPT / OpenAI](docs/QQQ-SP-ChatGPT.md)
 - [WebVerse](docs/QQQ-SP-WebVerse.md)
@@ -80,7 +83,6 @@ The autopilot does not rewrite its own source code or bypass safety/compliance g
 
 ## Validate one JSON event
 Run: node src/validate-event.mjs < event.json
- main
 
 ## Evidence and production gate
 This is a starter implementation and documentation/prototype workspace, not a deployed telemetry or autonomous service. Repository documents and a local dashboard do not themselves connect to cloud storage, Dropbox, Odoo, Gemini, ChatGPT, disaster feeds or production systems. A scheduled review is not a 24/7 live agent.
