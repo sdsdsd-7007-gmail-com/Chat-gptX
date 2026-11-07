@@ -709,7 +709,7 @@ test('dispatches a not-yet-applied action once and completes with the current fe
       }
     }
   });
-  assert.equal(result.completed, true, result.reason);
+  assert.equal(result.completed, true, JSON.stringify(result));
   assert.equal(applyCalls, 1);
   assert.deepEqual(appliedInput.proposalContent, f.request.proposalContent);
   assert.equal(appliedInput.proposalContentDigest, sha(canonicalize(f.request.proposalContent)));
@@ -741,7 +741,7 @@ test('reconciles independently enumerated WORM events against the exact executio
       }
     }
   });
-  assert.equal(dispatched.completed, true);
+  assert.equal(dispatched.completed, true, JSON.stringify(dispatched));
   const reconciliation = await reconcileQqqExecutionAudit({
     executionId: accepted.executionId, trust
   });
@@ -800,7 +800,7 @@ test('does not dispatch until a failed acceptance WORM publication is retried an
       }
     }
   });
-  assert.equal(nowAllowed.completed, true, nowAllowed.reason);
+  assert.equal(nowAllowed.completed, true, JSON.stringify(nowAllowed));
   assert.equal(applyCalls, 1);
 });
 
@@ -877,7 +877,7 @@ test('retries a missing terminal WORM event without claiming or applying a compl
       async applyOnce() { applyCalls += 1; throw new Error('must not apply again'); }
     }
   });
-  assert.equal(retried.completed, true);
+  assert.equal(retried.completed, true, JSON.stringify(retried));
   assert.equal(retried.replayedAudit, true);
   assert.equal(applyCalls, 1);
 });
