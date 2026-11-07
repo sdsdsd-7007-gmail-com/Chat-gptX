@@ -125,6 +125,15 @@ export function createDynamoDbExecutionOutboxAdapter({
           !ID.test(objectVersionId) || !Number.isSafeInteger(writerEpoch) || writerEpoch < 1) {
         return { committed: false };
       }
+      const before = await readOutbox(executionId);
+      if (!before || before.writerEpoch !== writerEpoch) return { committed: false };
+      if (before.state !== 'READY') {
+        return before.acceptanceAuditEventId === eventId &&
+          before.acceptanceAuditEventDigest === eventDigest &&
+          before.acceptanceAuditObjectVersionId === objectVersionId
+          ? { committed: true, executionId, eventId, objectVersionId, replay: true }
+          : { committed: false };
+      }
       try {
         await send('TransactWriteCommand', {
           TransactItems: [
@@ -136,7 +145,7 @@ export function createDynamoDbExecutionOutboxAdapter({
                 UpdateExpression:
                   'SET #state = :auditCommitted, #auditEventId = :eventId, #auditDigest = :eventDigest, #auditVersion = :version',
                 ConditionExpression:
-                  '(#state = :ready OR (#state = :auditCommitted AND #auditDigest = :eventDigest AND #auditVersion = :version)) AND #writerEpoch = :epoch',
+                  '#state = :ready AND #writerEpoch = :epoch',
                 ExpressionAttributeNames: {
                   '#state': 'state', '#auditEventId': 'acceptanceAuditEventId',
                   '#auditDigest': 'acceptanceAuditEventDigest',
