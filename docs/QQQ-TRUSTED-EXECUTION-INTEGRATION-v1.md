@@ -124,7 +124,7 @@ The release backlog remains 38 acceptance IDs: QZ-AT-001–024 and QZ-TA-T01–T
 
 - Independent human review: SKIPPED BY USER INSTRUCTION; not performed and not represented as approval.
 - Automated review: not a substitute for independent human review.
-- QQQ implementation: reference integration and adapter contracts added. Exact-head CI and PR merge-ref CI passed 36/36 synthetic tests on head `f710bd53b47d2a92e9188291bf11855a38b02e85` and merge-preview `df23acfc41bdd2879d3647308eccb201d67ad61a` (run `42356560209`).
+- QQQ implementation: reference integration and adapter contracts added. Exact-head CI and PR merge-ref CI passed 36/36 synthetic tests on head `6cc347d88a884a7ff20e1153fe70cfb202e898d7` and merge-preview `2fdda825a8dc190a59bc9ed200e0948d0e2e36d6` (run `42356628086`).
 - Staging acceptance: NOT RUN / NOT VERIFIED.
 - Production release: **NO-GO / HOLD**.
 
