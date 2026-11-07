@@ -44,6 +44,61 @@ function targetKey(targetId) {
   if (!isId(targetId)) throw new TypeError('INVALID_TARGET_ID');
   return { pk: 'TARGET#' + targetId, sk: 'STATE' };
 }
+function auditEventKey(executionId, eventSequence) {
+  if (!isId(executionId) || !Number.isSafeInteger(eventSequence) || eventSequence < 1) {
+    throw new TypeError('INVALID_AUDIT_EVENT_KEY');
+  }
+  return {
+    pk: 'EXECUTION#' + executionId,
+    sk: 'AUDIT#' + String(eventSequence).padStart(12, '0')
+  };
+}
+function auditEventSequence(eventType, fencingToken) {
+  if (!Number.isSafeInteger(fencingToken) || fencingToken < 1) return null;
+  const sequence = eventType === 'WORKER_CLAIMED'
+    ? ((fencingToken - 1) * 3) + 1
+    : eventType === 'TARGET_APPLIED'
+      ? ((fencingToken - 1) * 3) + 2
+      : (fencingToken * 3);
+  return Number.isSafeInteger(sequence) ? sequence : null;
+}
+function auditEventPut({
+  executionId, eventType, writerEpoch, fencingToken, workerId,
+  actorId, reason, outcomeDigest, occurredAt
+}, tableName) {
+  const eventSequence = auditEventSequence(eventType, fencingToken);
+  if (!eventSequence || !isId(executionId) || !isId(eventType) ||
+      !Number.isSafeInteger(writerEpoch) || writerEpoch < 1 ||
+      !isId(workerId) || !isId(actorId) ||
+      (reason !== undefined && !isId(reason)) ||
+      (outcomeDigest !== undefined && outcomeDigest !== null && !DIGEST.test(outcomeDigest)) ||
+      !validIso(occurredAt)) {
+    throw new TypeError('INVALID_QQQ_AUDIT_OUTBOX_EVENT');
+  }
+  return {
+    Put: {
+      TableName: tableName,
+      Item: {
+        ...auditEventKey(executionId, eventSequence),
+        entityType: 'QQQ_EXECUTION_AUDIT_OUTBOX',
+        executionId,
+        eventSequence,
+        eventType,
+        writerEpoch,
+        fencingToken,
+        workerId,
+        actorId,
+        reason: reason ?? null,
+        outcomeDigest: outcomeDigest ?? null,
+        occurredAt,
+        createdAt: occurredAt,
+        state: 'READY'
+      },
+      ConditionExpression: 'attribute_not_exists(#pk)',
+      ExpressionAttributeNames: { '#pk': 'pk' }
+    }
+  };
+}
 function validIso(value) {
   return typeof value === 'string' && Number.isFinite(Date.parse(value)) &&
     new Date(value).toISOString() === value;
@@ -137,6 +192,96 @@ export function createDynamoDbExecutionOutboxAdapter({
 
     async getExecutionOutbox({ executionId } = {}) {
       return readOutbox(executionId);
+    },
+
+    async getAuditEvent({ executionId, eventSequence } = {}) {
+      if (!isId(executionId) || !Number.isSafeInteger(eventSequence) || eventSequence < 1) return null;
+      const item = await read(auditEventKey(executionId, eventSequence));
+      return item?.entityType === 'QQQ_EXECUTION_AUDIT_OUTBOX' ? item : null;
+    },
+
+    async listPendingAuditEvents({ executionId, limit = 100 } = {}) {
+      if (!isId(executionId) || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+        return { events: [] };
+      }
+      const response = await send('QueryCommand', {
+        TableName: tableName,
+        KeyConditionExpression: '#pk = :pk AND begins_with(#sk, :prefix)',
+        ExpressionAttributeNames: { '#pk': 'pk', '#sk': 'sk' },
+        ExpressionAttributeValues: {
+          ':pk': 'EXECUTION#' + executionId,
+          ':prefix': 'AUDIT#'
+        },
+        ScanIndexForward: true,
+        Limit: limit
+      });
+      const events = (Array.isArray(response?.Items) ? response.Items : [])
+        .filter(item => item?.entityType === 'QQQ_EXECUTION_AUDIT_OUTBOX' &&
+          item.state !== 'PUBLISHED')
+        .sort((a, b) => a.eventSequence - b.eventSequence);
+      return { events };
+    },
+
+    async markAuditEventPublished({
+      executionId, eventSequence, eventId, eventDigest, objectVersionId, writerEpoch
+    } = {}) {
+      if (!isId(executionId) || !Number.isSafeInteger(eventSequence) || eventSequence < 1 ||
+          !isId(eventId) || !DIGEST.test(eventDigest) || !isId(objectVersionId) ||
+          !Number.isSafeInteger(writerEpoch) || writerEpoch < 1) {
+        return { published: false };
+      }
+      const key = auditEventKey(executionId, eventSequence);
+      const before = await read(key);
+      if (!before || before.entityType !== 'QQQ_EXECUTION_AUDIT_OUTBOX' ||
+          before.writerEpoch !== writerEpoch || before.eventSequence !== eventSequence) {
+        return { published: false };
+      }
+      if (before.state === 'PUBLISHED') {
+        const exact = before.eventId === eventId &&
+          before.eventDigest === eventDigest &&
+          before.objectVersionId === objectVersionId;
+        return exact
+          ? { published: true, executionId, eventSequence, eventId, objectVersionId, replay: true }
+          : { published: false };
+      }
+      if (before.state !== 'READY') return { published: false };
+      try {
+        await send('TransactWriteCommand', {
+          TransactItems: [
+            writerCondition(writerEpoch),
+            {
+              Update: {
+                TableName: tableName,
+                Key: key,
+                UpdateExpression:
+                  'SET #state = :published, #eventId = :eventId, #eventDigest = :eventDigest, #objectVersion = :objectVersion, #publishedAt = :publishedAt',
+                ConditionExpression:
+                  '#state = :ready AND #writerEpoch = :epoch AND #eventSequence = :sequence',
+                ExpressionAttributeNames: {
+                  '#state': 'state', '#eventId': 'eventId', '#eventDigest': 'eventDigest',
+                  '#objectVersion': 'objectVersionId', '#publishedAt': 'publishedAt',
+                  '#writerEpoch': 'writerEpoch', '#eventSequence': 'eventSequence'
+                },
+                ExpressionAttributeValues: {
+                  ':published': 'PUBLISHED', ':ready': 'READY', ':eventId': eventId,
+                  ':eventDigest': eventDigest, ':objectVersion': objectVersionId,
+                  ':publishedAt': before.occurredAt, ':epoch': writerEpoch,
+                  ':sequence': eventSequence
+                }
+              }
+            }
+          ]
+        });
+      } catch (error) {
+        if (isConditionFailure(error)) return { published: false };
+        throw error;
+      }
+      const after = await read(key);
+      return after?.state === 'PUBLISHED' && after.eventId === eventId &&
+        after.eventDigest === eventDigest && after.objectVersionId === objectVersionId &&
+        after.writerEpoch === writerEpoch
+        ? { published: true, executionId, eventSequence, eventId, objectVersionId }
+        : { published: false };
     },
 
     async markAcceptanceAuditPublished({
@@ -335,6 +480,17 @@ export function createDynamoDbExecutionOutboxAdapter({
           !Number.isSafeInteger(expectedWriterEpoch) || expectedWriterEpoch < 1) {
         return { claimed: false };
       }
+      const before = await readExecution(executionId);
+      if (!before || before.writerEpoch !== expectedWriterEpoch ||
+          !Number.isSafeInteger(before.fencingToken) || before.fencingToken < 0) {
+        return { claimed: false };
+      }
+      const priorFence = before.fencingToken;
+      const fencingToken = priorFence + 1;
+      const event = auditEventPut({
+        executionId, eventType: 'WORKER_CLAIMED', writerEpoch: expectedWriterEpoch,
+        fencingToken, workerId, actorId: workerId, occurredAt: now
+      }, tableName);
       const key = executionKey(executionId);
       try {
         await send('TransactWriteCommand', {
@@ -346,7 +502,7 @@ export function createDynamoDbExecutionOutboxAdapter({
                 UpdateExpression:
                   'SET #state = :pending, #worker = :worker, #leaseUntil = :leaseUntil, #updatedAt = :now ADD #fence :one, #attempts :one',
                 ConditionExpression:
-                  '((#state = :accepted) OR (#state = :pending AND #leaseUntil <= :now)) AND #recordEpoch = :epoch',
+                  '((#state = :accepted) OR (#state = :pending AND #leaseUntil <= :now)) AND #recordEpoch = :epoch AND #fence = :priorFence',
                 ExpressionAttributeNames: {
                   '#state': 'state', '#worker': 'leaseOwner', '#leaseUntil': 'leaseUntil',
                   '#updatedAt': 'updatedAt', '#fence': 'fencingToken', '#attempts': 'attemptCount',
@@ -355,7 +511,7 @@ export function createDynamoDbExecutionOutboxAdapter({
                 ExpressionAttributeValues: {
                   ':pending': 'INVOCATION_PENDING', ':accepted': 'ACCEPTED',
                   ':worker': workerId, ':leaseUntil': leaseUntil, ':now': now, ':one': 1,
-                  ':epoch': expectedWriterEpoch
+                  ':epoch': expectedWriterEpoch, ':priorFence': priorFence
                 }
               }
             },
@@ -373,7 +529,8 @@ export function createDynamoDbExecutionOutboxAdapter({
                   ':epoch': expectedWriterEpoch
                 }
               }
-            }
+            },
+            event
           ]
         });
       } catch (error) {
@@ -382,19 +539,46 @@ export function createDynamoDbExecutionOutboxAdapter({
       }
       const item = await readExecution(executionId);
       if (!item || item.state !== 'INVOCATION_PENDING' || item.leaseOwner !== workerId ||
-          item.writerEpoch !== expectedWriterEpoch || !Number.isSafeInteger(item.fencingToken) ||
-          item.fencingToken < 1) return { claimed: false };
+          item.writerEpoch !== expectedWriterEpoch || item.fencingToken !== fencingToken) {
+        return { claimed: false };
+      }
       return {
         claimed: true, executionId, writerEpoch: item.writerEpoch,
-        fencingToken: item.fencingToken, record: item
+        fencingToken: item.fencingToken,
+        auditEventSequence: auditEventSequence('WORKER_CLAIMED', item.fencingToken),
+        record: item
       };
     },
 
-    async completeExecution({ executionId, workerId, writerEpoch, fencingToken, result, completedAt } = {}) {
-      if (!isId(executionId) || !isId(workerId) || !Number.isSafeInteger(writerEpoch) ||
-          !Number.isSafeInteger(fencingToken) || fencingToken < 1 || !validIso(completedAt)) {
-        return { completed: false };
+    async recordTargetApplied({
+      executionId, workerId, writerEpoch, fencingToken, result, occurredAt
+    } = {}) {
+      if (!isId(executionId) || !isId(workerId) ||
+          !Number.isSafeInteger(writerEpoch) || writerEpoch < 1 ||
+          !Number.isSafeInteger(fencingToken) || fencingToken < 1 || !validIso(occurredAt)) {
+        return { recorded: false };
       }
+      let canonicalResult;
+      try { canonicalResult = canonicalize(result); }
+      catch { return { recorded: false }; }
+      if (Buffer.byteLength(canonicalResult, 'utf8') > 32 * 1024) return { recorded: false };
+      const outcomeDigest = sha256(canonicalResult);
+      const sequence = auditEventSequence('TARGET_APPLIED', fencingToken);
+      const existingEvent = await this.getAuditEvent({ executionId, eventSequence: sequence });
+      if (existingEvent) {
+        const current = await readExecution(executionId);
+        const exact = existingEvent.eventType === 'TARGET_APPLIED' &&
+          existingEvent.writerEpoch === writerEpoch && existingEvent.fencingToken === fencingToken &&
+          existingEvent.workerId === workerId && existingEvent.outcomeDigest === outcomeDigest &&
+          current?.targetResultDigest === outcomeDigest;
+        return exact
+          ? { recorded: true, executionId, fencingToken, auditEventSequence: sequence, replay: true }
+          : { recorded: false };
+      }
+      const event = auditEventPut({
+        executionId, eventType: 'TARGET_APPLIED', writerEpoch, fencingToken,
+        workerId, actorId: workerId, outcomeDigest, occurredAt
+      }, tableName);
       try {
         await send('TransactWriteCommand', {
           TransactItems: [
@@ -402,15 +586,103 @@ export function createDynamoDbExecutionOutboxAdapter({
             {
               Update: {
                 TableName: tableName, Key: executionKey(executionId),
+                UpdateExpression: 'SET #targetResult = :result, #targetResultDigest = :digest, #targetAppliedAt = :at, #updatedAt = :at',
+                ...fenceCondition({ workerId, writerEpoch, fencingToken, at: occurredAt }),
+                ExpressionAttributeNames: {
+                  ...fenceCondition({ workerId, writerEpoch, fencingToken, at: occurredAt }).ExpressionAttributeNames,
+                  '#targetResult': 'targetResult', '#targetResultDigest': 'targetResultDigest',
+                  '#targetAppliedAt': 'targetAppliedAt', '#updatedAt': 'updatedAt'
+                },
+                ExpressionAttributeValues: {
+                  ...fenceCondition({ workerId, writerEpoch, fencingToken, at: occurredAt }).ExpressionAttributeValues,
+                  ':result': result, ':digest': outcomeDigest, ':at': occurredAt
+                }
+              }
+            },
+            {
+              Update: {
+                TableName: tableName, Key: outboxKey(executionId),
+                UpdateExpression: 'SET #state = :targetApplied, #updatedAt = :at',
+                ConditionExpression: '#state = :inProgress AND #writerEpoch = :epoch',
+                ExpressionAttributeNames: {
+                  '#state': 'state', '#writerEpoch': 'writerEpoch', '#updatedAt': 'updatedAt'
+                },
+                ExpressionAttributeValues: {
+                  ':targetApplied': 'TARGET_APPLIED', ':inProgress': 'IN_PROGRESS',
+                  ':epoch': writerEpoch, ':at': occurredAt
+                }
+              }
+            },
+            event
+          ]
+        });
+      } catch (error) {
+        if (isConditionFailure(error)) return { recorded: false };
+        throw error;
+      }
+      const current = await readExecution(executionId);
+      const storedEvent = await this.getAuditEvent({ executionId, eventSequence: sequence });
+      return current?.targetResultDigest === outcomeDigest &&
+        storedEvent?.state === 'READY' && storedEvent.outcomeDigest === outcomeDigest
+        ? { recorded: true, executionId, fencingToken, auditEventSequence: sequence }
+        : { recorded: false };
+    },
+
+    async completeExecution({ executionId, workerId, writerEpoch, fencingToken, result, completedAt } = {}) {
+      if (!isId(executionId) || !isId(workerId) || !Number.isSafeInteger(writerEpoch) ||
+          writerEpoch < 1 || !Number.isSafeInteger(fencingToken) || fencingToken < 1 ||
+          !validIso(completedAt)) {
+        return { completed: false };
+      }
+      let canonicalResult;
+      try { canonicalResult = canonicalize(result); }
+      catch { return { completed: false }; }
+      const outcomeDigest = sha256(canonicalResult);
+      const targetAppliedSequence = auditEventSequence('TARGET_APPLIED', fencingToken);
+      const completedSequence = auditEventSequence('COMPLETED', fencingToken);
+      const current = await readExecution(executionId);
+      if (!current || current.targetResultDigest !== outcomeDigest) return { completed: false };
+      const completionEvent = auditEventPut({
+        executionId, eventType: 'COMPLETED', writerEpoch, fencingToken,
+        workerId, actorId: workerId, outcomeDigest, occurredAt: completedAt
+      }, tableName);
+      try {
+        await send('TransactWriteCommand', {
+          TransactItems: [
+            writerCondition(writerEpoch),
+            {
+              ConditionCheck: {
+                TableName: tableName,
+                Key: auditEventKey(executionId, targetAppliedSequence),
+                ConditionExpression:
+                  '#entityType = :entityType AND #state = :published AND #writerEpoch = :epoch AND #eventType = :targetApplied AND #fence = :fence',
+                ExpressionAttributeNames: {
+                  '#entityType': 'entityType', '#state': 'state', '#writerEpoch': 'writerEpoch',
+                  '#eventType': 'eventType', '#fence': 'fencingToken'
+                },
+                ExpressionAttributeValues: {
+                  ':entityType': 'QQQ_EXECUTION_AUDIT_OUTBOX', ':published': 'PUBLISHED',
+                  ':epoch': writerEpoch, ':targetApplied': 'TARGET_APPLIED', ':fence': fencingToken
+                }
+              }
+            },
+            {
+              Update: {
+                TableName: tableName, Key: executionKey(executionId),
                 UpdateExpression: 'SET #state = :completed, #result = :result, #completedAt = :at, #updatedAt = :at',
                 ...fenceCondition({ workerId, writerEpoch, fencingToken, at: completedAt }),
+                ConditionExpression:
+                  fenceCondition({ workerId, writerEpoch, fencingToken, at: completedAt }).ConditionExpression +
+                  ' AND #targetResultDigest = :targetResultDigest',
                 ExpressionAttributeNames: {
                   ...fenceCondition({ workerId, writerEpoch, fencingToken, at: completedAt }).ExpressionAttributeNames,
-                  '#result': 'result', '#completedAt': 'completedAt', '#updatedAt': 'updatedAt'
+                  '#result': 'result', '#completedAt': 'completedAt', '#updatedAt': 'updatedAt',
+                  '#targetResultDigest': 'targetResultDigest'
                 },
                 ExpressionAttributeValues: {
                   ...fenceCondition({ workerId, writerEpoch, fencingToken, at: completedAt }).ExpressionAttributeValues,
-                  ':completed': 'COMPLETED', ':result': result, ':at': completedAt
+                  ':completed': 'COMPLETED', ':result': result, ':at': completedAt,
+                  ':targetResultDigest': outcomeDigest
                 }
               }
             },
@@ -418,11 +690,17 @@ export function createDynamoDbExecutionOutboxAdapter({
               Update: {
                 TableName: tableName, Key: outboxKey(executionId),
                 UpdateExpression: 'SET #state = :completed, #completedAt = :at',
-                ConditionExpression: '#state = :inProgress AND #writerEpoch = :epoch',
-                ExpressionAttributeNames: { '#state': 'state', '#writerEpoch': 'writerEpoch', '#completedAt': 'completedAt' },
-                ExpressionAttributeValues: { ':completed': 'COMPLETED', ':inProgress': 'IN_PROGRESS', ':epoch': writerEpoch, ':at': completedAt }
+                ConditionExpression: '#state = :targetApplied AND #writerEpoch = :epoch',
+                ExpressionAttributeNames: {
+                  '#state': 'state', '#writerEpoch': 'writerEpoch', '#completedAt': 'completedAt'
+                },
+                ExpressionAttributeValues: {
+                  ':completed': 'COMPLETED', ':targetApplied': 'TARGET_APPLIED',
+                  ':epoch': writerEpoch, ':at': completedAt
+                }
               }
-            }
+            },
+            completionEvent
           ]
         });
       } catch (error) {
@@ -432,14 +710,21 @@ export function createDynamoDbExecutionOutboxAdapter({
       const item = await readExecution(executionId);
       return item?.state === 'COMPLETED' && item.leaseOwner === workerId &&
         item.fencingToken === fencingToken && item.writerEpoch === writerEpoch
-        ? { completed: true, executionId, fencingToken } : { completed: false };
+        ? { completed: true, executionId, fencingToken, auditEventSequence: completedSequence }
+        : { completed: false };
     },
 
     async markReconciliationRequired({ executionId, workerId, writerEpoch, fencingToken, reason, at } = {}) {
       if (!isId(executionId) || !isId(workerId) || !Number.isSafeInteger(writerEpoch) ||
-          !Number.isSafeInteger(fencingToken) || fencingToken < 1 || !isId(reason) || !validIso(at)) {
+          writerEpoch < 1 || !Number.isSafeInteger(fencingToken) || fencingToken < 1 ||
+          !isId(reason) || !validIso(at)) {
         return { marked: false };
       }
+      const sequence = auditEventSequence('RECONCILIATION_REQUIRED', fencingToken);
+      const event = auditEventPut({
+        executionId, eventType: 'RECONCILIATION_REQUIRED', writerEpoch, fencingToken,
+        workerId, actorId: workerId, reason, occurredAt: at
+      }, tableName);
       try {
         await send('TransactWriteCommand', {
           TransactItems: [
@@ -466,14 +751,23 @@ export function createDynamoDbExecutionOutboxAdapter({
               Update: {
                 TableName: tableName, Key: outboxKey(executionId),
                 UpdateExpression: 'SET #state = :reconcile, #updatedAt = :at',
-                ConditionExpression: '#state = :inProgress AND #writerEpoch = :epoch',
-                ExpressionAttributeNames: { '#state': 'state', '#writerEpoch': 'writerEpoch', '#updatedAt': 'updatedAt' },
-                ExpressionAttributeValues: { ':reconcile': 'RECONCILIATION_REQUIRED', ':inProgress': 'IN_PROGRESS', ':epoch': writerEpoch, ':at': at }
+                ConditionExpression:
+                  '(#state = :inProgress OR #state = :targetApplied) AND #writerEpoch = :epoch',
+                ExpressionAttributeNames: {
+                  '#state': 'state', '#writerEpoch': 'writerEpoch', '#updatedAt': 'updatedAt'
+                },
+                ExpressionAttributeValues: {
+                  ':reconcile': 'RECONCILIATION_REQUIRED', ':inProgress': 'IN_PROGRESS',
+                  ':targetApplied': 'TARGET_APPLIED', ':epoch': writerEpoch, ':at': at
+                }
               }
-            }
+            },
+            event
           ]
         });
-        return { marked: true, executionId, fencingToken };
+        return {
+          marked: true, executionId, fencingToken, auditEventSequence: sequence
+        };
       } catch (error) {
         if (isConditionFailure(error)) return { marked: false };
         throw error;
