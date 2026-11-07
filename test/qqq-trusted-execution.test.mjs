@@ -117,17 +117,21 @@ function fixture() {
       }));
     }
   };
-  const executionAudit = createQqqExecutionAuditCoordinator({
+  const executionAuditCore = createQqqExecutionAuditCoordinator({
     wormAudit,
     trustedClock: { async now() { return NOW; } },
     retentionPolicy: {
-      approved: true, policyId: 'qqq-audit-policy-v1',
+      approved: true, environment: 'staging', policyId: 'qqq-audit-policy-v1',
       auditRetentionMs: 90 * 24 * 60 * 60 * 1000,
       maxClockSkewMs: 60_000,
       maxFailoverUncertaintyMs: 60_000,
       safetyMarginMs: 60_000
     }
   });
+  const executionAudit = {
+    append: input => executionAuditCore.append(input),
+    reconcile: input => executionAuditCore.reconcile(input)
+  };
   const trust = {
     authenticatedPrincipal: {
       issuerId: requester.issuerId,
