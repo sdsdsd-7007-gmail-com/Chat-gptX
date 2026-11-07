@@ -183,6 +183,7 @@ export async function verifyQqqApprovalSet({ request, attestations, trust } = {}
         typeof trust.targetRegistry?.getTarget !== 'function' ||
         typeof trust.policyProvider?.getPolicyForAction !== 'function' ||
         typeof trust.keyDirectory?.getKey !== 'function' ||
+        typeof trust.evidenceVerifier?.verifyManifest !== 'function' ||
         typeof trust.trustedClock?.now !== 'function' ||
         typeof trust.acceptanceCoordinator?.acceptApproval !== 'function' ||
         typeof trust.approvalAudience !== 'string' || !trust.approvalAudience) {
@@ -204,8 +205,20 @@ export async function verifyQqqApprovalSet({ request, attestations, trust } = {}
       trust.targetRegistry.getTarget(request?.targetId),
       trust.policyProvider.getPolicyForAction(request?.action)
     ]);
-    if (policy?.audience !== trust.approvalAudience) return deny('TRUSTED_AUDIENCE_MISMATCH');
+    if (!policy) return deny('TRUSTED_POLICY_MISMATCH');
+    if (policy.audience !== trust.approvalAudience) return deny('TRUSTED_AUDIENCE_MISMATCH');
     const binding = buildBinding({ request, target, policy, requester, trustedNow });
+    const evidence = await trust.evidenceVerifier.verifyManifest({
+      manifest: binding.evidenceManifest,
+      manifestDigest: binding.evidenceManifestDigest,
+      expectedTenantId: binding.tenantId,
+      expectedEnvironment: binding.environment,
+      trustedNow
+    });
+    if (evidence?.valid !== true || evidence.manifestDigest !== binding.evidenceManifestDigest ||
+        evidence.verifiedItemCount !== binding.evidenceManifest.length) {
+      return deny('EVIDENCE_PROVENANCE_NOT_VERIFIED');
+    }
 
     if (!Array.isArray(attestations) || attestations.length !== binding.minimumApprovals) {
       return deny('INSUFFICIENT_DISTINCT_APPROVALS');
