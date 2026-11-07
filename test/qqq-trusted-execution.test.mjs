@@ -824,7 +824,7 @@ test('holds a claimed action if its WORM claim event is unavailable before targe
       async applyOnce() { applyCalls += 1; return { applied: true }; }
     }
   });
-  assert.equal(result.reason, 'RECONCILIATION_REQUIRED');
+  assert.equal(result.reason, 'RECONCILIATION_AUDIT_PENDING');
   assert.equal(applyCalls, 0);
   assert.equal(store.state.record.state, 'RECONCILIATION_REQUIRED');
   trust.executionAudit.append = originalAppend;
