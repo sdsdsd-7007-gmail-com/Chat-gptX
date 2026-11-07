@@ -116,17 +116,18 @@ test('returns idempotent replay only when both durable rows match the original d
   let reads = 0;
   const adapter = adapterWith(async command => {
     if (command.name === 'TransactWriteCommand') {
-      const error = new Error('already exists');
-      error.name = 'TransactionCanceledException';
+      const error = new Error('idempotent token parameters changed after an uncertain retry');
+      error.name = 'IdempotentParameterMismatchException';
       throw error;
     }
     reads += 1;
     return {
       Item: reads === 1
-        ? { entityType: 'QQQ_EXECUTION', executionId: EXECUTION_ID, requestDigest: REQUEST_DIGEST,
-            proposalDigest: PROPOSAL_DIGEST, writerEpoch: 7, state: 'COMPLETED' }
-        : { entityType: 'QQQ_EXECUTION_OUTBOX', requestDigest: REQUEST_DIGEST,
-            proposalDigest: PROPOSAL_DIGEST, writerEpoch: 7, state: 'COMPLETED' }
+        ? { ...record, pk: 'EXECUTION#' + EXECUTION_ID, sk: 'RECORD',
+            entityType: 'QQQ_EXECUTION', writerEpoch: 7, state: 'COMPLETED' }
+        : { entityType: 'QQQ_EXECUTION_OUTBOX', executionId: EXECUTION_ID,
+            requestDigest: REQUEST_DIGEST, proposalDigest: PROPOSAL_DIGEST,
+            writerEpoch: 7, state: 'COMPLETED' }
     };
   });
   const result = await adapter.transactAcceptAndEnqueue(record, {
@@ -208,6 +209,9 @@ test('rejects a stale worker fence without changing the execution record', async
     if (command.name === 'TransactWriteCommand') {
       const error = new Error('condition failed');
       error.name = 'TransactionCanceledException';
+      error.CancellationReasons = [
+        { Code: 'None' }, { Code: 'ConditionalCheckFailed' }, { Code: 'None' }
+      ];
       throw error;
     }
     return { Item: null };
@@ -235,6 +239,9 @@ test('marks uncertain outcomes as reconciliation-required under the current fenc
   assert.equal(result.marked, true);
   assert.equal(transaction.TransactItems.length, 3);
   assert.equal(transaction.TransactItems[1].Update.ExpressionAttributeValues[':reconcile'], 'RECONCILIATION_REQUIRED');
+  assert.equal(transaction.TransactItems[1].Update.ConditionExpression,
+    '#state = :pending AND #worker = :worker AND #fence = :fence AND #epoch = :epoch');
+  assert.equal(transaction.TransactItems[1].Update.ConditionExpression.includes('#leaseUntil'), false);
 });
 
 test('requires an exact WORM acceptance event before the action outbox becomes claimable', async () => {
@@ -293,4 +300,49 @@ test('does not treat a different WORM version or digest as an idempotent audit m
     writerEpoch: 7
   });
   assert.equal(result.committed, false);
+});
+
+test('rejects unapproved record fields and malformed proposal content before writing', async () => {
+  let sends = 0;
+  const adapter = adapterWith(async () => { sends += 1; return {}; });
+  const record = makeRecord();
+  const injectedKey = await adapter.transactAcceptAndEnqueue({
+    ...record, pk: 'ATTACKER#other'
+  }, {
+    atomic: true, writerEpoch: 7,
+    expectedTarget: {
+      targetId: 'target-01', tenantId: 'tenant-a', environment: 'staging',
+      repositoryId: 'repo-01', configVersion: 'config-v7'
+    }
+  });
+  const changedContent = await adapter.transactAcceptAndEnqueue({
+    ...record, proposalContent: { setting: 'changed' }
+  }, {
+    atomic: true, writerEpoch: 7,
+    expectedTarget: {
+      targetId: 'target-01', tenantId: 'tenant-a', environment: 'staging',
+      repositoryId: 'repo-01', configVersion: 'config-v7'
+    }
+  });
+  assert.equal(injectedKey.accepted, false);
+  assert.equal(changedContent.accepted, false);
+  assert.equal(sends, 0);
+});
+
+test('rethrows transaction conflicts rather than presenting them as condition failures', async () => {
+  const adapter = adapterWith(async command => {
+    if (command.name === 'TransactWriteCommand') {
+      const error = new Error('transaction conflict');
+      error.name = 'TransactionCanceledException';
+      error.CancellationReasons = [
+        { Code: 'None' }, { Code: 'TransactionConflict' }, { Code: 'None' }
+      ];
+      throw error;
+    }
+    return { Item: null };
+  });
+  await assert.rejects(() => adapter.completeExecution({
+    executionId: EXECUTION_ID, workerId: 'worker-01', writerEpoch: 7,
+    fencingToken: 9, result: {}, completedAt: '2026-11-07T11:00:10.000Z'
+  }), /transaction conflict/);
 });
