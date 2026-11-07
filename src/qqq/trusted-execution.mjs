@@ -528,11 +528,13 @@ async function publishQqqAuditIntent({ executionId, eventSequence, trust } = {})
       typeof store?.getExecution !== 'function' ||
       typeof store?.getCurrentWriterEpoch !== 'function' ||
       typeof store?.markAuditEventPublished !== 'function' ||
-      typeof audit?.append !== 'function') return null;
+      typeof audit?.append !== 'function') return { valid: false, reason: 'AUDIT_OUTBOX_ADAPTER_REQUIRED' };
   try {
     const intent = await store.getAuditEvent({ executionId, eventSequence });
     if (!intent || intent.entityType !== 'QQQ_EXECUTION_AUDIT_OUTBOX' ||
-        intent.executionId !== executionId || intent.eventSequence !== eventSequence) return null;
+        intent.executionId !== executionId || intent.eventSequence !== eventSequence) {
+      return { valid: false, reason: 'AUDIT_INTENT_NOT_FOUND_OR_MISMATCHED' };
+    }
     if (intent.state === 'PUBLISHED') {
       return {
         valid: true, published: true, eventId: intent.eventId,
@@ -540,7 +542,7 @@ async function publishQqqAuditIntent({ executionId, eventSequence, trust } = {})
         eventSequence, eventType: intent.eventType, replay: true
       };
     }
-    if (intent.state !== 'READY') return null;
+    if (intent.state !== 'READY') return { valid: false, reason: 'AUDIT_INTENT_STATE_INVALID:' + String(intent.state) };
     const [execution, writer] = await Promise.all([
       store.getExecution({ executionId }),
       store.getCurrentWriterEpoch({ consistent: true })
@@ -549,7 +551,9 @@ async function publishQqqAuditIntent({ executionId, eventSequence, trust } = {})
         execution.contract !== 'QQQ-EXECUTION-v1' ||
         execution.writerEpoch !== intent.writerEpoch ||
         writer?.trusted !== true || writer.state !== 'ACTIVE' ||
-        !Number.isSafeInteger(writer.writerEpoch) || writer.writerEpoch < 1) return null;
+        !Number.isSafeInteger(writer.writerEpoch) || writer.writerEpoch < 1) {
+      return { valid: false, reason: 'AUDIT_EXECUTION_OR_ACTIVE_WRITER_BINDING_INVALID' };
+    }
 
     const appendInput = {
       execution,
@@ -571,7 +575,9 @@ async function publishQqqAuditIntent({ executionId, eventSequence, trust } = {})
     if (published?.valid !== true || published.published !== true ||
         published.eventSequence !== eventSequence ||
         typeof published.eventId !== 'string' || !DIGEST.test(published.eventDigest) ||
-        typeof published.objectVersionId !== 'string' || !published.objectVersionId) return null;
+        typeof published.objectVersionId !== 'string' || !published.objectVersionId) {
+      return { valid: false, reason: published?.reason || 'AUDIT_WORM_PUBLICATION_OR_SEQUENCE_INVALID' };
+    }
 
     const marker = await store.markAuditEventPublished({
       executionId, eventSequence,
@@ -581,10 +587,12 @@ async function publishQqqAuditIntent({ executionId, eventSequence, trust } = {})
       writerEpoch: writer.writerEpoch
     });
     if (marker?.published !== true || marker.eventId !== published.eventId ||
-        marker.objectVersionId !== published.objectVersionId) return null;
-    return published;
-  } catch {
-    return null;
+        marker.objectVersionId !== published.objectVersionId) {
+      return { valid: false, reason: 'AUDIT_WORM_RECEIPT_NOT_COMMITTED' };
+    }
+    return { ...published, valid: true, published: true };
+  } catch (error) {
+    return { valid: false, reason: 'AUDIT_PUBLISH_EXCEPTION:' + String(error?.message || error?.name || 'UNKNOWN').slice(0, 100) };
   }
 }
 
@@ -602,8 +610,11 @@ async function drainQqqAuditOutbox({ executionId, trust, limit = 100 } = {}) {
       const result = await publishQqqAuditIntent({
         executionId, eventSequence: intent.eventSequence, trust
       });
-      if (!result) {
-        return { valid: false, published, pendingEventSequence: intent.eventSequence };
+      if (result?.valid !== true) {
+        return {
+          valid: false, published, pendingEventSequence: intent.eventSequence,
+          failureReason: result?.reason || 'AUDIT_PUBLISH_FAILED'
+        };
       }
       published.push(result);
     }
@@ -692,7 +703,8 @@ export async function dispatchQqqExecution({
     const event = drained.valid && intent?.state === 'PUBLISHED' ? intent : null;
     return Object.freeze({
       valid: false,
-      reason: event ? 'RECONCILIATION_REQUIRED' : 'RECONCILIATION_AUDIT_PENDING',
+      reason: event?.state === 'PUBLISHED' ? 'RECONCILIATION_REQUIRED' : 'RECONCILIATION_AUDIT_PENDING',
+      auditFailureReason: drained.failureReason || null,
       executionId,
       auditEventId: event?.eventId || null,
       auditObjectVersionId: event?.objectVersionId || null
@@ -775,9 +787,9 @@ export async function dispatchQqqExecution({
     const claimAudit = await publishQqqAuditIntent({
       executionId, eventSequence: claim.auditEventSequence, trust
     });
-    if (!claimAudit) {
+    if (claimAudit?.valid !== true) {
       return holdForReconciliation({
-        execution: claim.record, reason: 'CLAIM_AUDIT_PUBLISH_FAILED',
+        execution: claim.record, reason: claimAudit?.reason || 'CLAIM_AUDIT_PUBLISH_FAILED',
         fencingToken: claim.fencingToken, actorId: workerId, at: now, worker: workerId
       });
     }
@@ -887,9 +899,9 @@ export async function dispatchQqqExecution({
     const targetAppliedAudit = await publishQqqAuditIntent({
       executionId, eventSequence: targetApplied.auditEventSequence, trust
     });
-    if (!targetAppliedAudit) {
+    if (targetAppliedAudit?.valid !== true) {
       return holdForReconciliation({
-        execution: claim.record, reason: 'TARGET_APPLIED_AUDIT_FAILED',
+        execution: claim.record, reason: targetAppliedAudit?.reason || 'TARGET_APPLIED_AUDIT_FAILED',
         fencingToken: claim.fencingToken, actorId: workerId, at: completedAt, worker: workerId
       });
     }
@@ -906,7 +918,7 @@ export async function dispatchQqqExecution({
           executionId, eventSequence: completion.auditEventSequence, trust
         })
       : null;
-    if (!completionAudit) return deny('QQQ_COMPLETION_AUDIT_PENDING');
+    if (completionAudit?.valid !== true) return deny('QQQ_COMPLETION_AUDIT_PENDING:' + (completionAudit?.reason || 'AUDIT_PUBLISH_FAILED'));
 
     return Object.freeze({
       valid: true,
