@@ -326,6 +326,7 @@ function fakeExecutionStore({ epoch = 7, trusted = true, targetConfigVersion = '
       state.outbox.state = 'IN_PROGRESS';
       const eventSequence = auditSequence('WORKER_CLAIMED', state.fence);
       state.auditEvents.push({
+        entityType: 'QQQ_EXECUTION_AUDIT_OUTBOX',
         executionId, eventSequence, eventType: 'WORKER_CLAIMED',
         writerEpoch: state.epoch, fencingToken: state.fence,
         workerId, actorId: workerId, reason: null, outcomeDigest: null,
@@ -363,6 +364,7 @@ function fakeExecutionStore({ epoch = 7, trusted = true, targetConfigVersion = '
       };
       state.outbox.state = 'TARGET_APPLIED';
       state.auditEvents.push({
+        entityType: 'QQQ_EXECUTION_AUDIT_OUTBOX',
         executionId: input.executionId, eventSequence,
         eventType: 'TARGET_APPLIED', writerEpoch: input.writerEpoch,
         fencingToken: input.fencingToken, workerId: input.workerId,
@@ -395,6 +397,7 @@ function fakeExecutionStore({ epoch = 7, trusted = true, targetConfigVersion = '
       state.outbox.state = 'COMPLETED';
       const eventSequence = auditSequence('COMPLETED', input.fencingToken);
       state.auditEvents.push({
+        entityType: 'QQQ_EXECUTION_AUDIT_OUTBOX',
         executionId: input.executionId, eventSequence,
         eventType: 'COMPLETED', writerEpoch: input.writerEpoch,
         fencingToken: input.fencingToken, workerId: input.workerId,
@@ -417,6 +420,7 @@ function fakeExecutionStore({ epoch = 7, trusted = true, targetConfigVersion = '
       state.outbox.state = 'RECONCILIATION_REQUIRED';
       const eventSequence = auditSequence('RECONCILIATION_REQUIRED', input.fencingToken);
       state.auditEvents.push({
+        entityType: 'QQQ_EXECUTION_AUDIT_OUTBOX',
         executionId: input.executionId, eventSequence,
         eventType: 'RECONCILIATION_REQUIRED', writerEpoch: input.writerEpoch,
         fencingToken: input.fencingToken, workerId: input.workerId,
