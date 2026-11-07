@@ -112,6 +112,15 @@ function fixture() {
       }
     },
     trustedClock: { async now() { return NOW; } },
+    evidenceVerifier: {
+      async verifyManifest({ manifest, manifestDigest }) {
+        return {
+          valid: true,
+          manifestDigest,
+          verifiedItemCount: manifest.length
+        };
+      }
+    },
     acceptanceCoordinator: {
       async acceptApproval(input) {
         accepted.push(input);
@@ -127,7 +136,7 @@ function fixture() {
     }
   };
 
-  function attestations({ mutatePayload = () => {}, approverIds = null } = {}) {
+  function attestations({ mutatePayload = payload => payload, approverIds = null } = {}) {
     const binding = computeQqqProposalBinding({
       request, target, policy, requester, trustedNow: NOW
     });
@@ -271,15 +280,17 @@ test('denies a requester issuer or subject that differs from authenticated ident
 
 test('denies URL-based or unversioned evidence references', async () => {
   const f = fixture();
+  const attestations = f.attestations();
   f.request.evidenceManifest[0].url = 'https://example.invalid/evidence';
-  const result = await verifyQqqApprovalSet({ request: f.request, attestations: f.attestations(), trust: f.trust });
+  const result = await verifyQqqApprovalSet({ request: f.request, attestations, trust: f.trust });
   assert.equal(result.valid, false);
 });
 
 test('denies evidence that has expired at trusted verification time', async () => {
   const f = fixture();
+  const attestations = f.attestations();
   f.request.evidenceManifest[0].expiresAt = '2026-11-07T10:59:59.000Z';
-  const result = await verifyQqqApprovalSet({ request: f.request, attestations: f.attestations(), trust: f.trust });
+  const result = await verifyQqqApprovalSet({ request: f.request, attestations, trust: f.trust });
   assert.equal(result.valid, false);
 });
 
@@ -293,29 +304,33 @@ test('denies a proposal changed after the approvers signed it', async () => {
 
 test('denies target config version drift before approval', async () => {
   const f = fixture();
+  const attestations = f.attestations();
   f.request.configVersion = 'config-v6';
-  const result = await verifyQqqApprovalSet({ request: f.request, attestations: f.attestations(), trust: f.trust });
+  const result = await verifyQqqApprovalSet({ request: f.request, attestations, trust: f.trust });
   assert.equal(result.reason, 'TARGET_TENANT_ENVIRONMENT_OR_CONFIG_VERSION_MISMATCH');
 });
 
 test('denies production environment from the staging-only policy', async () => {
   const f = fixture();
+  const attestations = f.attestations();
   f.request.environment = 'production';
-  const result = await verifyQqqApprovalSet({ request: f.request, attestations: f.attestations(), trust: f.trust });
+  const result = await verifyQqqApprovalSet({ request: f.request, attestations, trust: f.trust });
   assert.equal(result.reason, 'INVALID_QQQ_PROPOSAL_BINDING');
 });
 
 test('denies a policy version mismatch', async () => {
   const f = fixture();
+  const attestations = f.attestations();
   f.request.policyVersion = 'policy-old';
-  const result = await verifyQqqApprovalSet({ request: f.request, attestations: f.attestations(), trust: f.trust });
+  const result = await verifyQqqApprovalSet({ request: f.request, attestations, trust: f.trust });
   assert.equal(result.reason, 'TRUSTED_POLICY_MISMATCH');
 });
 
 test('denies an action with no trusted policy entry', async () => {
   const f = fixture();
+  const attestations = f.attestations();
   f.request.action = 'UNREGISTERED_ACTION';
-  const result = await verifyQqqApprovalSet({ request: f.request, attestations: f.attestations(), trust: f.trust });
+  const result = await verifyQqqApprovalSet({ request: f.request, attestations, trust: f.trust });
   assert.equal(result.reason, 'TRUSTED_POLICY_MISMATCH');
 });
 
