@@ -192,6 +192,25 @@ test('independently reconciles the complete accepted-claimed-applied-completed W
   assert.match(result.manifestDigest, /^[a-f0-9]{64}$/);
 });
 
+test('does not treat an acceptance-only ledger as complete for a completed execution record', async () => {
+  const f = setup();
+  const record = execution();
+  await f.coordinator.append({
+    execution: record, eventType: 'ACCEPTED', actorId: 'requester-1'
+  });
+  const result = await f.coordinator.reconcile({
+    expectedExecutionId: record.executionId,
+    expectedExecutionRecord: {
+      ...record,
+      state: 'COMPLETED',
+      fencingToken: 1
+    }
+  });
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'QQQ_EXECUTION_STATE_NOT_COVERED_BY_WORM_AUDIT');
+  assert.equal(result.missingEventType, 'WORKER_CLAIMED');
+});
+
 test('fails independent reconciliation on a WORM event digest mismatch', async () => {
   const f = setup();
   const record = execution();
