@@ -12,6 +12,7 @@ function execution() {
     executionId: sha('execution-001'),
     requestDigest: sha('request'),
     proposalDigest: sha('proposal'),
+    proposalContentDigest: sha('proposal-content'),
     evidenceManifestDigest: sha('evidence'),
     acceptanceIds: ['accept-approver-1', 'accept-approver-2'],
     requesterIssuerId: 'issuer-a',
