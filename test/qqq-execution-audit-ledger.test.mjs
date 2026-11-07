@@ -66,6 +66,7 @@ function setup({ retainExtraMs = 1000, failClock = false } = {}) {
   };
   const retentionPolicy = {
     approved: true,
+    environment: 'staging',
     policyId: 'qqq-audit-policy-v1',
     auditRetentionMs: 90 * 24 * 60 * 60 * 1000,
     maxClockSkewMs: 60_000,
