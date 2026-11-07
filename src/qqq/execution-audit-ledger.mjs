@@ -362,6 +362,8 @@ export function createQqqExecutionAuditCoordinator({
           const anchor = accepted[0];
           if (event.requestDigest !== anchor.requestDigest ||
               event.proposalDigest !== anchor.proposalDigest ||
+              event.proposalContentDigest !== anchor.proposalContentDigest ||
+              event.evidenceManifestDigest !== anchor.evidenceManifestDigest ||
               event.tenantId !== anchor.tenantId || event.targetId !== anchor.targetId ||
               event.action !== anchor.action || event.repositoryId !== anchor.repositoryId ||
               event.sourceCommitSha !== anchor.sourceCommitSha ||
