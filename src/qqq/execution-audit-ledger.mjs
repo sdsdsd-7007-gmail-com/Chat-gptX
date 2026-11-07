@@ -324,6 +324,30 @@ export function createQqqExecutionAuditCoordinator({
         if (sequences.size !== events.length) {
           return { valid: false, reason: 'QQQ_WORM_EXECUTION_EVENT_SEQUENCE_DUPLICATED', executionId };
         }
+        if (expectedExecutionRecord !== undefined && executionId === expectedExecutionId) {
+          const anchor = accepted[0];
+          const record = expectedExecutionRecord;
+          const exactBinding =
+            record.requestDigest === anchor.requestDigest &&
+            record.proposalDigest === anchor.proposalDigest &&
+            record.proposalContentDigest === anchor.proposalContentDigest &&
+            record.evidenceManifestDigest === anchor.evidenceManifestDigest &&
+            record.tenantId === anchor.tenantId &&
+            record.targetId === anchor.targetId &&
+            record.action === anchor.action &&
+            record.environment === anchor.environment &&
+            record.repositoryId === anchor.repositoryId &&
+            record.sourceCommitSha === anchor.sourceCommitSha &&
+            record.buildArtifactSha256 === anchor.buildArtifactSha256 &&
+            record.configVersion === anchor.configVersion &&
+            record.policyVersion === anchor.policyVersion &&
+            record.audience === anchor.audience &&
+            record.writerEpoch === anchor.writerEpoch &&
+            canonicalize(record.acceptanceIds) === canonicalize(anchor.approvalAcceptanceIds);
+          if (!exactBinding) {
+            return { valid: false, reason: 'QQQ_DURABLE_EXECUTION_DIFFERS_FROM_ACCEPTED_WORM_BINDING' };
+          }
+        }
         for (const event of events) {
           const sameFence = events.filter(candidate =>
             candidate.fencingToken === event.fencingToken);
