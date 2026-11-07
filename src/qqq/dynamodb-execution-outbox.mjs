@@ -235,14 +235,16 @@ export function createDynamoDbExecutionOutboxAdapter({
                 UpdateExpression:
                   'SET #state = :pending, #worker = :worker, #leaseUntil = :leaseUntil, #updatedAt = :now ADD #fence :one, #attempts :one',
                 ConditionExpression:
-                  '(#state = :accepted) OR (#state = :pending AND #leaseUntil <= :now)',
+                  '((#state = :accepted) OR (#state = :pending AND #leaseUntil <= :now)) AND #recordEpoch = :epoch',
                 ExpressionAttributeNames: {
                   '#state': 'state', '#worker': 'leaseOwner', '#leaseUntil': 'leaseUntil',
-                  '#updatedAt': 'updatedAt', '#fence': 'fencingToken', '#attempts': 'attemptCount'
+                  '#updatedAt': 'updatedAt', '#fence': 'fencingToken', '#attempts': 'attemptCount',
+                  '#recordEpoch': 'writerEpoch'
                 },
                 ExpressionAttributeValues: {
                   ':pending': 'INVOCATION_PENDING', ':accepted': 'ACCEPTED',
-                  ':worker': workerId, ':leaseUntil': leaseUntil, ':now': now, ':one': 1
+                  ':worker': workerId, ':leaseUntil': leaseUntil, ':now': now, ':one': 1,
+                  ':epoch': expectedWriterEpoch
                 }
               }
             },
@@ -251,10 +253,13 @@ export function createDynamoDbExecutionOutboxAdapter({
                 TableName: tableName, Key: outboxKey(executionId),
                 UpdateExpression: 'SET #state = :inProgress, #updatedAt = :now',
                 ConditionExpression:
-                  '(#state = :ready) OR (#state = :inProgress)',
-                ExpressionAttributeNames: { '#state': 'state', '#updatedAt': 'updatedAt' },
+                  '((#state = :ready) OR (#state = :inProgress)) AND #writerEpoch = :epoch',
+                ExpressionAttributeNames: {
+                  '#state': 'state', '#updatedAt': 'updatedAt', '#writerEpoch': 'writerEpoch'
+                },
                 ExpressionAttributeValues: {
-                  ':ready': 'READY', ':inProgress': 'IN_PROGRESS', ':now': now
+                  ':ready': 'READY', ':inProgress': 'IN_PROGRESS', ':now': now,
+                  ':epoch': expectedWriterEpoch
                 }
               }
             }
