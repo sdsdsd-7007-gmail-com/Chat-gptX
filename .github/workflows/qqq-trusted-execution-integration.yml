@@ -9,7 +9,6 @@ on:
       - sin-v1.8-cloudtrail-selector-hardening-20261105
     paths:
       - 'src/qqq/**'
-      - 'src/sin/aws-v1.8-adapters.mjs'
       - 'src/sin/approval-acceptance-ledger.mjs'
       - 'src/sin/aws-v1.8-adapters.mjs'
       - 'src/sin/evidence-integrity.mjs'
@@ -47,9 +46,10 @@ jobs:
           node --check src/qqq/trusted-execution.mjs
           node --check src/qqq/dynamodb-execution-outbox.mjs
           node --check src/qqq/execution-audit-ledger.mjs
+          node --check src/qqq/execution-audit-ledger.mjs
 
       - name: Run QQQ signed approval and execution recovery tests
-        run: node --test test/qqq-trusted-execution.test.mjs test/qqq-dynamodb-execution-outbox.test.mjs test/qqq-execution-audit-ledger.test.mjs
+        run: node --test test/qqq-trusted-execution.test.mjs test/qqq-dynamodb-execution-outbox.test.mjs test/qqq-execution-audit-ledger.test.mjs test/qqq-execution-audit-ledger.test.mjs
 
   merge-result:
     if: github.event_name == 'pull_request'
