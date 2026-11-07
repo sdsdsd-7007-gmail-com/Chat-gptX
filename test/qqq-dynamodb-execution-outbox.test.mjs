@@ -147,19 +147,21 @@ test('returns idempotent replay only when both durable rows match the original d
 
 test('claims execution using the current writer epoch and an incrementing fencing token', async () => {
   let transaction;
+  let reads = 0;
   const adapter = adapterWith(async command => {
     if (command.name === 'TransactWriteCommand') {
       transaction = command.input;
       return {};
     }
+    reads += 1;
     return {
       Item: {
         ...makeRecord(),
         entityType: 'QQQ_EXECUTION',
-        state: 'INVOCATION_PENDING',
+        state: reads === 1 ? 'ACCEPTED' : 'INVOCATION_PENDING',
         leaseOwner: 'worker-01',
         leaseUntil: '2026-11-07T11:00:30.000Z',
-        fencingToken: 9
+        fencingToken: reads === 1 ? 8 : 9
       }
     };
   });
