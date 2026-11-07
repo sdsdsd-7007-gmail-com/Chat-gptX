@@ -14,6 +14,11 @@ import {
 
 const NOW = '2026-11-07T11:00:00.000Z';
 const sha = value => createHash('sha256').update(value).digest('hex');
+const auditSequence = (type, fence) => type === 'WORKER_CLAIMED'
+  ? ((fence - 1) * 3) + 1
+  : type === 'TARGET_APPLIED'
+    ? ((fence - 1) * 3) + 2
+    : fence * 3;
 
 function fixture() {
   const requester = {
@@ -229,7 +234,10 @@ function fixture() {
 }
 
 function fakeExecutionStore({ epoch = 7, trusted = true, targetConfigVersion = 'config-v7', refuseComplete = false } = {}) {
-  const state = { epoch, trusted, targetConfigVersion, record: null, outbox: null, fence: 0 };
+  const state = {
+    epoch, trusted, targetConfigVersion, record: null, outbox: null,
+    fence: 0, auditEvents: []
+  };
   return {
     state,
     async getCurrentWriterEpoch() {
@@ -277,6 +285,32 @@ function fakeExecutionStore({ epoch = 7, trusted = true, targetConfigVersion = '
     async getExecutionOutbox({ executionId }) {
       return state.outbox?.executionId === executionId ? state.outbox : null;
     },
+    async getAuditEvent({ executionId, eventSequence }) {
+      return state.auditEvents.find(event =>
+        event.executionId === executionId && event.eventSequence === eventSequence) || null;
+    },
+    async listPendingAuditEvents({ executionId }) {
+      return {
+        events: state.auditEvents.filter(event =>
+          event.executionId === executionId && event.state !== 'PUBLISHED')
+          .sort((a, b) => a.eventSequence - b.eventSequence)
+      };
+    },
+    async markAuditEventPublished(input) {
+      const event = await this.getAuditEvent(input);
+      if (!event || !state.trusted || input.writerEpoch !== state.epoch) return { published: false };
+      if (event.state === 'PUBLISHED') {
+        return event.eventId === input.eventId && event.eventDigest === input.eventDigest &&
+          event.objectVersionId === input.objectVersionId
+          ? { published: true, eventId: input.eventId, objectVersionId: input.objectVersionId }
+          : { published: false };
+      }
+      event.state = 'PUBLISHED';
+      event.eventId = input.eventId;
+      event.eventDigest = input.eventDigest;
+      event.objectVersionId = input.objectVersionId;
+      return { published: true, eventId: input.eventId, objectVersionId: input.objectVersionId };
+    },
     async claimExecution({ executionId, workerId, now, leaseUntil, expectedWriterEpoch }) {
       if (!state.record || state.record.executionId !== executionId ||
           expectedWriterEpoch !== state.epoch || !state.trusted ||
@@ -290,35 +324,109 @@ function fakeExecutionStore({ epoch = 7, trusted = true, targetConfigVersion = '
         leaseOwner: workerId, leaseUntil, fencingToken: state.fence, updatedAt: now
       };
       state.outbox.state = 'IN_PROGRESS';
+      const eventSequence = auditSequence('WORKER_CLAIMED', state.fence);
+      state.auditEvents.push({
+        executionId, eventSequence, eventType: 'WORKER_CLAIMED',
+        writerEpoch: state.epoch, fencingToken: state.fence,
+        workerId, actorId: workerId, reason: null, outcomeDigest: null,
+        occurredAt: now, state: 'READY'
+      });
       return {
         claimed: true, executionId, writerEpoch: state.epoch,
-        fencingToken: state.fence, record: state.record
+        fencingToken: state.fence, auditEventSequence: eventSequence,
+        record: state.record
+      };
+    },
+    async recordTargetApplied(input) {
+      if (!state.record || state.record.leaseOwner !== input.workerId ||
+          state.record.fencingToken !== input.fencingToken ||
+          state.record.writerEpoch !== input.writerEpoch ||
+          state.record.state !== 'INVOCATION_PENDING' ||
+          Date.parse(state.record.leaseUntil) <= Date.parse(input.occurredAt)) {
+        return { recorded: false };
+      }
+      const outcomeDigest = sha(canonicalize(input.result));
+      const eventSequence = auditSequence('TARGET_APPLIED', input.fencingToken);
+      const existing = await this.getAuditEvent({
+        executionId: input.executionId, eventSequence
+      });
+      if (existing) {
+        return existing.outcomeDigest === outcomeDigest
+          ? { recorded: true, executionId: input.executionId,
+              fencingToken: input.fencingToken, auditEventSequence: eventSequence, replay: true }
+          : { recorded: false };
+      }
+      state.record = {
+        ...state.record, targetResult: input.result,
+        targetResultDigest: outcomeDigest, targetAppliedAt: input.occurredAt,
+        updatedAt: input.occurredAt
+      };
+      state.outbox.state = 'TARGET_APPLIED';
+      state.auditEvents.push({
+        executionId: input.executionId, eventSequence,
+        eventType: 'TARGET_APPLIED', writerEpoch: input.writerEpoch,
+        fencingToken: input.fencingToken, workerId: input.workerId,
+        actorId: input.workerId, reason: null, outcomeDigest,
+        occurredAt: input.occurredAt, state: 'READY'
+      });
+      return {
+        recorded: true, executionId: input.executionId,
+        fencingToken: input.fencingToken, auditEventSequence: eventSequence
       };
     },
     async completeExecution(input) {
+      const targetSequence = auditSequence('TARGET_APPLIED', input.fencingToken);
+      const targetEvent = await this.getAuditEvent({
+        executionId: input.executionId, eventSequence: targetSequence
+      });
       if (refuseComplete || !state.record || state.record.leaseOwner !== input.workerId ||
           state.record.fencingToken !== input.fencingToken ||
           state.record.writerEpoch !== input.writerEpoch ||
           state.record.state !== 'INVOCATION_PENDING' ||
+          targetEvent?.state !== 'PUBLISHED' ||
           Date.parse(state.record.leaseUntil) <= Date.parse(input.completedAt)) {
         return { completed: false };
       }
+      const outcomeDigest = sha(canonicalize(input.result));
       state.record = {
         ...state.record, state: 'COMPLETED', result: input.result,
         completedAt: input.completedAt, updatedAt: input.completedAt
       };
       state.outbox.state = 'COMPLETED';
-      return { completed: true, executionId: input.executionId, fencingToken: input.fencingToken };
+      const eventSequence = auditSequence('COMPLETED', input.fencingToken);
+      state.auditEvents.push({
+        executionId: input.executionId, eventSequence,
+        eventType: 'COMPLETED', writerEpoch: input.writerEpoch,
+        fencingToken: input.fencingToken, workerId: input.workerId,
+        actorId: input.workerId, reason: null, outcomeDigest,
+        occurredAt: input.completedAt, state: 'READY'
+      });
+      return {
+        completed: true, executionId: input.executionId,
+        fencingToken: input.fencingToken, auditEventSequence: eventSequence
+      };
     },
     async markReconciliationRequired(input) {
       if (!state.record || state.record.leaseOwner !== input.workerId ||
-          state.record.fencingToken !== input.fencingToken) return { marked: false };
+          state.record.fencingToken !== input.fencingToken ||
+          state.record.state !== 'INVOCATION_PENDING') return { marked: false };
       state.record = {
         ...state.record, state: 'RECONCILIATION_REQUIRED',
         reason: input.reason, updatedAt: input.at
       };
       state.outbox.state = 'RECONCILIATION_REQUIRED';
-      return { marked: true, executionId: input.executionId, fencingToken: input.fencingToken };
+      const eventSequence = auditSequence('RECONCILIATION_REQUIRED', input.fencingToken);
+      state.auditEvents.push({
+        executionId: input.executionId, eventSequence,
+        eventType: 'RECONCILIATION_REQUIRED', writerEpoch: input.writerEpoch,
+        fencingToken: input.fencingToken, workerId: input.workerId,
+        actorId: input.workerId, reason: input.reason, outcomeDigest: null,
+        occurredAt: input.at, state: 'READY'
+      });
+      return {
+        marked: true, executionId: input.executionId,
+        fencingToken: input.fencingToken, auditEventSequence: eventSequence
+      };
     }
   };
 }
