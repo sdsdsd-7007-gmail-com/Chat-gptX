@@ -196,11 +196,141 @@ export function createQqqExecutionAuditCoordinator({
         published: true,
         eventId,
         eventType,
+        eventSequence,
         eventDigest,
         objectVersionId: receipt.objectVersionId,
         retentionPolicyId: retentionPolicy.policyId,
         requiredRetainUntil,
         retainUntil: retention.retainUntil
+      });
+    },
+
+    /** Independently enumerate the dedicated WORM prefix and verify its event manifest. */
+    async reconcile({ expectedExecutionId } = {}) {
+      if (expectedExecutionId !== undefined && !isId(expectedExecutionId)) {
+        return { valid: false, reason: 'INVALID_EXPECTED_EXECUTION_ID' };
+      }
+      if (typeof wormAudit.listAcceptanceEvents !== 'function') {
+        return { valid: false, reason: 'QQQ_WORM_ENUMERATION_ADAPTER_REQUIRED' };
+      }
+      let trustedNow;
+      let listed;
+      try {
+        trustedNow = await trustedClock.now();
+        if (!iso(trustedNow)) return { valid: false, reason: 'TRUSTED_CLOCK_UNAVAILABLE' };
+        listed = await wormAudit.listAcceptanceEvents({ independentlyEnumerated: true });
+      } catch {
+        return { valid: false, reason: 'QQQ_WORM_ENUMERATION_FAILED' };
+      }
+      if (!Array.isArray(listed)) return { valid: false, reason: 'QQQ_WORM_ENUMERATION_INVALID' };
+
+      const byEventId = new Map();
+      const byExecution = new Map();
+      const manifest = [];
+      for (const item of listed) {
+        const { eventDigest, objectVersionId, ...event } = item || {};
+        if (!event || event.contract !== 'QQQ-EXECUTION-AUDIT-v1' ||
+            !isId(event.eventId) || event.acceptanceId !== event.eventId ||
+            !DIGEST.test(event.executionId) || !EVENT_TYPES.has(event.eventType) ||
+            !DIGEST.test(event.requestDigest) || !DIGEST.test(event.proposalDigest) ||
+            !DIGEST.test(event.evidenceManifestDigest) || !isId(event.tenantId) ||
+            !isId(event.targetId) || !isId(event.action) ||
+            event.environment !== retentionPolicy.environment ||
+            !isId(event.repositoryId) || !isId(event.policyVersion) ||
+            !Number.isSafeInteger(event.writerEpoch) || event.writerEpoch < 1 ||
+            !Number.isSafeInteger(event.eventSequence) || event.eventSequence < 0 ||
+            !iso(event.occurredAt) ||
+            event.retentionPolicyId !== retentionPolicy.policyId ||
+            !iso(event.requiredRetainUntil) ||
+            typeof objectVersionId !== 'string' || !objectVersionId ||
+            typeof eventDigest !== 'string' || !DIGEST.test(eventDigest)) {
+          return { valid: false, reason: 'QQQ_WORM_EVENT_SCHEMA_INVALID' };
+        }
+        if (expectedExecutionId && event.executionId !== expectedExecutionId) continue;
+        if (byEventId.has(event.eventId)) {
+          return { valid: false, reason: 'QQQ_WORM_DUPLICATE_EVENT_ID' };
+        }
+        if (sha256(canonicalize(event)) !== eventDigest) {
+          return { valid: false, reason: 'QQQ_WORM_EVENT_DIGEST_MISMATCH' };
+        }
+        const expectedSequence = event.eventType === 'ACCEPTED'
+          ? 0
+          : event.eventType === 'WORKER_CLAIMED'
+            ? ((event.fencingToken - 1) * 3) + 1
+            : event.eventType === 'TARGET_APPLIED'
+              ? ((event.fencingToken - 1) * 3) + 2
+              : (event.fencingToken * 3);
+        if (!Number.isSafeInteger(event.fencingToken ?? 0) ||
+            event.eventSequence !== expectedSequence ||
+            (event.eventType === 'ACCEPTED' && event.fencingToken !== null)) {
+          return { valid: false, reason: 'QQQ_WORM_EVENT_SEQUENCE_INVALID' };
+        }
+        const minimumRetention = buildRetentionDate(event.occurredAt, retentionPolicy);
+        if (!minimumRetention || Date.parse(event.requiredRetainUntil) < Date.parse(minimumRetention)) {
+          return { valid: false, reason: 'QQQ_WORM_EVENT_RETENTION_HORIZON_INVALID' };
+        }
+        let retained;
+        try { retained = await wormAudit.verifyRetention({ objectVersionId }); }
+        catch { return { valid: false, reason: 'QQQ_WORM_EVENT_RETENTION_LOOKUP_FAILED' }; }
+        if (retained?.valid !== true || retained.objectVersionId !== objectVersionId ||
+            retained.mode !== 'COMPLIANCE' || !iso(retained.retainUntil) ||
+            Date.parse(retained.retainUntil) < Date.parse(event.requiredRetainUntil) ||
+            Date.parse(retained.retainUntil) <= Date.parse(trustedNow)) {
+          return { valid: false, reason: 'QQQ_WORM_EVENT_EXACT_VERSION_NOT_RETAINED' };
+        }
+        byEventId.set(event.eventId, event);
+        if (!byExecution.has(event.executionId)) byExecution.set(event.executionId, []);
+        byExecution.get(event.executionId).push(event);
+        manifest.push({ eventId: event.eventId, eventDigest, objectVersionId });
+      }
+
+      if (expectedExecutionId && !byExecution.has(expectedExecutionId)) {
+        return { valid: false, reason: 'QQQ_WORM_EXECUTION_EVENTS_NOT_FOUND' };
+      }
+      for (const [executionId, events] of byExecution) {
+        const accepted = events.filter(event => event.eventType === 'ACCEPTED');
+        if (accepted.length !== 1) {
+          return { valid: false, reason: 'QQQ_WORM_ACCEPTANCE_EVENT_MISSING_OR_DUPLICATED', executionId };
+        }
+        const sequences = new Set(events.map(event => event.eventSequence));
+        if (sequences.size !== events.length) {
+          return { valid: false, reason: 'QQQ_WORM_EXECUTION_EVENT_SEQUENCE_DUPLICATED', executionId };
+        }
+        for (const event of events) {
+          const sameFence = events.filter(candidate =>
+            candidate.fencingToken === event.fencingToken);
+          if (event.eventType === 'TARGET_APPLIED' &&
+              !sameFence.some(candidate => candidate.eventType === 'WORKER_CLAIMED')) {
+            return { valid: false, reason: 'QQQ_WORM_TARGET_EVENT_WITHOUT_CLAIM', executionId };
+          }
+          if (event.eventType === 'COMPLETED' &&
+              !sameFence.some(candidate => candidate.eventType === 'TARGET_APPLIED')) {
+            return { valid: false, reason: 'QQQ_WORM_COMPLETION_WITHOUT_TARGET_EVENT', executionId };
+          }
+          const anchor = accepted[0];
+          if (event.requestDigest !== anchor.requestDigest ||
+              event.proposalDigest !== anchor.proposalDigest ||
+              event.tenantId !== anchor.tenantId || event.targetId !== anchor.targetId ||
+              event.action !== anchor.action || event.repositoryId !== anchor.repositoryId ||
+              event.configVersion !== anchor.configVersion || event.writerEpoch !== anchor.writerEpoch) {
+            return { valid: false, reason: 'QQQ_WORM_EXECUTION_BINDING_DRIFT', executionId };
+          }
+        }
+      }
+
+      const finalTrustedAt = await trustedClock.now();
+      if (!iso(finalTrustedAt) || Date.parse(finalTrustedAt) < Date.parse(trustedNow)) {
+        return { valid: false, reason: 'QQQ_WORM_RECONCILIATION_FINAL_CLOCK_FAILED' };
+      }
+      const sortedManifest = manifest.sort((a, b) =>
+        a.eventId < b.eventId ? -1 : a.eventId > b.eventId ? 1 : 0);
+      return Object.freeze({
+        valid: true,
+        reconciled: true,
+        eventCount: sortedManifest.length,
+        executionCount: byExecution.size,
+        manifestDigest: sha256(canonicalize(sortedManifest)),
+        eventTypes: Object.freeze([...new Set([...byEventId.values()].map(e => e.eventType))].sort())
       });
     }
   });
