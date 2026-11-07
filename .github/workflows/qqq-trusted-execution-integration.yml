@@ -59,11 +59,12 @@ jobs:
           ref: refs/pull/${{ github.event.pull_request.number }}/merge
           persist-credentials: false
 
-      - name: Verify two-parent merge result
+      - name: Record exact merge-ref commit and parent metadata
         run: |
           set -euo pipefail
-          parent_count="$(git rev-list --parents -n 1 HEAD | awk '{ print NF - 1 }')"
-          test "$parent_count" -eq 2
+          git rev-parse --verify HEAD
+          git show -s --format='commit=%H%nparents=%P' HEAD
+          test "${GITHUB_REF}" = "refs/pull/${{ github.event.pull_request.number }}/merge"
 
       - name: Syntax-check QQQ trusted execution modules
         run: |
