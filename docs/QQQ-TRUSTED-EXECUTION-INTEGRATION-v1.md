@@ -23,6 +23,7 @@ These are different outboxes with different meanings. A successfully published a
   - Resolves the requester from server-authenticated identity context.
   - Loads the target and action policy from trusted adapters, not from proposal claims.
   - Binds requester issuer/subject, distinct approver issuer/subject pairs, tenant, action, target, audience, staging environment, repository ID, source commit, build-artifact digest, configuration version, policy version, proposal digest and evidence-manifest digest.
+  - Canonicalizes and persists the approved proposal content (maximum 64 KiB) with its SHA-256 content digest; dispatch verifies the stored content against the WORM-bound digest and passes the verified content to the target adapter.
   - Requires the policy-defined number of distinct approvers (at least two) and uses the shared Ed25519 verifier.
   - Corrects the shared acceptance call's issuer field using the authoritative approver principal lookup.
   - Does not treat caller-supplied booleans, identity strings or approval arrays as verified provenance.
@@ -33,7 +34,8 @@ These are different outboxes with different meanings. A successfully published a
   - Independently enumerates the dedicated WORM prefix, verifies every event digest and retention version, and reconciles the event manifest against the durable execution state.
 - `src/qqq/dynamodb-execution-outbox.mjs`
   - Adds an AWS SDK v3 DynamoDB DocumentClient adapter for QQQ action execution.
-  - The acceptance transaction condition-checks the active writer epoch and exact target tenant/environment/repository/config version, then writes one execution record and one action-outbox row in the same transaction.
+  - The acceptance transaction condition-checks the active writer epoch and exact target tenant/environment/repository/config version, then writes one schema-allow-listed execution record and one action-outbox row in the same transaction.
+  - Reconciliation writes retain state/worker/fencing-token/writer-epoch conditions without depending on a still-valid lease; transaction cancellations are treated as condition failures only when cancellation reasons confirm that classification.
   - Execution claim, completion and reconciliation transitions are guarded by writer epoch, worker identity, lease and fencing token.
 - `test/qqq-trusted-execution.test.mjs`
   - Uses real in-process Ed25519 key pairs and synthetic principals to exercise the approval boundary.
@@ -114,7 +116,7 @@ REUSE RESULT       APPLY ONCE
    (no blind re-application)
 ```
 
-The target adapter must enforce idempotency on the stable execution ID, compare-and-swap the current target version against the approved `configVersion`, verify tenant/environment/repository scope, and reject stale writer/fencing tokens at the actual mutation boundary. Those target-side atomic guarantees are adapter obligations, not proven by the in-memory tests. If the target outcome cannot be determined, the execution is held for reconciliation; the dispatcher does not blindly submit the mutation again.
+The target adapter must enforce idempotency on the stable execution ID, verify the received proposal content against `proposalContentDigest`, compare-and-swap the current target version against the approved `configVersion`, verify tenant/environment/repository scope, and reject stale writer/fencing tokens at the actual mutation boundary. The dispatcher accepts a successful apply response only when the target adapter echoes the exact proposal-content digest. Those target-side atomic guarantees are adapter obligations, not proven by the in-memory tests. If the target outcome cannot be determined, the execution is held for reconciliation; the dispatcher does not blindly submit the mutation again.
 
 ## 5. DynamoDB table contract
 
@@ -163,7 +165,7 @@ The release backlog remains 38 acceptance IDs: QZ-AT-001–024 and QZ-TA-T01–T
 
 - Independent human review: SKIPPED BY USER INSTRUCTION; not performed and not represented as approval.
 - Automated review: not a substitute for independent human review.
-- QQQ implementation: signed approval integration, separate lifecycle WORM stream, acceptance audit gate/retry, and execution-state-to-WORM reconciliation contracts added. Exact-head and PR merge-ref CI passed 53/53 synthetic tests on functional head `d10f8b3e7cfd4c3af85966e4b8f0fa456e7bf2f3` / merge-preview `f9209ac697d6a94ba15b1ab55dcaaae138da4eaf` (run `42358325372`). The subsequent documentation-only head `9df5be7fcb4f45cff214414c4d20e1db72849ba4` and merge-preview `2e835ab8de7da5973c97cb676e8bb7f92d63d34c` also passed 53/53 on both jobs (run `42358370885`).
+- QQQ implementation: signed approval integration, separate lifecycle WORM stream, acceptance audit gate/retry, and execution-state-to-WORM reconciliation contracts added. Exact-head and PR merge-ref CI both passed **55/55 synthetic tests** on head `17009dad18f4ca6491c41304149c68859ffaefc1` and merge-preview `140e37b35eb5e9e0275295eb0252ab1764e2daaf` (workflow run `42359011231`). Both jobs checked syntax and passed all 55 tests with zero failures.
 - Staging acceptance: NOT RUN / NOT VERIFIED.
 - Production release: **NO-GO / HOLD**.
 
