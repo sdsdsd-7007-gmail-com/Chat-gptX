@@ -161,6 +161,10 @@ test('claims execution using the current writer epoch and an incrementing fencin
   assert.equal(result.fencingToken, 9);
   assert.equal(transaction.TransactItems.length, 3);
   assert.match(transaction.TransactItems[1].Update.ConditionExpression, /#leaseUntil <= :now/);
+  assert.match(transaction.TransactItems[1].Update.ConditionExpression, /#recordEpoch = :epoch/);
+  assert.equal(transaction.TransactItems[1].Update.ExpressionAttributeValues[':epoch'], 7);
+  assert.match(transaction.TransactItems[2].Update.ConditionExpression, /#writerEpoch = :epoch/);
+  assert.equal(transaction.TransactItems[2].Update.ExpressionAttributeValues[':epoch'], 7);
   assert.equal(transaction.TransactItems[0].ConditionCheck.ExpressionAttributeValues[':epoch'], 7);
 });
 
