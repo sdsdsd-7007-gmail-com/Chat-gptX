@@ -294,6 +294,30 @@ test('denies evidence that has expired at trusted verification time', async () =
   assert.equal(result.valid, false);
 });
 
+test('denies evidence whose content or provenance is not independently verified', async () => {
+  const f = fixture();
+  f.trust.evidenceVerifier.verifyManifest = async () => ({
+    valid: false,
+    manifestDigest: '0'.repeat(64),
+    verifiedItemCount: 0
+  });
+  const result = await verifyQqqApprovalSet({
+    request: f.request, attestations: f.attestations(), trust: f.trust
+  });
+  assert.equal(result.reason, 'EVIDENCE_PROVENANCE_NOT_VERIFIED');
+  assert.equal(f.accepted.length, 0);
+});
+
+test('denies when the independent evidence verifier is unavailable', async () => {
+  const f = fixture();
+  delete f.trust.evidenceVerifier;
+  const result = await verifyQqqApprovalSet({
+    request: f.request, attestations: f.attestations(), trust: f.trust
+  });
+  assert.equal(result.reason, 'QQQ_TRUST_BOUNDARY_ADAPTERS_REQUIRED');
+  assert.equal(f.accepted.length, 0);
+});
+
 test('denies a proposal changed after the approvers signed it', async () => {
   const f = fixture();
   const attestations = f.attestations();
