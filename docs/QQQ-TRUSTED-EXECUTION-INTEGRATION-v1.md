@@ -1,0 +1,130 @@
+# QQQ Trusted Approval and Durable Execution Integration
+
+**Document ID:** QQQ-TRUSTED-EXECUTION-INTEGRATION-001  
+**Version:** 1.0.0-draft  
+**Status:** SYNTHETIC CI CONTRACTS ADDED · LIVE STAGING NOT VERIFIED · PRODUCTION HOLD  
+**Shared trust parent:** SIN v1.8 approval-acceptance / DynamoDB / S3 Object Lock / CloudTrail contracts  
+**Branch parent:** `sin-v1.8-cloudtrail-selector-hardening-20261105`
+
+## 1. Decision and scope
+
+QQQ now has an integration layer that consumes the shared signed-approval and durable acceptance components instead of creating a second cryptographic trust stack.
+
+The implementation adds two distinct durable records:
+
+1. **Approval acceptance:** the shared SIN v1.8 acceptance coordinator atomically consumes an issuer-scoped nonce with its publication outbox, then requires verified WORM retention before reporting approval acceptance as final.
+2. **QQQ action execution:** a separate QQQ execution record and action outbox are created atomically only after a verified QQQ approval set exists. Dispatch uses a stable execution ID as the target idempotency key and an increasing worker fencing token.
+
+These are different outboxes with different meanings. A successfully published approval-acceptance record does not, by itself, prove that a QQQ action was executed.
+
+## 2. Implemented files
+
+- `src/qqq/trusted-execution.mjs`
+  - Resolves the requester from server-authenticated identity context.
+  - Loads the target and action policy from trusted adapters, not from proposal claims.
+  - Binds requester issuer/subject, distinct approver issuer/subject pairs, tenant, action, target, audience, staging environment, repository ID, source commit, build-artifact digest, configuration version, policy version, proposal digest and evidence-manifest digest.
+  - Requires the policy-defined number of distinct approvers (at least two) and uses the shared Ed25519 verifier.
+  - Corrects the shared acceptance call's issuer field using the authoritative approver principal lookup.
+  - Does not treat caller-supplied booleans, identity strings or approval arrays as verified provenance.
+- `src/qqq/dynamodb-execution-outbox.mjs`
+  - Adds an AWS SDK v3 DynamoDB DocumentClient adapter for QQQ action execution.
+  - The acceptance transaction condition-checks the active writer epoch and exact target tenant/environment/repository/config version, then writes one execution record and one action-outbox row in the same transaction.
+  - Execution claim, completion and reconciliation transitions are guarded by writer epoch, worker identity, lease and fencing token.
+- `test/qqq-trusted-execution.test.mjs`
+  - Uses real in-process Ed25519 key pairs and synthetic principals to exercise the approval boundary.
+  - Exercises replay-safe acceptance and action dispatch, idempotency lookup and uncertain-outcome quarantine.
+- `test/qqq-dynamodb-execution-outbox.test.mjs`
+  - Checks the DynamoDB transaction shape, target-version conditions, writer fencing and idempotent read-back using fake SDK clients.
+
+## 3. Execution state model
+
+```text
+REQUEST + CONTENT-ADDRESSED EVIDENCE
+              |
+              v
+SERVER IDENTITY + TARGET + POLICY READ
+              |
+              v
+2+ DISTINCT SIGNED APPROVALS
+              |
+              v
+SHARED NONCE + WORM ACCEPTANCE LEDGER
+              |
+              v
+QQQ ATOMIC EXECUTION + ACTION OUTBOX
+              |
+              v
+FENCED WORKER CLAIM
+              |
+              v
+TARGET IDEMPOTENCY LOOKUP
+       |              |
+       | APPLIED      | NOT_APPLIED
+       v              v
+REUSE RESULT       APPLY ONCE
+       |              |
+       +-------+------+
+               |
+               v
+      FENCED COMPLETION
+               |
+      UNKNOWN / ERROR
+               |
+               v
+ RECONCILIATION_REQUIRED
+   (no blind re-application)
+```
+
+The target adapter must enforce idempotency on the stable execution ID and reject stale writer/fencing tokens. If the target outcome cannot be determined, the execution is held for reconciliation; the dispatcher does not blindly submit the mutation again.
+
+## 4. DynamoDB table contract
+
+The QQQ execution adapter expects these item shapes in one single-table design:
+
+- Writer control: `pk=WRITER#GLOBAL, sk=CONTROL`, with an active `writerEpoch`.
+- Target control: `pk=TARGET#<targetId>, sk=STATE`, with `status`, `tenantId`, `environment`, `repositoryId` and `configVersion`.
+- Execution record: `pk=EXECUTION#<executionId>, sk=RECORD`.
+- Action outbox: `pk=EXECUTION#<executionId>, sk=OUTBOX`.
+
+The acceptance transaction condition-checks the writer and target records and inserts the execution and outbox rows. The worker state transitions are separately conditional and are tied to the same active writer epoch. Use one authoritative writer Region. A replicated copy is not permission to activate a second writer.
+
+The adapter receives an already-authorized DynamoDB DocumentClient and SDK command constructors. It does not create AWS accounts, tables, IAM roles, credentials, keys or network access. The shared SIN adapter separately handles approval nonce/outbox acceptance and WORM audit publication.
+
+## 5. Reuse of the shared SIN v1.8 trust stack
+
+QQQ reuses the existing shared components from its parent branch:
+
+- `src/sin/evidence-integrity.mjs` — strict canonical JSON and digest primitives.
+- `src/sin/signed-authorization.mjs` — Ed25519 signature, active key, identity, role, audience and short-lived approval checks.
+- `src/sin/approval-acceptance-ledger.mjs` — atomic nonce/outbox acceptance contract, trusted-clock retention calculation, exact-version WORM verification and reconciliation.
+- `src/sin/aws-v1.8-adapters.mjs` — injected AWS SDK v3 contracts for DynamoDB nonce/outbox, S3 Object Lock and CloudTrail selector read-back.
+- `src/sin/production-adapter-preflight.mjs` — staging-only adapter preflight; a successful preflight deliberately does not authorize production.
+
+This integration does not duplicate or weaken those shared controls. The approval-acceptance ledger and QQQ action-execution outbox remain independently addressable and auditable.
+
+## 6. Verification boundary
+
+The automated tests are synthetic contract tests. They use in-process keys, fixture identities, an in-memory execution-store double and fake DynamoDB command clients. They do not call AWS, provision infrastructure, or prove that any provider resource exists.
+
+The following remain **NOT VERIFIED**:
+
+- Live isolated AWS staging account and least-privilege role provisioning.
+- DynamoDB transaction isolation, writer-control configuration, native TTL disabled state and retention-controller behavior in the actual account.
+- S3 Object Lock Compliance retention on the exact uploaded object version.
+- CloudTrail organization-trail and S3 data-event configuration plus end-to-end log delivery.
+- KMS/HSM key pinning, rotation/revocation and production identity-provider integration.
+- Trusted-time drift/outage evidence from the approved external time source.
+- Target service idempotency and writer-fence enforcement under real concurrent workers.
+- Regional recovery, reconciliation, backup restore and rollback evidence.
+
+The release backlog remains 38 acceptance IDs: QZ-AT-001–024 and QZ-TA-T01–T14. Existing CI and synthetic tests do not convert those staging records from NOT RUN to PASS. Every ID still requires its own retained evidence or a separately authorized, evidenced exclusion.
+
+## 7. Governance and release posture
+
+- Independent human review: SKIPPED BY USER INSTRUCTION; not performed and not represented as approval.
+- Automated review: not a substitute for independent human review.
+- QQQ implementation: reference integration and adapter contracts added; exact-head CI pending until this branch's workflow completes.
+- Staging acceptance: NOT RUN / NOT VERIFIED.
+- Production release: **NO-GO / HOLD**.
+
+No AWS account, production system, external target, purchase, financial operation, permission set, or live service was accessed or changed by this change. No PR was merged. The child branch is based on the SIN v1.8 trust stack; a later ancestry reconciliation is still required before the QQQ parent feature stack can consume it as a merged dependency.
