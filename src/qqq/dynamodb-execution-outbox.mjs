@@ -233,7 +233,7 @@ export function createDynamoDbExecutionOutboxAdapter({
       const key = auditEventKey(executionId, eventSequence);
       const before = await read(key);
       if (!before || before.entityType !== 'QQQ_EXECUTION_AUDIT_OUTBOX' ||
-          before.writerEpoch !== writerEpoch || before.eventSequence !== eventSequence) {
+          !Number.isSafeInteger(before.writerEpoch) || before.eventSequence !== eventSequence) {
         return { published: false };
       }
       if (before.state === 'PUBLISHED') {
@@ -256,16 +256,16 @@ export function createDynamoDbExecutionOutboxAdapter({
                 UpdateExpression:
                   'SET #state = :published, #eventId = :eventId, #eventDigest = :eventDigest, #objectVersion = :objectVersion, #publishedAt = :publishedAt',
                 ConditionExpression:
-                  '#state = :ready AND #writerEpoch = :epoch AND #eventSequence = :sequence',
+                  '#state = :ready AND #eventWriterEpoch = :eventEpoch AND #eventSequence = :sequence',
                 ExpressionAttributeNames: {
                   '#state': 'state', '#eventId': 'eventId', '#eventDigest': 'eventDigest',
                   '#objectVersion': 'objectVersionId', '#publishedAt': 'publishedAt',
-                  '#writerEpoch': 'writerEpoch', '#eventSequence': 'eventSequence'
+                  '#eventWriterEpoch': 'writerEpoch', '#eventSequence': 'eventSequence'
                 },
                 ExpressionAttributeValues: {
                   ':published': 'PUBLISHED', ':ready': 'READY', ':eventId': eventId,
                   ':eventDigest': eventDigest, ':objectVersion': objectVersionId,
-                  ':publishedAt': before.occurredAt, ':epoch': writerEpoch,
+                  ':publishedAt': before.occurredAt, ':eventEpoch': before.writerEpoch,
                   ':sequence': eventSequence
                 }
               }
@@ -279,7 +279,7 @@ export function createDynamoDbExecutionOutboxAdapter({
       const after = await read(key);
       return after?.state === 'PUBLISHED' && after.eventId === eventId &&
         after.eventDigest === eventDigest && after.objectVersionId === objectVersionId &&
-        after.writerEpoch === writerEpoch
+        after.writerEpoch === before.writerEpoch
         ? { published: true, executionId, eventSequence, eventId, objectVersionId }
         : { published: false };
     },
