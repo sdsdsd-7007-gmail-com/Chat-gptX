@@ -21,6 +21,8 @@ const auditSequence = (type, fence) => type === 'WORKER_CLAIMED'
     : fence * 3;
 
 function fixture() {
+  let trustedNow = NOW;
+  const trustedClock = { async now() { return trustedNow; } };
   const requester = {
     issuerId: 'issuer-idp-a',
     subjectId: 'user-requester',
@@ -125,7 +127,7 @@ function fixture() {
   };
   const executionAuditCore = createQqqExecutionAuditCoordinator({
     wormAudit,
-    trustedClock: { async now() { return NOW; } },
+    trustedClock,
     retentionPolicy: {
       approved: true, environment: 'staging', policyId: 'qqq-audit-policy-v1',
       auditRetentionMs: 90 * 24 * 60 * 60 * 1000,
@@ -162,7 +164,7 @@ function fixture() {
         return publicRecord;
       }
     },
-    trustedClock: { async now() { return NOW; } },
+    trustedClock,
     executionAudit,
     evidenceVerifier: {
       async verifyManifest({ manifest, manifestDigest }) {
@@ -230,7 +232,11 @@ function fixture() {
     });
   }
 
-  return { requester, policy, target, request, pairs, keys, principals, trust, accepted, attestations, wormObjects };
+  return {
+    requester, policy, target, request, pairs, keys, principals, trust, accepted,
+    attestations, wormObjects,
+    setTrustedNow(value) { trustedNow = value; }
+  };
 }
 
 function fakeExecutionStore({ epoch = 7, trusted = true, targetConfigVersion = 'config-v7', refuseComplete = false } = {}) {
@@ -656,6 +662,29 @@ test('acceptance retries return the same execution identity without a second out
   assert.equal(second.replay, true);
 });
 
+test('replayed acceptance publishes from persisted acceptedAt when the trusted clock advances', async () => {
+  const f = fixture();
+  const approvals = await verified(f);
+  const store = fakeExecutionStore();
+  const trust = { ...f.trust, executionStore: store };
+  const first = await acceptQqqExecution({
+    request: f.request, verifiedApprovals: approvals.approvals, trust
+  });
+  f.setTrustedNow('2026-11-07T11:00:05.000Z');
+  const second = await acceptQqqExecution({
+    request: f.request, verifiedApprovals: approvals.approvals, trust
+  });
+  assert.equal(first.accepted, true, first.reason);
+  assert.equal(second.accepted, true, second.reason);
+  assert.equal(second.replay, true);
+  assert.equal(second.executionId, first.executionId);
+  assert.equal(store.state.record.acceptedAt, NOW);
+  const acceptanceEvents = [...f.wormObjects.values()]
+    .filter(item => item.event.eventType === 'ACCEPTED');
+  assert.equal(acceptanceEvents.length, 1);
+  assert.equal(acceptanceEvents[0].event.occurredAt, NOW);
+});
+
 test('denies a proposal modified between approval and execution acceptance', async () => {
   const f = fixture();
   const result = await verified(f);
@@ -928,7 +957,7 @@ test('unknown target outcome is quarantined without retrying the mutation', asyn
   assert.equal(store.state.record.state, 'RECONCILIATION_REQUIRED');
 });
 
-test('stale worker completion is rejected by the fencing contract', async () => {
+test('completion failure after target application moves the execution to reconciliation', async () => {
   const f = fixture();
   const approvals = await verified(f);
   const store = fakeExecutionStore({ refuseComplete: true });
@@ -945,7 +974,42 @@ test('stale worker completion is rejected by the fencing contract', async () => 
       async applyOnce() { throw new Error('must not be called'); }
     }
   });
-  assert.equal(result.reason, 'STALE_WORKER_FENCE_OR_COMPLETION_NOT_CONFIRMED');
+  assert.equal(result.reason, 'RECONCILIATION_REQUIRED', result.auditFailureReason);
+  assert.equal(store.state.record.state, 'RECONCILIATION_REQUIRED');
+  assert.equal(store.state.outbox.state, 'RECONCILIATION_REQUIRED');
+});
+
+test('does not let a superseded worker mark another worker execution for reconciliation', async () => {
+  const f = fixture();
+  const approvals = await verified(f);
+  const store = fakeExecutionStore();
+  const trust = { ...f.trust, executionStore: store };
+  const accepted = await acceptQqqExecution({
+    request: f.request, verifiedApprovals: approvals.approvals, trust
+  });
+  store.completeExecution = async input => {
+    store.state.record = {
+      ...store.state.record, fencingToken: input.fencingToken + 1
+    };
+    return { completed: false };
+  };
+  const result = await dispatchQqqExecution({
+    executionId: accepted.executionId, workerId: 'worker-superseded', trust,
+    targetAdapter: {
+      async lookupByIdempotencyKey() {
+        return {
+          outcome: 'APPLIED',
+          proposalContentDigest: sha(canonicalize(f.request.proposalContent)),
+          result: { version: 'config-v8' }
+        };
+      },
+      async applyOnce() { throw new Error('must not be called'); }
+    }
+  });
+  assert.equal(result.reason, 'RECONCILIATION_HOLD_NOT_CONFIRMED');
+  assert.equal(store.state.record.state, 'INVOCATION_PENDING');
+  assert.equal(store.state.record.fencingToken, 2);
+  assert.equal(store.state.outbox.state, 'TARGET_APPLIED');
 });
 
 test('target invocation errors create a reconciliation hold rather than blind replay', async () => {
