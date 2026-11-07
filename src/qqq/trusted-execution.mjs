@@ -5,7 +5,7 @@ import { verifyDistinctApprovalSet } from '../sin/signed-authorization.mjs';
 const DIGEST = /^[a-f0-9]{64}$/;
 const COMMIT = /^[a-f0-9]{40,64}$/;
 const ID = /^[A-Za-z0-9._:-]{1,200}$/;
-const isId = value => typeof value === 'string' && isId(value);
+const isId = value => typeof value === 'string' && ID.test(value);
 const verifiedBindings = new WeakMap();
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
