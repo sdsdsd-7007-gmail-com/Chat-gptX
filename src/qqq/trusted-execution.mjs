@@ -315,7 +315,9 @@ export async function acceptQqqExecution({ request, verifiedApprovals, trust } =
     }
     if (typeof trust?.trustedClock?.now !== 'function' ||
         typeof trust?.executionStore?.getCurrentWriterEpoch !== 'function' ||
-        typeof trust?.executionStore?.transactAcceptAndEnqueue !== 'function') {
+        typeof trust?.executionStore?.transactAcceptAndEnqueue !== 'function' ||
+        typeof trust?.executionStore?.markAcceptanceAuditPublished !== 'function' ||
+        typeof trust?.executionAudit?.append !== 'function') {
       return deny('QQQ_DURABLE_EXECUTION_ADAPTERS_REQUIRED');
     }
     const trustedNow = await trust.trustedClock.now();
@@ -375,6 +377,28 @@ export async function acceptQqqExecution({ request, verifiedApprovals, trust } =
         !['ACCEPTED', 'INVOCATION_PENDING', 'COMPLETED', 'RECONCILIATION_REQUIRED'].includes(result.state)) {
       return deny('ATOMIC_EXECUTION_ACCEPTANCE_NOT_CONFIRMED');
     }
+    const audit = await trust.executionAudit.append({
+      execution: record,
+      eventType: 'ACCEPTED',
+      actorId: b.requesterSubjectId
+    });
+    if (audit?.valid !== true || audit.published !== true ||
+        typeof audit.eventId !== 'string' || !DIGEST.test(audit.eventDigest) ||
+        typeof audit.objectVersionId !== 'string') {
+      return deny('QQQ_ACCEPTANCE_WORM_AUDIT_PENDING');
+    }
+    const auditMarker = await trust.executionStore.markAcceptanceAuditPublished({
+      executionId,
+      eventId: audit.eventId,
+      eventDigest: audit.eventDigest,
+      objectVersionId: audit.objectVersionId,
+      writerEpoch: writer.writerEpoch
+    });
+    if (auditMarker?.committed !== true ||
+        auditMarker.eventId !== audit.eventId ||
+        auditMarker.objectVersionId !== audit.objectVersionId) {
+      return deny('QQQ_ACCEPTANCE_AUDIT_MARKER_NOT_CONFIRMED');
+    }
     return Object.freeze({
       valid: true,
       accepted: true,
@@ -383,7 +407,9 @@ export async function acceptQqqExecution({ request, verifiedApprovals, trust } =
       writerEpoch: writer.writerEpoch,
       state: result.state,
       replay: result.replay === true,
-      actionOutboxId: executionId
+      actionOutboxId: executionId,
+      acceptanceAuditEventId: audit.eventId,
+      acceptanceAuditObjectVersionId: audit.objectVersionId
     });
   } catch {
     return deny('QQQ_EXECUTION_ACCEPTANCE_FAILED_CLOSED');
