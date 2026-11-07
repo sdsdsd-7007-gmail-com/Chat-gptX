@@ -1,9 +1,9 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.23-draft  
+**Version:** 2.24-draft  
 **Review date:** 2026-11-06  
-**Revision note:** 2.23-draft — 2026-11-07 continuation: 38-ID acceptance execution inventory reconciled and workbook mirrored (all NOT RUN); exact-head PR8 CI verified; expanded later-PR/registry and workflow review; refreshed Uganda/ISO source evidence; production HOLD.  
+**Revision note:** 2.24-draft — 2026-11-07 correction: verified PR #4 main QZ workflow explicitly disables setup-node package-manager caching; no actions/cache step found. All 38 acceptance IDs remain recorded and NOT RUN; production HOLD.  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
@@ -2728,7 +2728,7 @@ Do not sum the counts. Do not create duplicate engines or projects. PR #8 archit
 - PR #2 SR-10 remains a trust-boundary defect: `consume_approval()` accepts a caller-supplied `GateDecision` object and checks its fields, but does not authenticate the decision issuer/principal at the consumption boundary. The local SQLite replay helper is not a trusted authorization API.
 - PR #4 R-22 remains unresolved after merge: `applyApprovedEngineUpdate()` accepts a caller-supplied approval object containing reviewer ID, timestamp, evidence reference and proposal fingerprint. The SHA-256 proposal fingerprint protects object integrity only; it is not reviewer authentication, trusted approval or proof of source truth.
 - Inspected workflow files across PR #1/#2/#4/#7/#8/#9/#11/#12/#13/#15/#16 use `push`, `pull_request` and/or `workflow_dispatch`; declare `contents: read`; use full-SHA action pins; and set checkout `persist-credentials: false`. No `pull_request_target`, `workflow_run`, secrets reference, `id-token: write`, artifact upload/download or remote `jobs.<id>.uses` reusable-workflow call was found in this inspected set. This is scoped evidence, not a claim that every historical branch/workflow has been exhaustively reviewed.
-- PR #1/#2 retain `ubuntu-latest`; PR #4's main QZ workflow uses an explicit Ubuntu 24.04/26.04 matrix; the inspected QQQ/QZ docs and OMEGA workflows generally use Ubuntu 24.04. PR #4 setup-node has package-manager caching enabled; no separate actions/cache step was found in the inspected workflows.
+- PR #1/#2 retain `ubuntu-latest`; PR #4's main QZ workflow uses an explicit Ubuntu 24.04/26.04 matrix; the inspected QQQ/QZ docs and OMEGA workflows generally use Ubuntu 24.04. PR #4 main QZ workflow explicitly sets `package-manager-cache: false`; no separate `actions/cache` step was found in the inspected workflows.
 - Main `.github` currently contains the workflows directory only; no main-branch CODEOWNERS, Dependabot configuration or actions.lock was found. PR #2's CODEOWNERS and Dependabot additions remain unmerged.
 - PR #16's disposable PostgreSQL service uses image tag `postgres:18.6`, not an immutable image digest.
 - Main branch-protection read returned HTTP 403. Effective branch-protection/ruleset state remains **UNVERIFIED**, not enabled or disabled. No settings were changed. No workflow lockfile was generated or enforced.
