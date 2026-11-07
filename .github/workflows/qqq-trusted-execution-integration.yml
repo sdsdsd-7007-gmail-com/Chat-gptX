@@ -58,7 +58,7 @@ jobs:
       - name: Checkout GitHub pull-request merge ref
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/pull/${{ github.event.pull_request.number }}/merge
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -66,10 +66,10 @@ jobs:
         run: |
           set -euo pipefail
           git rev-parse --verify HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git show -s --format='commit=%H%nparents=%P' HEAD
           parent_count="$(git rev-list --parents -n 1 HEAD | awk '{ print NF - 1 }')"
           test "$parent_count" -eq 2
-          test "${GITHUB_REF}" = "refs/pull/${{ github.event.pull_request.number }}/merge"
 
       - name: Syntax-check QQQ trusted execution modules
         run: |
