@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { canonicalize } from '../src/sin/evidence-integrity.mjs';
+import { createQqqExecutionAuditCoordinator } from '../src/qqq/execution-audit-ledger.mjs';
 import {
   acceptQqqExecution,
   computeQqqProposalBinding,
@@ -87,6 +88,37 @@ function fixture() {
   });
 
   const accepted = [];
+  const wormObjects = new Map();
+  const wormAudit = {
+    async appendOrGet({ acceptanceId, eventDigest, event }) {
+      const current = wormObjects.get(acceptanceId);
+      if (current && current.eventDigest !== eventDigest) {
+        throw new Error('WORM_IDEMPOTENCY_CONFLICT');
+      }
+      const objectVersionId = current?.objectVersionId || 'worm-object:' + acceptanceId;
+      wormObjects.set(acceptanceId, { event, eventDigest, objectVersionId });
+      return { accepted: true, acceptanceId, eventDigest, objectVersionId };
+    },
+    async verifyRetention({ objectVersionId }) {
+      const item = [...wormObjects.values()].find(x => x.objectVersionId === objectVersionId);
+      if (!item) return { valid: false };
+      return {
+        valid: true, objectVersionId, mode: 'COMPLIANCE',
+        retainUntil: new Date(Date.parse(item.event.requiredRetainUntil) + 1000).toISOString()
+      };
+    }
+  };
+  const executionAudit = createQqqExecutionAuditCoordinator({
+    wormAudit,
+    trustedClock: { async now() { return NOW; } },
+    retentionPolicy: {
+      approved: true, policyId: 'qqq-audit-policy-v1',
+      auditRetentionMs: 90 * 24 * 60 * 60 * 1000,
+      maxClockSkewMs: 60_000,
+      maxFailoverUncertaintyMs: 60_000,
+      safetyMarginMs: 60_000
+    }
+  });
   const trust = {
     authenticatedPrincipal: {
       issuerId: requester.issuerId,
@@ -112,6 +144,7 @@ function fixture() {
       }
     },
     trustedClock: { async now() { return NOW; } },
+    executionAudit,
     evidenceVerifier: {
       async verifyManifest({ manifest, manifestDigest }) {
         return {
@@ -178,7 +211,7 @@ function fixture() {
     });
   }
 
-  return { requester, policy, target, request, pairs, keys, principals, trust, accepted, attestations };
+  return { requester, policy, target, request, pairs, keys, principals, trust, accepted, attestations, wormObjects };
 }
 
 function fakeExecutionStore({ epoch = 7, trusted = true, targetConfigVersion = 'config-v7', refuseComplete = false } = {}) {
@@ -207,9 +240,30 @@ function fakeExecutionStore({ epoch = 7, trusted = true, targetConfigVersion = '
         state: 'ACCEPTED', replay: false
       };
     },
+    async markAcceptanceAuditPublished(input) {
+      if (!state.outbox || input.writerEpoch !== state.epoch ||
+          !input.eventId || !input.eventDigest || !input.objectVersionId) return { committed: false };
+      if (state.outbox.state === 'AUDIT_COMMITTED' &&
+          state.outbox.acceptanceAuditEventDigest === input.eventDigest &&
+          state.outbox.acceptanceAuditObjectVersionId === input.objectVersionId) {
+        return { committed: true, eventId: input.eventId, objectVersionId: input.objectVersionId };
+      }
+      if (state.outbox.state !== 'READY') return { committed: false };
+      state.outbox = {
+        ...state.outbox, state: 'AUDIT_COMMITTED',
+        acceptanceAuditEventId: input.eventId,
+        acceptanceAuditEventDigest: input.eventDigest,
+        acceptanceAuditObjectVersionId: input.objectVersionId
+      };
+      return { committed: true, eventId: input.eventId, objectVersionId: input.objectVersionId };
+    },
+    async getExecution({ executionId }) {
+      return state.record?.executionId === executionId ? state.record : null;
+    },
     async claimExecution({ executionId, workerId, now, leaseUntil, expectedWriterEpoch }) {
       if (!state.record || state.record.executionId !== executionId ||
-          expectedWriterEpoch !== state.epoch || !state.trusted) return { claimed: false };
+          expectedWriterEpoch !== state.epoch || !state.trusted ||
+          !['AUDIT_COMMITTED', 'IN_PROGRESS'].includes(state.outbox?.state)) return { claimed: false };
       const expired = state.record.state === 'INVOCATION_PENDING' &&
         Date.parse(state.record.leaseUntil) <= Date.parse(now);
       if (state.record.state !== 'ACCEPTED' && !expired) return { claimed: false };
