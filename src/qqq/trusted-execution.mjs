@@ -170,7 +170,11 @@ function claimsMatch(payload, binding) {
  * state, protected policy, Ed25519 approver attestations and the shared
  * acceptance/WORM coordinator. This function never executes the proposal.
  */
-export function computeQqqProposalBinding(input = {}) {\n  return buildBinding(input);\n}\n\nexport async function verifyQqqApprovalSet({ request, attestations, trust } = {}) {
+export function computeQqqProposalBinding(input = {}) {
+  return buildBinding(input);
+}
+
+export async function verifyQqqApprovalSet({ request, attestations, trust } = {}) {
   try {
     if (!trust?.authenticatedPrincipal ||
         typeof trust.authenticatedPrincipal.issuerId !== 'string' ||
