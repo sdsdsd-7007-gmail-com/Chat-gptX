@@ -57,6 +57,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/pull/${{ github.event.pull_request.number }}/merge
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Record exact merge-ref commit and parent metadata
@@ -64,6 +65,8 @@ jobs:
           set -euo pipefail
           git rev-parse --verify HEAD
           git show -s --format='commit=%H%nparents=%P' HEAD
+          parent_count="$(git rev-list --parents -n 1 HEAD | awk '{ print NF - 1 }')"
+          test "$parent_count" -eq 2
           test "${GITHUB_REF}" = "refs/pull/${{ github.event.pull_request.number }}/merge"
 
       - name: Syntax-check QQQ trusted execution modules
