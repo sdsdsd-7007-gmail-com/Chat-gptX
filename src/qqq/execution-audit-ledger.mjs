@@ -13,12 +13,13 @@ const EVENT_TYPES = new Set([
 ]);
 
 const sha256 = value => createHash('sha256').update(value, 'utf8').digest('hex');
+const isId = value => typeof value === 'string' && ID.test(value);
 const iso = value => typeof value === 'string' &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
 const safeInteger = value => Number.isSafeInteger(value) && value >= 0;
 
 function validRetentionPolicy(policy) {
-  if (!policy || policy.approved !== true || !ID.test(policy.policyId) ||
+  if (!policy || policy.approved !== true || !isId(policy.policyId) ||
       RETENTION_FIELDS.some(field => !safeInteger(policy[field])) ||
       policy.auditRetentionMs < 1) return false;
   const margin = policy.maxClockSkewMs +
@@ -70,14 +71,14 @@ export function createQqqExecutionAuditCoordinator({
     } = {}) {
       if (!execution || execution.contract !== 'QQQ-EXECUTION-v1' ||
           !DIGEST.test(execution.executionId) || !DIGEST.test(execution.requestDigest) ||
-          !ID.test(execution.tenantId) || !ID.test(execution.targetId) ||
-          !ID.test(execution.action) || !ID.test(execution.environment) ||
-          !ID.test(execution.repositoryId) || !ID.test(execution.policyVersion) ||
+          !isId(execution.tenantId) || !isId(execution.targetId) ||
+          !isId(execution.action) || !isId(execution.environment) ||
+          !isId(execution.repositoryId) || !isId(execution.policyVersion) ||
           !Number.isSafeInteger(execution.writerEpoch) || execution.writerEpoch < 1 ||
-          !EVENT_TYPES.has(eventType) || !ID.test(actorId) ||
-          (workerId !== undefined && !ID.test(workerId)) ||
+          !EVENT_TYPES.has(eventType) || !isId(actorId) ||
+          (workerId !== undefined && !isId(workerId)) ||
           (fencingToken !== undefined && (!Number.isSafeInteger(fencingToken) || fencingToken < 1)) ||
-          (reason !== undefined && !ID.test(reason))) {
+          (reason !== undefined && !isId(reason))) {
         return { valid: false, reason: 'INVALID_QQQ_EXECUTION_AUDIT_EVENT' };
       }
       let occurredAt;
