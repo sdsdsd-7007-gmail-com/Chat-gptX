@@ -2,7 +2,7 @@
 
 **Document ID:** QQQ-TRUSTED-EXECUTION-INTEGRATION-001  
 **Version:** 1.0.0-draft  
-**Status:** SYNTHETIC CI CONTRACTS ADDED · LIVE STAGING NOT VERIFIED · PRODUCTION HOLD  
+**Status:** SYNTHETIC CI + WORM LIFECYCLE CONTRACTS ADDED · LIVE STAGING NOT VERIFIED · PRODUCTION HOLD  
 **Shared trust parent:** SIN v1.8 approval-acceptance / DynamoDB / S3 Object Lock / CloudTrail contracts  
 **Branch parent:** `sin-v1.8-cloudtrail-selector-hardening-20261105`
 
@@ -26,6 +26,11 @@ These are different outboxes with different meanings. A successfully published a
   - Requires the policy-defined number of distinct approvers (at least two) and uses the shared Ed25519 verifier.
   - Corrects the shared acceptance call's issuer field using the authoritative approver principal lookup.
   - Does not treat caller-supplied booleans, identity strings or approval arrays as verified provenance.
+- `src/qqq/execution-audit-ledger.mjs`
+  - Adds a separate QQQ execution lifecycle ledger over the shared S3 Object Lock WORM adapter.
+  - Emits immutable `ACCEPTED`, `WORKER_CLAIMED`, `TARGET_APPLIED`, `COMPLETED` and `RECONCILIATION_REQUIRED` events.
+  - Uses deterministic event IDs, canonical event digests, a separately approved retention policy, trusted time and exact-object-version Compliance retention verification.
+  - Independently enumerates the dedicated WORM prefix, verifies every event digest and retention version, and reconciles the event manifest against the durable execution state.
 - `src/qqq/dynamodb-execution-outbox.mjs`
   - Adds an AWS SDK v3 DynamoDB DocumentClient adapter for QQQ action execution.
   - The acceptance transaction condition-checks the active writer epoch and exact target tenant/environment/repository/config version, then writes one execution record and one action-outbox row in the same transaction.
@@ -34,9 +39,43 @@ These are different outboxes with different meanings. A successfully published a
   - Uses real in-process Ed25519 key pairs and synthetic principals to exercise the approval boundary.
   - Exercises replay-safe acceptance and action dispatch, idempotency lookup and uncertain-outcome quarantine.
 - `test/qqq-dynamodb-execution-outbox.test.mjs`
-  - Checks the DynamoDB transaction shape, target-version conditions, writer fencing and idempotent read-back using fake SDK clients.
+  - Checks the DynamoDB transaction shape, target-version conditions, writer fencing, acceptance-audit marker and idempotent read-back using fake SDK clients.
+- `test/qqq-execution-audit-ledger.test.mjs`
+  - Tests WORM append idempotency, trusted time, Compliance retention, event digest integrity, independent enumeration and execution-state reconciliation.
 
-## 3. Execution state model
+## 3. Independent QQQ WORM execution audit
+
+The QQQ lifecycle ledger is a separate audit stream from the shared SIN approval-acceptance ledger. It uses the existing `createS3ObjectLockWormAdapter` from the shared SIN v1.8 base and must be configured with a dedicated S3 Object Lock bucket or isolated prefix, for example:
+
+```js
+const qqqWormAudit = createS3ObjectLockWormAdapter({
+  client: approvedS3Client,
+  commands: approvedS3CommandConstructors,
+  bucketName: approvedAuditBucketName,
+  prefix: 'qqq/execution-lifecycle',
+  environment: 'staging'
+});
+
+const qqqExecutionAudit = createQqqExecutionAuditCoordinator({
+  wormAudit: qqqWormAudit,
+  trustedClock: approvedTrustedClock,
+  retentionPolicy: approvedQqqAuditRetentionPolicy
+});
+```
+
+The policy is supplied by separately protected deployment configuration, not by proposal input or the adapter. It requires `approved: true`, `environment: 'staging'`, a versioned `policyId`, `auditRetentionMs`, `maxClockSkewMs`, `maxFailoverUncertaintyMs` and `safetyMarginMs`. No retention duration in this repository is an approved production default.
+
+Each event binds the execution ID, request/proposal/evidence digests, tenant, target, action, environment, repository, exact source commit, build digest, config/policy versions, audience, approver-acceptance IDs, writer epoch, fencing token, actor, event sequence and trusted event time. Raw target result values are not copied into the audit event; a canonical digest is recorded instead.
+
+The event writer verifies `appendOrGet`, then checks Compliance retention on the exact returned S3 object version, then repeats the trusted-time check. The acceptance event is also recorded in the DynamoDB action outbox as `AUDIT_COMMITTED`; a claim is rejected until this marker is verified. This prevents an execution from being dispatched merely because the durable action row exists.
+
+The retry path `retryQqqAcceptanceAudit` recovers a durable accepted execution if WORM publication or the marker write was temporarily unavailable. Terminal and reconciliation events use deterministic IDs and the persisted transition timestamp so retries resolve to the same immutable object rather than create a second meaning.
+
+The independent `reconcileQqqExecutionAudit` function enumerates the dedicated WORM prefix, checks event IDs/digests, retention on exact versions, required lifecycle event relationships and consistency with the current durable execution state. A completed execution without matching claim, target-applied and completed evidence fails reconciliation.
+
+The shared CloudTrail adapter must separately verify organization-trail coverage for the QQQ audit bucket, including S3 object writes/deletes and Object Lock retention changes. The QQQ WORM adapter and coordinator do not provision buckets, retention policy, KMS keys, IAM roles, CloudTrail trails or credentials.
+
+## 4. Execution state model
 
 ```text
 REQUEST + CONTENT-ADDRESSED EVIDENCE
@@ -77,7 +116,7 @@ REUSE RESULT       APPLY ONCE
 
 The target adapter must enforce idempotency on the stable execution ID, compare-and-swap the current target version against the approved `configVersion`, verify tenant/environment/repository scope, and reject stale writer/fencing tokens at the actual mutation boundary. Those target-side atomic guarantees are adapter obligations, not proven by the in-memory tests. If the target outcome cannot be determined, the execution is held for reconciliation; the dispatcher does not blindly submit the mutation again.
 
-## 4. DynamoDB table contract
+## 5. DynamoDB table contract
 
 The QQQ execution adapter expects these item shapes in one single-table design:
 
@@ -90,7 +129,7 @@ The acceptance transaction condition-checks the writer and target records and in
 
 The adapter receives an already-authorized DynamoDB DocumentClient and SDK command constructors. It does not create AWS accounts, tables, IAM roles, credentials, keys or network access. The shared SIN adapter separately handles approval nonce/outbox acceptance and WORM audit publication. The QQQ action-execution outbox is a separate mutable operational state record; it is not yet a complete append-only WORM event history for every QQQ claim, invocation, completion and reconciliation transition.
 
-## 5. Reuse of the shared SIN v1.8 trust stack
+## 6. Reuse of the shared SIN v1.8 trust stack
 
 QQQ reuses the existing shared components from its parent branch:
 
@@ -102,7 +141,7 @@ QQQ reuses the existing shared components from its parent branch:
 
 This integration does not duplicate or weaken those shared controls. The approval-acceptance ledger and QQQ action-execution outbox remain independently addressable and auditable.
 
-## 6. Verification boundary
+## 7. Verification boundary
 
 The automated tests are synthetic contract tests. They use in-process keys, fixture identities, an in-memory execution-store double and fake DynamoDB command clients. They do not call AWS, provision infrastructure, or prove that any provider resource exists.
 
@@ -120,11 +159,11 @@ The following remain **NOT VERIFIED / NOT IMPLEMENTED**:
 
 The release backlog remains 38 acceptance IDs: QZ-AT-001–024 and QZ-TA-T01–T14. Existing CI and synthetic tests do not convert those staging records from NOT RUN to PASS. Every ID still requires its own retained evidence or a separately authorized, evidenced exclusion.
 
-## 7. Governance and release posture
+## 8. Governance and release posture
 
 - Independent human review: SKIPPED BY USER INSTRUCTION; not performed and not represented as approval.
 - Automated review: not a substitute for independent human review.
-- QQQ implementation: reference integration and adapter contracts added. Exact-head CI and PR merge-ref CI passed 36/36 synthetic tests on head `6cc347d88a884a7ff20e1153fe70cfb202e898d7` and merge-preview `2fdda825a8dc190a59bc9ed200e0948d0e2e36d6` (run `42356628086`).
+- QQQ implementation: reference integration and adapter contracts added. Latest exact-head CI passed 53/53 synthetic tests on head `dfcdb943cc95b70dfa025b2c89713fd3188b511b` (run `42358134624`). The PR merge-ref workflow is being re-run after the lifecycle WORM test expansion; its final result must be checked before treating merge validation as complete.
 - Staging acceptance: NOT RUN / NOT VERIFIED.
 - Production release: **NO-GO / HOLD**.
 
