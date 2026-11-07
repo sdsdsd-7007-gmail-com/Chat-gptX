@@ -360,7 +360,7 @@ test('denies URL-based or unversioned evidence references', async () => {
   const attestations = f.attestations();
   f.request.evidenceManifest[0].url = 'https://example.invalid/evidence';
   const result = await verifyQqqApprovalSet({ request: f.request, attestations, trust: f.trust });
-  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'EVIDENCE_MUST_BE_CONTENT_ADDRESSED_AND_IMMUTABLE');
 });
 
 test('denies evidence that has expired at trusted verification time', async () => {
@@ -368,7 +368,7 @@ test('denies evidence that has expired at trusted verification time', async () =
   const attestations = f.attestations();
   f.request.evidenceManifest[0].expiresAt = '2026-11-07T10:59:59.000Z';
   const result = await verifyQqqApprovalSet({ request: f.request, attestations, trust: f.trust });
-  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'EVIDENCE_BINDING_INVALID_OR_STALE');
 });
 
 test('denies evidence whose content or provenance is not independently verified', async () => {
@@ -584,18 +584,22 @@ test('dispatches a not-yet-applied action once and completes with the current fe
   const trust = { ...f.trust, executionStore: store };
   const accepted = await acceptQqqExecution({ request: f.request, verifiedApprovals: approvals.approvals, trust });
   let applyCalls = 0;
+  let appliedInput;
   const result = await dispatchQqqExecution({
     executionId: accepted.executionId, workerId: 'worker-01', trust,
     targetAdapter: {
       async lookupByIdempotencyKey() { return { outcome: 'NOT_APPLIED' }; },
       async applyOnce(input) {
         applyCalls += 1;
+        appliedInput = input;
         return { applied: true, idempotencyKey: input.idempotencyKey, result: { version: 'config-v8' } };
       }
     }
   });
   assert.equal(result.completed, true, result.reason);
   assert.equal(applyCalls, 1);
+  assert.deepEqual(appliedInput.proposalContent, f.request.proposalContent);
+  assert.equal(appliedInput.proposalContentDigest, sha(canonicalize(f.request.proposalContent)));
   assert.equal(store.state.record.state, 'COMPLETED');
   assert.equal(store.state.outbox.state, 'COMPLETED');
   const lifecycleTypes = [...f.wormObjects.values()].map(item => item.event.eventType).sort();
