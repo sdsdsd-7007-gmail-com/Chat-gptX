@@ -224,5 +224,5 @@ test('marks uncertain outcomes as reconciliation-required under the current fenc
   });
   assert.equal(result.marked, true);
   assert.equal(transaction.TransactItems.length, 3);
-  assert.match(transaction.TransactItems[1].Update.UpdateExpression, /RECONCILIATION_REQUIRED/);
+  assert.equal(transaction.TransactItems[1].Update.ExpressionAttributeValues[':reconcile'], 'RECONCILIATION_REQUIRED');
 });
