@@ -533,6 +533,7 @@ export async function dispatchQqqExecution({
       typeof store?.completeExecution !== 'function' ||
       typeof store?.markReconciliationRequired !== 'function' ||
       typeof audit?.append !== 'function' ||
+      typeof audit?.reconcile !== 'function' ||
       typeof targetAdapter?.lookupByIdempotencyKey !== 'function' ||
       typeof targetAdapter?.applyOnce !== 'function') {
     return deny('QQQ_EXECUTION_DISPATCH_ADAPTERS_REQUIRED');
@@ -645,7 +646,8 @@ export async function dispatchQqqExecution({
       requestDigest: claim.record.requestDigest,
       targetId: claim.record.targetId,
       writerEpoch: writer.writerEpoch,
-      fencingToken: claim.fencingToken
+      fencingToken: claim.fencingToken,
+      proposalContentDigest: claim.record.proposalContentDigest
     };
 
     // No target call occurs before the claim itself has a verified WORM event.
@@ -703,6 +705,12 @@ export async function dispatchQqqExecution({
 
     let result;
     if (lookup?.outcome === 'APPLIED') {
+      if (lookup.proposalContentDigest !== claim.record.proposalContentDigest) {
+        return holdForReconciliation({
+          execution: claim.record, reason: 'TARGET_IDEMPOTENCY_CONTENT_BINDING_MISMATCH',
+          fencingToken: claim.fencingToken, actorId: workerId, at: now, worker: workerId
+        });
+      }
       result = lookup.result;
     } else if (lookup?.outcome === 'NOT_APPLIED') {
       try {
@@ -719,7 +727,8 @@ export async function dispatchQqqExecution({
           proposalContentDigest: claim.record.proposalContentDigest,
           proposalContent: claim.record.proposalContent
         });
-        if (applied?.applied !== true || applied.idempotencyKey !== executionId) {
+        if (applied?.applied !== true || applied.idempotencyKey !== executionId ||
+            applied.proposalContentDigest !== claim.record.proposalContentDigest) {
           throw new Error('TARGET_IDEMPOTENCY_RESULT_NOT_CONFIRMED');
         }
         result = applied.result;
