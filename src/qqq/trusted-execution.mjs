@@ -417,6 +417,66 @@ export async function acceptQqqExecution({ request, verifiedApprovals, trust } =
 }
 
 /**
+ * Retry the durable acceptance event when the execution transaction committed
+ * but the WORM publication or its DynamoDB commit marker was unavailable.
+ * This recovery path reads the accepted record; it does not recreate approval
+ * decisions or consume another nonce.
+ */
+export async function retryQqqAcceptanceAudit({ executionId, trust } = {}) {
+  const store = trust?.executionStore;
+  if (!ID.test(executionId) || typeof store?.getExecution !== 'function' ||
+      typeof store?.getExecutionOutbox !== 'function' ||
+      typeof store?.getCurrentWriterEpoch !== 'function' ||
+      typeof store?.markAcceptanceAuditPublished !== 'function' ||
+      typeof trust?.executionAudit?.append !== 'function') {
+    return deny('QQQ_ACCEPTANCE_AUDIT_RETRY_ADAPTERS_REQUIRED');
+  }
+  try {
+    const [execution, outbox, writer] = await Promise.all([
+      store.getExecution({ executionId }),
+      store.getExecutionOutbox({ executionId }),
+      store.getCurrentWriterEpoch({ consistent: true })
+    ]);
+    if (!execution || execution.contract !== 'QQQ-EXECUTION-v1' ||
+        execution.executionId !== executionId || !outbox ||
+        outbox.executionId !== executionId ||
+        outbox.writerEpoch !== execution.writerEpoch ||
+        writer?.trusted !== true || writer.state !== 'ACTIVE' ||
+        writer.writerEpoch !== execution.writerEpoch) {
+      return deny('QQQ_ACCEPTANCE_AUDIT_RETRY_BINDING_INVALID');
+    }
+    const published = await trust.executionAudit.append({
+      execution,
+      eventType: 'ACCEPTED',
+      actorId: execution.requesterSubjectId,
+      occurredAt: execution.acceptedAt
+    });
+    if (published?.valid !== true || published.published !== true) {
+      return deny('QQQ_ACCEPTANCE_WORM_AUDIT_PENDING');
+    }
+    const marker = await store.markAcceptanceAuditPublished({
+      executionId,
+      eventId: published.eventId,
+      eventDigest: published.eventDigest,
+      objectVersionId: published.objectVersionId,
+      writerEpoch: writer.writerEpoch
+    });
+    if (marker?.committed !== true ||
+        marker.eventId !== published.eventId ||
+        marker.objectVersionId !== published.objectVersionId) {
+      return deny('QQQ_ACCEPTANCE_AUDIT_MARKER_NOT_CONFIRMED');
+    }
+    return Object.freeze({
+      valid: true, published: true, executionId,
+      eventId: published.eventId, objectVersionId: published.objectVersionId,
+      replay: true
+    });
+  } catch {
+    return deny('QQQ_ACCEPTANCE_AUDIT_RETRY_FAILED_CLOSED');
+  }
+}
+
+/**
  * Dispatch one already accepted execution. The target adapter MUST provide
  * idempotency by executionId and enforce the supplied writer fencing token.
  * Unknown external outcomes are quarantined; they are never blindly retried.
@@ -490,7 +550,7 @@ export async function dispatchQqqExecution({
       const completedAudit = await appendEvent(
         existing, 'COMPLETED', existing.leaseOwner || workerId,
         { workerId: existing.leaseOwner || workerId, fencingToken: existing.fencingToken,
-          outcome: existing.result }
+          outcome: existing.result, occurredAt: existing.completedAt || existing.updatedAt }
       );
       return completedAudit
         ? Object.freeze({ valid: true, completed: true, executionId,
@@ -507,7 +567,8 @@ export async function dispatchQqqExecution({
         existing, 'RECONCILIATION_REQUIRED',
         existing.leaseOwner || workerId,
         { workerId: existing.leaseOwner || workerId,
-          fencingToken: existing.fencingToken, reason: existing.reason || 'RECONCILIATION_REQUIRED' }
+          fencingToken: existing.fencingToken, reason: existing.reason || 'RECONCILIATION_REQUIRED',
+          occurredAt: existing.updatedAt || existing.acceptedAt }
       );
       return Object.freeze({
         valid: false,
@@ -550,7 +611,8 @@ export async function dispatchQqqExecution({
     // No target call occurs before the claim itself has a verified WORM event.
     const claimAudit = await appendEvent(
       claim.record, 'WORKER_CLAIMED', workerId,
-      { workerId, fencingToken: claim.fencingToken }
+      { workerId, fencingToken: claim.fencingToken,
+        occurredAt: claim.record.updatedAt || claim.record.acceptedAt }
     );
     if (!claimAudit) {
       return holdForReconciliation({
@@ -601,22 +663,21 @@ export async function dispatchQqqExecution({
 
     // Record the externally observed application before completing the durable
     // execution state. A failed audit leaves the action held for reconciliation.
-    const targetAppliedAudit = await appendEvent(
-      claim.record, 'TARGET_APPLIED', workerId,
-      { workerId, fencingToken: claim.fencingToken, outcome: result }
-    );
-    if (!targetAppliedAudit) {
-      return holdForReconciliation({
-        execution: claim.record, reason: 'TARGET_APPLIED_AUDIT_FAILED',
-        fencingToken: claim.fencingToken, actorId: workerId, at: now, worker: workerId
-      });
-    }
-
     const completedAt = await trust.trustedClock.now();
     if (!iso(completedAt) || Date.parse(completedAt) < Date.parse(now)) {
       return holdForReconciliation({
         execution: claim.record, reason: 'TRUSTED_CLOCK_INVALID_AT_COMPLETION',
         fencingToken: claim.fencingToken, actorId: workerId, at: now, worker: workerId
+      });
+    }
+    const targetAppliedAudit = await appendEvent(
+      claim.record, 'TARGET_APPLIED', workerId,
+      { workerId, fencingToken: claim.fencingToken, outcome: result, occurredAt: completedAt }
+    );
+    if (!targetAppliedAudit) {
+      return holdForReconciliation({
+        execution: claim.record, reason: 'TARGET_APPLIED_AUDIT_FAILED',
+        fencingToken: claim.fencingToken, actorId: workerId, at: completedAt, worker: workerId
       });
     }
     const completion = await store.completeExecution({
@@ -630,7 +691,8 @@ export async function dispatchQqqExecution({
     const completedRecord = await store.getExecution({ executionId });
     const completionAudit = await appendEvent(
       completedRecord || claim.record, 'COMPLETED', workerId,
-      { workerId, fencingToken: claim.fencingToken, outcome: result }
+      { workerId, fencingToken: claim.fencingToken, outcome: result,
+        occurredAt: completedRecord?.completedAt || completedAt }
     );
     if (!completionAudit) return deny('QQQ_COMPLETION_AUDIT_PENDING');
 
