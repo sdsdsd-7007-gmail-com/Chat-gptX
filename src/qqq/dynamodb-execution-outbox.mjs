@@ -289,6 +289,10 @@ export function createDynamoDbExecutionOutboxAdapter({
                 TableName: tableName, Key: executionKey(executionId),
                 UpdateExpression: 'SET #state = :completed, #result = :result, #completedAt = :at, #updatedAt = :at',
                 ...fenceCondition({ workerId, writerEpoch, fencingToken, at: completedAt }),
+                ExpressionAttributeNames: {
+                  ...fenceCondition({ workerId, writerEpoch, fencingToken, at: completedAt }).ExpressionAttributeNames,
+                  '#result': 'result', '#completedAt': 'completedAt', '#updatedAt': 'updatedAt'
+                },
                 ExpressionAttributeValues: {
                   ...fenceCondition({ workerId, writerEpoch, fencingToken, at: completedAt }).ExpressionAttributeValues,
                   ':completed': 'COMPLETED', ':result': result, ':at': completedAt
@@ -331,6 +335,10 @@ export function createDynamoDbExecutionOutboxAdapter({
                 TableName: tableName, Key: executionKey(executionId),
                 UpdateExpression: 'SET #state = :reconcile, #reason = :reason, #updatedAt = :at',
                 ...fenceCondition({ workerId, writerEpoch, fencingToken, at }),
+                ExpressionAttributeNames: {
+                  ...fenceCondition({ workerId, writerEpoch, fencingToken, at }).ExpressionAttributeNames,
+                  '#reason': 'reason', '#updatedAt': 'updatedAt'
+                },
                 ExpressionAttributeValues: {
                   ...fenceCondition({ workerId, writerEpoch, fencingToken, at }).ExpressionAttributeValues,
                   ':reconcile': 'RECONCILIATION_REQUIRED', ':reason': reason, ':at': at
