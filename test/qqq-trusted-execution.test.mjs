@@ -507,7 +507,7 @@ test('atomically accepts a verified execution and action outbox', async () => {
   assert.ok(store.state.outbox.acceptanceAuditEventId);
   assert.ok(store.state.outbox.acceptanceAuditObjectVersionId);
   assert.deepEqual(store.state.record.acceptanceIds, result.acceptanceIds);
-  assert.ok(f.wormObjects.size >= 3);
+  assert.equal(f.wormObjects.size, 1);
 });
 
 test('acceptance retries return the same execution identity without a second outbox', async () => {
@@ -575,6 +575,8 @@ test('dispatches a not-yet-applied action once and completes with the current fe
   assert.equal(applyCalls, 1);
   assert.equal(store.state.record.state, 'COMPLETED');
   assert.equal(store.state.outbox.state, 'COMPLETED');
+  const lifecycleTypes = [...f.wormObjects.values()].map(item => item.event.eventType).sort();
+  assert.deepEqual(lifecycleTypes, ['ACCEPTED', 'COMPLETED', 'TARGET_APPLIED', 'WORKER_CLAIMED']);
 });
 
 test('recovers an already-applied target result without invoking the mutation again', async () => {
