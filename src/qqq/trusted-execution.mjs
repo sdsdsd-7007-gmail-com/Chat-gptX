@@ -21,6 +21,12 @@ function deny(reason) {
   return Object.freeze({ valid: false, reason });
 }
 
+function safeAuditReason(value, fallback = 'RECONCILIATION_REQUIRED') {
+  const source = typeof value === 'string' ? value : fallback;
+  const normalized = source.replace(/[^A-Za-z0-9._:-]/g, '_').slice(0, 200);
+  return normalized || fallback;
+}
+
 function requestShape(request) {
   const allowed = new Set([
     'action', 'targetId', 'environment', 'repositoryId', 'sourceCommitSha',
@@ -553,7 +559,9 @@ async function publishQqqAuditIntent({ executionId, eventSequence, trust } = {})
         eventSequence, eventType: intent.eventType, replay: true
       };
     }
-    if (intent.state !== 'READY') return { valid: false, reason: 'AUDIT_INTENT_STATE_INVALID:' + String(intent.state) };
+    if (intent.state !== 'READY') {
+      return { valid: false, reason: safeAuditReason('AUDIT_INTENT_STATE_INVALID:' + String(intent.state)) };
+    }
     const [execution, writer] = await Promise.all([
       store.getExecution({ executionId }),
       store.getCurrentWriterEpoch({ consistent: true })
@@ -603,7 +611,8 @@ async function publishQqqAuditIntent({ executionId, eventSequence, trust } = {})
     }
     return { ...published, valid: true, published: true };
   } catch (error) {
-    return { valid: false, reason: 'AUDIT_PUBLISH_EXCEPTION:' + String(error?.message || error?.name || 'UNKNOWN').slice(0, 100) };
+    const errorName = safeAuditReason(String(error?.name || 'UNKNOWN'), 'UNKNOWN');
+    return { valid: false, reason: 'AUDIT_PUBLISH_EXCEPTION:' + errorName };
   }
 }
 
@@ -703,7 +712,7 @@ export async function dispatchQqqExecution({
       workerId: worker,
       writerEpoch: execution.writerEpoch,
       fencingToken,
-      reason,
+      reason: safeAuditReason(reason),
       at
     });
     if (held?.marked !== true) return deny('RECONCILIATION_HOLD_NOT_CONFIRMED');
