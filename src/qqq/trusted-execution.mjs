@@ -660,6 +660,21 @@ export async function dispatchQqqExecution({
         fencingToken: claim.fencingToken, actorId: workerId, at: now, worker: workerId
       });
     }
+    let ledgerCheck;
+    try {
+      ledgerCheck = await audit.reconcile({
+        expectedExecutionId: executionId,
+        expectedExecutionRecord: claim.record
+      });
+    } catch {
+      ledgerCheck = { valid: false };
+    }
+    if (ledgerCheck?.valid !== true || ledgerCheck.reconciled !== true) {
+      return holdForReconciliation({
+        execution: claim.record, reason: 'WORM_EXECUTION_BINDING_NOT_VERIFIED',
+        fencingToken: claim.fencingToken, actorId: workerId, at: now, worker: workerId
+      });
+    }
 
     let storedProposalDigest;
     try {
@@ -672,7 +687,7 @@ export async function dispatchQqqExecution({
     }
     if (!DIGEST.test(claim.record.proposalContentDigest) ||
         storedProposalDigest !== claim.record.proposalContentDigest ||
-        storedProposalDigest !== claim.record.proposalDigest && !DIGEST.test(claim.record.proposalDigest)) {
+        !DIGEST.test(claim.record.proposalDigest)) {
       return holdForReconciliation({
         execution: claim.record, reason: 'PERSISTED_PROPOSAL_CONTENT_DIGEST_MISMATCH',
         fencingToken: claim.fencingToken, actorId: workerId, at: now, worker: workerId
