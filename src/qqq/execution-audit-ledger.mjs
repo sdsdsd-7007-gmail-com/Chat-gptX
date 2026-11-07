@@ -206,7 +206,7 @@ export function createQqqExecutionAuditCoordinator({
     },
 
     /** Independently enumerate the dedicated WORM prefix and verify its event manifest. */
-    async reconcile({ expectedExecutionId } = {}) {
+    async reconcile({ expectedExecutionId, expectedExecutionRecord } = {}) {
       if (expectedExecutionId !== undefined && !isId(expectedExecutionId)) {
         return { valid: false, reason: 'INVALID_EXPECTED_EXECUTION_ID' };
       }
@@ -346,6 +346,34 @@ export function createQqqExecutionAuditCoordinator({
       if (!iso(finalTrustedAt) || Date.parse(finalTrustedAt) < Date.parse(trustedNow)) {
         return { valid: false, reason: 'QQQ_WORM_RECONCILIATION_FINAL_CLOCK_FAILED' };
       }
+      if (expectedExecutionRecord !== undefined) {
+        const record = expectedExecutionRecord;
+        if (!record || record.contract !== 'QQQ-EXECUTION-v1' ||
+            record.executionId !== expectedExecutionId ||
+            !['ACCEPTED', 'INVOCATION_PENDING', 'COMPLETED', 'RECONCILIATION_REQUIRED'].includes(record.state)) {
+          return { valid: false, reason: 'QQQ_EXPECTED_EXECUTION_RECORD_INVALID' };
+        }
+        const events = byExecution.get(expectedExecutionId) || [];
+        const requiredTypes = record.state === 'ACCEPTED'
+          ? ['ACCEPTED']
+          : record.state === 'INVOCATION_PENDING'
+            ? ['ACCEPTED', 'WORKER_CLAIMED']
+            : record.state === 'COMPLETED'
+              ? ['ACCEPTED', 'WORKER_CLAIMED', 'TARGET_APPLIED', 'COMPLETED']
+              : ['ACCEPTED', 'WORKER_CLAIMED', 'RECONCILIATION_REQUIRED'];
+        const fence = record.state === 'ACCEPTED' ? null : record.fencingToken;
+        for (const type of requiredTypes) {
+          const matching = events.some(event =>
+            event.eventType === type &&
+            (type === 'ACCEPTED' || event.fencingToken === fence));
+          if (!matching) return {
+            valid: false,
+            reason: 'QQQ_EXECUTION_STATE_NOT_COVERED_BY_WORM_AUDIT',
+            missingEventType: type
+          };
+        }
+      }
+
       const sortedManifest = manifest.sort((a, b) =>
         a.eventId < b.eventId ? -1 : a.eventId > b.eventId ? 1 : 0);
       return Object.freeze({
