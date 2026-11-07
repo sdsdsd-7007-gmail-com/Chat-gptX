@@ -70,7 +70,7 @@ function normalizeEvidenceManifest(manifest, trustedNow) {
       observedAt: item.observedAt,
       expiresAt: item.expiresAt
     });
-  }).sort((a, b) => a.evidenceId.localeCompare(b.evidenceId));
+  }).sort((a, b) => a.evidenceId < b.evidenceId ? -1 : a.evidenceId > b.evidenceId ? 1 : 0);
   if (new Set(normalized.map(item => item.evidenceId)).size !== normalized.length) {
     throw new TypeError('DUPLICATE_EVIDENCE_ID');
   }
@@ -413,6 +413,10 @@ export async function dispatchQqqExecution({
   try {
     const now = await trust.trustedClock.now();
     if (!iso(now)) return deny('TRUSTED_CLOCK_UNAVAILABLE');
+    if (!claim?.record?.acceptedAt || !iso(claim.record.acceptedAt) ||
+        Date.parse(now) < Date.parse(claim.record.acceptedAt)) {
+      return deny('TRUSTED_CLOCK_PRECEDES_EXECUTION_ACCEPTANCE');
+    }
     const writer = await store.getCurrentWriterEpoch({ consistent: true });
     if (writer?.trusted !== true || writer.state !== 'ACTIVE' ||
         !Number.isSafeInteger(writer.writerEpoch) || writer.writerEpoch < 1) {
@@ -462,15 +466,17 @@ export async function dispatchQqqExecution({
         }
         result = applied.result;
       } catch {
-        await store.markReconciliationRequired({
+        const held = await store.markReconciliationRequired({
           ...common, workerId, reason: 'TARGET_OUTCOME_UNKNOWN', at: now
         });
+        if (held?.marked !== true) return deny('RECONCILIATION_HOLD_NOT_CONFIRMED');
         return Object.freeze({ valid: false, reason: 'RECONCILIATION_REQUIRED', executionId });
       }
     } else {
-      await store.markReconciliationRequired({
+      const held = await store.markReconciliationRequired({
         ...common, workerId, reason: 'TARGET_OUTCOME_UNKNOWN', at: now
       });
+      if (held?.marked !== true) return deny('RECONCILIATION_HOLD_NOT_CONFIRMED');
       return Object.freeze({ valid: false, reason: 'RECONCILIATION_REQUIRED', executionId });
     }
     const completedAt = await trust.trustedClock.now();
