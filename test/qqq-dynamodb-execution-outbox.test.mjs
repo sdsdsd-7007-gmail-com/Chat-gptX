@@ -1,11 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createDynamoDbExecutionOutboxAdapter } from '../src/qqq/dynamodb-execution-outbox.mjs';
 
 const NOW = '2026-11-07T11:00:00.000Z';
 const EXECUTION_ID = 'a'.repeat(64);
 const REQUEST_DIGEST = 'b'.repeat(64);
 const PROPOSAL_DIGEST = 'c'.repeat(64);
+const PROPOSAL_CONTENT = { setting: 'approved-value' };
+const PROPOSAL_CONTENT_DIGEST = createHash('sha256')
+  .update(JSON.stringify(PROPOSAL_CONTENT), 'utf8').digest('hex');
 
 class GetCommand {
   constructor(input) { this.name = 'GetCommand'; this.input = input; }
@@ -22,6 +26,8 @@ function makeRecord() {
     requestDigest: REQUEST_DIGEST,
     proposalDigest: PROPOSAL_DIGEST,
     evidenceManifestDigest: 'd'.repeat(64),
+    proposalContentDigest: PROPOSAL_CONTENT_DIGEST,
+    proposalContent: PROPOSAL_CONTENT,
     acceptanceIds: ['approval-01', 'approval-02'],
     requesterIssuerId: 'issuer-a',
     requesterSubjectId: 'requester-01',
