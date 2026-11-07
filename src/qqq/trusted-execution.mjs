@@ -516,6 +516,136 @@ export async function retryQqqAcceptanceAudit({ executionId, trust } = {}) {
 }
 
 /**
+ * Publish a lifecycle event only from its transactionally persisted DynamoDB
+ * audit-outbox intent. WORM append is idempotent; its exact object-version
+ * receipt is then committed back to the durable event row.
+ */
+async function publishQqqAuditIntent({ executionId, eventSequence, trust } = {}) {
+  const store = trust?.executionStore;
+  const audit = trust?.executionAudit;
+  if (!isId(executionId) || !Number.isSafeInteger(eventSequence) || eventSequence < 1 ||
+      typeof store?.getAuditEvent !== 'function' ||
+      typeof store?.getExecution !== 'function' ||
+      typeof store?.getCurrentWriterEpoch !== 'function' ||
+      typeof store?.markAuditEventPublished !== 'function' ||
+      typeof audit?.append !== 'function') return null;
+  try {
+    const intent = await store.getAuditEvent({ executionId, eventSequence });
+    if (!intent || intent.entityType !== 'QQQ_EXECUTION_AUDIT_OUTBOX' ||
+        intent.executionId !== executionId || intent.eventSequence !== eventSequence) return null;
+    if (intent.state === 'PUBLISHED') {
+      return {
+        valid: true, published: true, eventId: intent.eventId,
+        eventDigest: intent.eventDigest, objectVersionId: intent.objectVersionId,
+        eventSequence, eventType: intent.eventType, replay: true
+      };
+    }
+    if (intent.state !== 'READY') return null;
+    const [execution, writer] = await Promise.all([
+      store.getExecution({ executionId }),
+      store.getCurrentWriterEpoch({ consistent: true })
+    ]);
+    if (!execution || execution.executionId !== executionId ||
+        execution.contract !== 'QQQ-EXECUTION-v1' ||
+        execution.writerEpoch !== intent.writerEpoch ||
+        writer?.trusted !== true || writer.state !== 'ACTIVE' ||
+        !Number.isSafeInteger(writer.writerEpoch) || writer.writerEpoch < 1) return null;
+
+    const appendInput = {
+      execution,
+      eventType: intent.eventType,
+      actorId: intent.actorId,
+      outcomeDigest: intent.outcomeDigest ?? null,
+      occurredAt: intent.occurredAt
+    };
+    if (intent.workerId !== null && intent.workerId !== undefined) {
+      appendInput.workerId = intent.workerId;
+    }
+    if (intent.fencingToken !== null && intent.fencingToken !== undefined) {
+      appendInput.fencingToken = intent.fencingToken;
+    }
+    if (intent.reason !== null && intent.reason !== undefined) {
+      appendInput.reason = intent.reason;
+    }
+    const published = await audit.append(appendInput);
+    if (published?.valid !== true || published.published !== true ||
+        published.eventSequence !== eventSequence ||
+        typeof published.eventId !== 'string' || !DIGEST.test(published.eventDigest) ||
+        typeof published.objectVersionId !== 'string' || !published.objectVersionId) return null;
+
+    const marker = await store.markAuditEventPublished({
+      executionId, eventSequence,
+      eventId: published.eventId,
+      eventDigest: published.eventDigest,
+      objectVersionId: published.objectVersionId,
+      writerEpoch: writer.writerEpoch
+    });
+    if (marker?.published !== true || marker.eventId !== published.eventId ||
+        marker.objectVersionId !== published.objectVersionId) return null;
+    return published;
+  } catch {
+    return null;
+  }
+}
+
+async function drainQqqAuditOutbox({ executionId, trust, limit = 100 } = {}) {
+  const store = trust?.executionStore;
+  if (!isId(executionId) || typeof store?.listPendingAuditEvents !== 'function') {
+    return { valid: false, published: [] };
+  }
+  try {
+    const listed = await store.listPendingAuditEvents({ executionId, limit });
+    if (!Array.isArray(listed?.events)) return { valid: false, published: [] };
+    const pending = [...listed.events].sort((a, b) => a.eventSequence - b.eventSequence);
+    const published = [];
+    for (const intent of pending) {
+      const result = await publishQqqAuditIntent({
+        executionId, eventSequence: intent.eventSequence, trust
+      });
+      if (!result) {
+        return { valid: false, published, pendingEventSequence: intent.eventSequence };
+      }
+      published.push(result);
+    }
+    return { valid: true, published };
+  } catch {
+    return { valid: false, published: [] };
+  }
+}
+
+/**
+ * Recovery entry point for a scheduled staging audit publisher. It can safely
+ * replay pending WORM writes after a process crash because event intent,
+ * sequence, time, digest and event identity were committed with the state
+ * transition itself.
+ */
+export async function retryQqqLifecycleAudit({ executionId, trust, limit = 100 } = {}) {
+  const store = trust?.executionStore;
+  if (!isId(executionId) ||
+      typeof store?.getExecution !== 'function' ||
+      typeof store?.listPendingAuditEvents !== 'function') {
+    return deny('QQQ_LIFECYCLE_AUDIT_RETRY_ADAPTERS_REQUIRED');
+  }
+  try {
+    const execution = await store.getExecution({ executionId });
+    if (!execution || execution.contract !== 'QQQ-EXECUTION-v1' ||
+        execution.executionId !== executionId || execution.environment !== 'staging') {
+      return deny('QQQ_LIFECYCLE_AUDIT_RETRY_BINDING_INVALID');
+    }
+    const drained = await drainQqqAuditOutbox({ executionId, trust, limit });
+    return Object.freeze({
+      valid: drained.valid,
+      published: drained.published.length,
+      eventIds: Object.freeze(drained.published.map(event => event.eventId)),
+      pendingEventSequence: drained.pendingEventSequence ?? null,
+      reason: drained.valid ? 'QQQ_LIFECYCLE_AUDIT_OUTBOX_DRAINED' : 'QQQ_LIFECYCLE_AUDIT_PENDING'
+    });
+  } catch {
+    return deny('QQQ_LIFECYCLE_AUDIT_RETRY_FAILED_CLOSED');
+  }
+}
+
+/**
  * Dispatch one already accepted execution. The target adapter MUST provide
  * idempotency by executionId and enforce the supplied writer fencing token.
  * Unknown external outcomes are quarantined; they are never blindly retried.
@@ -531,24 +661,16 @@ export async function dispatchQqqExecution({
       typeof store?.getExecution !== 'function' ||
       typeof store?.claimExecution !== 'function' ||
       typeof store?.completeExecution !== 'function' ||
+      typeof store?.recordTargetApplied !== 'function' ||
       typeof store?.markReconciliationRequired !== 'function' ||
+      typeof store?.getAuditEvent !== 'function' ||
+      typeof store?.listPendingAuditEvents !== 'function' ||
+      typeof store?.markAuditEventPublished !== 'function' ||
       typeof audit?.append !== 'function' ||
       typeof audit?.reconcile !== 'function' ||
       typeof targetAdapter?.lookupByIdempotencyKey !== 'function' ||
       typeof targetAdapter?.applyOnce !== 'function') {
     return deny('QQQ_EXECUTION_DISPATCH_ADAPTERS_REQUIRED');
-  }
-
-  async function appendEvent(execution, eventType, actorId, extra = {}) {
-    try {
-      const result = await audit.append({ execution, eventType, actorId, ...extra });
-      return result?.valid === true && result.published === true &&
-        typeof result.eventId === 'string' && DIGEST.test(result.eventDigest) &&
-        typeof result.objectVersionId === 'string'
-        ? result : null;
-    } catch {
-      return null;
-    }
   }
 
   async function holdForReconciliation({
@@ -563,12 +685,11 @@ export async function dispatchQqqExecution({
       at
     });
     if (held?.marked !== true) return deny('RECONCILIATION_HOLD_NOT_CONFIRMED');
-    const current = await store.getExecution({ executionId });
-    const event = await appendEvent(
-      current || execution, 'RECONCILIATION_REQUIRED', actorId,
-      { workerId: worker, fencingToken, reason,
-        occurredAt: current?.updatedAt || at || execution.acceptedAt }
-    );
+    const event = held.auditEventSequence
+      ? await publishQqqAuditIntent({
+          executionId, eventSequence: held.auditEventSequence, trust
+        })
+      : null;
     return Object.freeze({
       valid: false,
       reason: event ? 'RECONCILIATION_REQUIRED' : 'RECONCILIATION_AUDIT_PENDING',
@@ -588,15 +709,16 @@ export async function dispatchQqqExecution({
     // A completed mutation is never re-dispatched. Retry only its immutable
     // terminal event until the WORM ledger can confirm it.
     if (existing.state === 'COMPLETED') {
-      const completedAudit = await appendEvent(
-        existing, 'COMPLETED', existing.leaseOwner || workerId,
-        { workerId: existing.leaseOwner || workerId, fencingToken: existing.fencingToken,
-          outcome: existing.result, occurredAt: existing.completedAt || existing.updatedAt }
-      );
-      return completedAudit
+      const drained = await drainQqqAuditOutbox({ executionId, trust });
+      const completedSequence = Number.isSafeInteger(existing.fencingToken)
+        ? existing.fencingToken * 3 : null;
+      const completedIntent = completedSequence
+        ? await store.getAuditEvent({ executionId, eventSequence: completedSequence })
+        : null;
+      return drained.valid && completedIntent?.state === 'PUBLISHED'
         ? Object.freeze({ valid: true, completed: true, executionId,
-            auditEventId: completedAudit.eventId,
-            auditObjectVersionId: completedAudit.objectVersionId,
+            auditEventId: completedIntent.eventId,
+            auditObjectVersionId: completedIntent.objectVersionId,
             replayedAudit: true })
         : deny('QQQ_COMPLETION_AUDIT_PENDING');
     }
@@ -604,19 +726,18 @@ export async function dispatchQqqExecution({
     // Unknown outcomes are quarantined. This path retries the immutable hold
     // event only; an operator-led reconciliation remains a separate decision.
     if (existing.state === 'RECONCILIATION_REQUIRED') {
-      const reconciliationAudit = await appendEvent(
-        existing, 'RECONCILIATION_REQUIRED',
-        existing.leaseOwner || workerId,
-        { workerId: existing.leaseOwner || workerId,
-          fencingToken: existing.fencingToken, reason: existing.reason || 'RECONCILIATION_REQUIRED',
-          occurredAt: existing.updatedAt || existing.acceptedAt }
-      );
+      await drainQqqAuditOutbox({ executionId, trust });
+      const reconciliationSequence = Number.isSafeInteger(existing.fencingToken)
+        ? existing.fencingToken * 3 : null;
+      const reconciliationIntent = reconciliationSequence
+        ? await store.getAuditEvent({ executionId, eventSequence: reconciliationSequence })
+        : null;
       return Object.freeze({
         valid: false,
         reason: 'RECONCILIATION_REQUIRED',
         executionId,
-        auditEventId: reconciliationAudit?.eventId || null,
-        auditObjectVersionId: reconciliationAudit?.objectVersionId || null
+        auditEventId: reconciliationIntent?.eventId || null,
+        auditObjectVersionId: reconciliationIntent?.objectVersionId || null
       });
     }
 
@@ -651,11 +772,9 @@ export async function dispatchQqqExecution({
     };
 
     // No target call occurs before the claim itself has a verified WORM event.
-    const claimAudit = await appendEvent(
-      claim.record, 'WORKER_CLAIMED', workerId,
-      { workerId, fencingToken: claim.fencingToken,
-        occurredAt: claim.record.updatedAt || claim.record.acceptedAt }
-    );
+    const claimAudit = await publishQqqAuditIntent({
+      executionId, eventSequence: claim.auditEventSequence, trust
+    });
     if (!claimAudit) {
       return holdForReconciliation({
         execution: claim.record, reason: 'CLAIM_AUDIT_PUBLISH_FAILED',
@@ -754,10 +873,20 @@ export async function dispatchQqqExecution({
         fencingToken: claim.fencingToken, actorId: workerId, at: now, worker: workerId
       });
     }
-    const targetAppliedAudit = await appendEvent(
-      claim.record, 'TARGET_APPLIED', workerId,
-      { workerId, fencingToken: claim.fencingToken, outcome: result, occurredAt: completedAt }
-    );
+    const targetApplied = await store.recordTargetApplied({
+      ...common, workerId, result, occurredAt: completedAt
+    });
+    if (targetApplied?.recorded !== true || targetApplied.executionId !== executionId ||
+        targetApplied.fencingToken !== claim.fencingToken ||
+        !Number.isSafeInteger(targetApplied.auditEventSequence)) {
+      return holdForReconciliation({
+        execution: claim.record, reason: 'TARGET_APPLIED_DURABLE_INTENT_NOT_CONFIRMED',
+        fencingToken: claim.fencingToken, actorId: workerId, at: completedAt, worker: workerId
+      });
+    }
+    const targetAppliedAudit = await publishQqqAuditIntent({
+      executionId, eventSequence: targetApplied.auditEventSequence, trust
+    });
     if (!targetAppliedAudit) {
       return holdForReconciliation({
         execution: claim.record, reason: 'TARGET_APPLIED_AUDIT_FAILED',
@@ -772,12 +901,11 @@ export async function dispatchQqqExecution({
       return deny('STALE_WORKER_FENCE_OR_COMPLETION_NOT_CONFIRMED');
     }
 
-    const completedRecord = await store.getExecution({ executionId });
-    const completionAudit = await appendEvent(
-      completedRecord || claim.record, 'COMPLETED', workerId,
-      { workerId, fencingToken: claim.fencingToken, outcome: result,
-        occurredAt: completedRecord?.completedAt || completedAt }
-    );
+    const completionAudit = Number.isSafeInteger(completion.auditEventSequence)
+      ? await publishQqqAuditIntent({
+          executionId, eventSequence: completion.auditEventSequence, trust
+        })
+      : null;
     if (!completionAudit) return deny('QQQ_COMPLETION_AUDIT_PENDING');
 
     return Object.freeze({
