@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 const ID = /^[A-Za-z0-9._:-]{1,200}$/;
 const DIGEST = /^[a-f0-9]{64}$/;
+const isId = value => typeof value === 'string' && ID.test(value);
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const command = (commands, name, input) => {
@@ -12,15 +13,15 @@ const command = (commands, name, input) => {
 const errorCode = error => error?.name || error?.Code || error?.$metadata?.httpStatusCode;
 
 function executionKey(executionId) {
-  if (!ID.test(executionId)) throw new TypeError('INVALID_EXECUTION_ID');
+  if (!isId(executionId)) throw new TypeError('INVALID_EXECUTION_ID');
   return { pk: 'EXECUTION#' + executionId, sk: 'RECORD' };
 }
 function outboxKey(executionId) {
-  if (!ID.test(executionId)) throw new TypeError('INVALID_EXECUTION_ID');
+  if (!isId(executionId)) throw new TypeError('INVALID_EXECUTION_ID');
   return { pk: 'EXECUTION#' + executionId, sk: 'OUTBOX' };
 }
 function targetKey(targetId) {
-  if (!ID.test(targetId)) throw new TypeError('INVALID_TARGET_ID');
+  if (!isId(targetId)) throw new TypeError('INVALID_TARGET_ID');
   return { pk: 'TARGET#' + targetId, sk: 'STATE' };
 }
 function validIso(value) {
@@ -44,7 +45,7 @@ export function createDynamoDbExecutionOutboxAdapter({
   client, commands, tableName,
   writerControlKey = { pk: 'WRITER#GLOBAL', sk: 'CONTROL' }
 } = {}) {
-  if (!client || typeof client.send !== 'function' || !ID.test(tableName) ||
+  if (!client || typeof client.send !== 'function' || !isId(tableName) ||
       !writerControlKey?.pk || !writerControlKey?.sk) {
     throw new TypeError('DYNAMODB_EXECUTION_ADAPTER_CONFIGURATION_REQUIRED');
   }
@@ -121,8 +122,8 @@ export function createDynamoDbExecutionOutboxAdapter({
     async markAcceptanceAuditPublished({
       executionId, eventId, eventDigest, objectVersionId, writerEpoch
     } = {}) {
-      if (!ID.test(executionId) || !ID.test(eventId) || !DIGEST.test(eventDigest) ||
-          !ID.test(objectVersionId) || !Number.isSafeInteger(writerEpoch) || writerEpoch < 1) {
+      if (!isId(executionId) || !isId(eventId) || !DIGEST.test(eventDigest) ||
+          !isId(objectVersionId) || !Number.isSafeInteger(writerEpoch) || writerEpoch < 1) {
         return { committed: false };
       }
       const before = await readOutbox(executionId);
@@ -178,7 +179,7 @@ export function createDynamoDbExecutionOutboxAdapter({
 
     async transactAcceptAndEnqueue(record, options = {}) {
       if (!record || record.contract !== 'QQQ-EXECUTION-v1' ||
-          !ID.test(record.executionId) || !DIGEST.test(record.requestDigest) ||
+          !isId(record.executionId) || !DIGEST.test(record.requestDigest) ||
           !DIGEST.test(record.proposalDigest) || !Number.isSafeInteger(options.writerEpoch) ||
           options.writerEpoch < 1 || options.writerEpoch !== record.writerEpoch ||
           options.atomic !== true || record.state !== 'ACCEPTED' ||
@@ -277,7 +278,7 @@ export function createDynamoDbExecutionOutboxAdapter({
     },
 
     async claimExecution({ executionId, workerId, now, leaseUntil, expectedWriterEpoch } = {}) {
-      if (!ID.test(executionId) || !ID.test(workerId) || !validIso(now) ||
+      if (!isId(executionId) || !isId(workerId) || !validIso(now) ||
           !validIso(leaseUntil) || Date.parse(leaseUntil) <= Date.parse(now) ||
           !Number.isSafeInteger(expectedWriterEpoch) || expectedWriterEpoch < 1) {
         return { claimed: false };
@@ -339,7 +340,7 @@ export function createDynamoDbExecutionOutboxAdapter({
     },
 
     async completeExecution({ executionId, workerId, writerEpoch, fencingToken, result, completedAt } = {}) {
-      if (!ID.test(executionId) || !ID.test(workerId) || !Number.isSafeInteger(writerEpoch) ||
+      if (!isId(executionId) || !isId(workerId) || !Number.isSafeInteger(writerEpoch) ||
           !Number.isSafeInteger(fencingToken) || fencingToken < 1 || !validIso(completedAt)) {
         return { completed: false };
       }
@@ -385,8 +386,8 @@ export function createDynamoDbExecutionOutboxAdapter({
     },
 
     async markReconciliationRequired({ executionId, workerId, writerEpoch, fencingToken, reason, at } = {}) {
-      if (!ID.test(executionId) || !ID.test(workerId) || !Number.isSafeInteger(writerEpoch) ||
-          !Number.isSafeInteger(fencingToken) || fencingToken < 1 || !ID.test(reason) || !validIso(at)) {
+      if (!isId(executionId) || !isId(workerId) || !Number.isSafeInteger(writerEpoch) ||
+          !Number.isSafeInteger(fencingToken) || fencingToken < 1 || !isId(reason) || !validIso(at)) {
         return { marked: false };
       }
       try {
