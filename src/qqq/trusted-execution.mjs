@@ -328,6 +328,7 @@ export async function acceptQqqExecution({ request, verifiedApprovals, trust } =
     if (typeof trust?.trustedClock?.now !== 'function' ||
         typeof trust?.executionStore?.getCurrentWriterEpoch !== 'function' ||
         typeof trust?.executionStore?.transactAcceptAndEnqueue !== 'function' ||
+        typeof trust?.executionStore?.getExecution !== 'function' ||
         typeof trust?.executionStore?.markAcceptanceAuditPublished !== 'function' ||
         typeof trust?.executionAudit?.append !== 'function') {
       return deny('QQQ_DURABLE_EXECUTION_ADAPTERS_REQUIRED');
@@ -391,10 +392,20 @@ export async function acceptQqqExecution({ request, verifiedApprovals, trust } =
         !['ACCEPTED', 'INVOCATION_PENDING', 'COMPLETED', 'RECONCILIATION_REQUIRED'].includes(result.state)) {
       return deny('ATOMIC_EXECUTION_ACCEPTANCE_NOT_CONFIRMED');
     }
+    const auditedExecution = result.replay === true
+      ? await trust.executionStore.getExecution({ executionId })
+      : record;
+    if (!auditedExecution || auditedExecution.contract !== 'QQQ-EXECUTION-v1' ||
+        auditedExecution.executionId !== executionId ||
+        auditedExecution.requestDigest !== b.requestDigest ||
+        !iso(auditedExecution.acceptedAt)) {
+      return deny('ATOMIC_EXECUTION_ACCEPTANCE_NOT_CONFIRMED');
+    }
     const audit = await trust.executionAudit.append({
-      execution: record,
+      execution: auditedExecution,
       eventType: 'ACCEPTED',
-      actorId: b.requesterSubjectId
+      actorId: b.requesterSubjectId,
+      occurredAt: auditedExecution.acceptedAt
     });
     if (audit?.valid !== true || audit.published !== true ||
         typeof audit.eventId !== 'string' || !DIGEST.test(audit.eventDigest) ||
@@ -910,7 +921,11 @@ export async function dispatchQqqExecution({
     });
     if (completion?.completed !== true || completion.executionId !== executionId ||
         completion.fencingToken !== claim.fencingToken) {
-      return deny('STALE_WORKER_FENCE_OR_COMPLETION_NOT_CONFIRMED');
+      return holdForReconciliation({
+        execution: claim.record, reason: 'COMPLETION_NOT_CONFIRMED_AFTER_TARGET_APPLIED',
+        fencingToken: claim.fencingToken, actorId: workerId,
+        at: completedAt, worker: workerId
+      });
     }
 
     const completionAudit = Number.isSafeInteger(completion.auditEventSequence)
