@@ -1,8 +1,8 @@
 # QQQ Trusted Approval and Durable Execution Integration
 
 **Document ID:** QQQ-TRUSTED-EXECUTION-INTEGRATION-001  
-**Version:** 1.0.0-draft  
-**Status:** SYNTHETIC CI + WORM LIFECYCLE CONTRACTS ADDED · LIVE STAGING NOT VERIFIED · PRODUCTION HOLD  
+**Version:** 1.1.0-draft  
+**Status:** ATOMIC LIFECYCLE AUDIT OUTBOX CONTRACTS ADDED · LIVE STAGING NOT VERIFIED · PRODUCTION HOLD  
 **Shared trust parent:** SIN v1.8 approval-acceptance / DynamoDB / S3 Object Lock / CloudTrail contracts  
 **Branch parent:** `sin-v1.8-cloudtrail-selector-hardening-20261105`
 
@@ -75,6 +75,25 @@ The retry path `retryQqqAcceptanceAudit` recovers a durable accepted execution i
 
 The independent `reconcileQqqExecutionAudit` function enumerates the dedicated WORM prefix, checks event IDs/digests, retention on exact versions, required lifecycle event relationships and consistency with the current durable execution state. A completed execution without matching claim, target-applied and completed evidence fails reconciliation.
 
+### 3.1 Transactional lifecycle audit outbox
+
+Every post-acceptance QQQ lifecycle transition now creates its immutable audit intent in the **same DynamoDB `TransactWriteItems` operation** as the corresponding execution-state change:
+
+| Transition | Atomic DynamoDB contents | WORM publication gate |
+| --- | --- | --- |
+| `WORKER_CLAIMED` | Execution lease/fence update + action-outbox update + `AUDIT#<sequence>` intent | Target lookup or mutation is not called until the claim intent is WORM-published and its exact-version receipt is committed. |
+| `TARGET_APPLIED` | Persist target result + result digest + action-outbox state + `TARGET_APPLIED` intent | Completion is blocked until the target-applied event is WORM-published and its exact-version receipt is committed. |
+| `COMPLETED` | Terminal execution/result update + action-outbox update + `COMPLETED` intent | Dispatch reports audited completion only after WORM retention verification and receipt commit. |
+| `RECONCILIATION_REQUIRED` | Fenced reconciliation hold + action-outbox hold + reconciliation intent | The audit publisher drains intents in ascending sequence; a missing earlier event prevents later events from being reported as drained. |
+
+The event intent records the original writer epoch, fence, event sequence, event type, actor, worker, reason/outcome digest and trusted transition timestamp. It stores an outcome digest rather than copying arbitrary target-result data into the WORM event. Event keys are deterministic within the execution partition. A duplicate sequence with different content is rejected; it is never overwritten.
+
+The publisher reads pending intents through `listPendingAuditEvents`, calls the WORM ledger's idempotent `appendOrGet` path, verifies Compliance retention on the exact returned S3 object version, and then commits `PUBLISHED` plus the event ID, digest and object-version ID to the audit-outbox item under the currently active writer epoch. If a process stops after WORM append but before the receipt transaction, the retry obtains the same immutable WORM event and completes the receipt. A new active writer may receipt an older-epoch intent without changing the event's original writer-epoch binding.
+
+`retryQqqLifecycleAudit` is the recovery entry point for a scheduled staging publisher. It drains the durable per-execution outbox in event-sequence order and leaves any unconfirmed item pending. It does not dispatch target actions or change the execution decision.
+
+The target system and DynamoDB cannot share one atomic transaction. A process can therefore stop after the external target has applied a change but before `recordTargetApplied` records that observation. The dispatcher resolves this boundary only through the target's stable execution-ID idempotency lookup; an unknown response remains quarantined and is never blindly re-applied. The target-side lookup, atomic compare-and-swap, tenant/environment checks and fencing remain obligations of the real target adapter and are NOT VERIFIED until isolated staging evidence exists.
+
 The shared CloudTrail adapter must separately verify organization-trail coverage for the QQQ audit bucket, including S3 object writes/deletes and Object Lock retention changes. The QQQ WORM adapter and coordinator do not provision buckets, retention policy, KMS keys, IAM roles, CloudTrail trails or credentials.
 
 ## 4. Execution state model
@@ -126,10 +145,11 @@ The QQQ execution adapter expects these item shapes in one single-table design:
 - Target control: `pk=TARGET#<targetId>, sk=STATE`, with `status`, `tenantId`, `environment`, `repositoryId` and `configVersion`.
 - Execution record: `pk=EXECUTION#<executionId>, sk=RECORD`.
 - Action outbox: `pk=EXECUTION#<executionId>, sk=OUTBOX`.
+- Lifecycle audit intent/receipt: `pk=EXECUTION#<executionId>, sk=AUDIT#<12-digit eventSequence>`, with `entityType=QQQ_EXECUTION_AUDIT_OUTBOX` and state `READY` or `PUBLISHED`.
 
 The acceptance transaction condition-checks the writer and target records and inserts the execution and outbox rows. The worker state transitions are separately conditional and are tied to the same active writer epoch. Use one authoritative writer Region. A replicated copy is not permission to activate a second writer.
 
-The adapter receives an already-authorized DynamoDB DocumentClient and SDK command constructors. It does not create AWS accounts, tables, IAM roles, credentials, keys or network access. The shared SIN adapter separately handles approval nonce/outbox acceptance and WORM audit publication. The QQQ action-execution outbox is a separate mutable operational state record; it is not yet a complete append-only WORM event history for every QQQ claim, invocation, completion and reconciliation transition.
+The adapter receives an already-authorized DynamoDB DocumentClient and SDK command constructors. It does not create AWS accounts, tables, IAM roles, credentials, keys or network access. The shared SIN adapter separately handles approval nonce/outbox acceptance and WORM audit publication. The QQQ action-execution outbox remains mutable operational state, while companion `AUDIT#` rows form a durable append-only intent/receipt stream for each post-acceptance lifecycle transition. Each transition's audit intent is written atomically with its operational state change; the WORM publisher can replay that intent without reconstructing it from mutable current state.
 
 ## 6. Reuse of the shared SIN v1.8 trust stack
 
@@ -156,7 +176,8 @@ The following remain **NOT VERIFIED / NOT IMPLEMENTED**:
 - KMS/HSM key pinning, rotation/revocation and production identity-provider integration.
 - Trusted-time drift/outage evidence from the approved external time source.
 - Target service idempotency, tenant/environment/config-version compare-and-swap and writer-fence enforcement under real concurrent workers.
-- Atomic DynamoDB audit-outbox persistence for every post-acceptance lifecycle transition is not yet implemented as one transaction with each state update. The synchronous WORM publish/retry and current-state reconciliation reduce risk, but a process crash between a durable transition and WORM append can leave a temporarily incomplete lifecycle stream; reconciliation must report that state as NOT VERIFIED.
+- The durable DynamoDB lifecycle audit outbox is implemented as a synthetic transaction contract: claim, target-applied observation, completion and reconciliation transitions each write an immutable event intent in the same transaction as their execution-state change. WORM publication and receipt are retryable. This contract has not yet been exercised against a live DynamoDB table, S3 Object Lock bucket or concurrent staging workers.
+- A process can still stop between an external target mutation and the DynamoDB transaction that records the target-applied observation. Safe recovery depends on the target's durable idempotency lookup and fencing implementation; those external guarantees remain NOT VERIFIED.
 - Regional recovery, reconciliation, backup restore and rollback evidence.
 
 The release backlog remains 38 acceptance IDs: QZ-AT-001–024 and QZ-TA-T01–T14. The repository execution record currently shows 38/38 NOT RUN. Existing CI and synthetic tests do not convert those staging records from NOT RUN to PASS. Every ID still requires its own retained evidence or a separately authorized, evidenced exclusion.
