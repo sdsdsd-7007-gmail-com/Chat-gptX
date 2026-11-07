@@ -106,6 +106,14 @@ function fixture() {
         valid: true, objectVersionId, mode: 'COMPLIANCE',
         retainUntil: new Date(Date.parse(item.event.requiredRetainUntil) + 1000).toISOString()
       };
+    },
+    async listAcceptanceEvents({ independentlyEnumerated }) {
+      if (independentlyEnumerated !== true) throw new Error('INDEPENDENT_ENUMERATION_REQUIRED');
+      return [...wormObjects.values()].map(item => ({
+        ...item.event,
+        eventDigest: item.eventDigest,
+        objectVersionId: item.objectVersionId
+      }));
     }
   };
   const executionAudit = createQqqExecutionAuditCoordinator({
@@ -232,7 +240,7 @@ function fakeExecutionStore({ epoch = 7, trusted = true, targetConfigVersion = '
           state: state.record.state, replay: true
         };
       }
-      state.record = { ...record, state: 'ACCEPTED', fencingToken: 0 };
+      state.record = { ...record, state: 'ACCEPTED', fencingToken: 0, updatedAt: record.acceptedAt };
       state.outbox = { executionId: record.executionId, state: 'READY', writerEpoch: state.epoch };
       return {
         accepted: true, atomic: true, executionId: record.executionId,
@@ -260,6 +268,9 @@ function fakeExecutionStore({ epoch = 7, trusted = true, targetConfigVersion = '
     async getExecution({ executionId }) {
       return state.record?.executionId === executionId ? state.record : null;
     },
+    async getExecutionOutbox({ executionId }) {
+      return state.outbox?.executionId === executionId ? state.outbox : null;
+    },
     async claimExecution({ executionId, workerId, now, leaseUntil, expectedWriterEpoch }) {
       if (!state.record || state.record.executionId !== executionId ||
           expectedWriterEpoch !== state.epoch || !state.trusted ||
@@ -270,7 +281,7 @@ function fakeExecutionStore({ epoch = 7, trusted = true, targetConfigVersion = '
       state.fence += 1;
       state.record = {
         ...state.record, state: 'INVOCATION_PENDING',
-        leaseOwner: workerId, leaseUntil, fencingToken: state.fence
+        leaseOwner: workerId, leaseUntil, fencingToken: state.fence, updatedAt: now
       };
       state.outbox.state = 'IN_PROGRESS';
       return {
@@ -286,14 +297,20 @@ function fakeExecutionStore({ epoch = 7, trusted = true, targetConfigVersion = '
           Date.parse(state.record.leaseUntil) <= Date.parse(input.completedAt)) {
         return { completed: false };
       }
-      state.record = { ...state.record, state: 'COMPLETED', result: input.result };
+      state.record = {
+        ...state.record, state: 'COMPLETED', result: input.result,
+        completedAt: input.completedAt, updatedAt: input.completedAt
+      };
       state.outbox.state = 'COMPLETED';
       return { completed: true, executionId: input.executionId, fencingToken: input.fencingToken };
     },
     async markReconciliationRequired(input) {
       if (!state.record || state.record.leaseOwner !== input.workerId ||
           state.record.fencingToken !== input.fencingToken) return { marked: false };
-      state.record = { ...state.record, state: 'RECONCILIATION_REQUIRED', reason: input.reason };
+      state.record = {
+        ...state.record, state: 'RECONCILIATION_REQUIRED',
+        reason: input.reason, updatedAt: input.at
+      };
       state.outbox.state = 'RECONCILIATION_REQUIRED';
       return { marked: true, executionId: input.executionId, fencingToken: input.fencingToken };
     }
