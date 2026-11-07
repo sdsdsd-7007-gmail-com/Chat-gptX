@@ -244,7 +244,9 @@ export function createQqqExecutionAuditCoordinator({
             (event.reason !== null && !isId(event.reason)) ||
             (event.outcomeDigest !== null && !DIGEST.test(event.outcomeDigest)) ||
             !Array.isArray(event.approvalAcceptanceIds) ||
+            event.approvalAcceptanceIds.length < 2 ||
             event.approvalAcceptanceIds.some(value => !isId(value)) ||
+            new Set(event.approvalAcceptanceIds).size !== event.approvalAcceptanceIds.length ||
             !iso(event.occurredAt) ||
             event.retentionPolicyId !== retentionPolicy.policyId ||
             !iso(event.requiredRetainUntil) ||
@@ -336,7 +338,12 @@ export function createQqqExecutionAuditCoordinator({
               event.proposalDigest !== anchor.proposalDigest ||
               event.tenantId !== anchor.tenantId || event.targetId !== anchor.targetId ||
               event.action !== anchor.action || event.repositoryId !== anchor.repositoryId ||
-              event.configVersion !== anchor.configVersion || event.writerEpoch !== anchor.writerEpoch) {
+              event.sourceCommitSha !== anchor.sourceCommitSha ||
+              event.buildArtifactSha256 !== anchor.buildArtifactSha256 ||
+              event.configVersion !== anchor.configVersion ||
+              event.policyVersion !== anchor.policyVersion || event.audience !== anchor.audience ||
+              event.writerEpoch !== anchor.writerEpoch ||
+              canonicalize(event.approvalAcceptanceIds) !== canonicalize(anchor.approvalAcceptanceIds)) {
             return { valid: false, reason: 'QQQ_WORM_EXECUTION_BINDING_DRIFT', executionId };
           }
         }
