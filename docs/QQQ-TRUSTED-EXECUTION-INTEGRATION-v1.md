@@ -186,7 +186,7 @@ The release backlog remains 38 acceptance IDs: QZ-AT-001–024 and QZ-TA-T01–T
 
 - Independent human review: SKIPPED BY USER INSTRUCTION; not performed and not represented as approval.
 - Automated review: not a substitute for independent human review.
-- QQQ implementation: signed approval integration, separate lifecycle WORM stream, acceptance audit gate/retry, and execution-state-to-WORM reconciliation contracts added. Exact-head and PR merge-ref CI both passed **55/55 synthetic tests** on head `17009dad18f4ca6491c41304149c68859ffaefc1` and merge-preview `140e37b35eb5e9e0275295eb0252ab1764e2daaf` (workflow run `42359011231`). Both jobs checked syntax and passed all 55 tests with zero failures.
+- QQQ implementation: signed approval integration, transactionally persisted lifecycle audit intents, ordered idempotent WORM publication/retry, exact-version receipt commits and execution-state-to-WORM reconciliation contracts added. Exact-head and PR merge-result CI both passed **58/58 synthetic tests** on head `328587898d6781766030b98f3aebd9c8a5c0ee0b` and merge-preview commit with parents `427abb34b10f8e6b35d937dbeb9d1b105679fcef` and `328587898d6781766030b98f3aebd9c8a5c0ee0b` (PR workflow run `42360316785`). Both jobs syntax-checked the QQQ trusted-execution modules and passed all 58 tests with zero failures.
 - Staging acceptance: NOT RUN / NOT VERIFIED.
 - Production release: **NO-GO / HOLD**.
 
