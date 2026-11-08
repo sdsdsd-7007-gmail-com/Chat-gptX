@@ -1,9 +1,9 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.24-draft  
-**Review date:** 2026-11-06  
-**Revision note:** 2.24-draft — 2026-11-07 correction: verified PR #4 main QZ workflow explicitly disables setup-node package-manager caching; no actions/cache step found. All 38 acceptance IDs remain recorded and NOT RUN; production HOLD.  
+**Version:** 2.25-draft  
+**Review date:** 2026-11-08  
+**Revision note:** 2.25-draft — 2026-11-08: added the 38-ID acceptance-inventory semantic validator and exact-head CI evidence; reconciled current PR ancestry, proposed registries, workflow supply-chain controls and Uganda/standards source freshness. No acceptance test execution, independent approval, staging, merge or production activation. Production HOLD.  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
@@ -22,7 +22,7 @@ The repository already contains several useful strands:
 - QQQ v53.2 inventory, StudyCore, next-cycle intelligence/recommendation contracts, and validation hardening (PR #5);
 - QQQ v100 engineering vision, DIIP and recommendation contracts, security threat-to-test matrix, and synthetic supply-chain cost model (PR #7).
 
-They are not yet a single reviewed release. The active repository has five engineering drafts: PR #1 → PR #2 is a Project Q/Project Z trust-and-telemetry chain; PR #5 → PR #7 is the QQQ/QQQ-ISP chain; PR #4 is a separate QZ/ASSD validator/autopilot branch; PR #8 is this documentation-only register. PR #4 and PR #5 have reported successful CI on their current heads; PR #1 and PR #2 also have successful current-head CI records; and PR #7's historical run #127 passed 57/57 on head `adf69686c1365a445a53bc1b951a90625c07fbbc`; see the 2026-11-01 evidence refresh below. However, none has an independent review recorded in the latest inspection. PR #4, #5, #7, #1 and #2 remain open drafts; PR #8 is also open/draft. No pull request was merged or deployment performed as part of this register.
+They are not yet a single reviewed release. Current repository state: PR #4 and PR #5 are merged; PR #1 and PR #2 remain open/draft and each is 72 commits behind current main; PR #7 is open/draft and based on current main; PR #8 is open/non-draft and remains 163 commits ahead / 72 behind main; PR #9, #11, #12 and #13 remain open on the older base and are each 72 commits behind main; PR #14 → #15 → #16 is a parent-aligned proposed QQQ/OMEGA stack; PR #17 and #19 diverge from current PR #16; PR #36 is a separate proposed portfolio-contract architecture. PR #8 exact-head documentation CI now includes a semantic 38-ID inventory validator and passes on its current head; related contract checks are separately identified as merge-preview checks. Review-thread closure and automated comments are not independent human approval. No branch refresh, merge, deployment, staging acceptance or production release approval was performed.
 
 **Non-negotiable rule:** intelligence proposes; policy evaluates; authorization permits; execution acts; independent evidence verifies.
 
@@ -2756,3 +2756,44 @@ No Uganda KPI baseline, country instance, government partnership, legal conclusi
 
 PR #8 remains OPEN / UNMERGED and 72 commits behind main; no base refresh, rebase, merge, staging or production action was performed. All 38 acceptance tests remain **NOT RUN**. Production remains **HOLD / NOT APPROVED**.
 
+
+
+### 14.36 Daily evidence review — 2026-11-08
+
+#### 14.36.1 Bounded improvement and exact-head CI
+
+- Added `scripts/validate_qz_acceptance_inventory.py` and `test/test_qz_acceptance_inventory.py`; wired both into the existing PR #8 documentation workflow for exact-head and merge-result validation. Single implementation commit: `2fc837381131a08cf83fc9e91923f46416dfa6d5`.
+- The validator checks the exact 27-column CSV schema; 38 unique IDs (24 QZ-AT-001–024 plus 14 QZ-TA-T01–T14); non-empty objectives; status exactly `NOT RUN`; and blank execution, reviewer, witness, approval and evidence fields. It validates inventory state only and does not execute acceptance cases or authorize actions.
+- Exact-head documentation push run 42450912920/job 128639752717 and PR run 42450916196/job 128639761733 checked out commit `2fc837381131a08cf83fc9e91923f46416dfa6d5`; each passed 14/14 catalogue tests, 10/10 acceptance-inventory tests and 15 Markdown/CSV structural checks. PR merge-result job 128639761861 verified two parents and passed 14/14 + 10/10 tests and 36 structural checks on merge commit `b00b25592bd13f545c64946cdb9163f869586d62`.
+- Separate PR #8 QZ contract run 42450916255 passed 46/46 on Ubuntu 24.04 and 46/46 on Ubuntu 26.04; these jobs checked the PR merge preview, not the trusted approval runtime. All 38 acceptance cases remain `NOT RUN`.
+
+#### 14.36.2 PR, review and registry reconciliation
+
+- PR #8 is OPEN / non-draft; head `2fc837381131a08cf83fc9e91923f46416dfa6d5`; base `2c05d6678054cd9848e6615817ae5e09f0075fcd`; current main `61ca9855e2237647976449bc369796ed3cd925ec`; comparison 163 ahead / 72 behind. No refresh, rebase, force-update, retarget or merge was performed. PR #8 has 51 review threads / 0 unresolved; 81 submitted reviews are all `COMMENTED` by CodeRabbit and the repository author. No qualified independent approval is evidenced.
+- PR #1 → #2 parent alignment remains exact, but both branches are 72 behind main. PR #4 and #5 are merged. PR #7 starts from current main; #14 → #15 → #16 is parent-aligned. PR #17 is +5 / −54 and PR #19 is +135 / −202 relative to current PR #16; both are divergent and were not refreshed. PR #9/#11/#12/#13 retain the old base and are 72 behind main. Issues #3 and #6 remain OPEN; issue #6 still describes PR #4 as open/draft/unmerged, which is stale because PR #4 is merged.
+- PR #9 registry read-back: 24 factor families, 10 RIE subunits (design-only), and 16 country modules. PR #8 country architecture has 17 modules; this 16/17 cross-branch mismatch remains unresolved. PR #14 registries contain 20 ZP projects, 12 ZE logical engines and 16 KPI definitions; all rows are `PROPOSED`, not ratified. No approved ZP source manifest exists, so dynamic source-registry reconciliation remains `NOT IMPLEMENTED`.
+- StudyCore remains 8 logical study units, not deployed services. PR #16 Q+ ↔ QQQ / OMEGA architecture is version 1.5.0-draft with runtime and identity implementation not verified. Its candidate CSV has 1,000 unique rows, all approval `NOT_REQUESTED_OR_GRANTED`, owner `UNASSIGNED`, execution `PROPOSED_NOT_SCHEDULED_NOT_EXECUTED`. PR #19 carries the same candidate-catalogue path on a divergent branch, not an additional independent catalogue. PR #36 proposes a separate 10 × 100 portfolio contract and 960/40 factor/cross-domain allocation; it has no adopted source registry or execution authority. These counts are distinct registry axes and must not be summed.
+- PR #8's fixed 20 × 10 × 5 catalogue validator passes 1,000 unique planning slots, but it cannot establish a Cartesian product against an approved ZP source registry while PR #14 remains proposed. All PR #8 slots remain uninstantiated, unapproved and unauthorized.
+
+#### 14.36.3 Trust and workflow supply chain
+
+- PR #2 SR-10 remains open: the signature/policy evaluator has a trusted-key path, but the replay helper accepts a caller-supplied `GateDecision` and checks its type/allowed field at consumption; that object alone is not an authenticated authorization token. PR #4 R-22 remains open after merge: SHA-256 proposal fingerprinting protects tested content integrity, but the approval object and reviewer claims remain caller-supplied; no trusted reviewer identity/authority or source-truth boundary is verified.
+- Inspected PR #1/#2/#4/#7/#8/#9/#11/#12/#13/#14/#15/#16 workflows use read-only `contents: read`, full-SHA action pins and `persist-credentials: false`; no `pull_request_target`, `workflow_run`, secrets references, OIDC write, artifact upload/download, cache step or remote `jobs.<id>.uses` call was found in this inspected set. PR #1/#2 use `ubuntu-latest`; PR #15/#16 use the mutable service image tag `postgres:18.6` without a digest.
+- Main has no CODEOWNERS, Dependabot configuration or `.github/workflows/actions.lock`; PR #2's CODEOWNERS proposal is unmerged and assigns the repository owner, not an independent reviewer. Branch-protection read returned HTTP 403 and the rulesets query returned an empty list; effective enforcement remains `UNVERIFIED`. No settings were changed.
+- GitHub's `gh-actions-lock` extension remains public preview / pre-1.0. Upstream issue #179 and official docs state that remote reusable workflow calls at `jobs.<id>.uses` are not covered by the caller lockfile; if introduced, pin the caller YAML to a reviewed full commit SHA and review the callee repository's dependencies separately. No lockfile was generated or enforced.
+
+#### 14.36.4 Standards and Uganda source freshness
+
+- NIST AI RMF 1.0 is being revised; the NIST software/AI-agent identity and authorization concept paper is a draft, not a finalized agent-identity standard. ISO 31000:2018 revision work is underway; keep the published edition and draft/revision status separate. ISO 3166-1:2020 Edition 4 was confirmed current after its 2025 review; use the maintained ISO list, not a fixed country count.
+- Uganda source refresh: NPA NDP IV PDF cover is dated March 2025 and covers FY2025/26–FY2029/30. MoICT's Digital Transformation Roadmap covers FY2023/24–FY2027/28; precise publication date was not established. The Ministry's National Data Strategy launch was announced for 2026-10-20, but the large source PDF was not extracted in this review; no targets or requirements were copied. The Ethical AI framework listing is dated 2026-11-04 while the linked report cover is June 2022; treat 2026-11-04 as listing/update date, not the document's publication date. PDPO Regulations remain SI 2021 No. 21. UBOS October 2026 CPI annual headline inflation is 5.8% (published 2026-11-02); BoU's 2026-10-14 special MPC decision raised CBR from 9.75% to 12.0%; MoFPED's September 2026 economy report listing is dated 2026-10-21 while the report body is dated 2026-10-27. These are reported source observations, not QQQ baselines, government mandates, partnerships or legal conclusions. Qualified local legal/privacy review remains required.
+
+#### 14.36.5 Workbook, authority and release state
+
+- Workbook read-back confirms 38 canonical CSV inventory IDs, all `NOT RUN`; the Acceptance Tests & Runbook tab has 39 records because it also contains the separate QZ-DEV-AT-001 device case. That device case is not part of the 38-ID QZ-AT/QZ-TA catalogue. AA-001–AA-014 remain `PROPOSED — NOT RUN`; KPI baselines remain `UNKNOWN`; telemetry remains `NOT CONNECTED`; QZ-DEV-001 remains `UNKNOWN / NOT CONNECTED` without device access.
+- No acceptance tests were executed. No owner/reviewer/witness was assigned; no authority was granted; no external contact, staging, production, financial or device action occurred. Independent human review remains NOT PERFORMED. Production remains **HOLD / NOT APPROVED**.
+
+**Finding:** the 38-ID inventory now has semantic validation and exact-head CI evidence.  
+**Recommendation:** obtain an authorized ratification/replacement decision and versioned source manifest for PR #14's proposed ZP registry; only then design dynamic catalogue reconciliation and the 16/17 country-template crosswalk migration.  
+**Policy authorization:** none granted or implied.  
+**Execution:** one bounded validator/test/workflow improvement on the existing PR #8 branch; read-back and exact-head CI completed.  
+**Next action:** authorized registry decision; no automatic activation or branch refresh.
