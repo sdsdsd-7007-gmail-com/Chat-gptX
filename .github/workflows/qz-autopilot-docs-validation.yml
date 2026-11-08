@@ -30,6 +30,10 @@ jobs:
         run: python3 scripts/validate_qqq_1000_catalog.py
       - name: Run catalogue positive and negative tests
         run: python3 -m unittest discover -s test -p "test_qqq_1000_catalog.py" -v
+      - name: Validate QZ acceptance inventory state
+        run: python3 scripts/validate_qz_acceptance_inventory.py
+      - name: Run QZ acceptance inventory positive and negative tests
+        run: python3 -m unittest discover -s test -p "test_qz_acceptance_inventory.py" -v
       - name: Validate documentation and CSV structure
         run: |
           python3 - <<'PY'
@@ -73,6 +77,10 @@ jobs:
         run: python3 scripts/validate_qqq_1000_catalog.py
       - name: Run catalogue positive and negative tests on merge result
         run: python3 -m unittest discover -s test -p "test_qqq_1000_catalog.py" -v
+      - name: Validate QZ acceptance inventory state on merge result
+        run: python3 scripts/validate_qz_acceptance_inventory.py
+      - name: Run QZ acceptance inventory tests on merge result
+        run: python3 -m unittest discover -s test -p "test_qz_acceptance_inventory.py" -v
       - name: Validate documentation and CSV structure on merge result
         run: |
           python3 - <<'PY'
