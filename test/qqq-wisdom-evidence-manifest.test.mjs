@@ -250,6 +250,7 @@ test('orders manifest evidence IDs by the same ordinal rule as PR39', async () =
     }]
   });
   input.expectedLedgerHeadHash = input.ledger.head_hash;
+  input.expectedLedgerSnapshotSha256 = ledgerSnapshotDigest(input.ledger);
   input.decision.evidence[0].evidence_id = 'a-src';
   input.decision.evidence[0].source_ref = 'capture:a-src';
   input.decision.evidence[1].evidence_id = 'B-src';
@@ -505,6 +506,7 @@ test('rejects ledger-entry evidence that is superseded or retracted', async () =
       entries: [originalPayload, revisionPayload]
     });
     input.expectedLedgerHeadHash = input.ledger.head_hash;
+  input.expectedLedgerSnapshotSha256 = ledgerSnapshotDigest(input.ledger);
     const evidenceId = revision.decisionEvidenceId;
     input.decision.evidence[0].evidence_id = evidenceId;
     input.decision.evidence[0].source_ref = 'ledger-entry:' + evidenceId;
