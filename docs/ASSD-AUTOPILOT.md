@@ -107,4 +107,4 @@ The cyber assessor checks the four fixed module IDs and lesson durations, eight 
 
 **Authority:** assessment-only; external actions, permission changes, autopilot-policy changes and deployment are disabled. Cybersecurity and approval settings remain outside the generic engine's tunable configuration allowlist.
 
-The implementation is on the MROE cybersecurity feature branch. Exact-head CI must pass after the final change. Production remains HOLD.
+The implementation is on the MROE cybersecurity feature branch. Exact-head commit `91f5244fc00c5abb82baa243cfc667d9688b595a` passed workflow run `42592155859` with 59/59 tests on both Ubuntu matrix jobs. This validates the checked-in test suite, not live integrations or production behavior. Production remains HOLD.
