@@ -2,7 +2,7 @@
 
 **Parent:** PR #41 — QQQ OMNI-WISDOM Decision Assurance  
 **Related trust implementation:** PR #39 — QQQ Trusted Approval and Durable Execution Integration  
-**Status:** integration contract and dependency map; end-to-end integration NOT implemented  
+**Status:** offline manifest adapter and dependency map implemented on PR #41 branch; composed PR #39 integration NOT implemented  
 **Release posture:** production HOLD
 
 ## 1. Non-duplication decision
@@ -65,7 +65,7 @@ The PR #39 trusted-execution contract requires every manifest item to contain:
 - `observedAt`
 - `expiresAt`
 
-The QQQ evidence ledger currently provides source content digests, source/entry identifiers, timestamps, and a hash-linked snapshot head. This does **not** by itself provide an immutable object version, proof of a captured artifact's bytes, a trusted observation clock, or an external provenance anchor.
+The QQQ evidence ledger provides source content digests, source/entry identifiers, timestamps, and a hash-linked snapshot head. The new PR #41 offline manifest builder requires a separately supplied ledger-head anchor, re-reads each exact capture through an injected artifact-store adapter, recomputes the byte digest, requires exact-version Compliance-retention verification, and obtains time from an injected trusted clock. The builder creates a canonical provenance envelope and binds a PASS human-review record to the canonical decision digest. It does not provision or operate those adapters.
 
 Therefore:
 1. Map a ledger entry/source ID to `evidenceId` only after the exact captured artifact is located.
@@ -94,7 +94,7 @@ Before any future acceptance adapter is approved, it must establish all of the f
 - the approval is signed, current, unrevoked, scoped and bound to the exact proposal;
 - no caller-supplied boolean or display-name claim is accepted as proof.
 
-PR #41's review validator checks only supplied record structure and distinct identifier strings. It does not authenticate principals or verify an independence reference. PR #39's signed-approval verifier is a separate component and must be tested against the final composed branch before any integration claim.
+PR #41's structural review validator still does not authenticate principals. The new manifest builder requires an injected identity-verifier to bind reviewer, author, decision ID and decision digest; no real identity provider is configured here. PR #39's signed-approval verifier is separate and must be tested against the final composed branch before any integration claim.
 
 ## 6. Release gates
 
@@ -103,13 +103,13 @@ PR #41's review validator checks only supplied record structure and distinct ide
 | Evidence ledger schema and validator | exact-head tests and review | added in PR #41 branch; CI must be checked on latest head |
 | Decision record | schema and validator tests | added in PR #41 branch |
 | Independent review record | schema and validator tests plus real human-review process | added structurally; actual independent human review not performed |
-| Evidence object integrity | byte digest + provenance digest + exact immutable object version | NOT IMPLEMENTED / NOT VERIFIED |
-| Authenticated identity and reviewer independence | trusted identity and governance evidence | NOT IMPLEMENTED in PR #41 |
+| Offline manifest construction | byte digest + provenance digest + exact-version adapter contract + schema/tests | IMPLEMENTED IN PR #41 BRANCH; SYNTHETIC TESTS ONLY |\n| Live immutable evidence store | authorized Object Lock capture/read/retention adapters and independent verification | NOT CONFIGURED / NOT VERIFIED |
+| Reviewer identity and independence | external identity-verifier contract is required by the adapter | INTERFACE IMPLEMENTED; REAL IDENTITY PROVIDER NOT CONFIGURED / NOT VERIFIED |
 | Signed approval | PR #39 + shared SIN v1.8 stack, final composed head | separate open PR / not integrated |
 | Staging adapter drills | target idempotency, tenant/environment enforcement, fencing, replay, recovery | NOT VERIFIED |
 | Production acceptance | independent security review, owner approval, operational evidence | HOLD |
 
-## 7. Prohibited inferences
+## 7. Offline adapter contract and test boundary\n\n`src/qqq-wisdom-evidence-manifest.mjs` exports `buildTrustedEvidenceManifest`. It accepts the ledger and external head anchor, decision record, independent-review record, and injected `artifactStore`, `trustedClock`, `identityVerifier`, and bounded `validityPolicy` adapters. The output is the exact six-field manifest array accepted by PR #39 (`evidenceId`, `contentSha256`, `immutableVersionId`, `provenanceSha256`, `observedAt`, `expiresAt`), plus a deterministic digest and non-authorizing status metadata. A JSON Schema is provided at `schemas/qqq-trusted-evidence-manifest.v1.schema.json`.\n\nThe offline tests use synthetic bytes and fake adapters. They prove only the adapter's fail-closed contract behavior. They do not prove that an actual Object Lock object, external head anchor, trusted clock, identity provider, or retention policy exists. The builder does not call PR #39, request approval, dispatch a target, or execute an action. PR #39 separately revalidates the manifest and all tenant/environment/policy bindings.\n\n## 8. Prohibited inferences
 
 A valid JSON record is not proof of true source content. A hash chain is not immutable storage. A reviewer reference is not verified reviewer identity. A passing local test is not a staging drill. A valid decision record is not authorization. An accepted approval is not proof that the target action completed. A completed CI run is not production approval.
 
