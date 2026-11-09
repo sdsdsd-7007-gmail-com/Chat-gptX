@@ -3,6 +3,13 @@
 feature/qz-hardening-recommendations
 This repository contains a small, dependency-free foundation for validating telemetry events before they can be considered by the Project QZ master register, plus proposed QQQ architecture, study and integration documentation.
 
+## SIN × Project Q × Project Z × QZ × QQQ integration
+- [SIN unified integration architecture](docs/SIN-Q-QQQ-Z-QZ-UNIFIED-INTEGRATION-ARCHITECTURE-v1.md)
+- [SIN 24-engine cross-system integration registry](docs/SIN-Q-QQQ-Z-QZ-INTEGRATION-REGISTRY-v1.csv)
+- [SIN integration registry contract tests](test/sin-integration-registry.test.mjs)
+
+SIN is a strategic intelligence portfolio mapped onto the existing Project Q evidence/governance foundation, Z six-pillar strategy model, QZ/ASSD integration and assurance bridge, and QQQ five-pathway/twelve-domain architecture. This is a documentation and offline-contract proposal only. It does not duplicate existing QQQ engines, create external connections, grant permissions, or claim live operation. Production remains HOLD pending independent review and release gates.
+
 ## Implementation baseline
 
 - Versioned telemetry contract: `schemas/telemetry-event.v1.schema.json`

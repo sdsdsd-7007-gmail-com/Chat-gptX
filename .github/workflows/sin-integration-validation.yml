@@ -1,0 +1,31 @@
+name: SIN Cross-System Integration Validation
+
+on:
+  push:
+    branches:
+      - feature/sin-q-qqq-z-qz-integration-v1
+  pull_request:
+    branches:
+      - feature/omega-x-v13-v15-assurance-v1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sin-integration-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  registry-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Record runtime version
+        run: node --version
+      - name: Run SIN registry contract tests
+        run: node --test test/sin-integration-registry.test.mjs
