@@ -1,0 +1,81 @@
+name: QQQ Trusted Execution Integration
+
+on:
+  push:
+    branches:
+      - feature/qqq-trusted-execution-integration-v1
+  pull_request:
+    branches:
+      - sin-v1.8-cloudtrail-selector-hardening-20261105
+    paths:
+      - 'src/qqq/**'
+      - 'src/sin/approval-acceptance-ledger.mjs'
+      - 'src/sin/aws-v1.8-adapters.mjs'
+      - 'src/sin/evidence-integrity.mjs'
+      - 'src/sin/signed-authorization.mjs'
+      - 'test/qqq-trusted-execution.test.mjs'
+      - 'test/qqq-dynamodb-execution-outbox.test.mjs'
+      - 'test/qqq-execution-audit-ledger.test.mjs'
+      - '.github/workflows/qqq-trusted-execution-integration.yml'
+      - 'docs/QQQ-TRUSTED-EXECUTION-INTEGRATION-v1.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qqq-trusted-execution-integration-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  exact-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact PR head or pushed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Record Node runtime
+        run: node --version
+
+      - name: Syntax-check QQQ trusted execution modules
+        run: |
+          node --check src/qqq/trusted-execution.mjs
+          node --check src/qqq/dynamodb-execution-outbox.mjs
+          node --check src/qqq/execution-audit-ledger.mjs
+
+      - name: Run QQQ signed approval, execution and WORM audit tests
+        run: node --test test/qqq-trusted-execution.test.mjs test/qqq-dynamodb-execution-outbox.test.mjs test/qqq-execution-audit-ledger.test.mjs
+
+  merge-result:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout GitHub pull-request merge ref
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify and record exact merge result
+        run: |
+          set -euo pipefail
+          git rev-parse --verify HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git show -s --format='commit=%H%nparents=%P' HEAD
+          parent_count="$(git rev-list --parents -n 1 HEAD | awk '{ print NF - 1 }')"
+          test "$parent_count" -eq 2
+
+      - name: Syntax-check QQQ trusted execution modules
+        run: |
+          node --check src/qqq/trusted-execution.mjs
+          node --check src/qqq/dynamodb-execution-outbox.mjs
+          node --check src/qqq/execution-audit-ledger.mjs
+
+      - name: Run QQQ signed approval, execution and WORM audit tests
+        run: node --test test/qqq-trusted-execution.test.mjs test/qqq-dynamodb-execution-outbox.test.mjs test/qqq-execution-audit-ledger.test.mjs
