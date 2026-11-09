@@ -172,7 +172,7 @@ Stop and keep the workflow on HOLD if the repository, workflow trust boundary, s
 | DevSecOps hardening blueprint | DESIGNED |
 | Runnable GitHub Actions workflow | NOT IMPLEMENTED |
 | Isolated test environment | NOT PROVISIONED |
-| Exact-head CI for this document change | NOT YET CHECKED |
+| Exact-head CI for reviewed commit `1ebc22fb88d9c1e2b3da355e5cd9ef3bfa7fe452` | PASS — PR workflow run `42592315681`; ubuntu-24.04 and ubuntu-26.04 jobs completed successfully (59 tests per matrix job) |
 | Staging test / DAST execution | NOT RUN |
 | Independent human security review | NOT RECORDED |
 | Production deployment | HOLD |
