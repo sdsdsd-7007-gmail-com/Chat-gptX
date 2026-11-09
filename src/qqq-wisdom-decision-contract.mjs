@@ -12,6 +12,7 @@ export const REQUIRED_GATE_CATEGORIES = Object.freeze([
   'LEGAL', 'SAFETY', 'HUMAN_DIGNITY', 'RIGHTS_PRIVACY', 'FAIRNESS',
   'AUTHORIZATION', 'ACCOUNTABILITY', 'SUSTAINABILITY', 'PROPORTIONALITY', 'REVERSIBILITY',
 ]);
+const REQUIRED_GATE_CATEGORY_SET = new Set(REQUIRED_GATE_CATEGORIES);
 const NON_COMPENSABLE = new Set([
   'LEGAL', 'SAFETY', 'HUMAN_DIGNITY', 'RIGHTS_PRIVACY', 'FAIRNESS', 'AUTHORIZATION', 'ACCOUNTABILITY',
 ]);
@@ -106,7 +107,7 @@ export function validateWisdomDecisionRecord(record) {
   gates.forEach((x,i)=>{
     const p='record.hard_gates['+i+']'; if(!keys(x,KEYS.gate,p,errors)) return;
     for(const k of ['gate_id','category','outcome','evidence_refs']) if(!(k in x)) errors.push(p+'.'+k+' is required');
-    str(x.gate_id,p+'.gate_id',errors,128); str(x.category,p+'.category',errors,64);
+    str(x.gate_id,p+'.gate_id',errors,128); en(x.category,REQUIRED_GATE_CATEGORY_SET,p+'.category',errors);
     en(x.outcome,SETS.gateOutcome,p+'.outcome',errors); refs(x.evidence_refs,eids,p+'.evidence_refs',errors);
     if(x.outcome==='NOT_APPLICABLE') str(x.rationale,p+'.rationale',errors,1000);
   });
