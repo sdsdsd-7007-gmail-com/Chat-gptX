@@ -79,8 +79,8 @@ function makeDecision() {
     impact_class: 'MEDIUM',
     owner_role: 'DECISION_OWNER',
     evidence: [
-      { evidence_id: 'SRC-1', epistemic_class: 'OBSERVED_FACT', summary: 'Captured evidence one.', source_ref: 'capture:SRC-1', observed_at: '2026-11-09T11:40:00Z', retrieved_at: '2026-11-09T11:50:00Z' },
-      { evidence_id: 'SRC-2', epistemic_class: 'OBSERVED_FACT', summary: 'Captured evidence two.', source_ref: 'capture:SRC-2', observed_at: '2026-11-09T11:40:00Z', retrieved_at: '2026-11-09T11:50:00Z' }
+      { evidence_id: 'SRC-1', epistemic_class: 'FACT', summary: 'Captured evidence one.', source_ref: 'capture:SRC-1', observed_at: '2026-11-09T11:40:00Z', retrieved_at: '2026-11-09T11:50:00Z' },
+      { evidence_id: 'SRC-2', epistemic_class: 'FACT', summary: 'Captured evidence two.', source_ref: 'capture:SRC-2', observed_at: '2026-11-09T11:40:00Z', retrieved_at: '2026-11-09T11:50:00Z' }
     ],
     assumptions: [{ assumption_id: 'A-1', statement: 'The test clock is trusted.', impact_if_wrong: 'The adapter blocks manifest creation.' }],
     stakeholders: [{ stakeholder_group: 'Reviewers', impact_summary: 'Review the evidence package.', consultation_status: 'CONSULTED' }],
@@ -244,6 +244,12 @@ test('rejects a review bound to a different decision digest', async () => {
 test('rejects an unanchored decision evidence reference', async () => {
   const input = fixture();
   input.decision.evidence[0].evidence_id = 'MISSING-SOURCE';
+  for (const gate of input.decision.hard_gates) {
+    gate.evidence_refs = gate.evidence_refs.map(id => id === 'SRC-1' ? 'MISSING-SOURCE' : id);
+  }
+  for (const option of input.decision.options) {
+    option.evidence_refs = option.evidence_refs.map(id => id === 'SRC-1' ? 'MISSING-SOURCE' : id);
+  }
   input.review = makeReview(input.decision);
   const result = await buildTrustedEvidenceManifest(input);
   assert.equal(result.valid, false);
