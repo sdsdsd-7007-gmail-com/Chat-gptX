@@ -156,3 +156,9 @@ test('accepts a UTC reviewed_at timestamp with fractional seconds', () => {
   const result = validateIndependentReviewRecord(makeReview({ reviewed_at: '2026-11-09T10:00:00.123Z' }));
   assert.equal(result.valid, true, result.errors.join('\n'));
 });
+
+test('rejects impossible calendar dates in reviewed_at', () => {
+  const result = validateIndependentReviewRecord(makeReview({ reviewed_at: '2026-02-30T00:00:00Z' }));
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(error => error.includes('valid UTC ISO-8601 timestamp')));
+});
