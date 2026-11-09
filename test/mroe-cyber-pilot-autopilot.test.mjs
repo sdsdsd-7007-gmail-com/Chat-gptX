@@ -106,6 +106,33 @@ test('critical misconceptions require remediation even when score is high', () =
   assert.equal(result.moduleResults[0].state, 'REASSESS');
 });
 
+test('malformed critical misconception entries require evidence instead of passing', () => {
+  const input = validCycle();
+  input.modules['CYBER-01'].knowledgeCheck.criticalMisconceptions = [{ topic: 'x' }];
+  const result = runMroeCyberPilotCycle(input);
+  assert.equal(result.moduleResults[0].state, 'NEEDS_EVIDENCE');
+  assert.notEqual(result.moduleResults[0].state, 'READY_FOR_REVIEW');
+  assert.equal(result.authority.productionState, 'HOLD');
+});
+
+test('missing cycleId returns BLOCKED instead of throwing', () => {
+  const input = validCycle();
+  delete input.cycleId;
+  const result = runMroeCyberPilotCycle(input);
+  assert.equal(result.state, 'BLOCKED');
+  assert.equal(result.cycleId, null);
+  assert.equal(result.authority.productionState, 'HOLD');
+});
+
+test('non-string cycleId returns BLOCKED instead of throwing', () => {
+  for (const cycleId of [null, 123]) {
+    const result = runMroeCyberPilotCycle(validCycle({ cycleId }));
+    assert.equal(result.state, 'BLOCKED');
+    assert.equal(result.cycleId, null);
+    assert.equal(result.authority.productionState, 'HOLD');
+  }
+});
+
 test('partial and not-started lessons remain distinguishable', () => {
   const input = validCycle();
   input.modules['CYBER-01'] = { lessonStatus: 'not_started' };
