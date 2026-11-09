@@ -1,8 +1,8 @@
 # QQQ-ISP-NextCycle — Next-Cycle Steering Charter
 **Parent:** QQQ v53.2 / QQQ-SP1 Integration Vanguard  
-**Review date:** 2026-10-28  
+**Review date:** 2026-11-09  
 **Status:** proposed architecture and runbook; production HOLD  
-**Default next-cycle focus:** QQQ-StudyCore → QQQ-ISP-JassimSultan-Leadership  
+**Active cycle focus (2026-11-09):** QQQ–MROE Cybersecurity Pilot → MROE Cyber Assessment Autopilot → ZTNA / segmentation architecture → DevSecOps design. QQQ-StudyCore → QQQ-ISP-JassimSultan-Leadership remains the next study workstream after this pilot.  
 **Live connections:** NOT VERIFIED
 
 ## 1. Mission
@@ -77,12 +77,15 @@ The loop has three distinct decisions:
 A completed cycle is not itself authorization for the next action. Consequential, externally visible or hard-to-reverse actions require the appropriate human approval. Security controls, policies, permissions and model configurations cannot self-approve their own changes.
 
 ## 6. Default next-cycle plan
-Until the user specifies another domain, prioritize the current study/knowledge work:
-1. Verify the official bibliographic and chapter/contents sources for *التفكير الاستراتيجي*.
-2. Reconcile the provisional list of leadership/renaissance books and programmes, distinguishing confirmed series titles from related works.
-3. Continue source-grounded study notes on strategic thinking and historical change; cite the exact edition/page/section when available.
-4. Apply one idea to a bounded QQQ decision exercise, with assumptions, alternatives, success criteria and review.
-5. Review the result and let the Recommendation Engine propose the next study or engineering step.
+For the active cybersecurity cycle, proceed in this order:
+1. Use the four supplied course lessons without changing their combined 82-minute duration.
+2. Register the eight required outputs for each module and run the read-only MROE Cyber Pilot Autopilot against the submitted records.
+3. Resolve BLOCKED, UNKNOWN, NEEDS_EVIDENCE and REASSESS states before requesting independent review.
+4. Complete the conceptual ZTNA + segmentation design.
+5. Continue the separate DevSecOps hardening design; do not deploy it.
+6. Reassess whether an isolated lab is justified, with documented ownership and safety constraints.
+
+After the cybersecurity pilot, return to QQQ-StudyCore → QQQ-ISP-JassimSultan-Leadership: verify the official bibliographic and chapter/contents sources for *التفكير الاستراتيجي*, reconcile the provisional book/programme list, create source-grounded notes, and apply one idea to a bounded QQQ decision exercise.
 
 This default is a proposed task plan, not a claim that a background book-reading service is running.
 
@@ -98,3 +101,7 @@ This default is a proposed task plan, not a claim that a background book-reading
 A cycle is DONE when the report and recommendation set are linked to evidence, the decision and risk state are recorded, the next action is defined or explicitly deferred, and all changes are versioned. No cycle is DONE because a task merely started or because a dashboard displays an asserted status.
 
 **Current state: CHARTER DOCUMENTED / ENGINES NOT VERIFIED AS RUNNING SERVICES / PRODUCTION HOLD.**
+
+
+## QQQ–MROE autopilot extension
+The cybersecurity pilot now has a separate read-only assessment function and a dedicated control contract. See `docs/QQQ-MROE-AUTOPILOT-EXTENSION-v1.md`. This extends the Next-Cycle design; it does not create a live scheduler, evidence collector or independent approval service. Every new cycle remains bounded by scope, evidence, permissions and the release gate.
