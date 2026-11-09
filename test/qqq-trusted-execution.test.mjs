@@ -64,7 +64,7 @@ function fixture() {
     evidenceManifest: [{
       evidenceId: 'evidence-01',
       contentSha256: sha('evidence-bytes'),
-      immutableVersionId: 'object-version-001',
+      immutableVersionId: '版本/3sL4kqtJlcpXroDTDdM+rmSpXd3dIbrHY+MTRCxf3vjVBH40Nr8X8gdRQBpUMLUo==',
       provenanceSha256: sha('signed-provenance'),
       observedAt: '2026-11-07T10:55:00.000Z',
       expiresAt: '2026-11-07T12:00:00.000Z'
@@ -479,6 +479,34 @@ test('denies URL-based or unversioned evidence references', async () => {
   f.request.evidenceManifest[0].url = 'https://example.invalid/evidence';
   const result = await verifyQqqApprovalSet({ request: f.request, attestations, trust: f.trust });
   assert.equal(result.reason, 'EVIDENCE_MUST_BE_CONTENT_ADDRESSED_AND_IMMUTABLE');
+});
+
+test('accepts an opaque S3 VersionId at the 1,024-byte UTF-8 boundary without normalization', async () => {
+  const f = fixture();
+  f.request.evidenceManifest[0].immutableVersionId = 'é'.repeat(512);
+  const result = await verified(f);
+  assert.equal(Buffer.byteLength(f.request.evidenceManifest[0].immutableVersionId, 'utf8'), 1024);
+  assert.equal(result.valid, true);
+});
+
+test('rejects an S3 VersionId that exceeds the 1,024-byte UTF-8 limit', async () => {
+  const f = fixture();
+  f.request.evidenceManifest[0].immutableVersionId = 'é'.repeat(513);
+  const result = await verifyQqqApprovalSet({
+    request: f.request, attestations: f.attestations(), trust: f.trust
+  });
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'EVIDENCE_BINDING_INVALID_OR_STALE');
+});
+
+test('rejects malformed UTF-16 that cannot round-trip as an S3 UTF-8 VersionId', async () => {
+  const f = fixture();
+  f.request.evidenceManifest[0].immutableVersionId = '\uD800';
+  const result = await verifyQqqApprovalSet({
+    request: f.request, attestations: f.attestations(), trust: f.trust
+  });
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'EVIDENCE_BINDING_INVALID_OR_STALE');
 });
 
 test('denies evidence that has expired at trusted verification time', async () => {
