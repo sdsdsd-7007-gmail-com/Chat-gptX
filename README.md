@@ -21,6 +21,9 @@ This repository contains a small, dependency-free foundation for validating tele
 - [QQQ Next-Cycle Steering Charter](docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md)
 - [Intelligence + Recommendation Engine Contract](docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md)
 
+## Auto-Learning & Source Refresh
+- [QQQ Auto-Learning & Source Refresh Protocol v1.0](docs/QQQ-AUTO-LEARNING-SOURCE-REFRESH-v1.md)
+
 ## Cybersecurity & MROE Pilot
 - [QQQ–MROE Cybersecurity Learning Pilot v1.0](docs/QQQ-MROE-CYBERSECURITY-PILOT-v1.md)
 - [QQQ–MROE DevSecOps Hardening Blueprint v1.0](docs/QQQ-MROE-DEVSECOPS-HARDENING-v1.md)
