@@ -213,6 +213,8 @@ export async function buildTrustedEvidenceManifest({
     }
   }
 
+  if (selected.size > 1000) return blocked('TRUSTED_MANIFEST_EXCEEDS_PR39_ITEM_LIMIT');
+
   let firstTrustedNow;
   try { firstTrustedNow = await trustedClock.now(); }
   catch { return blocked('TRUSTED_CLOCK_UNAVAILABLE'); }
@@ -314,8 +316,9 @@ export async function buildTrustedEvidenceManifest({
   const expiresAt = new Date(Date.parse(finalTrustedNow) + validityPolicy.validityMs).toISOString();
   if (!isUtc(expiresAt)) return blocked('EVIDENCE_EXPIRY_CALCULATION_FAILED');
 
+  const manifestObservedAt = new Date(Date.parse(finalTrustedNow)).toISOString();
   for (const item of manifest) {
-    item.observedAt = finalTrustedNow;
+    item.observedAt = manifestObservedAt;
     item.expiresAt = expiresAt;
   }
   const itemById = new Map(manifest.map(item => [item.evidenceId, item]));
