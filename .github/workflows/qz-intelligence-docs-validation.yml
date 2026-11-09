@@ -3,6 +3,7 @@ name: QZ Intelligence Documentation Validation
 on:
   push:
     branches:
+      - main
       - feature/qz-intelligence-subprojects-v1
   pull_request:
     branches:

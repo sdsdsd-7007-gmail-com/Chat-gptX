@@ -10,7 +10,7 @@
 
 - **51 workflow attempts** observed between 2026-10-28T09:08:55Z and 2026-10-29T10:00:25Z.
 - **36 success, 4 failure, 11 cancelled.** Success among completed non-cancelled attempts is **90.0% (36/40)**. Cancelled is tracked separately and is not counted as a failure.
-- Observed run-start-to-final-update latency: **p50 11s; p90 15s; maximum 17s**. Durations are rounded to whole seconds and describe GitHub Actions workflow runs, not production inference, research, tool calls, end-to-end agent work, or business operations.
+- Observed run-start-to-final-update durations across the 51 attempts: **p50 11s; p90 15s; p95 16s; p99 17s; minimum 4s; maximum 17s**. Percentiles use the nearest-rank method (`ceil(p × n)`, `n=51`) on the rounded whole-second observations. Failed and cancelled attempts remain in the latency distribution; the success-rate denominator is reported separately. These are GitHub Actions workflow-run timings, not production inference, research, tool calls, end-to-end agent work, or business operations.
 - Latest exact-head run on the PR #4 branch: [push run #125](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/40854041493) succeeded in about 11 seconds; the matching [pull-request run #126](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/40854049426) succeeded in about 9 seconds.
 - Production remains **HOLD**. Passing CI does not satisfy independent review, trusted authorization, staging acceptance, recovery/rollback proof or release approval.
 
@@ -18,7 +18,7 @@
 
 ![CI Workflow Duration Over Time](CI_DURATION_TREND.svg)
 
-This graph uses the 15 most recent **distinct push commit SHAs** from the 51-attempt branch history, sorted by start time. It deliberately includes failures and cancellations as separate markers. The horizontal position represents actual UTC time; the y-axis is run duration in seconds. This is a pipeline timing trend, not an engine-performance claim.
+This graph uses the 15 selected **distinct push commit SHAs** from the 51-attempt CSV snapshot at baseline commit `617bdceb4bac99c95213de99dc05531d2afd852b` (CSV Git blob `c0141b6f795063841eab21dfc4591640765975c5`), sorted by start time. Selected workflow run numbers and short commit IDs: `#30/47c88e8`, `#32/6f57093`, `#34/d53677d`, `#36/7d29e7c`, `#38/09a51ba`, `#40/6d9dd6f`, `#103/79c5a7b`, `#105/0c345ac`, `#113/9d02a5d`, `#115/117aabe`, `#117/0aefef8`, `#119/8817bba`, `#121/83ec723`, `#123/825492f` and `#125/8aa8c07`. The duration SVG baseline blob is `1de64900546e349d563a7656069cc0e1cc370ee5`; the outcome SVG baseline blob is `254e8b69490ceac2e4e1a2dcc179960faf8801ac`. These are Git object IDs for the baseline artifacts, not a claim of source authenticity. They make the reviewed projection traceable to a fixed repository commit; generation is not currently automated by this report. The graph deliberately includes failures and cancellations as separate markers. The horizontal position represents actual UTC time; the y-axis is run duration in seconds. This is a pipeline timing trend, not an engine-performance claim.
 
 ## Graph 2 — progress/outcome mix
 
@@ -31,7 +31,7 @@ All 51 attempts are represented. The 11 cancellations may be due to concurrency 
 1. **Duration:** rounded `updated_at − run_started_at` seconds for each API-returned workflow run. Queue time before `run_started_at` is excluded. Results come from the GitHub Actions REST API; raw rows and run URLs are in [CI_RUN_HISTORY_2026-10-29.csv](CI_RUN_HISTORY_2026-10-29.csv).
 2. **Sample:** 51 returned attempts for one branch, including both `push` and `pull_request` triggers. Attempts can share the same commit SHA; they are not 51 independent code changes.
 3. **No fabricated values:** no production request-latency, cost-per-outcome, end-user satisfaction, Market X live feed or agent-authority-test result is imputed from CI timing. Unknown remains UNKNOWN/NOT CONNECTED.
-4. **Test case counts differ by code scope** and should not be interpreted as a comparable efficiency league table: current known green runs include PR #1 42 tests, PR #2 85 tests, PR #4 39 tests on each of Ubuntu 24.04 and 26.04, PR #5 22 tests, and PR #7 56 tests. These are commit/run-specific; exact-head CI is not established for docs-only PR #8 and PR #9. Proposed Agent Authority Tests AA-001–AA-014 remain **PROPOSED — NOT RUN**.
+4. **Test case counts differ by code scope** and should not be interpreted as a comparable efficiency league table: all counts are run/commit-specific. The workflow inventory in this report is a historical 2026-10-29 snapshot, not a statement about today's branch contents. PR #9's current baseline `617bdceb4bac99c95213de99dc05531d2afd852b` contains `.github/workflows/qz-intelligence-docs-validation.yml`; it used a full-SHA checkout action and `persist-credentials: false`, with push limited to the feature branch and PR trigger targeting main. This reconciliation adds a push trigger for main. Current-head CI must be reverified after the resulting commit. Proposed Agent Authority Tests AA-001–AA-014 remain **PROPOSED — NOT RUN**.
 
 ## Workflow dependency inventory (read-only snapshot)
 
@@ -49,6 +49,10 @@ No remote reusable-workflow call of the form `jobs.<job_id>.uses` was found in t
 
 Official GitHub documentation says workflow dependency lockfiles pin actions and their transitive action dependencies, but do not pin remote reusable-workflow calls; those require full commit-SHA references in YAML. GitHub announced lockfiles GA on 2026-10-28, and the lockfile still does not establish that a dependency is safe. Pilot in a non-production branch and verify generated coverage before enforcing.
 
+
+## Source snapshot and provenance boundary
+
+The CSV and two SVGs above are linked to the immutable baseline commit and recorded by Git blob IDs. The source extract is an API-returned snapshot, not a complete account-wide audit of GitHub runs. A blob ID establishes which repository object was reviewed; it does not independently prove API completeness, source truth or production performance. Run-level source rows retain UTC start/update times, trigger event, conclusion, commit SHA and run URL. The SVG projection was inspected for its selected run IDs and matching short commit IDs. Its generation script is not present in this repository snapshot, so automated regeneration/reproducibility remains NOT IMPLEMENTED.
 
 ## Best-practice research translated into controls
 
