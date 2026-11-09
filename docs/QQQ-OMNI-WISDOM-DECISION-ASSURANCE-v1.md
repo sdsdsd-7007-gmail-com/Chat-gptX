@@ -51,7 +51,7 @@ Every decision record must include all ten gate categories:
 - PROPORTIONALITY
 - REVERSIBILITY
 
-A failed non-compensable gate blocks `READY_FOR_HUMAN_REVIEW`. An UNKNOWN gate on a HIGH or CRITICAL impact decision also blocks that disposition. A `NOT_APPLICABLE` result requires a written rationale. Weighted benefits or economic value cannot override a failed hard gate.
+A failed non-compensable gate blocks `READY_FOR_HUMAN_REVIEW`. An UNKNOWN gate on a HIGH or CRITICAL impact decision also blocks that disposition. For LOW or MEDIUM impact, an UNKNOWN gate by itself does not block `READY_FOR_HUMAN_REVIEW`; the UNKNOWN state must remain explicit and visible for the designated human decision-maker, and must never be represented as PASS. `READY_FOR_HUMAN_REVIEW` means eligible for human consideration, not approved or safe to execute. Gate categories are a closed set: extra or misspelled categories are rejected. A `NOT_APPLICABLE` result requires a written rationale. Weighted benefits or economic value cannot override a failed non-compensable gate.
 
 ## 5. Required decision record
 
@@ -60,7 +60,8 @@ A failed non-compensable gate blocks `READY_FOR_HUMAN_REVIEW`. An UNKNOWN gate o
 - evidence IDs, assumption IDs, option IDs, gate IDs and gate categories must be unique;
 - every evidence reference must resolve to an evidence record in the same decision record;
 - at least two alternatives are required, including MAINTAIN_CURRENT_STATE or DEFER;
-- all ten hard-gate categories must be present;
+- all ten hard-gate categories must be present, and any additional or misspelled category is rejected;
+- LOW/MEDIUM records may be presented for human review with UNKNOWN gates, but those states remain explicit; HIGH/CRITICAL records cannot be READY with any UNKNOWN gate;
 - `READY_FOR_HUMAN_REVIEW` requires a selected option;
 - HIGH/CRITICAL decisions require a PASS independent review with reviewer role and review reference before they can be marked READY_FOR_HUMAN_REVIEW;
 - unknown impact is not silently treated as LOW;
@@ -94,6 +95,7 @@ The system must not approve its own recommendation, manufacture reviewer identit
 - missing gate categories are rejected;
 - failed non-compensable gates cannot be READY;
 - HIGH/CRITICAL decisions require independent review and cannot be READY with UNKNOWN gates;
+- MEDIUM decisions may be READY with UNKNOWN gates, which remain explicit for human consideration;
 - no numeric Wisdom Score is used;
 - tests use synthetic fixtures only;
 - no network access, live data, credentials, external changes or execution occur.
