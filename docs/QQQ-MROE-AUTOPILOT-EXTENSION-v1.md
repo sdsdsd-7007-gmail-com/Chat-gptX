@@ -3,7 +3,7 @@
 **Version:** v1.0  
 **Reviewed:** 2026-11-09  
 **Parent:** QQQ v53.2 / ASSD / QQQ-ISP-NextCycle  
-**Status:** DESIGN + READ-ONLY ASSESSMENT MODULE IMPLEMENTED; external orchestration NOT CONNECTED  
+**Status:** DESIGN + READ-ONLY ASSESSMENT MODULE IMPLEMENTED; EXACT-HEAD CI PASS; external orchestration NOT CONNECTED  
 **Production:** HOLD
 
 ## 1. Purpose
@@ -176,7 +176,7 @@ These are metric definitions to implement and measure. No live telemetry or cont
 | Four-module pilot specification | DESIGNED |
 | DevSecOps hardening blueprint | DESIGNED |
 | Deterministic MROE cyber assessment module | IMPLEMENTED on feature branch |
-| Unit tests for assessment module | IMPLEMENTED on feature branch; exact-head CI pending |
+| Unit tests for assessment module | IMPLEMENTED; exact-head CI PASS (59/59 on ubuntu-24.04 and ubuntu-26.04) |
 | External source/evidence adapters | NOT IMPLEMENTED |
 | Live monitoring / scheduler | NOT CONNECTED |
 | Identity provider / short-lived agent identity | NOT CONNECTED |
