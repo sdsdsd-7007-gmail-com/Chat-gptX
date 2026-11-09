@@ -8,11 +8,24 @@ import { validateIndependentReviewRecord } from './qqq-independent-review.mjs';
 
 const DIGEST = /^[a-f0-9]{64}$/;
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
-const UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
+const UTC = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(?:\.(\d{1,3}))?Z$/;
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 
 function isUtc(value) {
-  return typeof value === 'string' && UTC.test(value) && Number.isFinite(Date.parse(value));
+  if (typeof value !== 'string') return false;
+  const match = UTC.exec(value);
+  if (!match) return false;
+  const parsed = Date.parse(value);
+  if (!Number.isFinite(parsed)) return false;
+  const date = new Date(parsed);
+  const expectedMillis = Number((match[7] ?? '').padEnd(3, '0') || 0);
+  return date.getUTCFullYear() === Number(match[1]) &&
+    date.getUTCMonth() + 1 === Number(match[2]) &&
+    date.getUTCDate() === Number(match[3]) &&
+    date.getUTCHours() === Number(match[4]) &&
+    date.getUTCMinutes() === Number(match[5]) &&
+    date.getUTCSeconds() === Number(match[6]) &&
+    date.getUTCMilliseconds() === expectedMillis;
 }
 
 function blocked(reason, details = {}) {
