@@ -1,0 +1,59 @@
+# QQQ Evidence Ledger Contract v1.0
+
+**Parent:** QQQ Intelligence / QQQ OMNI-WISDOM / SP03-SP04  
+**Integration:** cross-cutting evidence service contract; compatible by reference with QQQ trusted-execution evidence manifests  
+**Status:** offline validator and hash-linked snapshot prototype  
+**Release posture:** non-production; no persistent or immutable storage is configured
+
+## 1. Purpose
+
+Create a traceable evidence register that preserves the distinction between:
+- an observed fact;
+- a statement attributed to a named source;
+- an analytical inference;
+- a hypothesis;
+- an unknown or unresolved point.
+
+The ledger is a shared record contract, not a new autonomous agent or source-collection service. It is intended to feed QQQ Intelligence reports and Decision Assurance records through stable evidence IDs.
+
+## 2. Provenance contract
+
+Each source record stores its publisher, canonical reference, source type, publication/observation/retrieval timestamps when known, content SHA-256, captured-artifact reference, source-origin grouping and dependency lineage.
+
+A source may be classified as ORIGINAL, DERIVATIVE or UNKNOWN. Derivative sources must point to their upstream sources. The validator rejects missing references and dependency cycles.
+
+Independence is not inferred from different URLs or publisher names. An INDEPENDENT or DEPENDENT assessment requires a PASS review record reference and reviewer role. Corroboration requires at least two supporting sources with distinct known origin groups and reviewed INDEPENDENT assessments. The validator checks the declared record structure; it cannot establish that the source is authentic or that the independence reviewer is genuine.
+
+## 3. Append-only event model
+
+Entries are sequenced and hash-linked. New observations, challenges, corrections and retractions append entries. Corrections/retractions must supersede an earlier entry for the same claim; previous entries are not edited in place.
+
+Each entry hash is SHA-256 over deterministic canonical JSON excluding the entry_hash field and including previous_entry_hash. The snapshot head_hash identifies the final entry.
+
+An optional externally supplied expectedHeadHash allows a caller to compare the snapshot with an independently held anchor.
+
+**Limit:** a hash chain detects changes within a supplied snapshot, but without a separately protected head anchor, digital signature and immutable storage it does not prove that records were never rewritten, removed or backdated. It is not a WORM ledger and does not authenticate publishers, captured bytes, retrieval time or reviewer identities.
+
+## 4. Validation states and rules
+
+- Missing evidence is not zero and is never silently treated as PASS.
+- A CORROBORATED finding requires multiple reviewed independent source origins.
+- CONTESTED requires both supporting and contradicting sources.
+- CHALLENGE requires contradicting sources.
+- CORRECTION and RETRACTION must reference earlier entries for the same claim.
+- RETRACTED status requires an explicit RETRACTION entry.
+- Source-dependency graphs must be acyclic.
+- All entries are ordered by non-decreasing record time and linked by previous_entry_hash.
+- Unknown fields, dangling references, duplicate IDs and digest mismatches fail closed.
+
+## 5. Files
+
+- `schemas/qqq-evidence-ledger.v1.schema.json`
+- `src/qqq-evidence-ledger.mjs`
+- `test/qqq-evidence-ledger.test.mjs`
+
+## 6. Acceptance and limitations
+
+The local contract tests use synthetic records only. The validator does not fetch sources, inspect external URLs, calculate whether a source's content hash matches a real artifact, authenticate reviewers, write to a database, sign records, establish trusted time, provide tamper-proof retention, authorize decisions or execute actions.
+
+The next integration step is to bind these evidence IDs and the ledger snapshot digest into the existing QQQ trusted-execution evidence manifest when that separate trust stack is integrated and independently verified. Do not create a second approval verifier or second WORM execution ledger.
