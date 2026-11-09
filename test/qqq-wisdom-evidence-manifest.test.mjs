@@ -45,6 +45,7 @@ function makeLedger() {
     supporting_source_ids: ['SRC-1', 'SRC-2'],
     contradicting_source_ids: [],
     verification_status: 'CORROBORATED',
+    confidence_notes: 'Two distinct source origins are used in this synthetic test.',
     verification_review: {
       status: 'PASS',
       reviewer_role: 'EVIDENCE_REVIEWER',
