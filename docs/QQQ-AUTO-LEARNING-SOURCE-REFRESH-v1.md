@@ -1,6 +1,6 @@
 # QQQ Auto-Learning and Source Refresh Protocol
 **Document ID:** QQQ-AUTO-LEARNING-SOURCE-REFRESH-001  
-**Version:** v1.1-draft  
+**Version:** v1.2-draft  
 **Date:** 2026-11-09  
 **Parent:** QQQ Unified Intelligence / QZ Unified Autopilot / ZX1 → NOW → OMNI-WISDOM  
 **Status:** PROPOSED DESIGN — scheduled research instructions may use existing authorised sources; no autonomous model retraining or live source connector is implied  
@@ -333,3 +333,62 @@ This crosswalk is a learning aid, not a compliance checklist, certification, con
 - Live NITA-U integration or government approval for QQQ: **NOT CONNECTED / NOT GRANTED**.
 
 Next bounded task: retry official document retrieval through an accessible NITA-U publication route; do not substitute prior editions or infer the 2026 control content from titles, metadata or secondary summaries.
+
+
+## 15. Uganda interoperability baseline — historical 2021 sources
+
+This section adds verified historical context from official Government of Uganda documents. It does **not** substitute the 2026 versions currently listed by NITA-U.
+
+### 15.1 e-GIF — official 2021 document
+
+The NITA-U-hosted *Uganda e-Government Interoperability Framework (e-GIF)* is dated 6 May 2021. It describes itself as the second version of the national e-GIF and states that it applies to Ministries, Departments, Agencies and Local Governments (MDA/LGs). It covers administration-to-administration, administration-to-business and administration-to-citizen interactions.
+
+The 2021 document defines:
+- 12 principles: subsidiarity/proportionality; openness; transparency; reusability; technological neutrality/data portability; user-centricity; inclusion/accessibility; security; privacy; administrative simplification; preservation of information; and assessment of effectiveness/efficiency.
+- Four interoperability layers: legal, organisational, semantic and technical.
+- Integrated public-service governance as a cross-cutting component, and interoperability governance as a background layer.
+
+It describes requirements and recommendations across principles, interoperability layers, a conceptual model for integrated public services and governance. It also states in the 2021 edition that adherence is mandatory and e-GIF compliance is part of government IT-project funding reviews. **That wording is a statement in the 2021 document; current legal status, continued application and how the 2026 edition changes it have not been independently established in this refresh.**
+
+Official source: https://www.nita.go.ug/sites/default/files/2025-07/e-GIF.pdf
+
+### 15.2 GIRA — official 2021 reference architecture
+
+The Ministry of ICT and National Guidance-hosted *e-Government Interoperability Framework Reference Architecture* is dated 9 September 2021. It describes GIRA as a reusable reference architecture for end-to-end interoperable digital public services across government institutions. It aligns its views to the four e-GIF interoperability layers and uses TOGAF/Architecture Development Method concepts and reusable Architecture Building Blocks.
+
+The 2021 document's major viewpoints include business, data, application, technical/infrastructure, privacy and security. Its privacy discussion links architecture to the Data Protection and Privacy Act 2019 and highlights the need to protect citizens' privacy and the confidentiality, authenticity, integrity and non-repudiation of information. Its security discussion treats security architecture as cross-cutting across the other views and identifies high-level capability areas such as access management, audit, identity management, data exchange and trust services.
+
+Official source: https://ict.go.ug/site/documents/e-government-interoperability-framework-reference-architecture.pdf
+
+### 15.3 Historical-to-current evidence boundary
+
+| Item | What is verified | What remains unknown |
+|---|---|---|
+| e-GIF 2021 | Document text, date, scope, 12 principles and four layers | Whether every 2021 clause remains current after the 2026 refresh |
+| GIRA 2021 | Document text, date, architectural scope and privacy/security viewpoints | Which 2021 building blocks changed in GIRA-2026 |
+| e-GIF-2026 | NITA-U's official current catalogue lists a 1.63 MB PDF | Full text and detailed 2026 requirements; official PDF retrieval failed in this research pass |
+| GIRA-2026 | NITA-U's official current catalogue lists a 5.47 MB PDF | Full text, version history and detailed 2026 architecture; official PDF retrieval failed in this research pass |
+| NISF 2026 | NITA-U's official catalogue lists a 7.99 MB PDF; its launch notice supports a high-level description and seven principles | Full framework and toolkit text; official PDF retrieval failed in this research pass |
+
+NITA-U current catalogue: https://www.nita.go.ug/guidelines-it-standards
+NITA-U's 2026 NISF launch notice: https://www.nita.go.ug/news-updates/hon-lumumba-launches-updated-national-information-security-framework-nisf-2026
+
+### 15.4 Safe QQQ conceptual crosswalk
+
+The current QQQ learning model may use these high-level relationships as a **design reference only**:
+
+| Uganda public-sector theme | QQQ learning alignment | Required evidence before any adoption |
+|---|---|---|
+| Legal interoperability | Jurisdiction, legal basis and purpose traceability | Current official legal source and qualified local review |
+| Organisational interoperability | Accountabilities, collaboration and service ownership | Approved governance/role records |
+| Semantic interoperability | Shared definitions, metadata and data-quality discipline | Current 2026 specification and tested data dictionary |
+| Technical interoperability | Documented interfaces, service boundaries and lifecycle governance | Current 2026 architecture and authorized architecture review |
+| Privacy | Purpose limitation, data minimisation, accountability and privacy review | Current legal requirements and approved privacy assessment |
+| Security | Identity, access governance, auditability and resilience | Current NISF plus authorised security-owner review |
+| Integrated public-service governance | Decision rights, dependency mapping and service outcomes | Confirmed mandate, owners and acceptance evidence |
+
+This crosswalk is not a compliance assessment, legal opinion, architecture certification, deployment instruction or claim of government endorsement. It must not be used to connect to or modify government systems. Preserve the Strategic / Conceptual / Tactical separation and retain production HOLD.
+
+### 15.5 PDF inspection limitation
+
+The official 2021 PDF text was available through the Ministry/NITA-U web document parser and was reviewed at text level. The web screenshot service returned cache-miss errors for the documents, and direct file downloads were unsuccessful; therefore visual page inspection was not completed. The 2026 PDF files remain listed officially but were not retrieved or analysed. Record the limitation rather than treating failed retrieval as evidence that a document does not exist.
