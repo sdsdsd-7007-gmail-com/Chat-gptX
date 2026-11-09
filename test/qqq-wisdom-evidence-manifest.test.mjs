@@ -435,6 +435,43 @@ test('resolves ledger-entry evidence only through its explicit ledger-entry refe
   assert.deepEqual(result.manifest.map(item => item.evidenceId), ['SRC-1', 'SRC-2']);
 });
 
+test('rejects ledger-entry evidence that is superseded or retracted', async () => {
+  for (const revision of [
+    { entry_type: 'CORRECTION', verification_status: 'CORROBORATED', decisionEvidenceId: 'ENTRY-1' },
+    { entry_type: 'RETRACTION', verification_status: 'RETRACTED', decisionEvidenceId: 'ENTRY-2' }
+  ]) {
+    const input = fixture();
+    const original = input.ledger.entries[0];
+    const { entry_hash, previous_entry_hash, ...originalPayload } = original;
+    const revisionPayload = {
+      ...originalPayload,
+      entry_id: 'ENTRY-2',
+      entry_type: revision.entry_type,
+      recorded_at: '2026-11-09T11:56:00Z',
+      statement: revision.entry_type === 'RETRACTION' ? 'The prior claim is retracted.' : 'The prior claim is corrected.',
+      verification_status: revision.verification_status,
+      supersedes_entry_ids: ['ENTRY-1']
+    };
+    input.ledger = buildEvidenceLedgerSnapshot({
+      ledger_id: input.ledger.ledger_id,
+      created_at: input.ledger.created_at,
+      sources: input.ledger.sources,
+      entries: [originalPayload, revisionPayload]
+    });
+    input.expectedLedgerHeadHash = input.ledger.head_hash;
+    const evidenceId = revision.decisionEvidenceId;
+    input.decision.evidence[0].evidence_id = evidenceId;
+    input.decision.evidence[0].source_ref = 'ledger-entry:' + evidenceId;
+    for (const record of [...input.decision.options, ...input.decision.hard_gates]) {
+      record.evidence_refs = record.evidence_refs.map(id => id === 'SRC-1' ? evidenceId : id);
+    }
+    input.review = makeReview(input.decision);
+    const result = await buildTrustedEvidenceManifest(input);
+    assert.equal(result.valid, false);
+    assert.equal(result.reason, 'DECISION_EVIDENCE_ENTRY_SUPERSEDED_OR_RETRACTED');
+  }
+});
+
 test('rejects an independent review outside the approved freshness window', async () => {
   const input = fixture();
   input.review.reviewed_at = '2026-11-07T12:00:00Z';
