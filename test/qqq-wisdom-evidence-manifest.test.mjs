@@ -179,6 +179,37 @@ test('builds the exact six-field trusted manifest from anchored, byte-verified i
   assert.equal(input.artifactStore.verifyComplianceRetention instanceof Function, true);
 });
 
+test('orders manifest evidence IDs by the same ordinal rule as PR39', async () => {
+  const input = fixture();
+  bytesById.set('a-src', bytesById.get('SRC-1'));
+  bytesById.set('B-src', bytesById.get('SRC-2'));
+  const { entry_hash, previous_entry_hash, ...entry } = input.ledger.entries[0];
+  input.ledger = buildEvidenceLedgerSnapshot({
+    ledger_id: input.ledger.ledger_id,
+    created_at: input.ledger.created_at,
+    sources: [
+      source('a-src', 'ORIGIN-1', bytesById.get('a-src')),
+      source('B-src', 'ORIGIN-2', bytesById.get('B-src'))
+    ],
+    entries: [{
+      ...entry,
+      supporting_source_ids: ['a-src', 'B-src']
+    }]
+  });
+  input.expectedLedgerHeadHash = input.ledger.head_hash;
+  input.decision.evidence[0].evidence_id = 'a-src';
+  input.decision.evidence[0].source_ref = 'capture:a-src';
+  input.decision.evidence[1].evidence_id = 'B-src';
+  input.decision.evidence[1].source_ref = 'capture:B-src';
+  for (const record of [...input.decision.options, ...input.decision.hard_gates]) {
+    record.evidence_refs = record.evidence_refs.map(id => id === 'SRC-1' ? 'a-src' : 'B-src');
+  }
+  input.review = makeReview(input.decision);
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, true, result.reason);
+  assert.deepEqual(result.manifest.map(item => item.evidenceId), ['B-src', 'a-src']);
+});
+
 test('rejects an impossible trusted-clock calendar date', async () => {
   const input = fixture();
   input.trustedClock.now = async () => '2026-02-30T12:00:00Z';
