@@ -226,6 +226,21 @@ test('keeps opaque S3 VersionId values unchanged in the manifest', async () => {
   assert.equal(validateManifest(result.manifest), true, JSON.stringify(validateManifest.errors));
 });
 
+test('accepts an S3 VersionId of exactly 1,024 UTF-8 bytes', async () => {
+  const input = fixture();
+  const versionId = 'é'.repeat(512);
+  input.artifactStore.readImmutableCapture = async ({ sourceId }) => ({
+    sourceId,
+    captureRef: 'capture:' + sourceId,
+    bytes: bytesById.get(sourceId),
+    immutableVersionId: versionId
+  });
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, true, result.reason);
+  assert.equal(Buffer.byteLength(result.manifest[0].immutableVersionId, 'utf8'), 1024);
+  assert.equal(result.manifest[0].immutableVersionId, versionId);
+});
+
 test('rejects an S3 VersionId above 1,024 UTF-8 bytes', async () => {
   const input = fixture();
   input.artifactStore.readImmutableCapture = async ({ sourceId }) => ({
