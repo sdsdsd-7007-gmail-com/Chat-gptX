@@ -1,8 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import Ajv2020 from 'ajv/dist/2020.js';
+import addFormats from 'ajv-formats';
 import { buildEvidenceLedgerSnapshot, canonicalEvidenceJson } from '../src/qqq-evidence-ledger.mjs';
 import { buildTrustedEvidenceManifest } from '../src/qqq-wisdom-evidence-manifest.mjs';
+
+const manifestSchema = JSON.parse(readFileSync(new URL('../schemas/qqq-trusted-evidence-manifest.v1.schema.json', import.meta.url), 'utf8'));
+const manifestAjv = new Ajv2020({ allErrors: true, strict: false });
+addFormats(manifestAjv);
+const validateManifest = manifestAjv.compile(manifestSchema);
 
 const NOW = '2026-11-09T12:00:00Z';
 const bytesById = new Map([
@@ -136,6 +144,11 @@ function fixture(overrides = {}) {
     }
   };
   const trustedClock = { async now() { return NOW; } };
+  const ledgerAnchorVerifier = {
+    async verifyHead({ ledgerId, expectedHeadHash, observedHeadHash }) {
+      return { valid: true, ledgerId, headHash: expectedHeadHash === observedHeadHash ? expectedHeadHash : '0'.repeat(64) };
+    }
+  };
   const identityVerifier = {
     async verifyIndependentReviewer(input) {
       return {
@@ -158,6 +171,7 @@ function fixture(overrides = {}) {
     artifactStore,
     trustedClock,
     identityVerifier,
+    ledgerAnchorVerifier,
     validityPolicy: { policyId: 'EV-POLICY-1', maxSourceAgeMs: 86400000, maxReviewAgeMs: 86400000, validityMs: 3600000, maxValidityMs: 86400000 },
     ...overrides
   };
@@ -176,7 +190,39 @@ test('builds the exact six-field trusted manifest from anchored, byte-verified i
   assert.equal(result.manifest[0].observedAt, '2026-11-09T12:00:00.000Z');
   assert.equal(result.manifest[0].expiresAt, '2026-11-09T13:00:00.000Z');
   assert.equal(result.manifestDigest.length, 64);
+  assert.equal(validateManifest(result.manifest), true, JSON.stringify(validateManifest.errors));
   assert.equal(input.artifactStore.verifyComplianceRetention instanceof Function, true);
+});
+
+test('keeps opaque S3 VersionId values unchanged in the manifest', async () => {
+  const input = fixture();
+  const versionId = '版本/3sL4kqtJlcpXroDTDdM+rmSpXd3dIbrHY+MTRCxf3vjVBH40Nr8X8gdRQBpUMLUo==';
+  input.artifactStore.readImmutableCapture = async ({ sourceId }) => ({
+    sourceId,
+    captureRef: 'capture:' + sourceId,
+    bytes: bytesById.get(sourceId),
+    immutableVersionId: versionId
+  });
+  input.artifactStore.verifyComplianceRetention = async ({ immutableVersionId }) => ({
+    valid: true, objectVersionId: immutableVersionId, mode: 'COMPLIANCE', retainUntil: '2027-11-09T12:00:00Z'
+  });
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, true, result.reason);
+  assert.equal(result.manifest[0].immutableVersionId, versionId);
+  assert.equal(validateManifest(result.manifest), true, JSON.stringify(validateManifest.errors));
+});
+
+test('rejects an S3 VersionId above 1,024 UTF-8 bytes', async () => {
+  const input = fixture();
+  input.artifactStore.readImmutableCapture = async ({ sourceId }) => ({
+    sourceId,
+    captureRef: 'capture:' + sourceId,
+    bytes: bytesById.get(sourceId),
+    immutableVersionId: 'é'.repeat(513)
+  });
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'IMMUTABLE_CAPTURE_BINDING_INVALID');
 });
 
 test('orders manifest evidence IDs by the same ordinal rule as PR39', async () => {
@@ -223,6 +269,24 @@ test('fails closed when an external ledger head anchor is absent or mismatched',
   const result = await buildTrustedEvidenceManifest(input);
   assert.equal(result.valid, false);
   assert.equal(result.reason, 'EXTERNAL_LEDGER_HEAD_ANCHOR_REQUIRED');
+});
+
+test('requires an external system to authenticate the ledger-head anchor', async () => {
+  const input = fixture();
+  delete input.ledgerAnchorVerifier;
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'EXTERNAL_LEDGER_ANCHOR_VERIFIER_REQUIRED');
+});
+
+test('rejects an external anchor verifier that returns a different ledger head', async () => {
+  const input = fixture();
+  input.ledgerAnchorVerifier.verifyHead = async ({ ledgerId }) => ({
+    valid: true, ledgerId, headHash: '0'.repeat(64)
+  });
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'EXTERNAL_LEDGER_HEAD_ANCHOR_NOT_VERIFIED');
 });
 
 test('rejects bytes that do not match the source content digest', async () => {
@@ -295,6 +359,53 @@ test('rejects an unanchored decision evidence reference', async () => {
   const result = await buildTrustedEvidenceManifest(input);
   assert.equal(result.valid, false);
   assert.equal(result.reason, 'DECISION_EVIDENCE_NOT_MAPPED_TO_LEDGER');
+});
+
+test('rejects a MEDIUM decision with any UNKNOWN execution hard gate', async () => {
+  const input = fixture();
+  input.decision.hard_gates.find(gate => gate.category === 'SUSTAINABILITY').outcome = 'UNKNOWN';
+  input.review = makeReview(input.decision);
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'DECISION_HARD_GATES_NOT_EXECUTION_ELIGIBLE');
+});
+
+test('rejects a MEDIUM decision with a failed compensable execution hard gate', async () => {
+  const input = fixture();
+  input.decision.hard_gates.find(gate => gate.category === 'PROPORTIONALITY').outcome = 'FAIL';
+  input.review = makeReview(input.decision);
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'DECISION_HARD_GATES_NOT_EXECUTION_ELIGIBLE');
+});
+
+test('allows an explicitly justified NOT_APPLICABLE execution hard gate', async () => {
+  const input = fixture();
+  const gate = input.decision.hard_gates.find(item => item.category === 'REVERSIBILITY');
+  gate.outcome = 'NOT_APPLICABLE';
+  gate.rationale = 'No irreversible operation is proposed by this evidence-only package.';
+  input.review = makeReview(input.decision);
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, true, result.reason);
+});
+
+test('rejects a source ID whose source_ref points at a different capture', async () => {
+  const input = fixture();
+  input.decision.evidence[0].source_ref = 'capture:OTHER-SOURCE';
+  input.review = makeReview(input.decision);
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'DECISION_EVIDENCE_SOURCE_REFERENCE_MISMATCH');
+});
+
+test('resolves ledger-entry evidence only through its explicit ledger-entry reference', async () => {
+  const input = fixture();
+  input.decision.evidence[0].evidence_id = 'ENTRY-1';
+  input.decision.evidence[0].source_ref = 'ledger-entry:ENTRY-1';
+  input.review = makeReview(input.decision);
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, true, result.reason);
+  assert.deepEqual(result.manifest.map(item => item.evidenceId), ['SRC-1', 'SRC-2']);
 });
 
 test('rejects an independent review outside the approved freshness window', async () => {
