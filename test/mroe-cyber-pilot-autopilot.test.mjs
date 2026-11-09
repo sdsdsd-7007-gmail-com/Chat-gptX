@@ -142,3 +142,16 @@ test('invalid envelope and absent evidence register fail closed', () => {
   assert.equal(result.state, 'BLOCKED');
   assert.ok(result.authority.productionState === 'HOLD');
 });
+
+test('all explicitly not-started modules produce NOT_STARTED, not UNKNOWN', () => {
+  const input = validCycle({
+    modules: Object.fromEntries(MROE_CYBER_PILOT_MODULES.map((definition) => [
+      definition.id,
+      { lessonStatus: 'not_started' }
+    ]))
+  });
+  const result = runMroeCyberPilotCycle(input);
+  assert.equal(result.state, 'NOT_STARTED');
+  assert.equal(result.summary.notStarted, 4);
+  assert.equal(result.summary.unknown, 0);
+});
