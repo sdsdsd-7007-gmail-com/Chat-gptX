@@ -179,6 +179,14 @@ test('builds the exact six-field trusted manifest from anchored, byte-verified i
   assert.equal(input.artifactStore.verifyComplianceRetention instanceof Function, true);
 });
 
+test('rejects an impossible trusted-clock calendar date', async () => {
+  const input = fixture();
+  input.trustedClock.now = async () => '2026-02-30T12:00:00Z';
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'TRUSTED_CLOCK_INVALID');
+});
+
 test('fails closed when an external ledger head anchor is absent or mismatched', async () => {
   const input = fixture({ expectedLedgerHeadHash: undefined });
   const result = await buildTrustedEvidenceManifest(input);
