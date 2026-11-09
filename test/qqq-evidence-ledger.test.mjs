@@ -281,3 +281,15 @@ test('accepts UTC timestamps with fractional seconds', () => {
   const result = validateEvidenceLedger(ledger);
   assert.equal(result.valid, true, result.errors.join('\\n'));
 });
+
+test('accepts UTC timestamps with fractional seconds', () => {
+  const ledger = makeLedger({
+    sources: [
+      makeSource('SRC-1', 'ORIGIN-A', { retrieved_at: '2026-11-09T08:30:00.123Z' }),
+      makeSource('SRC-2', 'ORIGIN-B', { retrieved_at: '2026-11-09T08:31:00.456Z' })
+    ],
+    entries: [makeEntry({ recorded_at: '2026-11-09T08:59:59.999Z' })]
+  });
+  const result = validateEvidenceLedger(ledger);
+  assert.equal(result.valid, true, result.errors.join('\n'));
+});
