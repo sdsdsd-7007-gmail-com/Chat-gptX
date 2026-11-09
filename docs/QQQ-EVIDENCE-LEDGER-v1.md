@@ -50,7 +50,10 @@ An optional externally supplied expectedHeadHash allows a caller to compare the 
 
 - `schemas/qqq-evidence-ledger.v1.schema.json`
 - `src/qqq-evidence-ledger.mjs`
-- `test/qqq-evidence-ledger.test.mjs`\n- `src/qqq-wisdom-evidence-manifest.mjs` — builds the PR #39 six-field manifest only when an external head anchor, byte-verified immutable captures, exact-version Compliance retention, trusted time and external reviewer verification are supplied.\n- `schemas/qqq-trusted-evidence-manifest.v1.schema.json`\n- `test/qqq-wisdom-evidence-manifest.test.mjs`
+- `test/qqq-evidence-ledger.test.mjs`
+- `src/qqq-wisdom-evidence-manifest.mjs` — builds the PR #39 six-field manifest only when an external head anchor, byte-verified immutable captures, exact-version Compliance retention, trusted time and external reviewer verification are supplied.
+- `schemas/qqq-trusted-evidence-manifest.v1.schema.json`
+- `test/qqq-wisdom-evidence-manifest.test.mjs`\n- `src/qqq-wisdom-evidence-manifest.mjs` — builds the PR #39 six-field manifest only when an external head anchor, byte-verified immutable captures, exact-version Compliance retention, trusted time and external reviewer verification are supplied.\n- `schemas/qqq-trusted-evidence-manifest.v1.schema.json`\n- `test/qqq-wisdom-evidence-manifest.test.mjs`
 
 ## 6. Acceptance and limitations
 
