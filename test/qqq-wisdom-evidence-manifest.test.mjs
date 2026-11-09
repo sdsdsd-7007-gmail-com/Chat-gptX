@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { buildEvidenceLedgerSnapshot } from '../src/qqq-evidence-ledger.mjs';
+import { buildEvidenceLedgerSnapshot, canonicalEvidenceJson } from '../src/qqq-evidence-ledger.mjs';
 import { buildTrustedEvidenceManifest } from '../src/qqq-wisdom-evidence-manifest.mjs';
 
 const NOW = '2026-11-09T12:00:00Z';
