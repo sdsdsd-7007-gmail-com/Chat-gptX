@@ -189,6 +189,8 @@ test('fails closed when an external ledger head anchor is absent or mismatched',
 test('rejects bytes that do not match the source content digest', async () => {
   const input = fixture();
   input.artifactStore.readImmutableCapture = async ({ sourceId }) => ({
+    sourceId,
+    captureRef: 'capture:' + sourceId,
     bytes: Buffer.from('tampered'),
     immutableVersionId: 'object-version-' + sourceId
   });
