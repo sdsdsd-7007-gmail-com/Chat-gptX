@@ -28,7 +28,7 @@ Independence is not inferred from different URLs or publisher names. An INDEPEND
 
 Entries are sequenced and hash-linked. New observations, challenges, corrections and retractions append entries. Corrections/retractions must supersede an earlier entry for the same claim; previous entries are not edited in place.
 
-Each entry hash is SHA-256 over deterministic canonical JSON excluding the entry_hash field and including previous_entry_hash. The snapshot head_hash identifies the final entry.
+Each entry hash is SHA-256 over the UTF-8 encoding of deterministic compact canonical JSON. The hash input includes every entry field except `entry_hash`, including `previous_entry_hash`; it does not include snapshot-level metadata such as `ledger_id` or `schema_version`. Canonicalization sorts object keys by JavaScript's default UTF-16 code-unit ordering, preserves array order, serializes strings, booleans and finite numbers with ECMAScript `JSON.stringify`, represents negative zero as `0`, and performs no Unicode normalization. The digest is lowercase hexadecimal. The snapshot `head_hash` is the final entry hash.
 
 An optional externally supplied expectedHeadHash allows a caller to compare the snapshot with an independently held anchor.
 
@@ -53,7 +53,7 @@ An optional externally supplied expectedHeadHash allows a caller to compare the 
 - `test/qqq-evidence-ledger.test.mjs`
 - `src/qqq-wisdom-evidence-manifest.mjs` — builds the PR #39 six-field manifest only when an external head anchor, byte-verified immutable captures, exact-version Compliance retention, trusted time and external reviewer verification are supplied.
 - `schemas/qqq-trusted-evidence-manifest.v1.schema.json`
-- `test/qqq-wisdom-evidence-manifest.test.mjs`\n- `src/qqq-wisdom-evidence-manifest.mjs` — builds the PR #39 six-field manifest only when an external head anchor, byte-verified immutable captures, exact-version Compliance retention, trusted time and external reviewer verification are supplied.\n- `schemas/qqq-trusted-evidence-manifest.v1.schema.json`\n- `test/qqq-wisdom-evidence-manifest.test.mjs`
+- `test/qqq-wisdom-evidence-manifest.test.mjs`
 
 ## 6. Acceptance and limitations
 
