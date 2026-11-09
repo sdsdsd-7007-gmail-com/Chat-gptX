@@ -27,7 +27,7 @@ function text(value,path,errors,max=2000) {
 }
 function enumValue(value,set,path,errors) { if(!set.has(value)) fail(errors,path+' has an unsupported value'); }
 function iso(value,path,errors) {
-  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\\.\d{1,3})?Z$/.test(value)||!Number.isFinite(Date.parse(value))) fail(errors,path+' must be a UTC ISO-8601 timestamp');
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)||!Number.isFinite(Date.parse(value))) fail(errors,path+' must be a UTC ISO-8601 timestamp');
 }
 function unique(items,key,path,errors) {
   const seen=new Set();
