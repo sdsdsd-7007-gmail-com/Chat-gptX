@@ -206,6 +206,12 @@ export async function buildTrustedEvidenceManifest({
   if (!isUtc(firstTrustedNow)) return blocked('TRUSTED_CLOCK_INVALID');
 
   const firstTime = Date.parse(firstTrustedNow);
+  const reviewedAt = Date.parse(review.reviewed_at);
+  if (!Number.isFinite(reviewedAt) ||
+      reviewedAt > firstTime + (validityPolicy.maxFutureSkewMs ?? 0) ||
+      firstTime - reviewedAt > validityPolicy.maxReviewAgeMs) {
+    return blocked('INDEPENDENT_REVIEW_OUTSIDE_APPROVED_FRESHNESS_WINDOW');
+  }
   const manifest = [];
   for (const sourceId of [...selected].sort()) {
     const source = sourceMap.get(sourceId);
@@ -235,6 +241,7 @@ export async function buildTrustedEvidenceManifest({
       return blocked('IMMUTABLE_CAPTURE_UNAVAILABLE', { sourceId });
     }
     if (!capture || !(capture.bytes instanceof Uint8Array) ||
+        capture.sourceId !== sourceId || capture.captureRef !== source.capture_ref ||
         !ID.test(capture.immutableVersionId ?? '')) {
       return blocked('IMMUTABLE_CAPTURE_BINDING_INVALID', { sourceId });
     }
