@@ -91,8 +91,7 @@ function makeDecision() {
 }
 
 function makeReview(decision) {
-  const decisionDigest = digest(Buffer.from(JSON.stringify(decision)));
-  // The contract uses canonical JSON; this fixture's insertion order is already stable.
+  const decisionDigest = digest(Buffer.from(canonicalEvidenceJson(decision)));
   return {
     schema_version: '1.0',
     review_id: 'REVIEW-1',
