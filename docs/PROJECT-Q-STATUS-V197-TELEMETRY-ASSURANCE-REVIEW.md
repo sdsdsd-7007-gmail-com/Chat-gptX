@@ -203,7 +203,7 @@ Until supplied, publish the report as **DESIGN / CLAIMS REGISTER — NOT LIVE TE
 
 ## 7. Repository and verification boundary
 
-This review is a documentation change only. Code search on the repository default branch did not find the named Engine-1000, MASS/AIERE, CA/AA/VA-49, CLSP/ISFET, QREP or Queue/Q WebSocket artifacts. The relevant operational services and datasets remain unverified; no negative claim is made about external systems.
+This review is a documentation change only. The 2026-11-02 default-branch code search described in Section 1 was a narrow historical search whose exact commit and search implementation were not retained; its negative result is NOT REPRODUCIBLE / STALE and is not a finding about the current PR head. It must not be read as a current absence claim for Engine-1000, MASS/AIERE, CA/AA/VA-49, CLSP/ISFET, QREP or Queue/Q WebSocket artifacts. The relevant operational services and datasets remain UNVERIFIED; this review makes no claim about external systems.
 
 No production or cloud connection was made. No daemon, scheduler, key rotation, accounting audit, WebSocket, water-control adjustment or autonomous correction was triggered.
 
