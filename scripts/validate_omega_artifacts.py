@@ -158,8 +158,9 @@ def validate_backup_mirror_delete_gate() -> None:
         if not raw_path:
             continue
         relative = Path(raw_path)
-        if any(part in {"docs", "test", "tests"} for part in relative.parts):
-            continue
+        # Directory names do not make executable/configuration files safe to skip:
+        # nested tests and documentation examples may contain runnable scripts or manifests.
+        # Markdown/CSV/SVG files are already excluded by the candidate suffix/name allowlist.
         if relative.suffix.lower() in executable_suffixes or relative.name in executable_names:
             candidates.append(relative)
 
