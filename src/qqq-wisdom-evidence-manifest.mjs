@@ -220,6 +220,7 @@ export async function buildTrustedEvidenceManifest({
 
   const sourceMap = new Map(ledger.sources.map(source => [source.source_id, source]));
   const entryMap = new Map(ledger.entries.map(entry => [entry.entry_id, entry]));
+  const supersededEntryIds = new Set(ledger.entries.flatMap(entry => entry.supersedes_entry_ids));
   const selected = new Set();
   for (const evidence of decision.evidence) {
     const id = evidence.evidence_id;
@@ -233,6 +234,9 @@ export async function buildTrustedEvidenceManifest({
     }
     const entry = entryMap.get(id);
     if (!entry) return blocked('DECISION_EVIDENCE_NOT_MAPPED_TO_LEDGER', { evidenceId: id });
+    if (supersededEntryIds.has(id) || entry.verification_status === 'RETRACTED') {
+      return blocked('DECISION_EVIDENCE_ENTRY_SUPERSEDED_OR_RETRACTED', { evidenceId: id });
+    }
     if (evidence.source_ref !== 'ledger-entry:' + entry.entry_id) {
       return blocked('DECISION_EVIDENCE_ENTRY_REFERENCE_MISMATCH', { evidenceId: id });
     }
@@ -355,7 +359,9 @@ export async function buildTrustedEvidenceManifest({
   if (!isUtc(finalTrustedNow) || Date.parse(finalTrustedNow) < firstTime) {
     return blocked('TRUSTED_CLOCK_REGRESSION_OR_INVALID_FINAL_TIME');
   }
-  const expiresAt = new Date(Date.parse(finalTrustedNow) + validityPolicy.validityMs).toISOString();
+  const expiresDate = new Date(Date.parse(finalTrustedNow) + validityPolicy.validityMs);
+  if (!Number.isFinite(expiresDate.getTime())) return blocked('EVIDENCE_EXPIRY_CALCULATION_FAILED');
+  const expiresAt = expiresDate.toISOString();
   if (!isUtc(expiresAt)) return blocked('EVIDENCE_EXPIRY_CALCULATION_FAILED');
 
   const manifestObservedAt = new Date(Date.parse(finalTrustedNow)).toISOString();
@@ -373,7 +379,8 @@ export async function buildTrustedEvidenceManifest({
     try {
       retention = await artifactStore.verifyComplianceRetention({
         immutableVersionId: item.immutableVersionId,
-        sourceId: item.evidenceId
+        sourceId: item.evidenceId,
+        captureRef: sourceMap.get(item.evidenceId).capture_ref
       });
     } catch {
       return blocked('EXACT_VERSION_RETENTION_FINAL_CHECK_UNAVAILABLE', { sourceId: item.evidenceId });
