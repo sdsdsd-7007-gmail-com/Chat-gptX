@@ -122,7 +122,7 @@ function fixture(overrides = {}) {
   const retentionCalls = [];
   const artifactStore = {
     async readImmutableCapture({ sourceId }) {
-      return { bytes: bytesById.get(sourceId), immutableVersionId: 'object-version-' + sourceId };
+      return { sourceId, captureRef: 'capture:' + sourceId, bytes: bytesById.get(sourceId), immutableVersionId: 'object-version-' + sourceId };
     },
     async verifyComplianceRetention({ immutableVersionId }) {
       retentionCalls.push(immutableVersionId);
@@ -157,7 +157,7 @@ function fixture(overrides = {}) {
     artifactStore,
     trustedClock,
     identityVerifier,
-    validityPolicy: { policyId: 'EV-POLICY-1', maxSourceAgeMs: 86400000, validityMs: 3600000, maxValidityMs: 86400000 },
+    validityPolicy: { policyId: 'EV-POLICY-1', maxSourceAgeMs: 86400000, maxReviewAgeMs: 86400000, validityMs: 3600000, maxValidityMs: 86400000 },
     ...overrides
   };
 }
@@ -247,4 +247,26 @@ test('rejects an unanchored decision evidence reference', async () => {
   const result = await buildTrustedEvidenceManifest(input);
   assert.equal(result.valid, false);
   assert.equal(result.reason, 'DECISION_EVIDENCE_NOT_MAPPED_TO_LEDGER');
+});
+
+test('rejects an independent review outside the approved freshness window', async () => {
+  const input = fixture();
+  input.review.reviewed_at = '2026-11-07T12:00:00Z';
+  input.review.artifact_sha256 = digest(Buffer.from(canonicalEvidenceJson(input.decision)));
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'INDEPENDENT_REVIEW_OUTSIDE_APPROVED_FRESHNESS_WINDOW');
+});
+
+test('rejects a capture adapter that returns a different capture reference', async () => {
+  const input = fixture();
+  input.artifactStore.readImmutableCapture = async ({ sourceId }) => ({
+    sourceId,
+    captureRef: 'capture:other',
+    bytes: bytesById.get(sourceId),
+    immutableVersionId: 'object-version-' + sourceId
+  });
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'IMMUTABLE_CAPTURE_BINDING_INVALID');
 });
