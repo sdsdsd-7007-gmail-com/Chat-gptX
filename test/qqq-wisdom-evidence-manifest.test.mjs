@@ -304,12 +304,19 @@ test('rejects an external anchor verifier that returns a different ledger snapsh
   assert.equal(result.reason, 'EXTERNAL_LEDGER_SNAPSHOT_COMMITMENT_NOT_VERIFIED');
 });
 
-test('rejects substituted source records even when the entry hash-chain head is unchanged', async () => {
+test('rejects substituted source records before any immutable capture read', async () => {
   const input = fixture();
+  let captureReads = 0;
+  const readImmutableCapture = input.artifactStore.readImmutableCapture;
+  input.artifactStore.readImmutableCapture = async args => {
+    captureReads += 1;
+    return readImmutableCapture(args);
+  };
   input.ledger.sources[0].capture_ref = 'capture:substituted-source';
   const result = await buildTrustedEvidenceManifest(input);
   assert.equal(result.valid, false);
   assert.equal(result.reason, 'EXTERNAL_LEDGER_SNAPSHOT_COMMITMENT_NOT_VERIFIED');
+  assert.equal(captureReads, 0);
 });
 
 test('rejects bytes that do not match the source content digest', async () => {
