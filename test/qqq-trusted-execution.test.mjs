@@ -872,6 +872,44 @@ test('holds a claimed action if its WORM claim event is unavailable before targe
   assert.equal(applyCalls, 0);
 });
 
+test('sanitizes thrown WORM append errors before persisting and publishes the reconciliation hold', async () => {
+  const f = fixture();
+  const approvals = await verified(f);
+  const store = fakeExecutionStore();
+  const trust = { ...f.trust, executionStore: store };
+  const accepted = await acceptQqqExecution({
+    request: f.request, verifiedApprovals: approvals.approvals, trust
+  });
+  const originalAppend = trust.executionAudit.append.bind(trust.executionAudit);
+  let throwOnce = true;
+  trust.executionAudit.append = async input => {
+    if (input.eventType === 'WORKER_CLAIMED' && throwOnce) {
+      throwOnce = false;
+      throw new Error('connect ECONNREFUSED 10.0.0.1:443');
+    }
+    return originalAppend(input);
+  };
+  let applyCalls = 0;
+  const result = await dispatchQqqExecution({
+    executionId: accepted.executionId, workerId: 'worker-audit-exception', trust,
+    targetAdapter: {
+      async lookupByIdempotencyKey() { return { outcome: 'NOT_APPLIED' }; },
+      async applyOnce() { applyCalls += 1; return { applied: true }; }
+    }
+  });
+  assert.equal(result.reason, 'RECONCILIATION_REQUIRED', JSON.stringify(result));
+  assert.ok(result.auditEventId);
+  assert.equal(applyCalls, 0);
+  assert.equal(store.state.record.state, 'RECONCILIATION_REQUIRED');
+  assert.match(store.state.record.reason, /^[A-Za-z0-9._:-]{1,200}$/);
+  assert.equal(store.state.record.reason.includes('10.0.0.1'), false);
+  const holdEvent = store.state.auditEvents.find(event =>
+    event.eventType === 'RECONCILIATION_REQUIRED');
+  assert.ok(holdEvent);
+  assert.match(holdEvent.reason, /^[A-Za-z0-9._:-]{1,200}$/);
+  assert.equal(holdEvent.state, 'PUBLISHED');
+});
+
 test('retries a missing terminal WORM event without claiming or applying a completed action again', async () => {
   const f = fixture();
   const approvals = await verified(f);
