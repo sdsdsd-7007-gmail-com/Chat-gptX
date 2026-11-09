@@ -269,7 +269,7 @@ export function runMroeCyberPilotCycle(input) {
     state = 'BLOCKED';
   } else if (moduleResults.every((item) => item.state === 'READY_FOR_REVIEW')) {
     state = 'READY_FOR_REVIEW';
-  } else if ([...states].every((value) => value === 'NOT_STARTED' || value === 'UNKNOWN')) {
+  } else if ([...states].every((value) => value === 'NOT_STARTED')) {
     state = 'NOT_STARTED';
   } else if (states.has('NEEDS_EVIDENCE') || states.has('REASSESS') || states.has('UNKNOWN')) {
     state = 'INVESTIGATE';
