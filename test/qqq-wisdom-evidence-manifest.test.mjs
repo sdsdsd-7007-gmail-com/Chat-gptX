@@ -133,8 +133,9 @@ function fixture(overrides = {}) {
     async readImmutableCapture({ sourceId }) {
       return { sourceId, captureRef: 'capture:' + sourceId, bytes: bytesById.get(sourceId), immutableVersionId: 'object-version-' + sourceId };
     },
-    async verifyComplianceRetention({ immutableVersionId }) {
-      retentionCalls.push(immutableVersionId);
+    async verifyComplianceRetention(input) {
+      const { immutableVersionId } = input;
+      retentionCalls.push({ immutableVersionId, sourceId: input.sourceId, captureRef: input.captureRef });
       return {
         valid: true,
         objectVersionId: immutableVersionId,
@@ -192,6 +193,8 @@ test('builds the exact six-field trusted manifest from anchored, byte-verified i
   assert.equal(result.manifestDigest.length, 64);
   assert.equal(validateManifest(result.manifest), true, JSON.stringify(validateManifest.errors));
   assert.equal(input.artifactStore.verifyComplianceRetention instanceof Function, true);
+  assert.equal(retentionCalls.length, 4);
+  assert.ok(retentionCalls.every(call => call.captureRef === 'capture:' + call.sourceId));
 });
 
 test('keeps opaque S3 VersionId values unchanged in the manifest', async () => {
@@ -330,6 +333,18 @@ test('rejects a source whose retrieval timestamp is stale under the approved pol
   assert.equal(result.reason, 'SOURCE_RETRIEVAL_TIME_OUTSIDE_APPROVED_WINDOW');
 });
 
+test('fails closed when the evidence expiry calculation exceeds the Date range', async () => {
+  const input = fixture();
+  input.validityPolicy = {
+    ...input.validityPolicy,
+    validityMs: 8_000_000_000_000_000,
+    maxValidityMs: 8_000_000_000_000_000
+  };
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'EVIDENCE_EXPIRY_CALCULATION_FAILED');
+});
+
 test('rejects an independent-review record unless a trusted identity adapter verifies it', async () => {
   const input = fixture();
   input.identityVerifier.verifyIndependentReviewer = async () => ({ verified: false });
@@ -373,6 +388,15 @@ test('rejects a MEDIUM decision with any UNKNOWN execution hard gate', async () 
 test('rejects a MEDIUM decision with a failed compensable execution hard gate', async () => {
   const input = fixture();
   input.decision.hard_gates.find(gate => gate.category === 'PROPORTIONALITY').outcome = 'FAIL';
+  input.review = makeReview(input.decision);
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'DECISION_HARD_GATES_NOT_EXECUTION_ELIGIBLE');
+});
+
+test('rejects a PASS execution hard gate without supporting evidence references', async () => {
+  const input = fixture();
+  input.decision.hard_gates.find(gate => gate.category === 'ACCOUNTABILITY').evidence_refs = [];
   input.review = makeReview(input.decision);
   const result = await buildTrustedEvidenceManifest(input);
   assert.equal(result.valid, false);
