@@ -78,7 +78,7 @@ function relevantEntries(entries, sourceId) {
       supersedes_entry_ids: entry.supersedes_entry_ids,
       entry_hash: entry.entry_hash
     }))
-    .sort((a, b) => a.entry_id.localeCompare(b.entry_id));
+    .sort((a, b) => a.entry_id < b.entry_id ? -1 : a.entry_id > b.entry_id ? 1 : 0);
 }
 
 function validPolicy(policy) {
@@ -323,7 +323,7 @@ export async function buildTrustedEvidenceManifest({
   }
   const itemById = new Map(manifest.map(item => [item.evidenceId, item]));
   const selectedItems = [...itemById.values()]
-    .sort((a, b) => a.evidenceId.localeCompare(b.evidenceId));
+    .sort((a, b) => a.evidenceId < b.evidenceId ? -1 : a.evidenceId > b.evidenceId ? 1 : 0);
 
   // Recheck the exact retained version against the completed manifest horizon.
   for (const item of selectedItems) {
