@@ -173,7 +173,7 @@ test('builds the exact six-field trusted manifest from anchored, byte-verified i
     'contentSha256','evidenceId','expiresAt','immutableVersionId','observedAt','provenanceSha256'
   ]);
   assert.equal(result.manifest[0].contentSha256, digest(bytesById.get('SRC-1')));
-  assert.equal(result.manifest[0].observedAt, NOW);
+  assert.equal(result.manifest[0].observedAt, '2026-11-09T12:00:00.000Z');
   assert.equal(result.manifest[0].expiresAt, '2026-11-09T13:00:00.000Z');
   assert.equal(result.manifestDigest.length, 64);
   assert.equal(input.artifactStore.verifyComplianceRetention instanceof Function, true);
