@@ -154,8 +154,10 @@ export async function buildTrustedEvidenceManifest({
   const gateMap = new Map((decision.hard_gates ?? []).map(gate => [gate.category, gate]));
   const executionGatesReady = decision.hard_gates.length === REQUIRED_GATE_CATEGORIES.length &&
     REQUIRED_GATE_CATEGORIES.every(category => {
-      const outcome = gateMap.get(category)?.outcome;
-      return outcome === 'PASS' || outcome === 'NOT_APPLICABLE';
+      const gate = gateMap.get(category);
+      if (!gate) return false;
+      if (gate.outcome === 'PASS') return Array.isArray(gate.evidence_refs) && gate.evidence_refs.length > 0;
+      return gate.outcome === 'NOT_APPLICABLE' && typeof gate.rationale === 'string' && gate.rationale.trim().length > 0;
     });
   if (!executionGatesReady) {
     return blocked('DECISION_HARD_GATES_NOT_EXECUTION_ELIGIBLE');
