@@ -215,3 +215,15 @@ test('non-string output references are not silently discarded', () => {
   assert.equal(result.state, 'BLOCKED');
   assert.equal(result.moduleResults[1].state, 'BLOCKED');
 });
+
+test('explicitly malformed outputs containers are blocked instead of treated as missing', () => {
+  for (const outputs of [null, 'not-an-object', []]) {
+    const input = validCycle();
+    input.modules['CYBER-01'].lessonStatus = 'not_started';
+    input.modules['CYBER-01'].outputs = outputs;
+    const result = runMroeCyberPilotCycle(input);
+    assert.equal(result.moduleResults[0].state, 'BLOCKED');
+    assert.equal(result.state, 'BLOCKED');
+    assert.equal(result.authority.productionState, 'HOLD');
+  }
+});

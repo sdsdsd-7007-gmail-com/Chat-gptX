@@ -116,6 +116,9 @@ function assessModule(definition, input, registeredEvidence) {
     issues.push(`lessonDurationMinutes must equal the supplied lesson duration of ${definition.durationMinutes}`);
   }
 
+  if (input.outputs !== undefined && !isRecord(input.outputs)) {
+    issues.push('outputs must be an object when supplied');
+  }
   const outputs = isRecord(input.outputs) ? input.outputs : {};
   const malformedOutputReferences = REQUIRED_OUTPUTS.filter((key) => {
     const value = outputs[key];
