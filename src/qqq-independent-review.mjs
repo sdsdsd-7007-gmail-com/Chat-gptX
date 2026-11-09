@@ -27,7 +27,14 @@ function text(value,path,errors,max=2000) {
 }
 function enumValue(value,set,path,errors) { if(!set.has(value)) fail(errors,path+' has an unsupported value'); }
 function iso(value,path,errors) {
-  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)||!Number.isFinite(Date.parse(value))) fail(errors,path+' must be a UTC ISO-8601 timestamp');
+  const pattern = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?Z$/;
+  const match = typeof value === 'string' ? pattern.exec(value) : null;
+  const parsed = match ? Date.parse(value) : Number.NaN;
+  const date = Number.isFinite(parsed) ? new Date(parsed) : null;
+  const calendarMatches = date && date.getUTCFullYear() === Number(match[1]) &&
+    date.getUTCMonth() + 1 === Number(match[2]) && date.getUTCDate() === Number(match[3]) &&
+    date.getUTCHours() === Number(match[4]);
+  if (!calendarMatches) fail(errors,path+' must be a valid UTC ISO-8601 timestamp');
 }
 function unique(items,key,path,errors) {
   const seen=new Set();
