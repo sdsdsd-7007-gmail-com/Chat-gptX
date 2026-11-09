@@ -10,11 +10,15 @@ Capture a review of an exact decision/artifact version. A review record must bin
 
 ## 2. Separation of duties
 
-The record requires distinct author and reviewer principal identifiers and a HUMAN reviewer type. The validator rejects a reviewer identifier equal to the author identifier. PASS outcomes additionally require:
+The record requires distinct author and reviewer principal identifiers and a HUMAN reviewer type. The validator rejects a reviewer identifier equal to the author identifier. Both `PASS` and `PASS_WITH_FINDINGS` outcomes additionally require:
 - an identity-check declaration of VERIFIED with a verification reference;
 - an independence assessment of PASS with an assessment reference;
 - conflict-of-interest status NONE;
 - no open HIGH or CRITICAL findings.
+
+Only a valid record with outcome `PASS` sets `canCountAsIndependentReview` and may satisfy the decision validator's independent-review prerequisite. `PASS_WITH_FINDINGS` remains a valid recorded review with findings, but it does not count as the required independent review.
+
+The JSON Schema expresses the local approval-ready outcome rules. Author/reviewer identifier inequality and `finding_id` uniqueness are enforced by the JavaScript validator because those cross-instance uniqueness/equality checks are not represented in the published schema.
 
 These are structural checks over supplied declarations and references. They do not authenticate the person, verify the identity provider, prove reviewer competence, validate the independence authority or establish that consultation was meaningful. Those controls require trusted external evidence and qualified human governance.
 
