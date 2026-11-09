@@ -182,3 +182,36 @@ test('all explicitly not-started modules produce NOT_STARTED, not UNKNOWN', () =
   assert.equal(result.summary.notStarted, 4);
   assert.equal(result.summary.unknown, 0);
 });
+
+test('an empty evidence register is valid for a clean not-started pilot cycle', () => {
+  const input = validCycle({
+    registeredEvidenceReferences: [],
+    modules: Object.fromEntries(MROE_CYBER_PILOT_MODULES.map((definition) => [
+      definition.id,
+      { lessonStatus: 'not_started' }
+    ]))
+  });
+  const result = runMroeCyberPilotCycle(input);
+  assert.equal(result.state, 'NOT_STARTED');
+  assert.equal(result.summary.notStarted, 4);
+  assert.equal(result.summary.blocked, 0);
+});
+
+test('a malformed evidence registry is blocked when supplied', () => {
+  const result = runMroeCyberPilotCycle(validCycle({
+    registeredEvidenceReferences: 'evidence:1'
+  }));
+  assert.equal(result.state, 'BLOCKED');
+  assert.equal(result.authority.productionState, 'HOLD');
+});
+
+test('non-string output references are not silently discarded', () => {
+  const input = validCycle();
+  input.modules['CYBER-02'].outputs.learningSummary = [
+    registeredEvidenceReferences[0],
+    { reference: 'untrusted' }
+  ];
+  const result = runMroeCyberPilotCycle(input);
+  assert.equal(result.state, 'BLOCKED');
+  assert.equal(result.moduleResults[1].state, 'BLOCKED');
+});

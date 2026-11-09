@@ -19,7 +19,7 @@ The new deterministic module is:
 - Tests: `test/mroe-cyber-pilot-autopilot.test.mjs`
 - Export: `runMroeCyberPilotCycle(input)`
 
-It is an assessment-only function. It checks the supplied cycle envelope, four expected module IDs, lesson durations, presence of eight deliverable references per module, evidence-reference membership, knowledge-check score and critical-misconception gate. It returns module states, a summary and bounded recommendations.
+It is an assessment-only function. It checks the supplied cycle envelope, four expected module IDs, lesson durations, presence of eight deliverable references per completed module, evidence-reference membership, knowledge-check score and critical-misconception gate. A clean initial cycle may have an empty or omitted evidence register while modules are explicitly `not_started` or `in_progress`; a supplied registry must be an array of strings. Submitted output references must be arrays of strings, and every non-empty reference must be in the supplied registry. Malformed registry/output shapes and unregistered references block assessment. Registry membership is checked only; source authenticity, content, correctness and learner activity are not independently verified. It returns module states, a summary and bounded recommendations.
 
 It does **not**:
 - verify the authenticity or contents of referenced evidence;

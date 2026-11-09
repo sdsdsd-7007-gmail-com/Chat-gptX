@@ -117,6 +117,15 @@ function assessModule(definition, input, registeredEvidence) {
   }
 
   const outputs = isRecord(input.outputs) ? input.outputs : {};
+  const malformedOutputReferences = REQUIRED_OUTPUTS.filter((key) => {
+    const value = outputs[key];
+    return value !== undefined &&
+      (!Array.isArray(value) || value.some((item) => typeof item !== 'string'));
+  });
+  if (malformedOutputReferences.length > 0) {
+    issues.push('one or more output reference fields must be arrays of strings');
+  }
+
   const missingOutputs = REQUIRED_OUTPUTS.filter((key) => nonEmptyStrings(outputs[key]).length === 0);
   const outputReferences = REQUIRED_OUTPUTS.flatMap((key) => nonEmptyStrings(outputs[key]));
   const unregisteredReferences = outputReferences.filter((reference) => !registeredEvidence.has(reference));
@@ -249,10 +258,12 @@ export function runMroeCyberPilotCycle(input) {
     envelopeIssues.push('modules must be an object keyed by CYBER-01 through CYBER-04');
   }
 
-  const registeredEvidence = new Set(nonEmptyStrings(input.registeredEvidenceReferences));
-  if (registeredEvidence.size === 0) {
-    envelopeIssues.push('registeredEvidenceReferences must contain at least one evidence reference');
+  const rawEvidenceReferences = input.registeredEvidenceReferences;
+  if (rawEvidenceReferences !== undefined &&
+      (!Array.isArray(rawEvidenceReferences) || rawEvidenceReferences.some((item) => typeof item !== 'string'))) {
+    envelopeIssues.push('registeredEvidenceReferences must be an array of strings when supplied');
   }
+  const registeredEvidence = new Set(nonEmptyStrings(rawEvidenceReferences));
 
   const suppliedModules = isRecord(input.modules) ? input.modules : {};
   const allowedIds = new Set(MODULES.map((item) => item.id));
