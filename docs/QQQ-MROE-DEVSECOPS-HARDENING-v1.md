@@ -177,7 +177,11 @@ Stop and keep the workflow on HOLD if the repository, workflow trust boundary, s
 | Independent human security review | NOT RECORDED |
 | Production deployment | HOLD |
 
-## 10. Reference notes
+## 10. Relationship to the MROE autopilots
+
+The DevSecOps workstream is assessed and prioritized through the QQQ–MROE autopilot contract in `docs/QQQ-MROE-AUTOPILOT-EXTENSION-v1.md`. The learning/assessment autopilot may identify evidence gaps and recommend work; it does not scan a repository, authorize pipeline changes, grant deployment credentials or deploy an artifact. Any future runnable workflow remains a separate reviewed implementation with exact-head CI and explicit resource-owner approval.
+
+## 11. Reference notes
 
 - GitHub states that workflow dependency lockfiles are the strongest dependency-integrity approach for repositories that adopt them; full-length verified commit SHA pinning is the fallback.
 - GitHub recommends limiting `GITHUB_TOKEN` permissions and treating third-party actions as code that can compromise workflow context.
