@@ -113,6 +113,29 @@ test('rejects duplicate gate categories', () => {
   assert.ok(r.errors.some(e => e.includes('record.hard_gates') && e.includes('duplicates')));
 });
 
+test('rejects unknown gate categories even when all required gates are present', () => {
+  const record = makeRecord();
+  record.hard_gates.push({
+    gate_id: 'G-EXTRA',
+    category: 'SUSTAINABLITY',
+    outcome: 'FAIL',
+    evidence_refs: ['EV-001'],
+  });
+  const r = validateWisdomDecisionRecord(record);
+  assert.equal(r.valid, false);
+  assert.equal(r.canPresentForHumanReview, false);
+  assert.ok(r.errors.some(e => e.includes('record.hard_gates[10].category has an unsupported value')));
+});
+
+test('MEDIUM impact may be presented for human review with an explicitly UNKNOWN gate', () => {
+  const record = makeRecord({ impact_class: 'MEDIUM' });
+  record.hard_gates.find(g => g.category === 'SUSTAINABILITY').outcome = 'UNKNOWN';
+  const r = validateWisdomDecisionRecord(record);
+  assert.equal(r.valid, true, r.errors.join('\\n'));
+  assert.equal(r.canPresentForHumanReview, true);
+  assert.equal(record.hard_gates.find(g => g.category === 'SUSTAINABILITY').outcome, 'UNKNOWN');
+});
+
 test('accepts high impact only after independent review and known gates pass', () => {
   const record = makeRecord({
     impact_class: 'HIGH',
