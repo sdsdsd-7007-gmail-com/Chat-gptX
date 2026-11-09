@@ -18,6 +18,7 @@ const bytesById = new Map([
   ['SRC-2', Buffer.from('captured evidence two')]
 ]);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+const ledgerSnapshotDigest = ledger => digest(Buffer.from(canonicalEvidenceJson(ledger), 'utf8'));
 
 function source(id, origin, bytes) {
   return {
@@ -146,8 +147,9 @@ function fixture(overrides = {}) {
   };
   const trustedClock = { async now() { return NOW; } };
   const ledgerAnchorVerifier = {
-    async verifyHead({ ledgerId, expectedHeadHash, observedHeadHash }) {
-      return { valid: true, ledgerId, headHash: expectedHeadHash === observedHeadHash ? expectedHeadHash : '0'.repeat(64) };
+    async verifySnapshot({ ledgerId, expectedLedgerHeadHash, expectedSnapshotSha256, observedSnapshotSha256 }) {
+      const valid = expectedSnapshotSha256 === observedSnapshotSha256;
+      return { valid, ledgerId, headHash: expectedLedgerHeadHash, snapshotSha256: valid ? observedSnapshotSha256 : '0'.repeat(64) };
     }
   };
   const identityVerifier = {
@@ -168,6 +170,7 @@ function fixture(overrides = {}) {
     decision,
     review,
     expectedLedgerHeadHash: ledger.head_hash,
+    expectedLedgerSnapshotSha256: ledgerSnapshotDigest(ledger),
     proposalAuthorPrincipalId: 'principal:author',
     artifactStore,
     retentionCalls,
@@ -268,6 +271,13 @@ test('rejects an impossible trusted-clock calendar date', async () => {
   assert.equal(result.reason, 'TRUSTED_CLOCK_INVALID');
 });
 
+test('requires the externally anchored full ledger snapshot digest', async () => {
+  const input = fixture({ expectedLedgerSnapshotSha256: undefined });
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'EXTERNAL_LEDGER_SNAPSHOT_COMMITMENT_REQUIRED');
+});
+
 test('fails closed when an external ledger head anchor is absent or mismatched', async () => {
   const input = fixture({ expectedLedgerHeadHash: undefined });
   const result = await buildTrustedEvidenceManifest(input);
@@ -283,14 +293,22 @@ test('requires an external system to authenticate the ledger-head anchor', async
   assert.equal(result.reason, 'EXTERNAL_LEDGER_ANCHOR_VERIFIER_REQUIRED');
 });
 
-test('rejects an external anchor verifier that returns a different ledger head', async () => {
+test('rejects an external anchor verifier that returns a different ledger snapshot commitment', async () => {
   const input = fixture();
-  input.ledgerAnchorVerifier.verifyHead = async ({ ledgerId }) => ({
-    valid: true, ledgerId, headHash: '0'.repeat(64)
+  input.ledgerAnchorVerifier.verifySnapshot = async ({ ledgerId, expectedLedgerHeadHash }) => ({
+    valid: true, ledgerId, headHash: expectedLedgerHeadHash, snapshotSha256: '0'.repeat(64)
   });
   const result = await buildTrustedEvidenceManifest(input);
   assert.equal(result.valid, false);
-  assert.equal(result.reason, 'EXTERNAL_LEDGER_HEAD_ANCHOR_NOT_VERIFIED');
+  assert.equal(result.reason, 'EXTERNAL_LEDGER_SNAPSHOT_COMMITMENT_NOT_VERIFIED');
+});
+
+test('rejects substituted source records even when the entry hash-chain head is unchanged', async () => {
+  const input = fixture();
+  input.ledger.sources[0].capture_ref = 'capture:substituted-source';
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'EXTERNAL_LEDGER_SNAPSHOT_COMMITMENT_NOT_VERIFIED');
 });
 
 test('rejects bytes that do not match the source content digest', async () => {
@@ -421,6 +439,33 @@ test('rejects a source ID whose source_ref points at a different capture', async
   const result = await buildTrustedEvidenceManifest(input);
   assert.equal(result.valid, false);
   assert.equal(result.reason, 'DECISION_EVIDENCE_SOURCE_REFERENCE_MISMATCH');
+});
+
+test('rejects duplicate or missing gate categories before manifest construction', async () => {
+  for (const mutate of [
+    decision => { decision.hard_gates[1].category = decision.hard_gates[0].category; },
+    decision => { decision.hard_gates = decision.hard_gates.filter(gate => gate.category !== 'FAIRNESS'); }
+  ]) {
+    const input = fixture();
+    mutate(input.decision);
+    input.review = makeReview(input.decision);
+    const result = await buildTrustedEvidenceManifest(input);
+    assert.equal(result.valid, false);
+    assert.equal(result.reason, 'DECISION_NOT_VALID_AND_READY_FOR_REVIEW');
+  }
+});
+
+test('rejects a ledger-entry ID paired with a different entry reference', async () => {
+  const input = fixture();
+  input.decision.evidence[0].evidence_id = 'ENTRY-1';
+  input.decision.evidence[0].source_ref = 'ledger-entry:OTHER';
+  for (const record of [...input.decision.options, ...input.decision.hard_gates]) {
+    record.evidence_refs = record.evidence_refs.map(id => id === 'SRC-1' ? 'ENTRY-1' : id);
+  }
+  input.review = makeReview(input.decision);
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'DECISION_EVIDENCE_ENTRY_REFERENCE_MISMATCH');
 });
 
 test('resolves ledger-entry evidence only through its explicit ledger-entry reference', async () => {
