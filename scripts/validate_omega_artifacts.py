@@ -127,11 +127,11 @@ def _contains_unsafe_backup_mirror_command(text: str) -> bool:
     This is a repository-local static guard. It does not inspect remote images,
     external scripts, live workloads, indirect command construction, or cloud IAM.
     """
-    normalized = re.sub(r"\\\\\\r?\\n[ \\t]*", " ", text)
+    normalized = re.sub(r"\\\r?\n[ \t]*", " ", text)
     for line in normalized.splitlines():
-        for command in re.split(r"(?:&&|\\|\\||[;|])", line):
-            has_sync = re.search(r"\\baws\\s+s3\\s+sync\\b", command, re.IGNORECASE)
-            has_delete = re.search(r"(?<![\\w-])" + re.escape(DELETE_OPTION) + r"\\b", command, re.IGNORECASE)
+        for command in re.split(r"(?:&&|\|\||[;|])", line):
+            has_sync = re.search(r"\baws\s+s3\s+sync\b", command, re.IGNORECASE)
+            has_delete = re.search(r"(?<![\w-])" + re.escape(DELETE_OPTION) + r"\b", command, re.IGNORECASE)
             if has_sync and has_delete:
                 return True
     return False
@@ -154,7 +154,7 @@ def validate_backup_mirror_delete_gate() -> None:
     }
     executable_names = {"Dockerfile", "Makefile"}
     candidates = []
-    for raw_path in listing.stdout.split("\\0"):
+    for raw_path in listing.stdout.split("\0"):
         if not raw_path:
             continue
         relative = Path(raw_path)
