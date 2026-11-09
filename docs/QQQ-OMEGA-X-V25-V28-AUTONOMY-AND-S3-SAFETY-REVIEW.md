@@ -128,7 +128,7 @@ Without an authoritative read-only inspection of the target environment, report 
 
 | Priority | Work item | Acceptance evidence |
 |---|---|---|
-| P0 | Keep v25–v28 backup scripts and CronJobs out of any runnable/deployed path until the unsafe mirror-delete behavior is quarantined/removed under owner-controlled change and a CI/policy gate rejects reintroduction | Evidence must enumerate all supplied scripts, embedded executable fragments, manifests and CI entry points; include a scan showing that no runnable/executable path contains the unsafe mirror-delete option; prove the unsafe path cannot be invoked by the relevant pipeline/identity; show a negative CI/policy test that fails on reintroduction; and record independent reviewer disposition. A static scan/report alone is insufficient: quarantine/removal and the preventive gate must be evidenced separately. Current status: NOT VERIFIED / NOT SATISFIED. |
+| P0 | Keep v25–v28 backup scripts and CronJobs out of any runnable/deployed path until the unsafe mirror-delete behavior is quarantined/removed under owner-controlled change and a CI/policy gate rejects reintroduction | Evidence must enumerate all supplied scripts, embedded executable fragments, manifests and CI entry points; include a scan showing that no runnable/executable path contains the unsafe mirror-delete option; prove the unsafe path cannot be invoked by the relevant pipeline/identity; show a negative CI/policy test that fails on reintroduction; and record independent reviewer disposition. A static scan/report alone is insufficient: quarantine/removal and the preventive gate must be evidenced separately. Current status: REPOSITORY-LOCAL STATIC GATE PASS (run `42620765687`, job `validate`, 23 tracked executable/configuration paths scanned, unsafe-command negative fixture rejected); EXTERNAL SUPPLIED-SCRIPT INVENTORY, REQUIRED-CHECK ENFORCEMENT, OWNER QUARANTINE/DISPOSITION AND INDEPENDENT REVIEW NOT VERIFIED; OVERALL P0 NOT SATISFIED. |
 | P0 | Inventory real Kubernetes contexts and resource ownership read-only | Context IDs, namespace/ServiceAccount inventory, no writes |
 | P0 | Establish the protected S3 backup design | Append-only/immutable key strategy; exact object-version IDs; deny overwrite, delete-version and delete-marker creation; verified retention for each accepted version; approved encryption/KMS policy; source snapshot consistency; scoped identity; checksum manifest; isolated restore evidence; preapproved RPO/RTO and independent sign-off. Current status: DESIGN REQUIREMENTS ONLY / NOT VERIFIED. |
 | P1 | Prove Odoo/ADVAN connectivity through read-only authenticated probes | TLS validation, API response, correlation IDs, least-privilege identity |
@@ -136,6 +136,15 @@ Without an authoritative read-only inspection of the target environment, report 
 | P1 | Validate LangGraph/CrewAI graph and tools offline | Source/version, tests, traces, checkpointer/store, approval interrupt |
 | P2 | Capacity and resilience plan | Measured allocatable capacity, cost, RPO/RTO, multi-zone placement and drills |
 | P2 | Independent security and operational review | Signed findings disposition and explicit release authorization |
+
+
+### Repository-local backup safety evidence — 2026-11-09
+
+At PR #16 source head `a87a20266818868dc74d3a605c884231f8d45fd7`, the tracked repository contains a preventive static check in `scripts/validate_omega_artifacts.py` (`validate_backup_mirror_delete_gate`). It inventories tracked executable/configuration paths, checks direct `aws s3 sync` commands for the destructive `--delete` option, rejects a synthetic unsafe command, and accepts a safe sync control. Exact-head OMEGA Engineering Validation run [42620765687](https://github.com/sdsdsd7007-uxx/Chat-gptX/actions/runs/42620765687), job `validate`, completed successfully; its log states: **“Backup safety CI gate: PASS (23 tracked executable/configuration paths scanned; unsafe-command negative fixture rejected)”**.
+
+The tracked `k8s/omega/backup-cronjob.yaml` remains `suspend: true`, uses an unresolved placeholder image digest, and does not define an application-data mount or backup command. The existing validator checks that the CronJob remains suspended and its image remains a placeholder. The reviewed PR #16 source tree contains no tracked `.sh` or `.bash` files and no distinct v25–v28 executable script files.
+
+**Scope limitation:** this is evidence only for the tracked repository snapshot and the named CI run. It does not inventory external/user-supplied script packages, inspect remote images or IAM, prove the workflow is a repository-required check, or establish an owner-approved quarantine of artifacts held outside this branch. Branch-protection/required-check enforcement and independent reviewer disposition remain NOT VERIFIED. Therefore the overall P0 remains **NOT SATISFIED**, and no backup job or external system was activated or changed.
 
 ## 11. References
 
