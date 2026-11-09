@@ -71,7 +71,8 @@ function relevantEntries(entries, sourceId) {
 function validPolicy(policy) {
   return policy && typeof policy === 'object' &&
     typeof policy.policyId === 'string' && ID.test(policy.policyId) &&
-    Number.isSafeInteger(policy.maxSourceAgeMs) && policy.maxSourceAgeMs > 0 &&\n    Number.isSafeInteger(policy.maxReviewAgeMs) && policy.maxReviewAgeMs > 0 &&
+    Number.isSafeInteger(policy.maxSourceAgeMs) && policy.maxSourceAgeMs > 0 &&
+    Number.isSafeInteger(policy.maxReviewAgeMs) && policy.maxReviewAgeMs > 0 &&
     Number.isSafeInteger(policy.validityMs) && policy.validityMs > 0 &&
     Number.isSafeInteger(policy.maxValidityMs) && policy.maxValidityMs > 0 &&
     policy.validityMs <= policy.maxValidityMs &&
