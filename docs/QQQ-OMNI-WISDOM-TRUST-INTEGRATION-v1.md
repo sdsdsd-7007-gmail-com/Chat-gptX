@@ -104,9 +104,9 @@ PR #41's structural review validator still does not authenticate principals. The
 
 | Gate | Required evidence | Current state |
 |---|---|---|
-| Evidence ledger schema and validator | exact-head tests and review | added in PR #41 branch; CI must be checked on latest head |
-| Decision record | schema and validator tests | added in PR #41 branch |
-| Independent review record | schema and validator tests plus real human-review process | added structurally; actual independent human review not performed |
+| Evidence ledger schema and validator | exact-head tests, Draft 2020-12 meta-schema validation, review | PASS in PR #41 exact-head CI: 116/116 on Ubuntu 24.04 and 116/116 on Ubuntu 26.04; 12 review threads resolved; no independent human review |
+| Decision record | schema and validator tests | PASS in the same exact-head CI matrix; Draft 2020-12 compilation included |
+| Independent review record | schema/validator tests plus real human-review process | PASS structurally in CI; actual independent human review not performed |
 | Offline manifest construction | byte digest + provenance digest + exact-version adapter contract + schema/tests | IMPLEMENTED IN PR #41 BRANCH; SYNTHETIC TESTS ONLY |
 | Live immutable evidence store | authorized Object Lock capture/read/retention adapters and independent verification | NOT CONFIGURED / NOT VERIFIED |
 | Reviewer identity and independence | external identity-verifier contract is required by the adapter | INTERFACE IMPLEMENTED; REAL IDENTITY PROVIDER NOT CONFIGURED / NOT VERIFIED |
