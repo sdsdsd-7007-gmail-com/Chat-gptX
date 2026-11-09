@@ -271,3 +271,65 @@ These are conceptual learning relationships, not proof of deployment or operatio
 - Operational or production adoption: **HOLD**.
 
 Next bounded learning priority: inspect the actual NITA-U NISF 2026 and e-GIF/GIRA 2026 source documents under their access/use terms, then map only clearly applicable public requirements into a Uganda-specific source-to-control crosswalk with local legal/privacy review. Do not infer requirements from document listings.
+
+
+## 14. Uganda public-sector source evidence — 2026-11-09
+
+### 14.1 NISF 2026 — claims supported by NITA-U's launch notice
+
+NITA-U's official launch notice dated 15 July 2026 confirms that the Updated National Information Security Framework (NISF) 2026 was officially launched under the Uganda Digital Acceleration Project – Government Network (UDAP-GovNet). The notice describes the framework as providing cybersecurity governance guidance, cybersecurity assessment tools, baseline security controls and resilience guidance for critical information infrastructure and operational technology.
+
+The notice identifies seven guiding principles:
+1. Leadership accountability.
+2. Collective responsibility.
+3. Individual responsibility.
+4. Risk management.
+5. Secure information sharing.
+6. Trusted personnel.
+7. Organisational resilience.
+
+The same notice says implementation is expected to involve NITA-U coordination, monitoring, technical support and collaboration with relevant stakeholders. It urges MDAs to carry out regular assessments and address identified vulnerabilities. The notice also reports that many institutions remain at the awareness stage rather than full implementation of minimum cybersecurity controls.
+
+**Evidence boundary:** this is a summary of the official launch notice, not an analysis of the full NISF PDF or toolkit. The notice does not, by itself, establish a complete legal interpretation, a specific organisation's compliance status, or the enforceability of every provision. Do not present these seven principles as the complete text or full control catalogue of NISF.
+
+Official notice: https://www.nita.go.ug/news-updates/hon-lumumba-launches-updated-national-information-security-framework-nisf-2026-to-strengthen-uganda-s-cybersecurity
+
+### 14.2 e-GIF 2026 and GIRA-2026 — catalogue evidence only
+
+NITA-U's current Guidelines & IT Standards page lists:
+- *Uganda e-Government Interoperability Framework (e-GIF)-2026.pdf* (listed size 1.63 MB on the current page).
+- *e-Government Interoperability Framework Reference Architecture - GIRA-2026.pdf* (listed size 5.47 MB on the current page).
+
+The official resource page therefore verifies the names and catalogue presence of these two 2026 documents. It does not establish their detailed requirements or implementation status. The direct PDF fetches from the NITA-U site failed in this research session, so their contents were **NOT ANALYSED**. Earlier e-GIF/GIRA publications are older versions and must not be silently substituted for the 2026 files.
+
+Official catalogue: https://www.nita.go.ug/guidelines-it-standards
+NITA-U resource index: https://demosite.nita.go.ug/resources
+
+### 14.3 QQQ application — safe conceptual crosswalk
+
+The only currently supported conceptual mapping is:
+
+| NISF theme from official notice | QQQ learning / evidence topic | Status |
+|---|---|---|
+| Leadership accountability | Named decision rights, accountable ownership and documented review | CONCEPTUAL |
+| Collective and individual responsibility | Role clarity, training and separation of duties | CONCEPTUAL |
+| Risk management | Source-backed risk register, scope and treatment decision | CONCEPTUAL |
+| Secure information sharing | Data classification, purpose limitation, provenance and authorized exchange | CONCEPTUAL |
+| Trusted personnel | Identity, authentication and least-privilege governance | CONCEPTUAL |
+| Organisational resilience | Continuity, recovery planning and reviewed exercises | CONCEPTUAL |
+| Cybersecurity assessments and baseline controls | Evidence-led assessment design and gap tracking | CONCEPTUAL |
+
+This crosswalk is a learning aid, not a compliance checklist, certification, control mapping or implementation instruction. Detailed mapping remains **NOT PERFORMED** until the current NISF PDF and toolkit can be lawfully retrieved and reviewed, with qualified Ugandan legal/privacy/security review where applicable.
+
+### 14.4 Retrieval and evidence status
+
+- NITA-U launch notice: **RETRIEVED / VERIFIED as an official publication**.
+- Seven NISF principles above: **SUPPORTED BY OFFICIAL LAUNCH NOTICE**.
+- NISF full PDF and toolkit: **ACCESS ATTEMPTED; FETCH FAILED; CONTENT NOT ANALYSED**.
+- e-GIF-2026 / GIRA-2026 listing: **VERIFIED AS CATALOGUE ENTRIES**.
+- e-GIF-2026 / GIRA-2026 full PDF contents: **FETCH FAILED; CONTENT NOT ANALYSED**.
+- Uganda legal applicability and binding effect: **NOT ASSESSED**.
+- Organisation-specific implementation/compliance: **UNKNOWN**.
+- Live NITA-U integration or government approval for QQQ: **NOT CONNECTED / NOT GRANTED**.
+
+Next bounded task: retry official document retrieval through an accessible NITA-U publication route; do not substitute prior editions or infer the 2026 control content from titles, metadata or secondary summaries.
