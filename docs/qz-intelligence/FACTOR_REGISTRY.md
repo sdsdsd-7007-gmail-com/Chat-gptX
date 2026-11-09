@@ -50,6 +50,14 @@ At run level record `project_id`, `run_id`, `version`, `scope`, `observation_per
 
 Each material finding must be an addressable claim record with `claim_id`, `finding`, `evidence_ids[]`, `uncertainty`, `counterevidence_ids[]`, `lifecycle_status`, `evidence_status`, `freshness_status` and `review_status`. Each referenced evidence record must carry `evidence_id`, `source_uri`, source owner, publication and retrieval times (or explicit unavailable markers), observation period, source revision/hash (or explicit unavailable marker), quoted/extracted span or structured datum location, transformation history, permission basis, and reviewer/disposition. Use stable IDs; do not rely on an untyped run-level `sources` list to prove which source supports which claim. Keep lifecycle, evidence, freshness and review states orthogonal.
 
+Allowed state vocabularies (version with the schema):
+- `lifecycle_status`: `PROPOSED`, `DEFINED`, `SOURCED`, `VALIDATED`, `ANALYZED`, `REVIEWED`, `ACTIVE_IN_REGISTER`, `SUPERSEDED`, `RETIRED`.
+- `evidence_status`: `VERIFIED`, `REPORTED`, `ESTIMATED`, `CONFLICTED`, `UNKNOWN`, `NOT_CONNECTED`.
+- `freshness_status`: `CURRENT`, `STALE`, `EXPIRED`, `NOT_ASSESSED`.
+- `review_status`: `UNREVIEWED`, `IN_REVIEW`, `ACCEPTED`, `REJECTED`, `DEFERRED`.
+
+`ACTIVE_IN_REGISTER` means a governed registry entry, not a deployed service. `VERIFIED` must be justified by provenance, permission and an independent review disposition; a source's existence or a checksum alone does not prove the claim. Do not collapse these four axes into one status or infer any state from another.
+
 ## Quality gates
 - No material claim without traceable per-claim evidence IDs and explicit uncertainty.
 - A VERIFIED claim requires a source-to-claim link, source-use permission, freshness disposition and review disposition; a run-level source list alone is insufficient.
