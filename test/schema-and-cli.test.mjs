@@ -49,7 +49,7 @@ test('CLI rejects unrecognized sensitive fields', () => {
 
 const wisdomDecisionSchema = JSON.parse(readFileSync(resolve(repoRoot, 'schemas/qqq-wisdom-decision-record.v1.schema.json'), 'utf8'));
 const evidenceLedgerSchema = JSON.parse(readFileSync(resolve(repoRoot, 'schemas/qqq-evidence-ledger.v1.schema.json'), 'utf8'));
-const independentReviewSchema = JSON.parse(readFileSync(resolve(repoRoot, 'schemas/qqq-independent-review.v1.schema.json'), 'utf8'));
+const independentReviewSchema = JSON.parse(readFileSync(resolve(repoRoot, 'schemas/qqq-independent-review.v1.schema.json'), 'utf8'));\nconst trustedEvidenceManifestSchema = JSON.parse(readFileSync(resolve(repoRoot, 'schemas/qqq-trusted-evidence-manifest.v1.schema.json'), 'utf8'));
 
 test('QQQ wisdom, evidence ledger and independent review schemas are valid fail-closed JSON contracts', () => {
   for (const [name, contract, required] of [
@@ -63,5 +63,15 @@ test('QQQ wisdom, evidence ledger and independent review schemas are valid fail-
       assert.ok(contract.required.includes(key), name + ' schema missing required field: ' + key);
       assert.ok(Object.hasOwn(contract.properties, key), name + ' schema has no property definition for: ' + key);
     }
+  }
+});
+
+test('trusted evidence manifest schema matches the exact PR #39 six-field array contract', () => {
+  assert.equal(trustedEvidenceManifestSchema.type, 'array');
+  assert.equal(trustedEvidenceManifestSchema.minItems, 1);
+  assert.equal(trustedEvidenceManifestSchema.items.additionalProperties, false);
+  for (const key of ['evidenceId','contentSha256','immutableVersionId','provenanceSha256','observedAt','expiresAt']) {
+    assert.ok(trustedEvidenceManifestSchema.items.required.includes(key));
+    assert.ok(Object.hasOwn(trustedEvidenceManifestSchema.items.properties, key));
   }
 });
