@@ -112,6 +112,7 @@ function validPolicy(policy) {
 export async function buildTrustedEvidenceManifest({
   ledger,
   expectedLedgerHeadHash,
+  expectedLedgerSnapshotSha256,
   decision,
   review,
   proposalAuthorPrincipalId,
@@ -128,23 +129,32 @@ export async function buildTrustedEvidenceManifest({
   if (!ledgerCheck.valid || ledgerCheck.externalAnchorMatched !== true) {
     return blocked('LEDGER_VALIDATION_OR_ANCHOR_FAILED', { errors: ledgerCheck.errors });
   }
-  if (!ledgerAnchorVerifier || typeof ledgerAnchorVerifier.verifyHead !== 'function') {
+  if (!DIGEST.test(expectedLedgerSnapshotSha256 ?? '')) {
+    return blocked('EXTERNAL_LEDGER_SNAPSHOT_COMMITMENT_REQUIRED');
+  }
+  let observedSnapshotSha256;
+  try { observedSnapshotSha256 = sha256(canonicalEvidenceJson(ledger)); }
+  catch { return blocked('LEDGER_SNAPSHOT_CANONICALIZATION_FAILED'); }
+  if (!ledgerAnchorVerifier || typeof ledgerAnchorVerifier.verifySnapshot !== 'function') {
     return blocked('EXTERNAL_LEDGER_ANCHOR_VERIFIER_REQUIRED');
   }
   let anchorVerification;
   try {
-    anchorVerification = await ledgerAnchorVerifier.verifyHead({
+    anchorVerification = await ledgerAnchorVerifier.verifySnapshot({
       ledgerId: ledger.ledger_id,
-      expectedHeadHash: expectedLedgerHeadHash,
-      observedHeadHash: ledger.head_hash
+      expectedLedgerHeadHash,
+      expectedSnapshotSha256: expectedLedgerSnapshotSha256,
+      observedSnapshotSha256
     });
   } catch {
     return blocked('EXTERNAL_LEDGER_ANCHOR_VERIFICATION_UNAVAILABLE');
   }
   if (anchorVerification?.valid !== true ||
       anchorVerification.ledgerId !== ledger.ledger_id ||
-      anchorVerification.headHash !== ledger.head_hash) {
-    return blocked('EXTERNAL_LEDGER_HEAD_ANCHOR_NOT_VERIFIED');
+      anchorVerification.headHash !== ledger.head_hash ||
+      anchorVerification.snapshotSha256 !== observedSnapshotSha256 ||
+      observedSnapshotSha256 !== expectedLedgerSnapshotSha256) {
+    return blocked('EXTERNAL_LEDGER_SNAPSHOT_COMMITMENT_NOT_VERIFIED');
   }
   const decisionCheck = validateWisdomDecisionRecord(decision);
   if (!decisionCheck.valid ||
