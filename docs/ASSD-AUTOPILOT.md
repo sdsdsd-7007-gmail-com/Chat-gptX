@@ -90,3 +90,21 @@ A lockfile improves reproducibility; it does not prove that an action is safe. C
 - Production release: **HOLD / NOT APPROVED**.
 
 This review is a code-level assessment, not an independent security audit or a claim that the repository has been penetrated.
+
+
+## MROE cybersecurity autopilot integration (2026-11-09)
+
+The QQQ–MROE cybersecurity pilot is a separate, read-only assessment extension. It does not replace MCU, CERE, ARRE or IPSU and does not expand the existing tuning allowlist.
+
+- Specification: `docs/QQQ-MROE-AUTOPILOT-EXTENSION-v1.md`
+- Deterministic assessor: `src/mroe-cyber-pilot-autopilot.mjs`
+- Contract tests: `test/mroe-cyber-pilot-autopilot.test.mjs`
+- Entry point: `runMroeCyberPilotCycle(input)`
+
+The cyber assessor checks the four fixed module IDs and lesson durations, eight required output references per module, registered-reference membership, knowledge-check completeness, the proposed 80% threshold and critical-misconception gate. It returns status and recommendations only. It does not verify source authenticity, fetch course content, execute recommendations or change configuration.
+
+**State distinction:** `READY_FOR_REVIEW` means structurally complete submitted records only. Independent reviewer disposition remains pending. The module is not a learner certificate or operational control attestation.
+
+**Authority:** assessment-only; external actions, permission changes, autopilot-policy changes and deployment are disabled. Cybersecurity and approval settings remain outside the generic engine's tunable configuration allowlist.
+
+The implementation is on the MROE cybersecurity feature branch. Exact-head CI must pass after the final change. Production remains HOLD.
