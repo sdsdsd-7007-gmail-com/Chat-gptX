@@ -282,16 +282,16 @@ test('accepts UTC timestamps with fractional seconds', () => {
   assert.equal(result.valid, true, result.errors.join('\n'));
 });
 
-test('accepts UTC timestamps with fractional seconds', () => {
+test('rejects fractional seconds longer than three digits', () => {
   const ledger = makeLedger({
     sources: [
-      makeSource('SRC-1', 'ORIGIN-A', { retrieved_at: '2026-11-09T08:30:00.123Z' }),
-      makeSource('SRC-2', 'ORIGIN-B', { retrieved_at: '2026-11-09T08:31:00.456Z' })
-    ],
-    entries: [makeEntry({ recorded_at: '2026-11-09T08:59:59.999Z' })]
+      makeSource('SRC-1', 'ORIGIN-A', { retrieved_at: '2026-11-09T08:30:00.1234Z' }),
+      makeSource('SRC-2', 'ORIGIN-B')
+    ]
   });
   const result = validateEvidenceLedger(ledger);
-  assert.equal(result.valid, true, result.errors.join('\n'));
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(error => error.includes('valid UTC ISO-8601 timestamp')));
 });
 
 test('rejects impossible calendar dates instead of accepting Date.parse normalization', () => {
