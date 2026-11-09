@@ -17,12 +17,10 @@
       "const": "1.0"
     },
     "ledger_id": {
-      "type": "string",
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"
+      "$ref": "#/$defs/id"
     },
     "created_at": {
-      "type": "string",
-      "format": "date-time"
+      "$ref": "#/$defs/utcTimestamp"
     },
     "sources": {
       "type": "array",
@@ -46,8 +44,7 @@
         ],
         "properties": {
           "source_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"
+            "$ref": "#/$defs/id"
           },
           "publisher": {
             "type": "string",
@@ -71,21 +68,16 @@
             ]
           },
           "published_at": {
-            "type": "string",
-            "format": "date-time"
+            "$ref": "#/$defs/utcTimestamp"
           },
           "observed_at": {
-            "type": "string",
-            "format": "date-time"
+            "$ref": "#/$defs/utcTimestamp"
           },
           "retrieved_at": {
-            "type": "string",
-            "format": "date-time"
+            "$ref": "#/$defs/utcTimestamp"
           },
           "source_origin_id": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
+            "$ref": "#/$defs/id"
           },
           "dependency_status": {
             "enum": [
@@ -99,14 +91,11 @@
             "maxItems": 100,
             "uniqueItems": true,
             "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
+              "$ref": "#/$defs/id"
             }
           },
           "content_sha256": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{64}$"
+            "$ref": "#/$defs/sha256"
           },
           "capture_ref": {
             "type": "string",
@@ -184,7 +173,47 @@
               }
             ]
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "dependency_status": {
+                  "const": "DERIVATIVE"
+                }
+              },
+              "required": [
+                "dependency_status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "derived_from": {
+                  "minItems": 1
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "dependency_status": {
+                  "const": "ORIGINAL"
+                }
+              },
+              "required": [
+                "dependency_status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "derived_from": {
+                  "maxItems": 0
+                }
+              }
+            }
+          }
+        ]
       }
     },
     "entries": {
@@ -212,12 +241,10 @@
         ],
         "properties": {
           "entry_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"
+            "$ref": "#/$defs/id"
           },
           "claim_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"
+            "$ref": "#/$defs/id"
           },
           "entry_type": {
             "enum": [
@@ -228,8 +255,7 @@
             ]
           },
           "recorded_at": {
-            "type": "string",
-            "format": "date-time"
+            "$ref": "#/$defs/utcTimestamp"
           },
           "recorded_by_role": {
             "type": "string",
@@ -256,9 +282,7 @@
             "maxItems": 100,
             "uniqueItems": true,
             "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
+              "$ref": "#/$defs/id"
             }
           },
           "contradicting_source_ids": {
@@ -266,9 +290,7 @@
             "maxItems": 100,
             "uniqueItems": true,
             "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
+              "$ref": "#/$defs/id"
             }
           },
           "verification_status": {
@@ -336,28 +358,194 @@
             "maxItems": 100,
             "uniqueItems": true,
             "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
+              "$ref": "#/$defs/id"
             }
           },
           "previous_entry_hash": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "pattern": "^[a-f0-9]{64}$"
+            "$ref": "#/$defs/nullableSha256"
           },
           "entry_hash": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{64}$"
+            "$ref": "#/$defs/sha256"
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "entry_type": {
+                  "const": "CHALLENGE"
+                }
+              },
+              "required": [
+                "entry_type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "contradicting_source_ids": {
+                  "minItems": 1
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "verification_status": {
+                  "const": "CONTESTED"
+                }
+              },
+              "required": [
+                "verification_status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "contradicting_source_ids": {
+                  "minItems": 1
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "verification_status": {
+                  "const": "CORROBORATED"
+                }
+              },
+              "required": [
+                "verification_status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "supporting_source_ids": {
+                  "minItems": 2
+                },
+                "verification_review": {
+                  "properties": {
+                    "status": {
+                      "const": "PASS"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "verification_status": {
+                  "const": "SINGLE_SOURCE"
+                }
+              },
+              "required": [
+                "verification_status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "supporting_source_ids": {
+                  "minItems": 1,
+                  "maxItems": 1
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "entry_type": {
+                  "enum": [
+                    "CORRECTION",
+                    "RETRACTION"
+                  ]
+                }
+              },
+              "required": [
+                "entry_type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "supersedes_entry_ids": {
+                  "minItems": 1
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "entry_type": {
+                  "const": "RETRACTION"
+                }
+              },
+              "required": [
+                "entry_type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "verification_status": {
+                  "const": "RETRACTED"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "verification_status": {
+                  "const": "RETRACTED"
+                }
+              },
+              "required": [
+                "verification_status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "entry_type": {
+                  "const": "RETRACTION"
+                }
+              }
+            }
+          }
+        ]
       }
     },
     "head_hash": {
+      "$ref": "#/$defs/sha256"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"
+    },
+    "sha256": {
       "type": "string",
       "pattern": "^[a-f0-9]{64}$"
+    },
+    "nullableSha256": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/sha256"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "utcTimestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d{1,3})?Z$"
     }
   }
 }
