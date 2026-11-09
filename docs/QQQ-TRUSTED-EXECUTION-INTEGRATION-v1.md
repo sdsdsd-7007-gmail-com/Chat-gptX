@@ -192,7 +192,7 @@ The release backlog remains 38 acceptance IDs: QZ-AT-001–024 and QZ-TA-T01–T
 
 - Independent human review: SKIPPED BY USER INSTRUCTION; not performed and not represented as approval.
 - Automated review: not a substitute for independent human review.
-- QQQ implementation: signed approval integration, transactionally persisted lifecycle audit intents, ordered idempotent WORM publication/retry, exact-version receipt commits, persisted-timestamp acceptance replay, failed-completion reconciliation and execution-state-to-WORM reconciliation contracts added. The latest verified PR #39 head is `ade103dd2587b579ff13c36e68f4ea9e5e32a86c`. Its exact-head and PR merge-result CI passed **61/61 synthetic tests** in both jobs (workflow run `42570135016`, run #175). Both jobs syntax-checked the QQQ trusted-execution modules and passed all 61 tests with zero failures. This remains synthetic contract coverage, not live AWS staging acceptance.
+- QQQ implementation: signed approval integration, transactionally persisted lifecycle audit intents, ordered idempotent WORM publication/retry, exact-version receipt commits, persisted-timestamp acceptance replay, failed-completion reconciliation and execution-state-to-WORM reconciliation contracts added. The latest verified PR #39 code/test head at this checkpoint is `71e1091338a45c283c7644d069dea904ed5e787a`. Its exact-source and merge-result CI passed **64/64 synthetic tests** in both jobs (workflow run `42626124997`). Both jobs syntax-checked the QQQ trusted-execution modules and passed all 64 tests with zero failures. This remains synthetic contract coverage, not live AWS staging acceptance.
 - Staging acceptance: NOT RUN / NOT VERIFIED.
 - Production release: **NO-GO / HOLD**.
 
