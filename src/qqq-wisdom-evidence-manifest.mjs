@@ -141,7 +141,7 @@ export async function buildTrustedEvidenceManifest({
     knownEvidenceIds: decisionEvidenceIds
   });
   if (!reviewCheck.valid || !reviewCheck.canCountAsIndependentReview ||
-      review?.outcome !== 'PASS') {
+      review?.outcome !== 'PASS' || review?.impact_class !== decision.impact_class) {
     return blocked('INDEPENDENT_HUMAN_REVIEW_NOT_PASS', { errors: reviewCheck.errors });
   }
 
@@ -319,6 +319,14 @@ export async function buildTrustedEvidenceManifest({
         Date.parse(retention.retainUntil) < Date.parse(item.expiresAt)) {
       return blocked('EXACT_VERSION_RETENTION_DOES_NOT_COVER_MANIFEST_VALIDITY', { sourceId: item.evidenceId });
     }
+  }
+
+  let completionTrustedNow;
+  try { completionTrustedNow = await trustedClock.now(); }
+  catch { return blocked('TRUSTED_CLOCK_UNAVAILABLE_AFTER_RETENTION_CHECK'); }
+  if (!isUtc(completionTrustedNow) || Date.parse(completionTrustedNow) < Date.parse(finalTrustedNow) ||
+      Date.parse(completionTrustedNow) >= Date.parse(expiresAt)) {
+    return blocked('TRUSTED_CLOCK_OR_MANIFEST_EXPIRY_FAILED_FINAL_CHECK');
   }
 
   const manifestDigest = sha256(canonicalEvidenceJson(selectedItems));
