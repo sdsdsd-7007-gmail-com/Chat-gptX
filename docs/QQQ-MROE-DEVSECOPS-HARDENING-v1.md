@@ -99,6 +99,7 @@ Official references:
 - Secure use: https://docs.github.com/en/actions/reference/security/secure-use
 - Security for GitHub Actions: https://docs.github.com/en/actions/how-tos/secure-your-work
 - OIDC with cloud providers: https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-cloud-providers
+- OIDC subject and claims reference: https://docs.github.com/en/actions/reference/security/oidc
 - Compromised runners: https://docs.github.com/en/actions/concepts/security/compromised-runners
 - Artifact attestations: https://docs.github.com/en/actions/concepts/security/artifact-attestations
 
