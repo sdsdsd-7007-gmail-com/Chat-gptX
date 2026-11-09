@@ -34,7 +34,11 @@ QQQ INDEPENDENT REVIEW RECORD
   - findings and disposition
                  |
                  v
-EVIDENCE MANIFEST ADAPTER
+EVIDENCE MANIFEST ADAPTER (PR #41 OFFLINE CONTRACT)
+  - external ledger-head anchor check
+  - captured-byte digest verification
+  - exact-version Compliance-retention check
+  - independently verified human-review binding
   - contentSha256
   - provenanceSha256
   - immutableVersionId
