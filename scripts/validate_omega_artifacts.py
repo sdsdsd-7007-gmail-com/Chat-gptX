@@ -209,6 +209,27 @@ def _contains_unsafe_backup_mirror_command(text: str) -> bool:
 
     return False
 
+EXECUTABLE_SUFFIXES = frozenset({
+    ".sh", ".bash", ".zsh", ".ps1", ".bat", ".cmd",
+    ".py", ".rb", ".pl", ".php", ".js", ".mjs", ".cjs", ".ts",
+    ".go", ".rs", ".java", ".jar", ".class",
+    ".yaml", ".yml", ".json", ".tf", ".toml", ".ini", ".conf",
+    ".properties", ".env", ".sql", ".gradle", ".xml",
+})
+EXECUTABLE_NAMES = frozenset({"Dockerfile", "Makefile", "Procfile"})
+
+
+def _is_backup_scan_candidate(relative: Path, mode: str = "100644") -> bool:
+    """Keep test and docs subdirectories in scope; skip only Markdown."""
+    if relative.suffix.lower() == ".md":
+        return False
+    return (
+        mode in {"100755", "120000"}
+        or relative.suffix.lower() in EXECUTABLE_SUFFIXES
+        or relative.name in EXECUTABLE_NAMES
+    )
+
+
 def validate_backup_mirror_delete_gate() -> None:
     """Fail CI if a tracked executable/configuration path reintroduces unsafe mirroring."""
     listing = subprocess.run(
@@ -220,20 +241,12 @@ def validate_backup_mirror_delete_gate() -> None:
     )
     check(listing.returncode == 0, "cannot establish tracked-file inventory for backup safety scan")
 
-    executable_suffixes = {
-        ".sh", ".bash", ".zsh", ".ps1", ".py", ".js", ".mjs", ".cjs",
-        ".ts", ".yaml", ".yml", ".json", ".tf",
-    }
-    executable_names = {"Dockerfile", "Makefile"}
     candidates = []
     for raw_path in listing.stdout.split("\0"):
         if not raw_path:
             continue
         relative = Path(raw_path)
-        # Directory names do not make executable/configuration files safe to skip:
-        # nested tests and documentation examples may contain runnable scripts or manifests.
-        # Markdown/CSV/SVG files are already excluded by the candidate suffix/name allowlist.
-        if relative.suffix.lower() in executable_suffixes or relative.name in executable_names:
+        if _is_backup_scan_candidate(relative):
             candidates.append(relative)
 
     check(bool(candidates), "no tracked executable/configuration paths found for backup safety scan")

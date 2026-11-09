@@ -43,8 +43,35 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Record and verify checkout identity
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EXPECTED_SHA: ${{ github.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          [[ "$actual" == "$EXPECTED_SHA" ]] || {
+            echo "Checked-out SHA $actual differs from github.sha $EXPECTED_SHA" >&2
+            exit 1
+          }
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            [[ -n "$PR_BASE_SHA" && -n "$PR_HEAD_SHA" ]]
+            mapfile -t parents < <(git cat-file -p "$actual" | awk '$1 == "parent" { print $2 }')
+            [[ "${#parents[@]}" -eq 2 ]]
+            [[ "${parents[1]}" == "$PR_HEAD_SHA" ]]
+            printf 'checkout_kind=merge-preview\ncheckout_sha=%s\nmerge_parent_0=%s\nmerge_parent_1=%s\npr_base_sha=%s\npr_head_sha=%s\n' "$actual" "${parents[0]}" "${parents[1]}" "$PR_BASE_SHA" "$PR_HEAD_SHA"
+          else
+            printf 'checkout_kind=event-source\ncheckout_sha=%s\nevent=%s\n' "$actual" "$EVENT_NAME"
+          fi
+
       - name: Install YAML validator dependency
         run: python -m pip install --disable-pip-version-check PyYAML==6.0.2
+
+      - name: Run backup safety gate positive and negative tests
+        run: python -m unittest discover -s tests -p 'test_omega_backup_safety.py' -v
 
       - name: Validate Kubernetes templates and SQL design invariants
         run: python scripts/validate_omega_artifacts.py
