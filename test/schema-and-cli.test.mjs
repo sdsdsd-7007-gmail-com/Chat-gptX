@@ -74,8 +74,8 @@ test('trusted evidence manifest schema matches the exact PR #39 six-field array 
   assert.equal(trustedEvidenceManifestSchema.type, 'array');
   assert.equal(trustedEvidenceManifestSchema.minItems, 1);
   assert.equal(trustedEvidenceManifestSchema.maxItems, 1000);
-  assert.ok(trustedEvidenceManifestSchema.items.properties.observedAt.pattern.includes(String.raw`\.\d{3}Z`));
-  assert.ok(trustedEvidenceManifestSchema.items.properties.expiresAt.pattern.includes(String.raw`\.\d{3}Z`));
+  assert.ok(trustedEvidenceManifestSchema.items.properties.observedAt.pattern.includes("\\.\\d{3}Z"));
+  assert.ok(trustedEvidenceManifestSchema.items.properties.expiresAt.pattern.includes("\\.\\d{3}Z"));
   assert.equal(trustedEvidenceManifestSchema.items.additionalProperties, false);
   for (const key of ['evidenceId','contentSha256','immutableVersionId','provenanceSha256','observedAt','expiresAt']) {
     assert.ok(trustedEvidenceManifestSchema.items.required.includes(key));
