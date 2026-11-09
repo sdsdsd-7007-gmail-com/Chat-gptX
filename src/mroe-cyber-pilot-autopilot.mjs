@@ -179,8 +179,10 @@ function assessModule(definition, input, registeredEvidence) {
 
   const knowledgeCheck = isRecord(input.knowledgeCheck) ? input.knowledgeCheck : null;
   const score = knowledgeCheck?.scorePercent;
-  const misconceptions = Array.isArray(knowledgeCheck?.criticalMisconceptions)
-    ? knowledgeCheck.criticalMisconceptions.filter((item) => typeof item === 'string' && item.trim().length > 0)
+  const rawMisconceptions = knowledgeCheck?.criticalMisconceptions;
+  const misconceptions = Array.isArray(rawMisconceptions) &&
+    rawMisconceptions.every((item) => typeof item === 'string')
+    ? rawMisconceptions.filter((item) => item.trim().length > 0)
     : null;
 
   if (!knowledgeCheck || typeof score !== 'number' || !Number.isFinite(score) ||
@@ -282,7 +284,7 @@ export function runMroeCyberPilotCycle(input) {
   return {
     engine: 'QQQ_MROE_CYBER_PILOT_AUTOPILOT',
     version: '1.0.0',
-    cycleId: input.cycleId.trim(),
+    cycleId: typeof input.cycleId === 'string' ? input.cycleId.trim() : null,
     createdAtUtc: input.createdAtUtc,
     state,
     moduleResults,
