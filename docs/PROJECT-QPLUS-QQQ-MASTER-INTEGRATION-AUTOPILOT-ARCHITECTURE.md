@@ -850,3 +850,24 @@ The matrix and its test scenarios remain:
 - Owner state: `UNASSIGNED`.
 
 No identity provider, credentials, keys, policy engine, ACS middleware hook, runtime monitoring service, scheduler, live connector, human approval or additional permission was created or activated. No production, staging, institutional or personal data was accessed. No branch was merged or retargeted. Independent review and repository owner/admin confirmation remain required; production stays **HOLD**.
+
+### 26.7 Final repository-validation checkpoint — 2026-11-09 13:47 UTC
+
+**PR #16 current exact source head:** `c70c95466895e9fa0b5563d25285ec8067e25472`.
+**PR #16 current GitHub merge preview:** `62179c5bd17b3a5e3441ad738db0580b771ab3e2`.
+
+The stack resolver in the PR workflow identified parent PR #15 and its current merge preview `12712e793de1e033ce0dd919c06e495a1a4bd597`. The PR #16 merge-preview log verified checkout `62179c5bd17b3a5e3441ad738db0580b771ab3e2` with parent 0 equal to PR #15's merge preview and parent 1 equal to PR #16 source head `c70c95466895e9fa0b5563d25285ec8067e25472`.
+
+**Final-head validation evidence**
+- Source-head OMEGA engineering run **42628478340**, job **129198329368**: success; backup safety tests **10/10**; **39** tracked executable/configuration paths scanned; negative unsafe-command fixture rejected; Kubernetes/SQL design checks and PostgreSQL 18.6 migration/smoke checks passed.
+- Source-head QQQ Action Catalogue run **42628478342**, job **129198326765**: success; catalogue contract tests **13/13**; validator PASS for the 1,000-record catalogue; NIST agent identity matrix tests **9/9** and design validator PASS.
+- Source-head QZ ASSD run **42628478386**, jobs **129198330405** and **129198330624**: success on Ubuntu 24.04 and 26.04.
+- Pull-request QZ run **42628484229**, jobs **129198324147** and **129198324394**: success on Ubuntu 24.04 and 26.04; integrated OMEGA/catalogue/database job **129198323884**: success on the exact PR merge preview.
+- Pull-request Node contract run **42628484324**, job **129198323507**: success; **93** tests passed.
+- Integrated merge-preview job **129198323884** additionally confirms backup-safety **10/10**, QQQ catalogue **13/13**, agent identity matrix **9/9**, PostgreSQL 18.6 migrations 0001/0002, baseline database smoke tests, authenticated tenant-binding and audit-immutability smoke tests.
+
+At this checkpoint, PR #16 has **64/64 inline review threads resolved**. This is comment-thread disposition only: the review submissions are still `COMMENTED`, with **zero APPROVED reviews**. No branch-protection or required-check enforcement is claimed; no PR was merged and no deployment was performed.
+
+**Separate PR #9 checkpoint:** head `b7f5a3c5061ced5fe0f2bcd4690561396cbc7bfc`; pull-request documentation validation run **42617705982** and QZ validation run **42617706180** succeeded on merge preview `01e8838cd0001d3fd74fc17dbf1ba9a9f39f50fb` (parents: `61ca9855e2237647976449bc369796ed3cd925ec` and PR #9 head). PR #9 has **19/19 inline review threads resolved**, but remains draft with zero APPROVED reviews.
+
+These checks complete the repository-controlled test and evidence-verification work for the inspected heads. They do not prove external S3 script inventory/quarantine, live backup identity or retention controls, staging acceptance, independent review approval, required-check enforcement, or production authorization. The remaining external/owner-governance gates remain **NOT VERIFIED / HOLD**.
