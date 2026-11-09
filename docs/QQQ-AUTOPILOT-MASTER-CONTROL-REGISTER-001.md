@@ -1,15 +1,50 @@
 # QZ Autopilot Master Control Register 001
 
 **Document ID:** QZ-AUTO-MCR-001  
-**Version:** 2.25-draft  
-**Review date:** 2026-11-08  
-**Revision note:** 2.25-draft — 2026-11-08: added the 38-ID acceptance-inventory semantic validator and exact-head CI evidence; reconciled current PR ancestry, proposed registries, workflow supply-chain controls and Uganda/standards source freshness. No acceptance test execution, independent approval, staging, merge or production activation. Production HOLD.  
+**Version:** 2.26-draft  
+**Review date:** 2026-11-09  
+**Revision note:** 2.26-draft — 2026-11-09: refreshed live repository topology and review states; verified the fixed 1,000-slot catalogue and its non-dynamic source-registry boundary; added a targeted WORM audit-exception regression test on the existing PR #39 branch and verified exact-source/merge-result CI; refreshed primary-source status. No independent approval, staging, merge, deployment or production activation. Production HOLD.  
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **Status:** Consolidation proposal; documentation-only change; production HOLD  
 **Accountable owner:** To be assigned  
 **Independent reviewer:** SKIPPED BY USER INSTRUCTION — not performed; not an approval or sign-off
 
 > **Purpose and boundary.** This file is a canonical index and integration plan for the Project Q / Project Z / QZ / ASSD / ASD / SD / QQQ Mega-Engine / StudyCore / Market X work. It records evidence currently visible in the repository and recommends a safe sequence. It does not merge other ChatGPT conversations, merge pull requests, deploy services, activate background workers, connect live data, or authorize external actions.
+
+## 0.1 Daily evidence refresh — 2026-11-09
+
+### Live repository and branch evidence
+
+- Default branch `main` resolves to `61ca9855e2237647976449bc369796ed3cd925ec` (2026-11-04 merge of PR #5; the merge commit has PR #4's merge commit and PR #5's head as its two parents).
+- PR #4 and PR #5 are CLOSED / MERGED. Issue #6 still describes PR #4 as open/draft/unmerged and is stale; no issue edit was made.
+- PR #1 head `a65228ff3d1d06c9cd8341e23858649335449039` and PR #2 head `2c1068f2c94ef8edb5d72f6eb238a5aa6ff385a7` retain the exact #1 → #2 ancestry (72 commits ahead, 0 behind from #1 to #2); relative to current main, #1 is 37 ahead / 72 behind and #2 is 109 ahead / 72 behind. No refresh performed.
+- PR #7 is based on current main and is 25 ahead / 0 behind. PR #14 base equals the current PR #7 head; PR #15 base equals PR #14 head; PR #16 base equals PR #15 head. This confirms the #7 → #14 → #15 → #16 parent chain at the inspected heads.
+- PR #8 head `8490da3006f007efcdb8d3014e5d26e3fe094a51` has base `2c05d6678054cd9848e6615817ae5e09f0075fcd` and compares to main as 164 ahead / 72 behind (diverged). PR #9 is 54 ahead / 72 behind; PR #13 is 59 ahead / 72 behind. PR #1/#2/#8/#9/#11/#12/#13 share the older merge base `2c05d667...`. No branch was refreshed, rebased, retargeted or force-updated.
+- PR #17 and #19 remain divergent from PR #16: #17 is +5 / −54; #19 is +135 / −202. No automatic reconciliation.
+- Later related proposals: PR #34 (Project Equatorial Zero) and #38 (Google platform subproject) are open on main; PR #36 is a separate proposed portfolio contract; PR #39 is open/draft on top of PR #35's open/draft SIN v1.8 branch, not on main.
+
+### Exact-head CI and review evidence
+
+- PR #8 final head `8490da3...`: documentation push run `42451342007` and PR run `42451344672` passed. The PR run's exact-head job checked out the stated head; 14/14 catalogue tests and 10/10 acceptance-inventory tests passed, with 15 structural files checked. Its separate merge-result job passed the same tests and checked 36 structural files. These are documentation/inventory checks, not acceptance execution or release approval.
+- PR #39 test-only commit `ade103dd2587b579ff13c36e68f4ea9e5e32a86c` adds a regression case for a thrown WORM append error containing spaces/connection text. It verifies that the persisted reconciliation reason is charset-safe, the hold event is published on retry, and no target mutation occurs. Workflow run `42570135016`: exact-source job `129005367602` checked out that exact commit and passed 61/61; merge-result job `129005368307` checked out merge commit `ce74af3c7199c9caa849e3a87afe11bcb0a5fa7c` (parents `427abb34b10f8e6b35d937dbeb9d1b105679fcef` and the exact PR head) and passed 61/61. The implementation still uses synthetic principals/in-process keys and fake AWS SDK/WORM fixtures; no live IdP, DynamoDB, S3 Object Lock, CloudTrail, KMS, target adapter or staging validation is evidenced.
+- PR #39 has 5 submitted reviews, all `COMMENTED` by CodeRabbit; 16 review threads include 1 unresolved/outdated thread. The current code already sanitizes audit reasons; the new test now covers the exception path. The thread was not self-resolved and no independent human review was performed.
+- Review-thread inventory: PR #8 51 / 0 unresolved; #9 19 / 19; #14 2 / 0; #16 55 / 24; #34 28 / 28; #36 1 / 1; #38 1 / 1; #39 16 / 1. Inspected submitted reviews are comments, not an independent `APPROVED` decision.
+- PR #34's foundation and QZ contract workflows checked out `refs/remotes/pull/34/merge` at merge commit `5191030...`, not the PR head; foundation structural validation passed and QZ contracts passed 46/46 on Ubuntu 26.04. PR #38's inspected QZ run is also a merge-preview, not exact-head evidence.
+
+### 1,000-slot catalogue and country crosswalk
+
+- Read-back of `QQQ-1000-ACTION-CATALOGUE-001.csv`: 1,000 data rows, 1,000 unique action IDs, 20 project IDs (`ZP-01..ZP-20`), 10 action-family IDs (`F01..F10`) and 5 gate IDs (`G01..G05`). All 1,000 remain `UNINSTANTIATED`, approval `NOT_REQUESTED`, execution authorization `FALSE`, evidence `UNKNOWN`, owner/reviewer `UNASSIGNED`.
+- The validator explicitly hardcodes the 20/10/5 ID sets. PR #14's source project registry contains 20 rows and every `status` is `PROPOSED`. The validator does not load or reconcile that registry, and there is no authenticated ratification/versioned approved source manifest. Therefore the fixed 20×10×5 structural invariant is verified, but correspondence to an approved live source registry and dynamic reconciliation remain `NOT IMPLEMENTED / BLOCKED`.
+- PR #16's 1,000-candidate catalogue and PR #36's separate portfolio-contract candidate structure remain separate proposals; do not combine their counts or convert them into runnable work.
+- PR #9 country template has 16 modules; PR #8 architecture has 17. PR #8 additionally has a Local & subnational overlay and broader Economy & labor, Energy/water/transport/digital-infrastructure, and Technology/AI/cyber/data-protection scopes. This is a semantic crosswalk mismatch, not a simple row-count issue. No automatic migration or new ID was made.
+
+### Workbook, device and external-source evidence
+
+- Workbook review covered Master Dashboard, Node Register, Action Plan, Risk & QA, Acceptance Tests & Runbook, CI Evidence Log, Agent Authority Tests and KPI Baselines. The runbook has 39 data records including the separate `QZ-DEV-AT-001` case; the canonical QZ acceptance inventory is 38 IDs and all remain `NOT RUN`. AA-001–AA-014 remain `PROPOSED — NOT RUN`; KPI baselines remain `Unknown`; the single existing QZ-DEV-001 remains `NOT CONNECTED` with no device evidence or device action.
+- The main branch resource response reports `protected:false`; dedicated branch-protection and repository-rulesets reads returned HTTP 403. Effective protection/ruleset enforcement is therefore `UNVERIFIED` and requires authorized owner read-back; no security setting was changed.
+- Fresh primary-source checks: NPA identifies NDP IV as FY2025/26–FY2029/30; MoICT lists the Digital Transformation Roadmap 2023/24–2027/28; UBOS's October 2026 CPI release was published 2026-11-02 and reports 5.8% annual inflation for the 12 months to October 2026; NIST says AI RMF 1.0 is being revised; the NIST agent-identity paper is an initial public draft dated 2026-02-05 with comments closed 2026-04-02; ISO directs users to the Online Browsing Platform for the up-to-date ISO 3166 code list. These are source facts, not connected operational KPIs or legal conclusions.
+
+**Run decision:** one test-only regression improvement completed on the existing PR #39 branch; canonical inventory remains read-only and uninstantiated; no acceptance/staging/production test execution, independent approval, branch refresh, merge, deployment or permission change. Production HOLD.
 
 ## 1. Executive decision
 
@@ -22,7 +57,7 @@ The repository already contains several useful strands:
 - QQQ v53.2 inventory, StudyCore, next-cycle intelligence/recommendation contracts, and validation hardening (PR #5);
 - QQQ v100 engineering vision, DIIP and recommendation contracts, security threat-to-test matrix, and synthetic supply-chain cost model (PR #7).
 
-They are not yet a single reviewed release. Current repository state: PR #4 and PR #5 are merged; PR #1 and PR #2 remain open/draft and each is 72 commits behind current main; PR #7 is open/draft and based on current main; PR #8 is open/non-draft and remains 163 commits ahead / 72 behind main; PR #9, #11, #12 and #13 remain open on the older base and are each 72 commits behind main; PR #14 → #15 → #16 is a parent-aligned proposed QQQ/OMEGA stack; PR #17 and #19 diverge from current PR #16; PR #36 is a separate proposed portfolio-contract architecture. PR #8 exact-head documentation CI now includes a semantic 38-ID inventory validator and passes on its current head; related contract checks are separately identified as merge-preview checks. Review-thread closure and automated comments are not independent human approval. No branch refresh, merge, deployment, staging acceptance or production release approval was performed.
+They are not yet a single reviewed release. Current repository state: PR #4 and PR #5 are merged; PR #1 and PR #2 remain open/draft and each is 72 commits behind current main; PR #7 is open/draft and based on current main; PR #8 is open/non-draft and remains 164 commits ahead / 72 behind main; PR #9, #11, #12 and #13 remain open on the older base and are each 72 commits behind main; PR #14 → #15 → #16 is a parent-aligned proposed QQQ/OMEGA stack; PR #17 and #19 diverge from current PR #16; PR #36 is a separate proposed portfolio-contract architecture. PR #8 exact-head documentation CI now includes a semantic 38-ID inventory validator and passes on its current head; related contract checks are separately identified as merge-preview checks. Review-thread closure and automated comments are not independent human approval. No branch refresh, merge, deployment, staging acceptance or production release approval was performed.
 
 **Non-negotiable rule:** intelligence proposes; policy evaluates; authorization permits; execution acts; independent evidence verifies.
 
