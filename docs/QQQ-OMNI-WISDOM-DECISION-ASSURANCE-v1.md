@@ -109,3 +109,21 @@ The prototype validates record structure and internal references only. It cannot
 ## 11. Change control
 
 Changes to gate categories, lifecycle states, impact classes, evidence classes or permission boundaries require a versioned schema change, migration notes, regression tests, review and documented owner acceptance. Do not silently reinterpret an existing decision record under a new schema version.
+
+
+## 12. Evidence and independent-review extensions
+
+The v1.0 decision contract is extended by the following companion contracts:
+- `docs/QQQ-EVIDENCE-LEDGER-v1.md` with `schemas/qqq-evidence-ledger.v1.schema.json` and `src/qqq-evidence-ledger.mjs`: provenance records, source dependency graph checks, source-origin-aware corroboration, append-only corrections/retractions and a SHA-256 hash-linked snapshot.
+- `docs/QQQ-INDEPENDENT-REVIEW-v1.md` with `schemas/qqq-independent-review.v1.schema.json` and `src/qqq-independent-review.mjs`: exact-artifact review records, distinct author/reviewer identifiers, conflict declarations, scoped findings and review dispositions.
+- `docs/QQQ-OMNI-WISDOM-TRUST-INTEGRATION-v1.md`: mapping into the existing QQQ trusted-execution proposal without creating a second cryptographic approval or WORM execution system.
+
+These validators verify record structure and declared relationships only. They do not fetch or authenticate sources, verify human identities, prove reviewer competence/independence, provide trusted timestamps, sign records, write to immutable storage, authorize a decision or execute actions.
+
+## 13. Updated end-to-end assurance boundary
+
+`EVIDENCE SNAPSHOT → DECISION RECORD → INDEPENDENT HUMAN REVIEW → TRUSTED APPROVAL → CONTROLLED EXECUTION → OUTCOME RECONCILIATION`
+
+The evidence ledger's hash chain requires a separately protected external head anchor for stronger tamper evidence. Before the PR #39 trust layer can consume an evidence manifest, each item must also have a verified content digest, canonical provenance digest, exact immutable object version, trusted observation time and expiry. Missing items block the adapter.
+
+The PR #39 trusted-execution implementation remains a separate open proposal on a separate parent branch and is not inherited by this PR's base. No end-to-end integration or live approval runtime is claimed.
