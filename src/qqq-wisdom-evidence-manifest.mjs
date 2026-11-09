@@ -3,13 +3,20 @@ import {
   canonicalEvidenceJson,
   validateEvidenceLedger
 } from './qqq-evidence-ledger.mjs';
-import { validateWisdomDecisionRecord } from './qqq-wisdom-decision-contract.mjs';
+import { REQUIRED_GATE_CATEGORIES, validateWisdomDecisionRecord } from './qqq-wisdom-decision-contract.mjs';
 import { validateIndependentReviewRecord } from './qqq-independent-review.mjs';
 
 const DIGEST = /^[a-f0-9]{64}$/;
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
 const UTC = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(?:\.(\d{1,3}))?Z$/;
 const sha256 = value => createHash('sha256').update(value).digest('hex');
+
+// S3 VersionId is opaque UTF-8, not a QQQ principal/record identifier.
+function isOpaqueS3VersionId(value) {
+  if (typeof value !== 'string' || value.length === 0) return false;
+  const bytes = Buffer.from(value, 'utf8');
+  return bytes.length <= 1024 && bytes.toString('utf8') === value;
+}
 
 function isUtc(value) {
   if (typeof value !== 'string') return false;
@@ -111,6 +118,7 @@ export async function buildTrustedEvidenceManifest({
   artifactStore,
   trustedClock,
   identityVerifier,
+  ledgerAnchorVerifier,
   validityPolicy
 } = {}) {
   if (!DIGEST.test(expectedLedgerHeadHash ?? '')) {
@@ -120,10 +128,37 @@ export async function buildTrustedEvidenceManifest({
   if (!ledgerCheck.valid || ledgerCheck.externalAnchorMatched !== true) {
     return blocked('LEDGER_VALIDATION_OR_ANCHOR_FAILED', { errors: ledgerCheck.errors });
   }
+  if (!ledgerAnchorVerifier || typeof ledgerAnchorVerifier.verifyHead !== 'function') {
+    return blocked('EXTERNAL_LEDGER_ANCHOR_VERIFIER_REQUIRED');
+  }
+  let anchorVerification;
+  try {
+    anchorVerification = await ledgerAnchorVerifier.verifyHead({
+      ledgerId: ledger.ledger_id,
+      expectedHeadHash: expectedLedgerHeadHash,
+      observedHeadHash: ledger.head_hash
+    });
+  } catch {
+    return blocked('EXTERNAL_LEDGER_ANCHOR_VERIFICATION_UNAVAILABLE');
+  }
+  if (anchorVerification?.valid !== true ||
+      anchorVerification.ledgerId !== ledger.ledger_id ||
+      anchorVerification.headHash !== ledger.head_hash) {
+    return blocked('EXTERNAL_LEDGER_HEAD_ANCHOR_NOT_VERIFIED');
+  }
   const decisionCheck = validateWisdomDecisionRecord(decision);
   if (!decisionCheck.valid ||
       decision?.recommendation?.disposition !== 'READY_FOR_HUMAN_REVIEW') {
     return blocked('DECISION_NOT_VALID_AND_READY_FOR_REVIEW', { errors: decisionCheck.errors });
+  }
+  const gateMap = new Map((decision.hard_gates ?? []).map(gate => [gate.category, gate]));
+  const executionGatesReady = decision.hard_gates.length === REQUIRED_GATE_CATEGORIES.length &&
+    REQUIRED_GATE_CATEGORIES.every(category => {
+      const outcome = gateMap.get(category)?.outcome;
+      return outcome === 'PASS' || outcome === 'NOT_APPLICABLE';
+    });
+  if (!executionGatesReady) {
+    return blocked('DECISION_HARD_GATES_NOT_EXECUTION_ELIGIBLE');
   }
   if (!validPolicy(validityPolicy)) return blocked('APPROVED_EVIDENCE_VALIDITY_POLICY_REQUIRED');
   if (!artifactStore ||
@@ -189,11 +224,18 @@ export async function buildTrustedEvidenceManifest({
   for (const evidence of decision.evidence) {
     const id = evidence.evidence_id;
     if (sourceMap.has(id)) {
+      const source = sourceMap.get(id);
+      if (evidence.source_ref !== source.capture_ref && evidence.source_ref !== source.canonical_url) {
+        return blocked('DECISION_EVIDENCE_SOURCE_REFERENCE_MISMATCH', { evidenceId: id });
+      }
       selected.add(id);
       continue;
     }
     const entry = entryMap.get(id);
     if (!entry) return blocked('DECISION_EVIDENCE_NOT_MAPPED_TO_LEDGER', { evidenceId: id });
+    if (evidence.source_ref !== 'ledger-entry:' + entry.entry_id) {
+      return blocked('DECISION_EVIDENCE_ENTRY_REFERENCE_MISMATCH', { evidenceId: id });
+    }
     const linked = [...entry.supporting_source_ids, ...entry.contradicting_source_ids];
     if (linked.length === 0) return blocked('LEDGER_ENTRY_HAS_NO_CAPTURED_SOURCE', { evidenceId: id });
     for (const sourceId of linked) selected.add(sourceId);
@@ -257,7 +299,7 @@ export async function buildTrustedEvidenceManifest({
     }
     if (!capture || !(capture.bytes instanceof Uint8Array) ||
         capture.sourceId !== sourceId || capture.captureRef !== source.capture_ref ||
-        !ID.test(capture.immutableVersionId ?? '')) {
+        !isOpaqueS3VersionId(capture.immutableVersionId)) {
       return blocked('IMMUTABLE_CAPTURE_BINDING_INVALID', { sourceId });
     }
     const actualContentSha256 = sha256(capture.bytes);
