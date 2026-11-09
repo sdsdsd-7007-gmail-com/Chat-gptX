@@ -402,6 +402,9 @@ test('resolves ledger-entry evidence only through its explicit ledger-entry refe
   const input = fixture();
   input.decision.evidence[0].evidence_id = 'ENTRY-1';
   input.decision.evidence[0].source_ref = 'ledger-entry:ENTRY-1';
+  for (const record of [...input.decision.options, ...input.decision.hard_gates]) {
+    record.evidence_refs = record.evidence_refs.map(id => id === 'SRC-1' ? 'ENTRY-1' : id);
+  }
   input.review = makeReview(input.decision);
   const result = await buildTrustedEvidenceManifest(input);
   assert.equal(result.valid, true, result.reason);
