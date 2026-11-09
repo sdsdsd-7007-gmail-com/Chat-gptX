@@ -146,10 +146,12 @@ function fixture(overrides = {}) {
     }
   };
   const trustedClock = { async now() { return NOW; } };
+  const anchorCalls = [];
   const ledgerAnchorVerifier = {
-    async verifySnapshot({ ledgerId, expectedLedgerHeadHash, expectedSnapshotSha256, observedSnapshotSha256 }) {
-      const valid = expectedSnapshotSha256 === observedSnapshotSha256;
-      return { valid, ledgerId, headHash: expectedLedgerHeadHash, snapshotSha256: valid ? observedSnapshotSha256 : '0'.repeat(64) };
+    async verifySnapshot(input) {
+      anchorCalls.push({ ...input });
+      const valid = input.expectedSnapshotSha256 === input.observedSnapshotSha256;
+      return { valid, ledgerId: input.ledgerId, headHash: input.expectedLedgerHeadHash, snapshotSha256: valid ? input.observedSnapshotSha256 : '0'.repeat(64) };
     }
   };
   const identityVerifier = {
@@ -177,6 +179,7 @@ function fixture(overrides = {}) {
     trustedClock,
     identityVerifier,
     ledgerAnchorVerifier,
+    anchorCalls,
     validityPolicy: { policyId: 'EV-POLICY-1', maxSourceAgeMs: 86400000, maxReviewAgeMs: 86400000, validityMs: 3600000, maxValidityMs: 86400000 },
     ...overrides
   };
@@ -195,6 +198,10 @@ test('builds the exact six-field trusted manifest from anchored, byte-verified i
   assert.equal(result.manifest[0].observedAt, '2026-11-09T12:00:00.000Z');
   assert.equal(result.manifest[0].expiresAt, '2026-11-09T13:00:00.000Z');
   assert.equal(result.manifestDigest.length, 64);
+  assert.equal(input.anchorCalls.length, 1);
+  assert.equal(input.anchorCalls[0].ledgerId, input.ledger.ledger_id);
+  assert.equal(input.anchorCalls[0].expectedSnapshotSha256, input.expectedLedgerSnapshotSha256);
+  assert.equal(input.anchorCalls[0].observedSnapshotSha256, input.expectedLedgerSnapshotSha256);
   assert.equal(validateManifest(result.manifest), true, JSON.stringify(validateManifest.errors));
   assert.equal(input.artifactStore.verifyComplianceRetention instanceof Function, true);
   assert.equal(input.retentionCalls.length, 4);
