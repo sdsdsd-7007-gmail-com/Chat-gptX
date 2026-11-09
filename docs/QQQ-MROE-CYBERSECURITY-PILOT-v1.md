@@ -263,7 +263,7 @@ Required chain:
 ## 12. Authoritative reference register
 
 1. NIST SP 800-207, *Zero Trust Architecture* (August 2020): https://csrc.nist.gov/pubs/sp/800/207/final
-2. CISA, *Microsegmentation in Zero Trust, Part One* (July 2025): https://www.cisa.gov/resources-tools/resources/zero-trust-microsegmentation-guidance-part-one
+2. CISA, *Microsegmentation in Zero Trust, Part One* (July 2025): https://www.cisa.gov/sites/default/files/2025-07/ZT-Microsegmentation-Guidance-Part-One_508c.pdf
 3. NIST SP 800-82 Rev. 3, *Guide to Operational Technology (OT) Security* (September 2023): https://csrc.nist.gov/pubs/sp/800/82/r3/final
 4. NIST SP 800-82 Rev. 4, Initial Public Draft (September 21, 2026; public comments due November 30, 2026): https://csrc.nist.gov/pubs/sp/800/82/r4/ipd
 5. NIST SP 1800-45, *Cybersecurity for the Water and Wastewater Sector: Operational Technology Remote Access* (final June 24, 2026): https://csrc.nist.gov/pubs/sp/1800/45/final
