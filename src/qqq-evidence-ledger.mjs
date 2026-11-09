@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
 const DIGEST = /^[a-f0-9]{64}$/;
-const DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\\.\d{1,3})?Z$/;
+const DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 const ENUMS = {
   sourceType: new Set(['PRIMARY_RECORD','OFFICIAL_STATEMENT','DIRECT_INTERVIEW','DATASET','INDEPENDENT_REPORTING','SECONDARY_REPORT','OTHER']),
   dependency: new Set(['ORIGINAL','DERIVATIVE','UNKNOWN']),
