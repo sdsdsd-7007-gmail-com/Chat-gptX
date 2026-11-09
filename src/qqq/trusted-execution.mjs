@@ -9,6 +9,13 @@ const DIGEST = strictly(/^[a-f0-9]{64}$/);
 const COMMIT = strictly(/^[a-f0-9]{40,64}$/);
 const ID = strictly(/^[A-Za-z0-9._:-]{1,200}$/);
 const isId = value => ID.test(value);
+// Amazon S3 VersionId is an opaque UTF-8 value (up to 1,024 bytes), not a QQQ identifier.
+// Preserve it byte-for-byte: do not trim, normalize Unicode, or restrict URL-safe punctuation.
+const isOpaqueS3VersionId = value => {
+  if (typeof value !== 'string' || value.length === 0) return false;
+  const bytes = Buffer.from(value, 'utf8');
+  return bytes.length <= 1024 && bytes.toString('utf8') === value;
+};
 const verifiedBindings = new WeakMap();
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
@@ -65,7 +72,7 @@ function normalizeEvidenceManifest(manifest, trustedNow) {
       throw new TypeError('EVIDENCE_MUST_BE_CONTENT_ADDRESSED_AND_IMMUTABLE');
     }
     if (!isId(item.evidenceId) || !DIGEST.test(item.contentSha256) ||
-        !isId(item.immutableVersionId) || !DIGEST.test(item.provenanceSha256) ||
+        !isOpaqueS3VersionId(item.immutableVersionId) || !DIGEST.test(item.provenanceSha256) ||
         !iso(item.observedAt) || !iso(item.expiresAt) ||
         Date.parse(item.observedAt) > Date.parse(trustedNow) ||
         Date.parse(item.expiresAt) <= Date.parse(trustedNow) ||
