@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: omega-x-engineering-validation-${{ github.ref }}
@@ -49,6 +50,8 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           EXPECTED_SHA: ${{ github.sha }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          GH_TOKEN: ${{ github.token }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
@@ -62,8 +65,25 @@ jobs:
             mapfile -t parents < <(git cat-file -p "$actual" | awk '$1 == "parent" { print $2 }')
             [[ "${#parents[@]}" -eq 2 ]]
             [[ "${parents[1]}" == "$PR_HEAD_SHA" ]]
-            if [[ "${parents[0]}" != "$PR_BASE_SHA" ]]; then
-              echo "::error::Merge-preview base parent ${parents[0]} does not equal PR event base SHA $PR_BASE_SHA" >&2
+            parent_pages="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" | jq -s '.')"
+            parent_matches="$(jq -c --arg ref "$PR_BASE_REF" --arg sha "$PR_BASE_SHA" --arg repo "$GITHUB_REPOSITORY" '[.[][] | select(.head.ref == $ref and .head.sha == $sha and .base.repo.full_name == $repo)]' <<<"$parent_pages")"
+            parent_count="$(jq 'length' <<<"$parent_matches")"
+            if [[ "$parent_count" -gt 1 ]]; then
+              echo "::error::More than one open parent PR matches the child PR base ref and SHA" >&2
+              exit 1
+            elif [[ "$parent_count" -eq 1 ]]; then
+              expected_base_parent="$(jq -r '.[0].merge_commit_sha // empty' <<<"$parent_matches")"
+              [[ -n "$expected_base_parent" ]] || {
+                echo "::error::The matching parent PR has no current merge preview SHA" >&2
+                exit 1
+              }
+              printf 'parent_pr_number=%s\nparent_pr_merge_preview=%s\n' "$(jq -r '.[0].number' <<<"$parent_matches")" "$expected_base_parent"
+            else
+              expected_base_parent="$PR_BASE_SHA"
+              printf 'parent_pr=none\nexpected_base_parent=%s\n' "$expected_base_parent"
+            fi
+            if [[ "${parents[0]}" != "$expected_base_parent" ]]; then
+              echo "::error::Merge-preview base parent ${parents[0]} does not equal the current base branch/parent-PR merge preview $expected_base_parent" >&2
               exit 1
             fi
             printf 'checkout_kind=merge-preview\ncheckout_sha=%s\nmerge_parent_0=%s\nmerge_parent_1=%s\npr_base_sha=%s\npr_head_sha=%s\n' "$actual" "${parents[0]}" "${parents[1]}" "$PR_BASE_SHA" "$PR_HEAD_SHA"
