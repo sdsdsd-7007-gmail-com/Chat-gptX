@@ -75,20 +75,19 @@ Every v25–v28 script runs a variant of:
 
     aws s3 sync /var/lib/omega/state s3://.../master-snapshots/ --delete
 
-This is a mirror synchronization command, not an append-only backup strategy. `--delete` deletes destination objects that are not present in the source. The CronJob does not mount a PersistentVolume or other source at `/var/lib/omega/state`, and it does not create a consistent application snapshot before upload.
+This is a mirror synchronization command, not an append-only backup strategy. `--delete` deletes destination objects that are not present in the source. In the separate `k8s/omega/backup-cronjob.yaml` reviewed in this branch, the CronJob is explicitly `suspend: true` and declares `concurrencyPolicy: Forbid`, `startingDeadlineSeconds`, `activeDeadlineSeconds` and `backoffLimit`; it mounts only a temporary memory volume, not a declared persistent application-data source, and the supplied manifest does not show an application-consistent snapshot procedure. Those fields are evidence about that one suspended manifest only; they do not prove that other embedded script schedules are disabled or that a runner cannot obtain a source through some external mechanism. The actual source/snapshot path is therefore NOT VERIFIED.
 
-The v27/v28 schedules (every five or three minutes) increase the operational risk. The manifests omit:
-- `concurrencyPolicy: Forbid`, bounded start deadline, active deadline and retry policy;
-- a declared source volume and application-consistent snapshot process;
-- a dedicated cloud workload identity and prefix-scoped IAM permissions;
-- pinned image digest and image provenance;
-- explicit encryption/KMS key policy and checksum manifest;
-- versioning, reviewed retention and replication configuration;
-- upload-completion verification and a separate restore test.
+The v27/v28 schedules (every five or three minutes) increase the operational risk. The separate `k8s/omega/backup-cronjob.yaml` includes several job controls (suspension, concurrency policy, bounded start/active deadlines and retry limit), but that does not establish equivalent controls in the embedded v27/v28 script fragments. Across the reviewed artifacts, the following are not demonstrated:
+- a declared persistent application-data source and application-consistent snapshot process;
+- a dedicated cloud workload identity with prefix-scoped IAM permissions and explicit denial of overwrite/delete-marker operations;
+- an immutable runner image digest and provenance in every embedded variant;
+- approved encryption/KMS key policy and checksum manifest;
+- versioned retention/replication settings and exact-version verification;
+- upload-completion verification and an independent isolated restore test.
 
 **Required correction:** use timestamped immutable backup keys; do not mirror-delete the backup prefix. A versioned-snapshot design is acceptable only when every required object version has independently verified protected retention; the backup identity is explicitly denied overwrite, permanent-delete and delete-marker creation capabilities; and each accepted snapshot records exact object version IDs. Bucket versioning alone is not an immutable backup. Capture a consistent application-level snapshot from an explicitly mounted/verified source, record object version IDs and cryptographic checksums, verify encryption and the applicable KMS key policy, verify retention on the exact stored versions, and perform an isolated restore exercise against owner-approved RPO/RTO targets. The backup control set must include: complete backup-source inventory and snapshot consistency evidence; scoped dedicated workload identity; immutable image digest/provenance; deny controls for overwrite, delete-version and delete-marker creation; versioning/retention configuration and retention proof for exact object versions; encryption/KMS key and rotation/permission evidence; checksum manifest and integrity verification; isolated restore logs and post-restore integrity; preapproved RPO/RTO and pass/fail thresholds. Keep backup CronJobs suspended until all these controls pass qualified independent review.
 
-S3 Object Lock protects retained object versions. A simple DELETE can still create a delete marker that becomes the current version; AWS states that delete markers are not WORM-protected. Thus Object Lock does not make `--delete` safe.
+S3 Object Lock protects retained object versions, not a later delete marker. A simple DELETE can create a new delete marker that becomes the current version; delete markers are not WORM-protected. Thus Object Lock does not make a mirror-delete backup strategy safe. See [AWS S3 Object Lock](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html) and [AWS Object Lock/delete-marker considerations](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock-managing.html). NIST SP 1339 recommends integrating OT backups into change management, creating them regularly, testing them and reviewing them during recovery exercises: https://csrc.nist.gov/pubs/sp/1339/final.
 
 ## 7. Time and PQC claims
 

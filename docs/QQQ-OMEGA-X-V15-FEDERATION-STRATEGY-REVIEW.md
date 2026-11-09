@@ -43,4 +43,4 @@ The earlier timestamps and labels for federation remain USER-SUPPLIED / UNVERIFI
 - Separate-network primary-remote: https://istio.io/latest/docs/setup/install/multicluster/primary-remote_multi-network/
 - Multi-cluster prerequisites and trust: https://istio.io/latest/docs/setup/install/multicluster/before-you-begin/
 
-**Principle:** Verify each cluster. Establish trust. Federate one service at a time. Measure before failover. Approve before production.
+**Documentation version note (2026-11-09):** the Istio references below use `/latest/` and are mutable documentation pointers, not a fixed release citation. No deployed Istio release/version was confirmed in this review. They are for conceptual orientation only; do not use them as implementation instructions until an accountable platform owner selects the target release and the source links are pinned to that exact documentation version.

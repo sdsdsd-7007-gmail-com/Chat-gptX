@@ -212,7 +212,7 @@ Graphs must use dated data points; show missing periods as gaps; keep actuals, e
 
 ## 13. Catalogue validation evidence — 2026-11-02
 
-GitHub Actions workflow run **41455634755** (job **125311479101**) completed successfully on PR #16 merge-preview commit `a04982fd33c68c05cf40f70a7b3b8acd1ff0798c`, which included PR #16 head `f870b019c0fa7f46c9202d0f3a8adbff2ac4a07e` and base branch head `fed1fde79f29c531749873c109a5dc86800b8b6f`.
+**Historical evidence only (2026-11-02):** GitHub Actions workflow run **41455634755** (job **125311479101**) completed successfully on the then-current PR #16 merge-preview commit `a04982fd33c68c05cf40f70a7b3b8acd1ff0798c`, which included the then-PR #16 head `f870b019c0fa7f46c9202d0f3a8adbff2ac4a07e` and then-base head `fed1fde79f29c531749873c109a5dc86800b8b6f`. This run is not evidence for the current PR #16 head or the latest documentation-only changes.
 
 - Positive/negative contract tests: **8 passed, 0 failed**.
 - Catalogue validator: **PASS**, including 1,000 unique ordered records, 10 × 100 portfolio counts, domain and control totals, operating-level distribution, lifecycle stage counts, all six subproject routes, country federation routing through SP06, and approval/owner/priority/execution guardrails.

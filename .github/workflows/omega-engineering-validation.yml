@@ -9,6 +9,7 @@ on:
     branches:
       - feature/z-vision-qqq-integration-v1
       - feature/omega-x-v7-v10-assurance-hardening-v1
+      - feature/omega-x-v13-v15-assurance-v1
   workflow_dispatch:
 
 permissions:
