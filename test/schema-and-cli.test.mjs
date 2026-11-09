@@ -53,7 +53,7 @@ const wisdomDecisionSchema = JSON.parse(readFileSync(resolve(repoRoot, 'schemas/
 const evidenceLedgerSchema = JSON.parse(readFileSync(resolve(repoRoot, 'schemas/qqq-evidence-ledger.v1.schema.json'), 'utf8'));
 const independentReviewSchema = JSON.parse(readFileSync(resolve(repoRoot, 'schemas/qqq-independent-review.v1.schema.json'), 'utf8'));
 const trustedEvidenceManifestSchema = JSON.parse(readFileSync(resolve(repoRoot, 'schemas/qqq-trusted-evidence-manifest.v1.schema.json'), 'utf8'));
-const schemaContracts = [wisdomDecisionSchema, evidenceLedgerSchema, independentReviewSchema, trustedEvidenceManifestSchema];\nconst trustedEvidenceManifestSchema = JSON.parse(readFileSync(resolve(repoRoot, 'schemas/qqq-trusted-evidence-manifest.v1.schema.json'), 'utf8'));
+const schemaContracts = [wisdomDecisionSchema, evidenceLedgerSchema, independentReviewSchema, trustedEvidenceManifestSchema];
 
 test('QQQ wisdom, evidence ledger and independent review schemas are valid fail-closed JSON contracts', () => {
   for (const [name, contract, required] of [
@@ -80,15 +80,7 @@ test('trusted evidence manifest schema matches the exact PR #39 six-field array 
   }
 });
 
-test('trusted evidence manifest schema matches the exact PR #39 six-field array contract', () => {
-  assert.equal(trustedEvidenceManifestSchema.type, 'array');
-  assert.equal(trustedEvidenceManifestSchema.minItems, 1);
-  assert.equal(trustedEvidenceManifestSchema.items.additionalProperties, false);
-  for (const key of ['evidenceId','contentSha256','immutableVersionId','provenanceSha256','observedAt','expiresAt']) {
-    assert.ok(trustedEvidenceManifestSchema.items.required.includes(key));
-    assert.ok(Object.hasOwn(trustedEvidenceManifestSchema.items.properties, key));
-  }
-});
+
 
 test('all QQQ JSON Schemas compile against the official Draft 2020-12 meta-schema', () => {
   const ajv = new Ajv2020({ allErrors: true, strict: false });
