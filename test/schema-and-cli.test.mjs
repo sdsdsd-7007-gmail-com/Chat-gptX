@@ -73,6 +73,9 @@ test('QQQ wisdom, evidence ledger and independent review schemas are valid fail-
 test('trusted evidence manifest schema matches the exact PR #39 six-field array contract', () => {
   assert.equal(trustedEvidenceManifestSchema.type, 'array');
   assert.equal(trustedEvidenceManifestSchema.minItems, 1);
+  assert.equal(trustedEvidenceManifestSchema.maxItems, 1000);
+  assert.match(trustedEvidenceManifestSchema.items.properties.observedAt.pattern, /\\\\.\\\\d\\{3\\}Z/);
+  assert.match(trustedEvidenceManifestSchema.items.properties.expiresAt.pattern, /\\\\.\\\\d\\{3\\}Z/);
   assert.equal(trustedEvidenceManifestSchema.items.additionalProperties, false);
   for (const key of ['evidenceId','contentSha256','immutableVersionId','provenanceSha256','observedAt','expiresAt']) {
     assert.ok(trustedEvidenceManifestSchema.items.required.includes(key));
