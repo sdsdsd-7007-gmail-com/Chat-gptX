@@ -21,6 +21,16 @@ This repository contains a small, dependency-free foundation for validating tele
 - [QQQ Next-Cycle Steering Charter](docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md)
 - [Intelligence + Recommendation Engine Contract](docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md)
 
+## Auto-Learning & Source Refresh
+- [QQQ Auto-Learning & Source Refresh Protocol v1.0](docs/QQQ-AUTO-LEARNING-SOURCE-REFRESH-v1.md)
+
+## Cybersecurity & MROE Pilot
+- [QQQ–MROE Cybersecurity Learning Pilot v1.0](docs/QQQ-MROE-CYBERSECURITY-PILOT-v1.md)
+- [QQQ–MROE DevSecOps Hardening Blueprint v1.0](docs/QQQ-MROE-DEVSECOPS-HARDENING-v1.md)
+- [QQQ–MROE Autopilot Extension v1.0](docs/QQQ-MROE-AUTOPILOT-EXTENSION-v1.md)
+
+The cybersecurity pilot preserves the four supplied lesson durations (82 minutes total). ZTNA is an applied architecture case; DevSecOps is a separate design extension. The read-only assessment entry point is `runMroeCyberPilotCycle(input)` in `src/mroe-cyber-pilot-autopilot.mjs`, with contract tests in `test/mroe-cyber-pilot-autopilot.test.mjs`. Evidence references are membership-checked only; source authenticity and learner activity are not independently verified. Exact-commit workflow results, matrix-job test counts and review status are recorded in the active pull request and its linked GitHub Actions runs, rather than maintained as a branch-specific status in this long-lived README. CI success validates repository code and tests only; it does not establish live security controls, evidence authenticity, staging, deployment or operational acceptance. No production connection, deployment or operational approval is implied.
+
 ## Study & Knowledge Assimilation
 - [QQQ-Study & Knowledge Assimilation Core](docs/QQQ-STUDY-KNOWLEDGE-CORE.md)
 - [QQQ-ISP-JassimSultan-Leadership Project](docs/QQQ-ISP-JASSIMSULTAN-LEADERSHIP.md)
