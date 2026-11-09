@@ -24,8 +24,9 @@ This repository contains a small, dependency-free foundation for validating tele
 ## Cybersecurity & MROE Pilot
 - [QQQ–MROE Cybersecurity Learning Pilot v1.0](docs/QQQ-MROE-CYBERSECURITY-PILOT-v1.md)
 - [QQQ–MROE DevSecOps Hardening Blueprint v1.0](docs/QQQ-MROE-DEVSECOPS-HARDENING-v1.md)
+- [QQQ–MROE Autopilot Extension v1.0](docs/QQQ-MROE-AUTOPILOT-EXTENSION-v1.md)
 
-The cybersecurity pilot preserves the four supplied lesson durations (82 minutes total). ZTNA is an applied architecture case; DevSecOps is a separate design extension. These are design and learning documents only; no production connection, deployment or operational approval is implied.
+The cybersecurity pilot preserves the four supplied lesson durations (82 minutes total). ZTNA is an applied architecture case; DevSecOps is a separate design extension. The read-only assessment entry point is `runMroeCyberPilotCycle(input)` in `src/mroe-cyber-pilot-autopilot.mjs`, with contract tests in `test/mroe-cyber-pilot-autopilot.test.mjs`. Evidence references are membership-checked only; source authenticity and learner activity are not independently verified. No production connection, deployment or operational approval is implied.
 
 ## Study & Knowledge Assimilation
 - [QQQ-Study & Knowledge Assimilation Core](docs/QQQ-STUDY-KNOWLEDGE-CORE.md)
