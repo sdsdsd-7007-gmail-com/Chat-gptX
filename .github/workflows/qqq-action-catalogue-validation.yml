@@ -1,0 +1,85 @@
+name: QQQ Action Catalogue Validation
+
+on:
+  push:
+    branches:
+      - feature/omega-x-v13-v15-assurance-v1
+  pull_request:
+    branches:
+      - feature/omega-x-v7-v10-assurance-hardening-v1
+      - feature/omega-x-v13-v15-assurance-v1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: qqq-action-catalogue-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-catalogue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Record and verify checkout identity
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EXPECTED_SHA: ${{ github.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          [[ "$actual" == "$EXPECTED_SHA" ]] || {
+            echo "Checked-out SHA $actual differs from github.sha $EXPECTED_SHA" >&2
+            exit 1
+          }
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            [[ -n "$PR_BASE_SHA" && -n "$PR_HEAD_SHA" ]]
+            mapfile -t parents < <(git cat-file -p "$actual" | awk '$1 == "parent" { print $2 }')
+            [[ "${#parents[@]}" -eq 2 ]]
+            [[ "${parents[1]}" == "$PR_HEAD_SHA" ]]
+            parent_pages="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" | jq -s '.')"
+            parent_matches="$(jq -c --arg ref "$PR_BASE_REF" --arg sha "$PR_BASE_SHA" --arg repo "$GITHUB_REPOSITORY" '[.[][] | select(.head.ref == $ref and .head.sha == $sha and .base.repo.full_name == $repo)]' <<<"$parent_pages")"
+            parent_count="$(jq 'length' <<<"$parent_matches")"
+            if [[ "$parent_count" -gt 1 ]]; then
+              echo "::error::More than one open parent PR matches the child PR base ref and SHA" >&2
+              exit 1
+            elif [[ "$parent_count" -eq 1 ]]; then
+              expected_base_parent="$(jq -r '.[0].merge_commit_sha // empty' <<<"$parent_matches")"
+              [[ -n "$expected_base_parent" ]] || { echo "::error::Parent PR has no current merge preview SHA" >&2; exit 1; }
+              printf 'parent_pr_number=%s\nparent_pr_merge_preview=%s\n' "$(jq -r '.[0].number' <<<"$parent_matches")" "$expected_base_parent"
+            else
+              expected_base_parent="$PR_BASE_SHA"
+              printf 'parent_pr=none\nexpected_base_parent=%s\n' "$expected_base_parent"
+            fi
+            if [[ "${parents[0]}" != "$expected_base_parent" ]]; then
+              echo "::error::Merge-preview base parent ${parents[0]} does not equal current parent-PR merge preview/base SHA $expected_base_parent" >&2
+              exit 1
+            fi
+            printf 'checkout_kind=merge-preview\ncheckout_sha=%s\nmerge_parent_0=%s\nmerge_parent_1=%s\npr_base_sha=%s\npr_head_sha=%s\n' "$actual" "${parents[0]}" "${parents[1]}" "$PR_BASE_SHA" "$PR_HEAD_SHA"
+          else
+            printf 'checkout_kind=event-source\ncheckout_sha=%s\nevent=%s\n' "$actual" "$EVENT_NAME"
+          fi
+
+      - name: Run positive and negative catalogue contract tests
+        run: python3 -m unittest discover -s tests -p 'test_qqq_action_catalogue.py' -v
+
+      - name: Validate action catalogue structure and governance states
+        run: python3 scripts/validate_qqq_action_catalogue.py
+
+      - name: Run NIST agent identity matrix positive and negative contract tests
+        run: python3 -m unittest discover -s tests -p 'test_qqq_agent_identity_matrix.py' -v
+
+      - name: Validate NIST tenet coverage and design-only states
+        run: python3 scripts/validate_qqq_agent_identity_matrix.py

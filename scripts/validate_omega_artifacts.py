@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
+import shlex
+import subprocess
 import sys
 
 import yaml
@@ -104,6 +106,209 @@ def validate_manifests() -> None:
     print("Kubernetes YAML invariants: PASS (templates are intentionally non-deployable placeholders)")
 
 
+
+def _iter_yaml_strings(value):
+    """Yield scalar strings from parsed YAML, including workflow run/command blocks."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _iter_yaml_strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _iter_yaml_strings(item)
+
+
+DELETE_OPTION = "-" * 2 + "delete"
+
+
+def _contains_unsafe_backup_mirror_command(text: str) -> bool:
+    """Detect direct AWS S3 sync commands carrying the destructive delete option.
+
+    Shell tokenization preserves quoted global-option values and does not split
+    command separators that occur inside quotes. This remains a repository-local
+    static guard: it cannot resolve arbitrary shell expansion or indirect command
+    construction, and it does not inspect remote images, live workloads or IAM.
+    """
+    global_options_with_values = {
+        "--ca-bundle",
+        "--cli-binary-format",
+        "--cli-connect-timeout",
+        "--cli-input-json",
+        "--cli-input-yaml",
+        "--cli-read-timeout",
+        "--color",
+        "--endpoint-url",
+        "--output",
+        "--profile",
+        "--query",
+        "--region",
+    }
+    normalized = re.sub(r"\\\r?\n[ \t]*", " ", text)
+
+    for line in normalized.splitlines():
+        lexer = shlex.shlex(line, posix=True, punctuation_chars=";&|")
+        lexer.whitespace_split = True
+        lexer.commenters = "#"
+        try:
+            tokens = list(lexer)
+        except ValueError:
+            # Malformed shell quoting must not make a suspicious command invisible.
+            if re.search(r"\baws\b", line, re.IGNORECASE) and re.search(
+                r"(?<![\w-])--delete\b", line, re.IGNORECASE
+            ):
+                return True
+            continue
+
+        command_tokens = []
+        segments = []
+        for token in tokens + [";"]:
+            if token and all(char in ";&|" for char in token):
+                segments.append(command_tokens)
+                command_tokens = []
+            else:
+                command_tokens.append(token)
+
+        for command in segments:
+            for index, token in enumerate(command):
+                if token.casefold() != "aws":
+                    continue
+
+                cursor = index + 1
+                while cursor < len(command) and command[cursor].startswith("--"):
+                    option = command[cursor].casefold()
+                    cursor += 1
+                    if "=" in option:
+                        continue
+                    # Required-value global options consume their value even when
+                    # it resembles a command token (for example --profile s3).
+                    if option in global_options_with_values:
+                        if cursor < len(command):
+                            cursor += 1
+                    # For less common/optional flags, consume an ordinary value
+                    # but preserve the actual "s3 sync" command boundary.
+                    elif (
+                        cursor < len(command)
+                        and not command[cursor].startswith("--")
+                        and not (
+                            command[cursor].casefold() == "s3"
+                            and cursor + 1 < len(command)
+                            and command[cursor + 1].casefold() == "sync"
+                        )
+                    ):
+                        cursor += 1
+
+                if [part.casefold() for part in command[cursor:cursor + 2]] != ["s3", "sync"]:
+                    continue
+                has_delete = any(
+                    part.casefold().split("=", 1)[0] == DELETE_OPTION
+                    for part in command[cursor + 2:]
+                )
+                if has_delete:
+                    return True
+
+    return False
+
+EXECUTABLE_SUFFIXES = frozenset({
+    ".sh", ".bash", ".zsh", ".ps1", ".bat", ".cmd",
+    ".py", ".rb", ".pl", ".php", ".js", ".mjs", ".cjs", ".ts",
+    ".go", ".rs", ".java", ".jar", ".class",
+    ".yaml", ".yml", ".json", ".tf", ".toml", ".ini", ".conf",
+    ".properties", ".env", ".sql", ".gradle", ".xml",
+})
+EXECUTABLE_NAMES = frozenset({"Dockerfile", "Makefile", "Procfile"})
+
+
+def _is_backup_scan_candidate(relative: Path, mode: str = "100644") -> bool:
+    """Keep test and docs subdirectories in scope; skip only Markdown."""
+    if relative.suffix.lower() == ".md":
+        return False
+    return (
+        mode in {"100755", "120000"}
+        or relative.suffix.lower() in EXECUTABLE_SUFFIXES
+        or relative.name in EXECUTABLE_NAMES
+    )
+
+
+def validate_backup_mirror_delete_gate() -> None:
+    """Fail CI if a tracked executable/configuration path reintroduces unsafe mirroring."""
+    listing = subprocess.run(
+        ["git", "ls-files", "-z"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    check(listing.returncode == 0, "cannot establish tracked-file inventory for backup safety scan")
+
+    candidates = []
+    for raw_path in listing.stdout.split("\0"):
+        if not raw_path:
+            continue
+        relative = Path(raw_path)
+        if _is_backup_scan_candidate(relative):
+            candidates.append(relative)
+
+    check(bool(candidates), "no tracked executable/configuration paths found for backup safety scan")
+
+    # Prove the detector catches unsafe commands, including global AWS options
+    # and quoted option values, before scanning real files.
+    synthetic_unsafe = "aws s3 sync /source s3://destination " + DELETE_OPTION
+    check(
+        _contains_unsafe_backup_mirror_command(synthetic_unsafe),
+        "negative fixture failed: the backup safety detector did not reject the unsafe mirror command",
+    )
+    profile_fixture = "aws --profile 'fixture profile' s3 sync /source s3://destination " + DELETE_OPTION
+    check(
+        _contains_unsafe_backup_mirror_command(profile_fixture),
+        "negative fixture failed: the detector missed --profile before s3 sync",
+    )
+    query_fixture = "aws --query 'items[?name==a;b]' --profile 'fixture profile' s3 sync /source s3://destination " + DELETE_OPTION
+    check(
+        _contains_unsafe_backup_mirror_command(query_fixture),
+        "negative fixture failed: quoted global-option values or separators hid the unsafe command",
+    )
+    check(
+        not _contains_unsafe_backup_mirror_command("aws --profile 'fixture profile' s3 sync /source s3://destination"),
+        "positive fixture failed: a safe profiled sync command was rejected",
+    )
+    check(
+        not _contains_unsafe_backup_mirror_command("aws --profile 'fixture profile' ec2 describe-instances " + DELETE_OPTION),
+        "positive fixture failed: an unrelated AWS command was rejected",
+    )
+
+    violations = []
+    for relative in candidates:
+        absolute = ROOT / relative
+        try:
+            source = absolute.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+
+        probes = [source]
+        if relative.suffix.lower() in {".yaml", ".yml"}:
+            try:
+                parsed = list(yaml.safe_load_all(source))
+                probes.extend(_iter_yaml_strings(parsed))
+            except yaml.YAMLError:
+                # The raw-file scan still applies; malformed YAML is handled by its own validators.
+                pass
+
+        if any(_contains_unsafe_backup_mirror_command(probe) for probe in probes):
+            violations.append(relative.as_posix())
+
+    check(
+        not violations,
+        "unsafe backup mirror command found in tracked executable/configuration path(s): "
+        + ", ".join(sorted(set(violations))),
+    )
+    print(
+        "Backup safety CI gate: PASS "
+        f"({len(candidates)} tracked executable/configuration paths scanned; "
+        "unsafe-command negative fixture rejected)"
+    )
+
+
 def validate_sql() -> None:
     baseline_sql = (ROOT / "db" / "migrations" / "0001_omega_core.sql").read_text(encoding="utf-8")
     security_sql = (ROOT / "db" / "migrations" / "0002_authenticated_tenant_binding.sql").read_text(encoding="utf-8")
@@ -156,6 +361,7 @@ def validate_sql() -> None:
 if __name__ == "__main__":
     try:
         validate_manifests()
+        validate_backup_mirror_delete_gate()
         validate_sql()
     except Exception as exc:  # fail CI with the exact invariant
         print(f"OMEGA ARTIFACT VALIDATION FAILED: {exc}", file=sys.stderr)

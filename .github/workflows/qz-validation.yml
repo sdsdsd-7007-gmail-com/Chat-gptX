@@ -4,12 +4,13 @@ on:
   push:
     branches: [main, 'feature/**']
   pull_request:
-    branches: [main]
+    branches: [main, 'feature/omega-x-v7-v10-assurance-hardening-v1']
     types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: qz-validation-${{ github.ref }}
@@ -28,6 +29,53 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Record and verify checkout identity
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EXPECTED_SHA: ${{ github.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          [[ "$actual" == "$EXPECTED_SHA" ]] || {
+            echo "Checked-out SHA $actual differs from github.sha $EXPECTED_SHA" >&2
+            exit 1
+          }
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            [[ -n "$PR_BASE_SHA" && -n "$PR_HEAD_SHA" ]]
+            mapfile -t parents < <(git cat-file -p "$actual" | awk '$1 == "parent" { print $2 }')
+            [[ "${#parents[@]}" -eq 2 ]]
+            [[ "${parents[1]}" == "$PR_HEAD_SHA" ]]
+            parent_pages="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" | jq -s '.')"
+            parent_matches="$(jq -c --arg ref "$PR_BASE_REF" --arg sha "$PR_BASE_SHA" --arg repo "$GITHUB_REPOSITORY" '[.[][] | select(.head.ref == $ref and .head.sha == $sha and .base.repo.full_name == $repo)]' <<<"$parent_pages")"
+            parent_count="$(jq 'length' <<<"$parent_matches")"
+            if [[ "$parent_count" -gt 1 ]]; then
+              echo "::error::More than one open parent PR matches the child PR base ref and SHA" >&2
+              exit 1
+            elif [[ "$parent_count" -eq 1 ]]; then
+              expected_base_parent="$(jq -r '.[0].merge_commit_sha // empty' <<<"$parent_matches")"
+              [[ -n "$expected_base_parent" ]] || {
+                echo "::error::The matching parent PR has no current merge preview SHA" >&2
+                exit 1
+              }
+              printf 'parent_pr_number=%s\nparent_pr_merge_preview=%s\n' "$(jq -r '.[0].number' <<<"$parent_matches")" "$expected_base_parent"
+            else
+              expected_base_parent="$PR_BASE_SHA"
+              printf 'parent_pr=none\nexpected_base_parent=%s\n' "$expected_base_parent"
+            fi
+            if [[ "${parents[0]}" != "$expected_base_parent" ]]; then
+              echo "::error::Merge-preview base parent ${parents[0]} does not equal the current base branch/parent-PR merge preview $expected_base_parent" >&2
+              exit 1
+            fi
+            printf 'checkout_kind=merge-preview\ncheckout_sha=%s\nmerge_parent_0=%s\nmerge_parent_1=%s\npr_base_sha=%s\npr_head_sha=%s\n' "$actual" "${parents[0]}" "${parents[1]}" "$PR_BASE_SHA" "$PR_HEAD_SHA"
+          else
+            printf 'checkout_kind=event-source\ncheckout_sha=%s\nevent=%s\n' "$actual" "$EVENT_NAME"
+          fi
       - name: Set up Node.js 24 LTS
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -35,3 +83,94 @@ jobs:
           package-manager-cache: false
       - name: Run validation tests
         run: node --test
+
+  omega-pr-merge-validation:
+    if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'feature/omega-x-v7-v10-assurance-hardening-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_USER: omega_ci
+          POSTGRES_PASSWORD: omega_ci_password
+          POSTGRES_DB: omega_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U omega_ci -d omega_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Record and verify stacked merge-preview identity
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EXPECTED_SHA: ${{ github.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          [[ "$actual" == "$EXPECTED_SHA" ]]
+          [[ -n "$PR_BASE_SHA" && -n "$PR_HEAD_SHA" && -n "$PR_BASE_REF" ]]
+          mapfile -t parents < <(git cat-file -p "$actual" | awk '$1 == "parent" { print $2 }')
+          [[ "${#parents[@]}" -eq 2 ]]
+          [[ "${parents[1]}" == "$PR_HEAD_SHA" ]]
+          parent_pages="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" | jq -s '.')"
+          parent_matches="$(jq -c --arg ref "$PR_BASE_REF" --arg sha "$PR_BASE_SHA" --arg repo "$GITHUB_REPOSITORY" '[.[][] | select(.head.ref == $ref and .head.sha == $sha and .base.repo.full_name == $repo)]' <<<"$parent_pages")"
+          parent_count="$(jq 'length' <<<"$parent_matches")"
+          if [[ "$parent_count" -gt 1 ]]; then
+            echo "::error::More than one open parent PR matches the child PR base ref and SHA" >&2
+            exit 1
+          elif [[ "$parent_count" -eq 1 ]]; then
+            expected_base_parent="$(jq -r '.[0].merge_commit_sha // empty' <<<"$parent_matches")"
+            [[ -n "$expected_base_parent" ]]
+            printf 'parent_pr_number=%s\nparent_pr_merge_preview=%s\n' "$(jq -r '.[0].number' <<<"$parent_matches")" "$expected_base_parent"
+          else
+            expected_base_parent="$PR_BASE_SHA"
+            printf 'parent_pr=none\nexpected_base_parent=%s\n' "$expected_base_parent"
+          fi
+          [[ "${parents[0]}" == "$expected_base_parent" ]]
+          printf 'checkout_sha=%s\nmerge_parent_0=%s\nmerge_parent_1=%s\npr_base_sha=%s\npr_head_sha=%s\n' "$actual" "${parents[0]}" "${parents[1]}" "$PR_BASE_SHA" "$PR_HEAD_SHA"
+      - name: Install YAML validator dependency
+        run: python -m pip install --disable-pip-version-check PyYAML==6.0.2
+      - name: Run backup safety positive and negative tests
+        run: python -m unittest discover -s tests -p 'test_omega_backup_safety.py' -v
+      - name: Validate Kubernetes templates, SQL invariants and backup source scan
+        run: python scripts/validate_omega_artifacts.py
+      - name: Run QQQ action catalogue contract tests
+        run: python3 -m unittest discover -s tests -p 'test_qqq_action_catalogue.py' -v
+      - name: Validate QQQ action catalogue
+        run: python3 scripts/validate_qqq_action_catalogue.py
+      - name: Run QQQ agent identity matrix contract tests
+        run: python3 -m unittest discover -s tests -p 'test_qqq_agent_identity_matrix.py' -v
+      - name: Validate QQQ agent identity matrix
+        run: python3 scripts/validate_qqq_agent_identity_matrix.py
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Apply migration to disposable PostgreSQL 18.6 CI database
+        env:
+          PGPASSWORD: omega_ci_password
+        run: psql --host 127.0.0.1 --username omega_ci --dbname omega_test --set ON_ERROR_STOP=1 --file db/migrations/0001_omega_core.sql
+      - name: Run baseline database smoke tests
+        env:
+          PGPASSWORD: omega_ci_password
+        run: psql --host 127.0.0.1 --username omega_ci --dbname omega_test --set ON_ERROR_STOP=1 --file db/tests/0001_omega_core_smoke.sql
+      - name: Apply authenticated tenant-binding hardening migration
+        env:
+          PGPASSWORD: omega_ci_password
+        run: psql --host 127.0.0.1 --username omega_ci --dbname omega_test --set ON_ERROR_STOP=1 --file db/migrations/0002_authenticated_tenant_binding.sql
+      - name: Test tenant binding and append-only audit controls
+        env:
+          PGPASSWORD: omega_ci_password
+        run: psql --host 127.0.0.1 --username omega_ci --dbname omega_test --set ON_ERROR_STOP=1 --file db/tests/0002_authenticated_tenant_binding_smoke.sql
