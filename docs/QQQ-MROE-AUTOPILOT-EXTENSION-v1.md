@@ -190,7 +190,7 @@ These are metric definitions to implement and measure. No live telemetry or cont
 | Four-module pilot specification | DESIGNED |
 | DevSecOps hardening blueprint | DESIGNED |
 | Deterministic MROE cyber assessment module | IMPLEMENTED on feature branch |
-| Unit tests for assessment module | IMPLEMENTED; follow-up code/test head `374ff6869afc50df8b8d0728c3eb5dfe1e3d0e26` passed 62/62 on ubuntu-24.04 and ubuntu-26.04 (run `42597078309`) |
+| Unit tests for assessment module | IMPLEMENTED; current evidence-validation head `d3f9beed6c9a312cb11d91944449523c0c65a482` passed 65/65 on ubuntu-24.04 and ubuntu-26.04 (push run `42598034529`; PR run `42598042216`) |
 | External source/evidence adapters | NOT IMPLEMENTED |
 | Live monitoring / scheduler | NOT CONNECTED |
 | Identity provider / short-lived agent identity | NOT CONNECTED |

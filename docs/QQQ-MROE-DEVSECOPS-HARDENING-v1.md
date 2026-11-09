@@ -176,6 +176,7 @@ Stop and keep the workflow on HOLD if the repository, workflow trust boundary, s
 | Isolated test environment | NOT PROVISIONED |
 | Historical baseline head `1ebc22fb88d9c1e2b3da355e5cd9ef3bfa7fe452` | PASS — push run `42592308765` and PR run `42592315681`; both ran 59/59 tests on ubuntu-24.04 and ubuntu-26.04 |
 | Code/test follow-up head `374ff6869afc50df8b8d0728c3eb5dfe1e3d0e26` | PASS — PR run `42597078309`; 62/62 tests on each Ubuntu matrix job |
+| Current evidence-validation head `d3f9beed6c9a312cb11d91944449523c0c65a482` | PASS — push run `42598034529` and PR run `42598042216`; 65/65 tests on each Ubuntu matrix job |
 | Staging test / DAST execution | NOT RUN |
 | Independent human security review | NOT RECORDED |
 | Production deployment | HOLD |
