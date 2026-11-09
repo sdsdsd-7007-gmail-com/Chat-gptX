@@ -295,7 +295,7 @@ test('accepts UTC timestamps with fractional seconds', () => {
 });
 
 test('rejects impossible calendar dates instead of accepting Date.parse normalization', () => {
-  const ledger = makeLedger({ created_at: '2026-02-30T00:00:00Z' });
+  const ledger = makeLedger({ sources: [\n    makeSource('SRC-1', 'ORIGIN-A', { retrieved_at: '2026-02-30T00:00:00Z' }),\n    makeSource('SRC-2', 'ORIGIN-B')\n  ] });
   const result = validateEvidenceLedger(ledger);
   assert.equal(result.valid, false);
   assert.ok(result.errors.some(error => error.includes('valid UTC ISO-8601 timestamp')));
