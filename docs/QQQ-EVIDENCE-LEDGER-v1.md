@@ -2,7 +2,7 @@
 
 **Parent:** QQQ Intelligence / QQQ OMNI-WISDOM / SP03-SP04  
 **Integration:** cross-cutting evidence service contract; compatible by reference with QQQ trusted-execution evidence manifests  
-**Status:** offline validator and hash-linked snapshot prototype  
+**Status:** offline validator, hash-linked snapshot, and downstream manifest-builder contract prototype  
 **Release posture:** non-production; no persistent or immutable storage is configured
 
 ## 1. Purpose
@@ -50,10 +50,10 @@ An optional externally supplied expectedHeadHash allows a caller to compare the 
 
 - `schemas/qqq-evidence-ledger.v1.schema.json`
 - `src/qqq-evidence-ledger.mjs`
-- `test/qqq-evidence-ledger.test.mjs`
+- `test/qqq-evidence-ledger.test.mjs`\n- `src/qqq-wisdom-evidence-manifest.mjs` — builds the PR #39 six-field manifest only when an external head anchor, byte-verified immutable captures, exact-version Compliance retention, trusted time and external reviewer verification are supplied.\n- `schemas/qqq-trusted-evidence-manifest.v1.schema.json`\n- `test/qqq-wisdom-evidence-manifest.test.mjs`
 
 ## 6. Acceptance and limitations
 
-The local contract tests use synthetic records only. The validator does not fetch sources, inspect external URLs, calculate whether a source's content hash matches a real artifact, authenticate reviewers, write to a database, sign records, establish trusted time, provide tamper-proof retention, authorize decisions or execute actions.
+The local contract tests use synthetic records only. The ledger validator itself does not fetch sources, inspect external URLs, authenticate reviewers, write to a database, sign records, establish trusted time, provide tamper-proof retention, authorize decisions or execute actions. The separate manifest-builder prototype can recompute content digests from bytes returned by an injected immutable-capture adapter and verify its declared exact-version retention, but its CI adapters are synthetic and do not establish that real storage, trusted time or reviewer identity services are deployed.
 
-The next integration step is to bind these evidence IDs and the ledger snapshot digest into the existing QQQ trusted-execution evidence manifest when that separate trust stack is integrated and independently verified. Do not create a second approval verifier or second WORM execution ledger.
+The next integration step is to connect the manifest builder to the actual authorized immutable evidence store and the composed QQQ trusted-execution/SIN v1.8 trust stack, then run isolated staging acceptance. Do not create a second approval verifier or second WORM execution ledger.
