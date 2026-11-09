@@ -107,15 +107,22 @@ PR #41's structural review validator still does not authenticate principals. The
 | Evidence ledger schema and validator | exact-head tests and review | added in PR #41 branch; CI must be checked on latest head |
 | Decision record | schema and validator tests | added in PR #41 branch |
 | Independent review record | schema and validator tests plus real human-review process | added structurally; actual independent human review not performed |
-| Offline manifest construction | byte digest + provenance digest + exact-version adapter contract + schema/tests | IMPLEMENTED IN PR #41 BRANCH; SYNTHETIC TESTS ONLY |\n| Live immutable evidence store | authorized Object Lock capture/read/retention adapters and independent verification | NOT CONFIGURED / NOT VERIFIED |
+| Offline manifest construction | byte digest + provenance digest + exact-version adapter contract + schema/tests | IMPLEMENTED IN PR #41 BRANCH; SYNTHETIC TESTS ONLY |
+| Live immutable evidence store | authorized Object Lock capture/read/retention adapters and independent verification | NOT CONFIGURED / NOT VERIFIED |
 | Reviewer identity and independence | external identity-verifier contract is required by the adapter | INTERFACE IMPLEMENTED; REAL IDENTITY PROVIDER NOT CONFIGURED / NOT VERIFIED |
 | Signed approval | PR #39 + shared SIN v1.8 stack, final composed head | separate open PR / not integrated |
 | Staging adapter drills | target idempotency, tenant/environment enforcement, fencing, replay, recovery | NOT VERIFIED |
 | Production acceptance | independent security review, owner approval, operational evidence | HOLD |
 
-## 7. Offline adapter contract and test boundary\n\n`src/qqq-wisdom-evidence-manifest.mjs` exports `buildTrustedEvidenceManifest`. It accepts the ledger and external head anchor, decision record, independent-review record, and injected `artifactStore`, `trustedClock`, `identityVerifier`, and bounded `validityPolicy` adapters. The output is the exact six-field manifest array accepted by PR #39 (`evidenceId`, `contentSha256`, `immutableVersionId`, `provenanceSha256`, `observedAt`, `expiresAt`), plus a deterministic digest and non-authorizing status metadata. A JSON Schema is provided at `schemas/qqq-trusted-evidence-manifest.v1.schema.json`.\n\nThe output is constrained to PR #39's 1–1,000 item limit and exact UTC millisecond timestamp form (`YYYY-MM-DDTHH:mm:ss.sssZ`); the builder normalizes the trusted observation time to milliseconds before emitting it. PR #39's normalizer revalidates these items and computes the canonical manifest digest independently. The two branches are still separate, so this is a verified static contract match, not a composed runtime integration.
+## 7. Offline adapter contract and test boundary
 
-The offline tests use synthetic bytes and fake adapters. They prove only the adapter's fail-closed contract behavior. They do not prove that an actual Object Lock object, external head anchor, trusted clock, identity provider, or retention policy exists. The builder does not call PR #39, request approval, dispatch a target, or execute an action. PR #39 separately revalidates the manifest and all tenant/environment/policy bindings.\n\n## 8. Prohibited inferences
+`src/qqq-wisdom-evidence-manifest.mjs` exports `buildTrustedEvidenceManifest`. It accepts the ledger and external head anchor, decision record, independent-review record, and injected `artifactStore`, `trustedClock`, `identityVerifier`, and bounded `validityPolicy` adapters. The output is the exact six-field manifest array accepted by PR #39 (`evidenceId`, `contentSha256`, `immutableVersionId`, `provenanceSha256`, `observedAt`, `expiresAt`), plus a deterministic digest and non-authorizing status metadata. A JSON Schema is provided at `schemas/qqq-trusted-evidence-manifest.v1.schema.json`.
+
+The output is constrained to PR #39's 1–1,000 item limit and exact UTC millisecond timestamp form (`YYYY-MM-DDTHH:mm:ss.sssZ`); the builder normalizes the trusted observation time to milliseconds before emitting it. PR #39's normalizer revalidates these items and computes the canonical manifest digest independently. The two branches are still separate, so this is a verified static contract match, not a composed runtime integration.
+
+The offline tests use synthetic bytes and fake adapters. They prove only the adapter's fail-closed contract behavior. They do not prove that an actual Object Lock object, external head anchor, trusted clock, identity provider, or retention policy exists. The builder does not call PR #39, request approval, dispatch a target, or execute an action. PR #39 separately revalidates the manifest and all tenant/environment/policy bindings.
+
+## 8. Prohibited inferences
 
 A valid JSON record is not proof of true source content. A hash chain is not immutable storage. A reviewer reference is not verified reviewer identity. A passing local test is not a staging drill. A valid decision record is not authorization. An accepted approval is not proof that the target action completed. A completed CI run is not production approval.
 
