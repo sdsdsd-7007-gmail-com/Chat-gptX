@@ -32,12 +32,14 @@ The intelligence layer must not grant itself privileges, approve its own high-im
 Minimum fields: `task_id`, `parent_task_id`, `requester_id`, `agent_workload_id`, `purpose`, `scope`, `environment`, `policy_version`, `created_at`, `deadline`, `budget`, `data_classification`, `allowed_tools`, `approval_requirement`, `idempotency_key`, `status`.
 
 ### 3.2 Evidence record
-Minimum fields: `evidence_id`, `claim_id`, `source_uri`, `source_owner`, `retrieved_at`, `published_at`, `observation_period`, `source_revision_or_hash`, `quoted_or_extracted_span`, `transformation`, `freshness_status`, `confidence`, `permission_basis`, `reviewer`.
+Minimum fields: `evidence_id`, `claim_id`, `source_uri`, `source_owner`, `retrieved_at`, `published_at`, `observation_period`, `source_revision_or_hash`, `quoted_or_extracted_span`, `transformation`, `lifecycle_status`, `evidence_status`, `freshness_status`, `confidence`, `permission_basis`, `reviewer` and `review_disposition`. These state axes are independent: lifecycle describes whether the record is proposed/active/retired; evidence status describes support/verification; freshness describes temporal validity; review status describes human disposition. Unknown remains explicit.
 
 Never fill missing source fields with invented values. If a public source does not expose a revision/hash or publication time, record that limitation explicitly.
 
 ### 3.3 Recommendation record
-Minimum fields: `recommendation_id`, `decision_owner`, `options`, `supporting_evidence_ids`, `assumptions`, `expected_benefit`, `effort`, `risk`, `reversibility`, `confidence`, `affected_systems`, `proposed_action_hash`, `approval_state`, `expiry`, `success_criteria`, `rollback_plan`.
+Minimum fields: `recommendation_id`, `decision_owner`, `options`, `supporting_evidence_ids` with source revisions/digests, `assumptions`, `expected_benefit`, `effort`, `risk`, `reversibility`, `confidence`, `affected_systems`, `proposed_action_hash`, `approval_state`, `approval_record_ref`, `expiry`, `success_criteria` and `rollback_plan`.
+
+A separate immutable approval record must bind the exact action digest, action, target/resource, tenant, environment, audience, delegated scope, policy revision, evidence IDs and revisions/digests, approver issuer/subject and role, signature/key identifier and algorithm, trusted approval time, issue/expiry, revocation status/version, approval ID and replay/nonce reference. An action hash proves content integrity only; it does not authenticate the approver or establish authority. Caller-supplied approval JSON, PR text or model output is never a trusted approval source. Revalidate the full record at each privileged action invocation.
 
 ### 3.4 Telemetry event
 Minimum fields: `event_id`, `trace_id`, `span_id`, `task_id`, `module_id`, `run_id`, `commit_sha`, `config_version`, `event_time`, `observed_at`, `event_type`, `status`, `duration_ms`, `input_size`, `output_size`, `cost_units`, `error_class`, `source_freshness`, `evidence_quality`.
@@ -53,6 +55,10 @@ Avoid secrets, credentials, raw sensitive user content and unnecessary personal 
 5. Use explicit state transitions: `PROPOSED → VALIDATED → REVIEW_REQUIRED → APPROVED → EXECUTION_PENDING → EXECUTED_ACKNOWLEDGED → POSTCONDITION_VERIFIED`. A timeout, lost response or interrupted connection after dispatch must enter `EXECUTION_UNKNOWN` or `PARTIALLY_EXECUTED`, never an assumed failure or success. Both states require `RECONCILIATION_REQUIRED` before any retry. Terminal or hold states include `REJECTED / EXPIRED / REVOKED / DENIED / QUARANTINED / ROLLED_BACK`.
 6. A successful CI run is valid only for its checked commit and environment. Do not transfer a pass label to a different head without new evidence.
 7. Every automated task has timeout, retry ceiling, cost/tool budget, cancellation path and escalation behavior.
+
+### 4.1 Ambiguous and partial write outcomes
+
+If a provider times out, loses a connection or returns an ambiguous acknowledgement after dispatch, record `EXECUTION_UNKNOWN` or `PARTIALLY_EXECUTED`, preserve the exact request digest, idempotency key, provider correlation/transaction reference, approval record and timestamps, and stop automatic retries. Reconcile against authoritative provider state using the same scoped identity and idempotency key. Retry only when the provider establishes that no effect occurred and its idempotency contract makes reuse safe; if an effect occurred, verify the postcondition; if partial, use an owner-approved compensation/rollback procedure; if still unknown, quarantine and escalate. Never infer failure from a client timeout or blindly repeat a write.
 
 ## 5. Connector integration pattern
 

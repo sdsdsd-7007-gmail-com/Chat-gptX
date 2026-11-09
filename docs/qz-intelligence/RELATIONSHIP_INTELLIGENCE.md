@@ -29,7 +29,7 @@ Measured outcome → reforecast and review → next cycle
 This is a candidate relationship map, not verified causal estimates. Populate with authorized data before drawing conclusions.
 
 ## Synchronization event contract
-Every event should contain: project_id, run_id, version, country_scope, factor_scope, source_references, observation_period, retrieved_at, freshness_status, evidence_status, findings, uncertainty, dependencies, recommendations, KPI references, owner, review_status and next_review. Required fields must be enforced by a versioned schema and CI.
+The relationship payload is nested inside the shared canonical event envelope in `TARGET_ARCHITECTURE_AND_INTEGRATION_MAP.md`; it is not a competing event schema. The outer envelope must include `event_id`, `schema_version`, producer/workload identity, `project_id`, `run_id`, `parent_record_id`, `source_id`, `source_revision_or_hash`, `content_digest`, `event_time`, `observed_at`, `retrieved_at`, `idempotency_key`, `permission_state`/`permission_basis`, `reconciliation_checkpoint_id`, and lifecycle/evidence/freshness/review states. The relationship-specific payload carries `country_scope`, `factor_scope`, typed relationships/findings, supporting `evidence_ids`, observation period, uncertainty, dependencies, recommendations, KPI references, owner and next review. Required fields, enum values, digest construction and compatibility rules must be enforced by a versioned schema and CI. Missing source revisions or permission metadata remain explicitly unavailable/unknown; they are never inferred.
 
 ## Reconciliation policy
 1. Preserve original findings and source lineage.
@@ -38,8 +38,8 @@ Every event should contain: project_id, run_id, version, country_scope, factor_s
 4. If conflict remains, preserve both findings with an unresolved-conflict status.
 5. Escalate material conflicts to a named reviewer.
 6. Never average conflicting estimates without a defensible method.
-7. Publish only reconciled views with lineage to source records.
-8. Invalidate dependent recommendations when material inputs change.
+7. A reconciled/canonical view may be published only after conflict resolution and lineage validation. A separate diagnostic view may expose a conflict for triage only when it is explicitly marked `BLOCKED_CONFLICT`, preserves both source records, and cannot be consumed as a verified/canonical value.
+8. `BLOCKED_CONFLICT` records must be excluded from accepted KPIs, forecasts, model promotion and recommendations; no downstream write/action may proceed from an unresolved conflict.
 9. Keep audit history and a previous validated version.
 10. Never copy permissions from a more privileged project during synchronization.
 

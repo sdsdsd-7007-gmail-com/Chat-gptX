@@ -46,10 +46,13 @@ Each row is a proposed project family, not proof of a running service. Assign an
 12. Performance & Resource — latency, cost, error, quality and workload.
 
 ## Required output contract
-Record project_id, run_id, version, scope, sources, observation_period, evidence_status, freshness_status, method, assumptions, findings, uncertainty, counterevidence, dependencies, recommendations, KPI references, owner, review_status and next_review.
+At run level record `project_id`, `run_id`, `version`, `scope`, `observation_period`, `method`, `assumptions`, `counterevidence`, `dependencies`, `recommendations`, KPI references, owner and `next_review`.
+
+Each material finding must be an addressable claim record with `claim_id`, `finding`, `evidence_ids[]`, `uncertainty`, `counterevidence_ids[]`, `lifecycle_status`, `evidence_status`, `freshness_status` and `review_status`. Each referenced evidence record must carry `evidence_id`, `source_uri`, source owner, publication and retrieval times (or explicit unavailable markers), observation period, source revision/hash (or explicit unavailable marker), quoted/extracted span or structured datum location, transformation history, permission basis, and reviewer/disposition. Use stable IDs; do not rely on an untyped run-level `sources` list to prove which source supports which claim. Keep lifecycle, evidence, freshness and review states orthogonal.
 
 ## Quality gates
-- No material claim without traceable evidence or explicit uncertainty.
+- No material claim without traceable per-claim evidence IDs and explicit uncertainty.
+- A VERIFIED claim requires a source-to-claim link, source-use permission, freshness disposition and review disposition; a run-level source list alone is insufficient.
 - No target without owner, baseline method, unit, review date and rationale.
 - No model update based only on self-evaluation.
 - No cross-factor aggregation until definitions, units and periods are reconciled.

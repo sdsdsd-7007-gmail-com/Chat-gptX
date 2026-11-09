@@ -13,7 +13,7 @@ Produce better-audited decisions using distinct analytical perspectives, scenari
 4. Independent challenge unit: seek counter-evidence, omitted stakeholders, confounders and irreversible downside.
 5. Calibration unit: evaluate predictions on held-out data; track confidence, errors, abstentions and reviewer overrides.
 6. Decision synthesis: compare options, assumptions, benefit, effort, risk, reversibility, cost and success criteria.
-7. Policy/human gate: deterministic permissions and authorized human approval for high-impact actions.
+7. Policy/human gate: a deterministic policy decision evaluates the authenticated principal/workload identity, issuer, tenant, delegated mandate and scope, requested action, exact target/resource, audience, environment, data classification, policy revision, trusted decision time, expiry/revocation state and action-bound approval record at each privileged invocation. Only an independently authenticated, authorized human approval can satisfy a configured human gate.
 8. Outcome ledger: retain forecast at decision time, observed result and versioned learning record.
 
 ## Guardrails
@@ -22,6 +22,8 @@ Produce better-audited decisions using distinct analytical perspectives, scenari
 - If sources disagree, preserve the disagreement; if evidence is insufficient, abstain or request review.
 - Do not multiply agents just to create the appearance of consensus.
 - High-impact actions require authenticated authorization independent of model output.
+- Authorization is per invocation and bound to the complete normalized request context (principal, tenant, workload, audience, scope, action, target, environment, policy revision, trusted time, expiry, revocation and exact action/evidence digests); a prior allow decision is not a reusable blanket grant.
+- Determinism means identical complete context and identical policy/revocation state produce the same decision. Changes in trusted time, expiry, revocation, identity, target or scope legitimately change the result and must be included in the decision input.
 - Explain evidence, assumptions and uncertainty; do not expose private hidden reasoning.
 - Budgets, deadlines, cancellations, retry ceilings and incident stop controls are external to model prose.
 
