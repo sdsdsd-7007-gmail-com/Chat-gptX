@@ -45,6 +45,10 @@ These are different outboxes with different meanings. A successfully published a
 - `test/qqq-execution-audit-ledger.test.mjs`
   - Tests WORM append idempotency, trusted time, Compliance retention, event digest integrity, independent enumeration and execution-state reconciliation.
 
+## 2.1 Exact S3 evidence-version identifiers
+
+The `immutableVersionId` evidence-manifest field is the exact raw S3 `VersionId` returned by the authorized capture adapter. S3 version IDs are opaque UTF-8 values up to 1,024 bytes; the QQQ contract preserves the value exactly and does not apply its principal/record identifier grammar, trim it, normalize Unicode, or assume it contains only ASCII letters and punctuation. The same exact value must be supplied to the version-specific capture read and Object Lock retention check. The offline validator checks UTF-8 round-trip integrity and the 1,024-byte maximum; it does not itself prove that the ID belongs to an actual S3 object.
+
 ## 3. Independent QQQ WORM execution audit
 
 The QQQ lifecycle ledger is a separate audit stream from the shared SIN approval-acceptance ledger. It uses the existing `createS3ObjectLockWormAdapter` from the shared SIN v1.8 base and must be configured with a dedicated S3 Object Lock bucket or isolated prefix, for example:
