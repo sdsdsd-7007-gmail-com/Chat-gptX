@@ -25,7 +25,11 @@
 - 960 domain-specific candidate actions map to the 24 canonical factor families.
 - Each factor family has 40 candidate actions across the portfolio taxonomy.
 - 40 additional candidates are cross-domain governance and integration controls.
-- Portfolio allocation and factor-family mapping are separate dimensions. A candidate may have one primary portfolio and multiple relevant factor-family tags, but the 960/40 accounting must use a single canonical allocation field to avoid double counting.
+- Portfolio allocation and factor-family mapping are separate dimensions. A candidate may have one primary portfolio and multiple relevant factor-family tags.
+- For every `FACTOR_DOMAIN` record, `primary_factor_family_id` is the single canonical family counted toward the 960 domain-specific records. It must reference one of the 24 canonical families and must also be present in `factor_family_ids`.
+- `factor_family_ids` remains the broader set of relevant family references and may contain multiple canonical IDs. Secondary references never count toward primary allocation totals.
+- For `CROSS_DOMAIN_CONTROL` records, `primary_factor_family_id` must be empty; the 40 governance/integration records are not allocated to a primary factor family.
+- The 960/40 accounting must use `allocation_class` plus the one `primary_factor_family_id` per factor-domain record, never the length or contents of the broader reference set alone.
 
 ## Required fields
 
@@ -35,6 +39,7 @@
 | portfolio_id | Yes | A01–A10 |
 | allocation_class | Yes | FACTOR_DOMAIN or CROSS_DOMAIN_CONTROL |
 | factor_family_ids | Conditional | Canonical factor-family references |
+| primary_factor_family_id | Required for FACTOR_DOMAIN; prohibited for CROSS_DOMAIN_CONTROL | Exactly one canonical factor-family ID that receives this record's primary allocation; it must also appear in factor_family_ids |
 | title / objective | Yes | Concise action and intended outcome |
 | strategic_objective_id | Yes | Trace to approved strategic objective |
 | evidence_refs | Yes | Source and finding references |
@@ -55,7 +60,7 @@
 1. Exactly 1,000 unique action IDs in the approved initial candidate snapshot.
 2. Exactly 100 candidates assigned to each portfolio A01–A10.
 3. Exactly 960 records with allocation_class=FACTOR_DOMAIN and exactly 40 with allocation_class=CROSS_DOMAIN_CONTROL.
-4. The 960 factor-domain records must be assigned to 24 canonical factor families with exactly 40 primary allocations per family.
+4. Every FACTOR_DOMAIN record must have exactly one valid primary_factor_family_id, included in factor_family_ids; aggregate by that primary field to verify exactly 40 records for each of the 24 canonical families. CROSS_DOMAIN_CONTROL records must have no primary factor-family allocation.
 5. No duplicate action IDs; detect semantic duplicates and record reviewed merge decisions.
 6. Every action traces to an objective, owner role, evidence, risk assessment and acceptance criteria.
 7. Proposed candidates default to NOT_APPROVED / NOT_SCHEDULED / NOT_EXECUTED.
