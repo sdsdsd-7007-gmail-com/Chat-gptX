@@ -170,6 +170,7 @@ function fixture(overrides = {}) {
     expectedLedgerHeadHash: ledger.head_hash,
     proposalAuthorPrincipalId: 'principal:author',
     artifactStore,
+    retentionCalls,
     trustedClock,
     identityVerifier,
     ledgerAnchorVerifier,
@@ -193,8 +194,8 @@ test('builds the exact six-field trusted manifest from anchored, byte-verified i
   assert.equal(result.manifestDigest.length, 64);
   assert.equal(validateManifest(result.manifest), true, JSON.stringify(validateManifest.errors));
   assert.equal(input.artifactStore.verifyComplianceRetention instanceof Function, true);
-  assert.equal(retentionCalls.length, 4);
-  assert.ok(retentionCalls.every(call => call.captureRef === 'capture:' + call.sourceId));
+  assert.equal(input.retentionCalls.length, 4);
+  assert.ok(input.retentionCalls.every(call => call.captureRef === 'capture:' + call.sourceId));
 });
 
 test('keeps opaque S3 VersionId values unchanged in the manifest', async () => {
