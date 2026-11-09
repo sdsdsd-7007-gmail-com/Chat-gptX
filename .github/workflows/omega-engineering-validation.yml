@@ -1,0 +1,77 @@
+name: QQQ OMEGA X Engineering Validation
+
+on:
+  push:
+    branches:
+      - feature/omega-x-v7-v10-assurance-hardening-v1
+  pull_request:
+    branches:
+      - feature/z-vision-qqq-integration-v1
+      - feature/omega-x-v7-v10-assurance-hardening-v1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: omega-x-engineering-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_USER: omega_ci
+          POSTGRES_PASSWORD: omega_ci_password
+          POSTGRES_DB: omega_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U omega_ci -d omega_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install YAML validator dependency
+        run: python -m pip install --disable-pip-version-check PyYAML==6.0.2
+
+      - name: Validate Kubernetes templates and SQL design invariants
+        run: python scripts/validate_omega_artifacts.py
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Apply migration to disposable PostgreSQL 18.6 CI database
+        env:
+          PGPASSWORD: omega_ci_password
+        run: |
+          psql --host 127.0.0.1 --username omega_ci --dbname omega_test --set ON_ERROR_STOP=1 --file db/migrations/0001_omega_core.sql
+
+      - name: Run baseline referential-integrity and metric smoke tests
+        env:
+          PGPASSWORD: omega_ci_password
+        run: |
+          psql --host 127.0.0.1 --username omega_ci --dbname omega_test --set ON_ERROR_STOP=1 --file db/tests/0001_omega_core_smoke.sql
+
+      - name: Apply authenticated tenant-binding hardening migration
+        env:
+          PGPASSWORD: omega_ci_password
+        run: |
+          psql --host 127.0.0.1 --username omega_ci --dbname omega_test --set ON_ERROR_STOP=1 --file db/migrations/0002_authenticated_tenant_binding.sql
+
+      - name: Test tenant identity binding and append-only audit controls
+        env:
+          PGPASSWORD: omega_ci_password
+        run: |
+          psql --host 127.0.0.1 --username omega_ci --dbname omega_test --set ON_ERROR_STOP=1 --file db/tests/0002_authenticated_tenant_binding_smoke.sql

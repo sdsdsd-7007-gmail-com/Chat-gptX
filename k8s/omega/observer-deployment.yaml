@@ -1,0 +1,106 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: omega-observer
+  namespace: omega-system
+  labels:
+    app.kubernetes.io/name: omega-observer
+    app.kubernetes.io/part-of: qqq-omega-x
+    app.kubernetes.io/version: "1.0.0-draft"
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: omega-observer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: omega-observer
+        app.kubernetes.io/part-of: qqq-omega-x
+    spec:
+      serviceAccountName: omega-observer-sa
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: omega-observer
+      containers:
+        - name: observer
+          # Replace with an independently verified image and immutable SHA-256 digest.
+          image: ghcr.io/REPLACE_ORG/omega-observer@sha256:REPLACE_WITH_VERIFIED_64_HEX_DIGEST
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: OMEGA_MODE
+              value: "observe-only"
+            - name: OMEGA_ACTIONS_ENABLED
+              value: "false"
+            - name: OMEGA_ALERT_SOURCE_MODE
+              value: "alertmanager-webhook"
+            - name: OMEGA_RECONCILE_MIN_INTERVAL
+              value: "30s"
+          ports:
+            - name: health
+              containerPort: 8080
+              protocol: TCP
+            - name: metrics
+              containerPort: 9090
+              protocol: TCP
+          startupProbe:
+            httpGet:
+              path: /health/startup
+              port: health
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: health
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: health
+            periodSeconds: 20
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi

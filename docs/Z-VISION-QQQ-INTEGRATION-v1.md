@@ -447,3 +447,18 @@ Standards and frameworks need a currency field and periodic review date. At this
 - UNDRR / UN Early Warnings for All uses four interdependent pillars: risk knowledge; detection/monitoring/forecasting; warning dissemination/communication; and preparedness/response: https://www.undrr.org/implementing-sendai-framework/sendai-framework-action/early-warnings-for-all
 
 These are currency observations, not a statement that QQQ complies with or is certified to any standard.
+
+
+## 19. QQQ OMEGA X operational assurance crosswalk
+
+The OMEGA X v7/v10 proposal is an operational-assurance extension under QQQ, not a second orchestration authority. Its review and testable artifacts are maintained in [QQQ OMEGA X v7.1/v10.0 Engineering Review](QQQ-OMEGA-X-V7-1-V10-0-ASSURANCE-REVIEW.md).
+
+The initial integration boundary is intentionally conservative:
+- Omega Observer is read-only and receives no Kubernetes API token.
+- Kubernetes-native controllers remain responsible for ordinary desired-state reconciliation.
+- Any future remediation requires a separate least-privilege identity, deterministic authorization, bounded action allowlist, idempotency, cooldown, postcondition verification and rollback.
+- The backup CronJob template remains suspended until a data owner, bucket/key policy, RPO/RTO and successful restore exercise are evidenced.
+- PostgreSQL core tables use explicit tenant-scoped foreign keys, evidence references and row-level security. Runtime tenant identity still requires a trusted application boundary; a custom GUC alone is not cryptographic authentication.
+- Failover, Gatekeeper enforcement and time-precision labels are treated as UNKNOWN until direct tests and authoritative configuration evidence exist.
+
+Current package CI validates Kubernetes YAML invariants and applies the schema plus tenant-isolation smoke tests to a disposable PostgreSQL 18.6 database. These are offline/CI proofs only; they do not make any service ONLINE-VERIFIED.
