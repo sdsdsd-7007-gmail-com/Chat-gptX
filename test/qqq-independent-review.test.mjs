@@ -146,3 +146,8 @@ test('does not claim identity or reviewer independence was verified by this stru
   assert.equal(result.valid, true);
   assert.ok(result.assuranceScope.includes('REQUIRE_EXTERNAL_VERIFICATION'));
 });
+
+test('accepts a UTC reviewed_at timestamp with fractional seconds', () => {
+  const result = validateIndependentReviewRecord(makeReview({ reviewed_at: '2026-11-09T10:00:00.123Z' }));
+  assert.equal(result.valid, true, result.errors.join('\\n'));
+});
