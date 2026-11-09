@@ -22,9 +22,10 @@ The proposed MeshPolicy resource is not the current Istio resource model. PeerAu
 2. Verify cluster ownership, identity, network reachability, CA trust, service CIDRs, firewall boundaries and operational access.
 3. Select a topology and produce cluster-specific reviewed configuration; do not apply generic manifests to unknown clusters.
 4. Validate service discovery and workload identity in a non-production pair of clusters.
-5. Test cross-cluster requests, locality routing, certificate rotation, partition handling, controlled failover and failback.
-6. Record regional RTT p50/p95/p99, packet loss, service error rate, RPO and RTO; do not claim zero latency.
-7. Obtain independent review and signed release authorization before any production promotion.
+5. Before scheduling any failover/failback exercise, obtain accountable owner approval for numeric RPO/RTO targets, workload/service scope, measurement boundaries, sampling window, pass/fail thresholds, error budget and stop conditions. Record these in a versioned test plan before observing results. If targets and thresholds are not approved, classify the exercise as NOT TESTABLE; do not invent or infer values after the event.
+6. Test cross-cluster requests, locality routing, certificate rotation, partition handling, controlled failover and failback against the preapproved criteria.
+7. Record regional RTT p50/p95/p99, packet loss, service error rate, measured RPO/RTO and pass/fail evidence; do not claim zero latency.
+8. Obtain independent review and signed release authorization before any production promotion.
 
 ## Operating guardrails
 

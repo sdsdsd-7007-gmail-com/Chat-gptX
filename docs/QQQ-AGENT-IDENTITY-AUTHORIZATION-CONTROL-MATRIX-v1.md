@@ -11,7 +11,7 @@
 
 Adopt the ten initial NIST design tenets for agent identity management as a **risk-based control-design reference** for QQQ. Map each tenet to the existing QQQ architecture, required evidence and one positive plus one negative test scenario.
 
-NIST published the tenets on 27 October 2026 as an initial design set, drawing on public feedback to the NCCoE Software and AI Agent Identity and Authorization project and stakeholder engagement. NIST says organizations should apply them according to transaction risk, deployment environment, data and tools. They are design guidance—not a certification, a finished normative standard, or evidence that QQQ implements the controls.
+NIST published the tenets on 27 October 2026 as an initial design set, drawing on public comments to the NCCoE project now titled **Software and SI Agent Identity and Authorization** (the current hub uses SI for Super Intelligence). Keep this distinct from the original 5 February 2026 draft concept paper, whose published title was **Accelerating the Adoption of Software and Artificial Intelligence Agent Identity and Authorization**. NIST says organizations should apply the tenets according to transaction risk, deployment environment, data and tools. They are design guidance—not a certification, a finished normative standard, or evidence that QQQ implements the controls.
 
 The NCCoE concept paper was published on 5 February 2026 as a draft. It frames questions about agent identification, authentication, authorization, delegation, audit/non-repudiation and prompt-injection mitigation. The project page now describes an ongoing standards-based exploration and resource hub; QQQ should monitor its later deliverables rather than treating the concept paper as a final control catalogue.
 
@@ -147,8 +147,9 @@ No stage is activated by this document. There is no new scheduler, runtime servi
 ## 10. Official references
 
 - NIST, *Design Tenets for Agent Identity Management Systems*, 27 October 2026: https://www.nist.gov/blogs/cybersecurity-insights/design-tenets-agent-identity-management-systems
-- NIST NCCoE, *Accelerating the Adoption of Software and AI Agent Identity and Authorization Concept Paper*, 5 February 2026 (Draft): https://www.nccoe.nist.gov/publications/other/accelerating-adoption-software-and-ai-agent-identity-and-authorization-concept
-- NIST NCCoE, *Software and SI Agent Identity and Authorization* project hub: https://www.nccoe.nist.gov/projects/software-and-si-agent-identity-and-authorization
+- NIST NCCoE, *Accelerating the Adoption of Software and Artificial Intelligence Agent Identity and Authorization Concept Paper*, 5 February 2026 (draft; comment period closed 2 April 2026): https://www.nccoe.nist.gov/publications/other/accelerating-adoption-software-and-ai-agent-identity-and-authorization-concept
+- NIST NCCoE, *Software and SI Agent Identity and Authorization* project hub (current title; SI = Super Intelligence): https://www.nccoe.nist.gov/projects/software-and-si-agent-identity-and-authorization
+- NIST, *AI Agent Standards Initiative*, announced 17 February 2026 (a separate initiative from the NCCoE identity project): https://www.nist.gov/artificial-intelligence/ai-agent-standards-initiative
 - OWASP GenAI Security Project, *Agent Control Standard*, 1 September 2026: https://genai.owasp.org/resource/agent-control-standard-acs/
 - Singapore IMDA, *Updated Model AI Governance Framework for Agentic AI*, 20 May 2026: https://www.imda.gov.sg/resources/press-releases-factsheets-and-speeches/factsheets/2026/updated-model-ai-governance-framework-for-agentic-ai
 - NIST AI Risk Management Framework: https://www.nist.gov/itl/ai-risk-management-framework
