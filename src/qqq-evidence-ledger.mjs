@@ -110,7 +110,13 @@ function enumValue(value, allowed, path, errors) {
   if (!allowed.has(value)) add(errors, path + ' has an unsupported value');
 }
 function timestamp(value, path, errors) {
-  if (typeof value !== 'string' || !DATE.test(value) || !Number.isFinite(Date.parse(value))) add(errors, path + ' must be a UTC ISO-8601 timestamp');
+  const match = typeof value === 'string' ? DATE.exec(value) : null;
+  const parsed = match ? Date.parse(value) : Number.NaN;
+  const date = Number.isFinite(parsed) ? new Date(parsed) : null;
+  const calendarMatches = date && date.getUTCFullYear() === Number(match[1]) &&
+    date.getUTCMonth() + 1 === Number(match[2]) && date.getUTCDate() === Number(match[3]) &&
+    date.getUTCHours() === Number(match[4]);
+  if (!calendarMatches) add(errors, path + ' must be a valid UTC ISO-8601 timestamp');
 }
 function stringArray(value, path, errors, max = 100, min = 0) {
   if (!Array.isArray(value) || value.length < min || value.length > max) { add(errors, path + ' must contain ' + min + '..' + max + ' items'); return false; }
