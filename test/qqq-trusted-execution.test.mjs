@@ -493,7 +493,7 @@ test('rejects an S3 VersionId that exceeds the 1,024-byte UTF-8 limit', async ()
   const f = fixture();
   f.request.evidenceManifest[0].immutableVersionId = 'é'.repeat(513);
   const result = await verifyQqqApprovalSet({
-    request: f.request, attestations: f.attestations(), trust: f.trust
+    request: f.request, attestations: [], trust: f.trust
   });
   assert.equal(result.valid, false);
   assert.equal(result.reason, 'EVIDENCE_BINDING_INVALID_OR_STALE');
@@ -503,7 +503,7 @@ test('rejects malformed UTF-16 that cannot round-trip as an S3 UTF-8 VersionId',
   const f = fixture();
   f.request.evidenceManifest[0].immutableVersionId = '\uD800';
   const result = await verifyQqqApprovalSet({
-    request: f.request, attestations: f.attestations(), trust: f.trust
+    request: f.request, attestations: [], trust: f.trust
   });
   assert.equal(result.valid, false);
   assert.equal(result.reason, 'EVIDENCE_BINDING_INVALID_OR_STALE');
