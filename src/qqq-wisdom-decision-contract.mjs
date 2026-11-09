@@ -52,7 +52,14 @@ function refs(list, known, path, errors) {
   list.forEach((v,i)=> { str(v,path+'['+i+']',errors,128); if(seen.has(v)) errors.push(path+'['+i+'] duplicates '+v); seen.add(v); if(!known.has(v)) errors.push(path+'['+i+'] references unknown evidence '+v); });
 }
 function iso(v,path,errors) {
-  if(typeof v!=='string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(v) || Number.isNaN(Date.parse(v))) errors.push(path+' must be a valid UTC ISO-8601 timestamp ending in Z');
+  const pattern = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?Z$/;
+  const match = typeof v === 'string' ? pattern.exec(v) : null;
+  const parsed = match ? Date.parse(v) : Number.NaN;
+  const date = Number.isFinite(parsed) ? new Date(parsed) : null;
+  const calendarMatches = date && date.getUTCFullYear() === Number(match[1]) &&
+    date.getUTCMonth() + 1 === Number(match[2]) && date.getUTCDate() === Number(match[3]) &&
+    date.getUTCHours() === Number(match[4]);
+  if (!calendarMatches) errors.push(path+' must be a valid UTC ISO-8601 timestamp ending in Z');
 }
 export function validateWisdomDecisionRecord(record) {
   const errors=[];
