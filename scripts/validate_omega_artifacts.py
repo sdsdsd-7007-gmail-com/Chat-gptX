@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 import yaml
@@ -104,6 +105,109 @@ def validate_manifests() -> None:
     print("Kubernetes YAML invariants: PASS (templates are intentionally non-deployable placeholders)")
 
 
+
+def _iter_yaml_strings(value):
+    """Yield scalar strings from parsed YAML, including workflow run/command blocks."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _iter_yaml_strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _iter_yaml_strings(item)
+
+
+DELETE_OPTION = "-" * 2 + "delete"
+
+
+def _contains_unsafe_backup_mirror_command(text: str) -> bool:
+    """Detect a direct AWS S3 sync command carrying the destructive delete option.
+
+    This is a repository-local static guard. It does not inspect remote images,
+    external scripts, live workloads, indirect command construction, or cloud IAM.
+    """
+    normalized = re.sub(r"\\\\\\r?\\n[ \\t]*", " ", text)
+    for line in normalized.splitlines():
+        for command in re.split(r"(?:&&|\\|\\||[;|])", line):
+            has_sync = re.search(r"\\baws\\s+s3\\s+sync\\b", command, re.IGNORECASE)
+            has_delete = re.search(r"(?<![\\w-])" + re.escape(DELETE_OPTION) + r"\\b", command, re.IGNORECASE)
+            if has_sync and has_delete:
+                return True
+    return False
+
+
+def validate_backup_mirror_delete_gate() -> None:
+    """Fail CI if a tracked executable/configuration path reintroduces unsafe mirroring."""
+    listing = subprocess.run(
+        ["git", "ls-files", "-z"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    check(listing.returncode == 0, "cannot establish tracked-file inventory for backup safety scan")
+
+    executable_suffixes = {
+        ".sh", ".bash", ".zsh", ".ps1", ".py", ".js", ".mjs", ".cjs",
+        ".ts", ".yaml", ".yml", ".json", ".tf",
+    }
+    executable_names = {"Dockerfile", "Makefile"}
+    candidates = []
+    for raw_path in listing.stdout.split("\\0"):
+        if not raw_path:
+            continue
+        relative = Path(raw_path)
+        if any(part in {"docs", "test", "tests"} for part in relative.parts):
+            continue
+        if relative.suffix.lower() in executable_suffixes or relative.name in executable_names:
+            candidates.append(relative)
+
+    check(bool(candidates), "no tracked executable/configuration paths found for backup safety scan")
+
+    # Prove the detector catches a reintroduced unsafe command before scanning real files.
+    synthetic_unsafe = "aws s3 sync /source s3://destination " + DELETE_OPTION
+    check(
+        _contains_unsafe_backup_mirror_command(synthetic_unsafe),
+        "negative fixture failed: the backup safety detector did not reject the unsafe mirror command",
+    )
+    check(
+        not _contains_unsafe_backup_mirror_command("aws s3 sync /source s3://destination"),
+        "positive fixture failed: a non-delete sync command was rejected",
+    )
+
+    violations = []
+    for relative in candidates:
+        absolute = ROOT / relative
+        try:
+            source = absolute.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+
+        probes = [source]
+        if relative.suffix.lower() in {".yaml", ".yml"}:
+            try:
+                parsed = list(yaml.safe_load_all(source))
+                probes.extend(_iter_yaml_strings(parsed))
+            except yaml.YAMLError:
+                # The raw-file scan still applies; malformed YAML is handled by its own validators.
+                pass
+
+        if any(_contains_unsafe_backup_mirror_command(probe) for probe in probes):
+            violations.append(relative.as_posix())
+
+    check(
+        not violations,
+        "unsafe backup mirror command found in tracked executable/configuration path(s): "
+        + ", ".join(sorted(set(violations))),
+    )
+    print(
+        "Backup safety CI gate: PASS "
+        f"({len(candidates)} tracked executable/configuration paths scanned; "
+        "unsafe-command negative fixture rejected)"
+    )
+
+
 def validate_sql() -> None:
     baseline_sql = (ROOT / "db" / "migrations" / "0001_omega_core.sql").read_text(encoding="utf-8")
     security_sql = (ROOT / "db" / "migrations" / "0002_authenticated_tenant_binding.sql").read_text(encoding="utf-8")
@@ -156,6 +260,7 @@ def validate_sql() -> None:
 if __name__ == "__main__":
     try:
         validate_manifests()
+        validate_backup_mirror_delete_gate()
         validate_sql()
     except Exception as exc:  # fail CI with the exact invariant
         print(f"OMEGA ARTIFACT VALIDATION FAILED: {exc}", file=sys.stderr)
