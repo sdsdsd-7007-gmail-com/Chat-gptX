@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 
@@ -122,20 +123,91 @@ DELETE_OPTION = "-" * 2 + "delete"
 
 
 def _contains_unsafe_backup_mirror_command(text: str) -> bool:
-    """Detect a direct AWS S3 sync command carrying the destructive delete option.
+    """Detect direct AWS S3 sync commands carrying the destructive delete option.
 
-    This is a repository-local static guard. It does not inspect remote images,
-    external scripts, live workloads, indirect command construction, or cloud IAM.
+    Shell tokenization preserves quoted global-option values and does not split
+    command separators that occur inside quotes. This remains a repository-local
+    static guard: it cannot resolve arbitrary shell expansion or indirect command
+    construction, and it does not inspect remote images, live workloads or IAM.
     """
+    global_options_with_values = {
+        "--ca-bundle",
+        "--cli-binary-format",
+        "--cli-connect-timeout",
+        "--cli-input-json",
+        "--cli-input-yaml",
+        "--cli-read-timeout",
+        "--color",
+        "--endpoint-url",
+        "--output",
+        "--profile",
+        "--query",
+        "--region",
+    }
     normalized = re.sub(r"\\\r?\n[ \t]*", " ", text)
-    for line in normalized.splitlines():
-        for command in re.split(r"(?:&&|\|\||[;|])", line):
-            has_sync = re.search(r"\baws\s+s3\s+sync\b", command, re.IGNORECASE)
-            has_delete = re.search(r"(?<![\w-])" + re.escape(DELETE_OPTION) + r"\b", command, re.IGNORECASE)
-            if has_sync and has_delete:
-                return True
-    return False
 
+    for line in normalized.splitlines():
+        lexer = shlex.shlex(line, posix=True, punctuation_chars=";&|")
+        lexer.whitespace_split = True
+        lexer.commenters = "#"
+        try:
+            tokens = list(lexer)
+        except ValueError:
+            # Malformed shell quoting must not make a suspicious command invisible.
+            if re.search(r"\baws\b", line, re.IGNORECASE) and re.search(
+                r"(?<![\w-])--delete\b", line, re.IGNORECASE
+            ):
+                return True
+            continue
+
+        command_tokens = []
+        segments = []
+        for token in tokens + [";"]:
+            if token and all(char in ";&|" for char in token):
+                segments.append(command_tokens)
+                command_tokens = []
+            else:
+                command_tokens.append(token)
+
+        for command in segments:
+            for index, token in enumerate(command):
+                if token.casefold() != "aws":
+                    continue
+
+                cursor = index + 1
+                while cursor < len(command) and command[cursor].startswith("--"):
+                    option = command[cursor].casefold()
+                    cursor += 1
+                    if "=" in option:
+                        continue
+                    # Required-value global options consume their value even when
+                    # it resembles a command token (for example --profile s3).
+                    if option in global_options_with_values:
+                        if cursor < len(command):
+                            cursor += 1
+                    # For less common/optional flags, consume an ordinary value
+                    # but preserve the actual "s3 sync" command boundary.
+                    elif (
+                        cursor < len(command)
+                        and not command[cursor].startswith("--")
+                        and not (
+                            command[cursor].casefold() == "s3"
+                            and cursor + 1 < len(command)
+                            and command[cursor + 1].casefold() == "sync"
+                        )
+                    ):
+                        cursor += 1
+
+                if [part.casefold() for part in command[cursor:cursor + 2]] != ["s3", "sync"]:
+                    continue
+                has_delete = any(
+                    part.casefold().split("=", 1)[0] == DELETE_OPTION
+                    for part in command[cursor + 2:]
+                )
+                if has_delete:
+                    return True
+
+    return False
 
 def validate_backup_mirror_delete_gate() -> None:
     """Fail CI if a tracked executable/configuration path reintroduces unsafe mirroring."""
@@ -166,15 +238,30 @@ def validate_backup_mirror_delete_gate() -> None:
 
     check(bool(candidates), "no tracked executable/configuration paths found for backup safety scan")
 
-    # Prove the detector catches a reintroduced unsafe command before scanning real files.
+    # Prove the detector catches unsafe commands, including global AWS options
+    # and quoted option values, before scanning real files.
     synthetic_unsafe = "aws s3 sync /source s3://destination " + DELETE_OPTION
     check(
         _contains_unsafe_backup_mirror_command(synthetic_unsafe),
         "negative fixture failed: the backup safety detector did not reject the unsafe mirror command",
     )
+    profile_fixture = "aws --profile 'fixture profile' s3 sync /source s3://destination " + DELETE_OPTION
     check(
-        not _contains_unsafe_backup_mirror_command("aws s3 sync /source s3://destination"),
-        "positive fixture failed: a non-delete sync command was rejected",
+        _contains_unsafe_backup_mirror_command(profile_fixture),
+        "negative fixture failed: the detector missed --profile before s3 sync",
+    )
+    query_fixture = "aws --query 'items[?name==a;b]' --profile 'fixture profile' s3 sync /source s3://destination " + DELETE_OPTION
+    check(
+        _contains_unsafe_backup_mirror_command(query_fixture),
+        "negative fixture failed: quoted global-option values or separators hid the unsafe command",
+    )
+    check(
+        not _contains_unsafe_backup_mirror_command("aws --profile 'fixture profile' s3 sync /source s3://destination"),
+        "positive fixture failed: a safe profiled sync command was rejected",
+    )
+    check(
+        not _contains_unsafe_backup_mirror_command("aws --profile 'fixture profile' ec2 describe-instances " + DELETE_OPTION),
+        "positive fixture failed: an unrelated AWS command was rejected",
     )
 
     violations = []
