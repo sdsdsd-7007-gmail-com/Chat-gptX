@@ -1,6 +1,6 @@
 # QQQ Auto-Learning and Source Refresh Protocol
 **Document ID:** QQQ-AUTO-LEARNING-SOURCE-REFRESH-001  
-**Version:** v1.0  
+**Version:** v1.1-draft  
 **Date:** 2026-11-09  
 **Parent:** QQQ Unified Intelligence / QZ Unified Autopilot / ZX1 → NOW → OMNI-WISDOM  
 **Status:** PROPOSED DESIGN — scheduled research instructions may use existing authorised sources; no autonomous model retraining or live source connector is implied  
@@ -24,7 +24,7 @@ Establish a repeatable, evidence-controlled auto-learning process that keeps QQQ
 | Extract | Claim and metadata extraction | Atomic claims with source locations |
 | Verify | Triangulation and contradiction analysis | Claim status, confidence and counterevidence |
 | Relate | Relationship / ripple-chain analysis | Typed, labelled relationship edges |
-| Index | Curated knowledge publication | Versioned retrieval record |
+| Index | Non-public staging of candidate knowledge records; staging is not publication | Staged, versioned retrieval record with access restricted pending evaluation and review |
 | Evaluate | Retrieval and answer-quality testing | Test results, regressions and coverage |
 | Review | Human / domain review where needed | Review disposition |
 | Adopt | Approved knowledge-base or policy change | Versioned adoption record |
@@ -191,7 +191,7 @@ Only calculate these when the required denominator and data are connected:
 - Retrieval evaluation pass rate = test cases passing the defined rubric / test cases executed.
 - Stale-source detection rate = stale records correctly flagged / stale records identified in the evaluation set.
 - Knowledge adoption lead time = elapsed time from verified source change to approved knowledge-base version.
-- Regression rate = previously passing tests that fail after a knowledge release.
+- Regression rate = previously passing test cases that fail after a knowledge release / previously passing test cases rerun after that release.
 
 Do not invent baselines, targets or improvement percentages. Each KPI requires a definition, owner if assigned, period, source, unit, denominator and freshness.
 
@@ -225,3 +225,49 @@ Escalate high-impact legal, medical, safety, financial, national-security and cr
 **Definition of DONE:** a source is current, retrievable, rights-checked, versioned, claims are traceable and appropriately corroborated, retrieval tests pass, changes are reviewed, and any consequential adoption is explicitly authorised.
 
 ---
+
+
+## 13. Source refresh delta — 2026-11-09
+
+This section records the verified delta from the initial source set. Retrieval occurred on 2026-11-09. Sources were selected from primary NIST and Uganda government pages. A source being listed here does not imply that its complete PDF has been reviewed, that a live connector is active, or that an operational control has been implemented.
+
+| Domain | New or re-confirmed official source | Verified status and material change | QQQ learning disposition |
+|---|---|---|---|
+| AI-agent identity and authorization | NIST NCCoE update, 2026-09-29: https://www.nist.gov/news-events/news/2026/09/comments-software-and-agentic-ai-identity-concept-paper | NIST published a summary of more than 600 comments on its software/agentic-AI identity and authorization concept paper. NIST says the first implementation use case will be identity, authentication and authorization for AI agents in the DevSecOps software-development lifecycle. This is project direction, not a finalized standard or proof that an implementation is generally deployed. | Add agent identity, authentication, per-action authorization, audit and lifecycle context to the conceptual learning map. Keep exact-action human approval and trusted identity as separate controls. |
+| AI/SI incident response | NIST IR 8621, final, 2026-11-02: https://csrc.nist.gov/pubs/ir/8621/final | Workshop report covering cybersecurity attacks on SI systems and incidents from misuse, anomalous behavior or severe malfunction. NIST highlights future work on telemetry/evidence, non-human identity governance, scoped containment and responsibilities across developers, deployers and users. This report is informative and is not itself a final operational incident-response standard. | Add AI-agent/SI incident classification, evidence preservation, containment authority and cross-party responsibility as study topics. Do not convert workshop suggestions into mandatory controls. |
+| Enterprise ICT risk governance | NIST SP 800-221 Rev. 1 Initial Public Draft, 2026-10-22: https://csrc.nist.gov/pubs/sp/800/221/r1/ipd | Public comment draft due 2026-12-07. Integrates cybersecurity, privacy, supply chain, OT, IoT and SI risk into enterprise ICT risk management and aligns governance with the six NIST CSF 2.0 functions. It is a draft, not a final replacement for SP 800-221. | Add a cross-domain risk-register-to-enterprise-risk-profile learning crosswalk. Preserve domain-specific evidence and do not combine unlike risks into an unqualified single score. |
+| OT security baseline and draft | NIST SP 800-82 Rev. 3 final: https://csrc.nist.gov/pubs/sp/800/82/r3/final ; Rev. 4 IPD: https://csrc.nist.gov/pubs/sp/800/82/r4/ipd | NIST's OT publication index continues to list Rev. 3 as final and Rev. 4 as draft. Rev. 4 IPD is dated 2026-09-21, with comments due 2026-11-30; the draft describes expanded guidance for asset management, monitoring/detection and security architecture for system-management functions. | Use Rev. 3 as the final baseline for now. Label Rev. 4 findings DRAFT / NON-NORMATIVE until NIST publishes a final version. |
+| Water/wastewater OT remote access | NIST SP 1800-45 final, 2026-06-24: https://csrc.nist.gov/pubs/sp/1800/45/final | NIST NCCoE practice guide describes three representative secure remote-access architectures for water/wastewater utilities of different capacities, demonstrated in a laboratory environment. It is a practice guide, not evidence about any particular utility's deployment. | Use as a conceptual architecture case for governance, access authorization, authentication and safe remote-access design. Do not run or copy configurations against live infrastructure. |
+| OT backup and recovery | NIST SP 1339 final, 2026-06-17: https://csrc.nist.gov/pubs/sp/1339/final | NIST emphasizes integration with change management, regular backup creation, testing and review in recovery exercises. | Add backup integrity, recovery rehearsal and change-management linkage to the defensive learning rubric; no live backup or restore operation is authorized. |
+| Post-quantum migration | NIST IR 8547 final, 2026-10-27: https://csrc.nist.gov/pubs/ir/8547/final ; NIST PQC publications: https://csrc.nist.gov/projects/post-quantum-cryptography/publications | NIST's final transition report describes the migration from quantum-vulnerable algorithms to PQC standards and supports inventory and planning. NIST's current publication index also lists additional PQC work items with mixed final/draft status; each item must be status-checked individually. | Add cryptographic inventory, dependency discovery and algorithm-agility planning to the conceptual roadmap. Do not change cryptographic settings or claim an organization is PQC-ready. |
+| Uganda information security and interoperability | NITA-U Guidelines & IT Standards: https://www.nita.go.ug/guidelines-it-standards | The current official page lists the Updated National Information Security Framework (NISF) PDF, Uganda e-Government Interoperability Framework (e-GIF)-2026 PDF and GIRA-2026 reference architecture PDF. The listing is verified; detailed PDF control/content extraction was not performed in this refresh. | Update the Uganda source register with the official document pointers only. Detailed control mapping remains NOT PERFORMED until the actual documents, versions, applicability and local review are checked. |
+| CIP course reference | OPSWAT Academy ODSA official course page: https://opswatacademy.com/courses/data-transfer-security-associate | Current page lists 1 module, 6 lessons, 82 minutes, 50 quiz questions and 1.5 CPE; the published four topic blocks sum to 82 minutes. Course metadata is vendor-published and may change. | Retain the 82-minute learning-plan reference. Do not infer enrolment, access, course completion, marks or certification. Preserve the separate ICIP page discrepancy already recorded in section 8. |
+
+### 13.1 Source-verification caveats
+
+- NIST SP 800-82 Rev. 4 remains a draft as of this retrieval. Its 2026-11-30 comment deadline is a date for the public draft process, not a compliance deadline.
+- NIST SP 800-221 Rev. 1 is also a draft; its 2026-12-07 comment deadline is not an effective date or mandatory implementation deadline.
+- The NITA-U page confirms the existence of the listed 2026 documents, but this refresh did not analyze their complete PDF contents. Do not derive Ugandan compliance requirements from file names alone.
+- Secondary-source reports about recent AI-agent or OT incidents were not promoted to verified claims unless corroborated by an original public authority. No unverified incident count, attribution or impact estimate is added to the QQQ evidence base.
+- The ISA/IEC 62443 AI-use restriction in section 3A remains unchanged. Do not ingest, summarize or derive from ISA-owned standard/training text without explicit written permission covering that use.
+
+### 13.2 Learning synthesis
+
+The validated learning delta is a governance-and-resilience connection across three learning domains:
+
+1. **Agentic systems:** identity → authentication → scoped authorization → audit/evidence → incident containment → accountable responsibility.
+2. **Critical infrastructure:** asset context → safe remote-access governance → change management → tested backup/recovery → operational owner acceptance.
+3. **Enterprise and country governance:** domain risk registers → cross-domain aggregation → strategic risk profile → jurisdiction-specific framework mapping, retaining source and legal-review boundaries.
+
+These are conceptual learning relationships, not proof of deployment or operational readiness.
+
+### 13.3 Publication state and next priority
+
+- Source discovery and primary-page verification: **COMPLETED for the sources above**.
+- Curated source register/document update: **PROPOSED until the repository commit is read back and exact-head CI is checked**.
+- Live vector/retrieval index or external knowledge service: **NOT CONNECTED / NOT VERIFIED**.
+- Retrieval-evaluation and regression run for the source update: **NOT RUN**.
+- Model-weight training or fine-tuning: **NOT PERFORMED**.
+- Operational or production adoption: **HOLD**.
+
+Next bounded learning priority: inspect the actual NITA-U NISF 2026 and e-GIF/GIRA 2026 source documents under their access/use terms, then map only clearly applicable public requirements into a Uganda-specific source-to-control crosswalk with local legal/privacy review. Do not infer requirements from document listings.
