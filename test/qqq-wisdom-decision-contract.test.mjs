@@ -145,3 +145,11 @@ test('accepts high impact only after independent review and known gates pass', (
   assert.equal(r.valid, true, r.errors.join('\n'));
   assert.equal(r.canPresentForHumanReview, true);
 });
+
+test('rejects impossible calendar dates in decision timestamps', () => {
+  const decision = makeDecision();
+  decision.created_at = '2026-02-30T00:00:00Z';
+  const result = validateWisdomDecisionRecord(decision);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(error => error.includes('valid UTC ISO-8601 timestamp')));
+});
