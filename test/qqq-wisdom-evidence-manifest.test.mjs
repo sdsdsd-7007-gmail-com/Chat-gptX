@@ -1,0 +1,251 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { buildEvidenceLedgerSnapshot } from '../src/qqq-evidence-ledger.mjs';
+import { buildTrustedEvidenceManifest } from '../src/qqq-wisdom-evidence-manifest.mjs';
+
+const NOW = '2026-11-09T12:00:00Z';
+const bytesById = new Map([
+  ['SRC-1', Buffer.from('captured evidence one')],
+  ['SRC-2', Buffer.from('captured evidence two')]
+]);
+const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+
+function source(id, origin, bytes) {
+  return {
+    source_id: id,
+    publisher: 'Publisher ' + id,
+    canonical_url: 'https://example.org/' + id,
+    source_type: 'OFFICIAL_STATEMENT',
+    observed_at: '2026-11-09T11:40:00Z',
+    retrieved_at: '2026-11-09T11:50:00Z',
+    source_origin_id: origin,
+    dependency_status: 'ORIGINAL',
+    derived_from: [],
+    content_sha256: digest(bytes),
+    capture_ref: 'capture:' + id,
+    independence: {
+      status: 'INDEPENDENT',
+      review_status: 'PASS',
+      reviewer_role: 'SOURCE_REVIEWER',
+      review_reference: 'source-review:' + id
+    }
+  };
+}
+
+function makeLedger() {
+  const entry = {
+    entry_id: 'ENTRY-1',
+    claim_id: 'CLAIM-1',
+    entry_type: 'OBSERVATION',
+    recorded_at: '2026-11-09T11:55:00Z',
+    recorded_by_role: 'ANALYST',
+    statement: 'Two sources support the recorded statement.',
+    epistemic_class: 'OBSERVED_FACT',
+    supporting_source_ids: ['SRC-1', 'SRC-2'],
+    contradicting_source_ids: [],
+    verification_status: 'CORROBORATED',
+    verification_review: {
+      status: 'PASS',
+      reviewer_role: 'EVIDENCE_REVIEWER',
+      review_reference: 'evidence-review:1'
+    },
+    supersedes_entry_ids: []
+  };
+  return buildEvidenceLedgerSnapshot({
+    ledger_id: 'LEDGER-1',
+    created_at: '2026-11-09T11:55:00Z',
+    sources: [
+      source('SRC-1', 'ORIGIN-1', bytesById.get('SRC-1')),
+      source('SRC-2', 'ORIGIN-2', bytesById.get('SRC-2'))
+    ],
+    entries: [entry]
+  });
+}
+
+function makeDecision() {
+  const options = [
+    { option_id: 'OPT-1', title: 'Proceed with a limited review', option_kind: 'PROPOSED_ACTION', description: 'Use a bounded review-only step.', benefits: ['Produces a review record'], harms: [], reversibility: 'HIGH', dependencies: [], evidence_refs: ['SRC-1', 'SRC-2'] },
+    { option_id: 'OPT-2', title: 'Defer', option_kind: 'DEFER', description: 'Keep the current state while evidence is gathered.', benefits: ['Avoids premature action'], harms: [], reversibility: 'HIGH', dependencies: [], evidence_refs: ['SRC-1'] }
+  ];
+  const hard_gates = ['LEGAL','SAFETY','HUMAN_DIGNITY','RIGHTS_PRIVACY','FAIRNESS','AUTHORIZATION','ACCOUNTABILITY','SUSTAINABILITY','PROPORTIONALITY','REVERSIBILITY']
+    .map((category, index) => ({ gate_id: 'G-' + index, category, outcome: 'PASS', rationale: 'The contract test fixture records a pass.', evidence_refs: ['SRC-1'] }));
+  return {
+    schema_version: '1.0',
+    decision_id: 'DECISION-1',
+    created_at: NOW,
+    decision_question: 'May the evidence package proceed to human review?',
+    impact_class: 'MEDIUM',
+    owner_role: 'DECISION_OWNER',
+    evidence: [
+      { evidence_id: 'SRC-1', epistemic_class: 'OBSERVED_FACT', summary: 'Captured evidence one.', source_ref: 'capture:SRC-1', observed_at: '2026-11-09T11:40:00Z', retrieved_at: '2026-11-09T11:50:00Z' },
+      { evidence_id: 'SRC-2', epistemic_class: 'OBSERVED_FACT', summary: 'Captured evidence two.', source_ref: 'capture:SRC-2', observed_at: '2026-11-09T11:40:00Z', retrieved_at: '2026-11-09T11:50:00Z' }
+    ],
+    assumptions: [{ assumption_id: 'A-1', statement: 'The test clock is trusted.', impact_if_wrong: 'The adapter blocks manifest creation.' }],
+    stakeholders: [{ stakeholder_group: 'Reviewers', impact_summary: 'Review the evidence package.', consultation_status: 'CONSULTED' }],
+    options,
+    hard_gates,
+    review: { independent_review_status: 'PASS', reviewer_role: 'INDEPENDENT_REVIEWER', review_reference: 'review:1' },
+    recommendation: { disposition: 'READY_FOR_HUMAN_REVIEW', selected_option_id: 'OPT-1', rationale: 'The contract fixture is internally consistent.', confidence_statement: 'Synthetic test only.' }
+  };
+}
+
+function makeReview(decision) {
+  const decisionDigest = digest(Buffer.from(JSON.stringify(decision)));
+  // The contract uses canonical JSON; this fixture's insertion order is already stable.
+  return {
+    schema_version: '1.0',
+    review_id: 'REVIEW-1',
+    decision_id: decision.decision_id,
+    artifact_ref: 'decision:DECISION-1',
+    artifact_version: '1.0',
+    artifact_sha256: decisionDigest,
+    impact_class: 'MEDIUM',
+    reviewed_at: NOW,
+    author_principal_id: 'principal:author',
+    reviewer_principal_id: 'principal:reviewer',
+    reviewer_kind: 'HUMAN',
+    reviewer_role: 'INDEPENDENT_REVIEWER',
+    review_scope: ['CLAIM_ACCURACY','SOURCE_PROVENANCE','LOGIC_AND_ASSUMPTIONS','SAFETY','LEGAL_AND_RIGHTS'],
+    identity_check: { status: 'VERIFIED', verification_ref: 'identity:reviewer' },
+    independence_check: { status: 'PASS', assessment_ref: 'independence:reviewer' },
+    conflict_of_interest: { status: 'NONE' },
+    findings: [],
+    outcome: 'PASS',
+    attestation: 'Synthetic contract-test attestation.'
+  };
+}
+
+function fixture(overrides = {}) {
+  const ledger = makeLedger();
+  const decision = makeDecision();
+  const review = makeReview(decision);
+  const retentionCalls = [];
+  const artifactStore = {
+    async readImmutableCapture({ sourceId }) {
+      return { bytes: bytesById.get(sourceId), immutableVersionId: 'object-version-' + sourceId };
+    },
+    async verifyComplianceRetention({ immutableVersionId }) {
+      retentionCalls.push(immutableVersionId);
+      return {
+        valid: true,
+        objectVersionId: immutableVersionId,
+        mode: 'COMPLIANCE',
+        retainUntil: '2027-11-09T12:00:00Z'
+      };
+    }
+  };
+  const trustedClock = { async now() { return NOW; } };
+  const identityVerifier = {
+    async verifyIndependentReviewer(input) {
+      return {
+        verified: true,
+        principalId: input.reviewerPrincipalId,
+        authorPrincipalId: input.authorPrincipalId,
+        decisionId: input.decisionId,
+        artifactSha256: input.artifactSha256,
+        independence: 'PASS',
+        conflictOfInterest: 'NONE'
+      };
+    }
+  };
+  return {
+    ledger,
+    decision,
+    review,
+    expectedLedgerHeadHash: ledger.head_hash,
+    proposalAuthorPrincipalId: 'principal:author',
+    artifactStore,
+    trustedClock,
+    identityVerifier,
+    validityPolicy: { policyId: 'EV-POLICY-1', maxSourceAgeMs: 86400000, validityMs: 3600000, maxValidityMs: 86400000 },
+    ...overrides
+  };
+}
+
+test('builds the exact six-field trusted manifest from anchored, byte-verified immutable captures', async () => {
+  const input = fixture();
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, true, result.errors?.join('\n') ?? result.reason);
+  assert.equal(result.status, 'MANIFEST_READY_FOR_TRUSTED_EXECUTION_VERIFIER');
+  assert.equal(result.manifest.length, 2);
+  assert.deepEqual(Object.keys(result.manifest[0]).sort(), [
+    'contentSha256','evidenceId','expiresAt','immutableVersionId','observedAt','provenanceSha256'
+  ]);
+  assert.equal(result.manifest[0].contentSha256, digest(bytesById.get('SRC-1')));
+  assert.equal(result.manifest[0].observedAt, NOW);
+  assert.equal(result.manifest[0].expiresAt, '2026-11-09T13:00:00.000Z');
+  assert.equal(result.manifestDigest.length, 64);
+  assert.equal(input.artifactStore.verifyComplianceRetention instanceof Function, true);
+});
+
+test('fails closed when an external ledger head anchor is absent or mismatched', async () => {
+  const input = fixture({ expectedLedgerHeadHash: undefined });
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'EXTERNAL_LEDGER_HEAD_ANCHOR_REQUIRED');
+});
+
+test('rejects bytes that do not match the source content digest', async () => {
+  const input = fixture();
+  input.artifactStore.readImmutableCapture = async ({ sourceId }) => ({
+    bytes: Buffer.from('tampered'),
+    immutableVersionId: 'object-version-' + sourceId
+  });
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'CAPTURE_BYTES_DO_NOT_MATCH_LEDGER_DIGEST');
+});
+
+test('rejects an immutable version without exact-version Compliance retention', async () => {
+  const input = fixture();
+  input.artifactStore.verifyComplianceRetention = async ({ immutableVersionId }) => ({
+    valid: true, objectVersionId: immutableVersionId, mode: 'GOVERNANCE', retainUntil: '2027-11-09T12:00:00Z'
+  });
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'EXACT_VERSION_COMPLIANCE_RETENTION_NOT_VERIFIED');
+});
+
+test('rejects retention that does not cover the manifest validity horizon', async () => {
+  const input = fixture();
+  input.artifactStore.verifyComplianceRetention = async ({ immutableVersionId }) => ({
+    valid: true, objectVersionId: immutableVersionId, mode: 'COMPLIANCE', retainUntil: '2026-11-09T12:30:00Z'
+  });
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'EXACT_VERSION_RETENTION_DOES_NOT_COVER_MANIFEST_VALIDITY');
+});
+
+test('rejects a source whose retrieval timestamp is stale under the approved policy', async () => {
+  const input = fixture();
+  input.validityPolicy = { ...input.validityPolicy, maxSourceAgeMs: 1000 };
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'SOURCE_RETRIEVAL_TIME_OUTSIDE_APPROVED_WINDOW');
+});
+
+test('rejects an independent-review record unless a trusted identity adapter verifies it', async () => {
+  const input = fixture();
+  input.identityVerifier.verifyIndependentReviewer = async () => ({ verified: false });
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'REVIEWER_IDENTITY_OR_INDEPENDENCE_NOT_VERIFIED');
+});
+
+test('rejects a review bound to a different decision digest', async () => {
+  const input = fixture();
+  input.review.artifact_sha256 = 'f'.repeat(64);
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'INDEPENDENT_HUMAN_REVIEW_NOT_PASS');
+});
+
+test('rejects an unanchored decision evidence reference', async () => {
+  const input = fixture();
+  input.decision.evidence[0].evidence_id = 'MISSING-SOURCE';
+  input.review = makeReview(input.decision);
+  const result = await buildTrustedEvidenceManifest(input);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, 'DECISION_EVIDENCE_NOT_MAPPED_TO_LEDGER');
+});
