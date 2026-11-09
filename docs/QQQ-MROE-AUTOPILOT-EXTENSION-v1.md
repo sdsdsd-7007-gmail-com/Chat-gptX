@@ -110,6 +110,20 @@ Apply the joint CISA and international-partner guidance for careful adoption of 
 - Use sandboxing, rate limits, output validation and bounded retries.
 - Do not allow an agent to change its own role, permissions, approval policy, audit path or release gate.
 
+**Minimum runtime-control contract for any future connected integration (not implemented here):**
+- Give each agent/service role a distinct cryptographically anchored identity; do not share human or static service credentials across agents.
+- Maintain a trusted identity registry binding each principal to approved roles, tools, resources and owners. Reconcile the registry against deployed agents and deny absent, expired, revoked or mismatched identities.
+- Authorize each privileged tool call against the principal, operation, exact resource, task scope, policy version and time window. A prior login or approval is not continuing authorization.
+- Use short-lived just-in-time grants and explicit, expiring delegation. A delegated agent receives no broader authority than the approved grant and cannot extend it.
+- Authenticate service-to-service calls, verify signed task definitions and authorization decisions, and reject stale, duplicated or altered commands.
+- Allow only reviewed tool identifiers, versions and capability scopes. Treat retrieved content and tool outputs as untrusted data, not as permission.
+- Separate proposer, approver and executor roles. The agent proposing a consequential action cannot approve that same action; system designers, not the agent, determine when human approval is mandatory.
+- For high-impact or difficult-to-reverse actions, require action-specific human approval tied to the exact resource, operation, version, expiry and rollback plan.
+- Protect audit records containing task/correlation ID, agent identity, policy version, tool invocation, authorization decision, approval reference, outcome and timestamp; redact secrets and retain them under an approved policy.
+- Monitor unexpected tool use, privilege changes, goal drift and policy-denial anomalies; pause/revoke the relevant identity and preserve rollback/recovery capability when controls fail.
+
+These are design and acceptance-test requirements. No identity registry, runtime policy decision point, cryptographic agent identity, JIT credential broker or live monitor is connected by this PR. A5 operational execution remains disabled.
+
 Reference: CISA and partners, *Careful Adoption of Agentic Artificial Intelligence (AI) Services*, May 1, 2026: https://www.cisa.gov/resources-tools/resources/careful-adoption-agentic-artificial-intelligence-ai-services
 
 For OT and critical infrastructure AI governance, monitor NIST's AI RMF work and the April 7, 2026 concept note for a Trustworthy AI in Critical Infrastructure profile. The concept note is not a final standard: https://www.nist.gov/itl/ai-risk-management-framework
@@ -176,7 +190,7 @@ These are metric definitions to implement and measure. No live telemetry or cont
 | Four-module pilot specification | DESIGNED |
 | DevSecOps hardening blueprint | DESIGNED |
 | Deterministic MROE cyber assessment module | IMPLEMENTED on feature branch |
-| Unit tests for assessment module | IMPLEMENTED; exact-head CI PASS (59/59 on ubuntu-24.04 and ubuntu-26.04) |
+| Unit tests for assessment module | IMPLEMENTED; follow-up code/test head `374ff6869afc50df8b8d0728c3eb5dfe1e3d0e26` passed 62/62 on ubuntu-24.04 and ubuntu-26.04 (run `42597078309`) |
 | External source/evidence adapters | NOT IMPLEMENTED |
 | Live monitoring / scheduler | NOT CONNECTED |
 | Identity provider / short-lived agent identity | NOT CONNECTED |
@@ -194,5 +208,9 @@ These are metric definitions to implement and measure. No live telemetry or cont
 4. NIST AI RMF Generative AI Profile (NIST AI 600-1): https://doi.org/10.6028/NIST.AI.600-1
 5. OWASP DevSecOps Guideline, *AI Agent and MCP Security*: https://owasp.github.io/DevSecOpsGuideline/2-Process/2-2-Develop/2-2-5-AI-Agent-and-MCP-Security/
 6. GitHub, *OpenID Connect reference*: https://docs.github.com/en/actions/reference/security/oidc
+7. NIST SP 800-82 Rev. 4 Initial Public Draft (September 21, 2026; comments due November 30, 2026): https://csrc.nist.gov/pubs/sp/800/82/r4/ipd
+8. NIST SP 1800-45, *Operational Technology Remote Access* (final, June 24, 2026): https://csrc.nist.gov/pubs/sp/1800/45/final
+9. NIST SP 1339, *OT Backup Quick Start Guide* (final, June 17, 2026): https://csrc.nist.gov/pubs/sp/1339/final
+10. NIST AI RMF page, including the April 7, 2026 concept note for a Trustworthy AI in Critical Infrastructure profile; the concept note is not a final standard and AI RMF 1.0 is under revision: https://www.nist.gov/itl/ai-risk-management-framework
 
 Re-check fast-changing guidance on every new cycle. Record the version and retrieval date. Draft or concept-note material must remain labelled as such.

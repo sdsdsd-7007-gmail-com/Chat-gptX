@@ -85,6 +85,8 @@ The archived Semgrep wrapper is explicitly marked deprecated by its owner: https
 ## 4. GitHub Actions security baseline
 
 1. **Dependency integrity:** use workflow dependency lockfiles when supported; otherwise pin each third-party action to a verified full-length commit SHA. Review updates deliberately.
+
+   **Coverage boundary:** GitHub's workflow dependency lockfile covers step-level action references (`jobs.<job_id>.steps[*].uses`) and covered transitive action dependencies. It does **not** pin reusable workflow calls at job level (`jobs.<job_id>.uses`). Pin external reusable workflow references to verified full commit SHAs. Their internal action dependencies require separate coverage in the reusable-workflow source repository's own lockfile; the calling repository's lockfile does not cover those dependencies.
 2. **Permissions:** define workflow defaults as least privilege and explicitly elevate only the specific job that requires it.
 3. **Untrusted code:** do not expose secrets or privileged tokens to untrusted PR code. Avoid unsafe `pull_request_target` patterns.
 4. **Runner isolation:** prefer ephemeral isolated runners for sensitive build/deploy tasks. Restrict access to self-hosted runner groups and do not allow untrusted workflows to reach them.
@@ -172,7 +174,8 @@ Stop and keep the workflow on HOLD if the repository, workflow trust boundary, s
 | DevSecOps hardening blueprint | DESIGNED |
 | Runnable GitHub Actions workflow | NOT IMPLEMENTED |
 | Isolated test environment | NOT PROVISIONED |
-| Exact-head CI for reviewed commit `1ebc22fb88d9c1e2b3da355e5cd9ef3bfa7fe452` | PASS — PR workflow run `42592315681`; ubuntu-24.04 and ubuntu-26.04 jobs completed successfully (59 tests per matrix job) |
+| Historical baseline head `1ebc22fb88d9c1e2b3da355e5cd9ef3bfa7fe452` | PASS — push run `42592308765` and PR run `42592315681`; both ran 59/59 tests on ubuntu-24.04 and ubuntu-26.04 |
+| Code/test follow-up head `374ff6869afc50df8b8d0728c3eb5dfe1e3d0e26` | PASS — PR run `42597078309`; 62/62 tests on each Ubuntu matrix job |
 | Staging test / DAST execution | NOT RUN |
 | Independent human security review | NOT RECORDED |
 | Production deployment | HOLD |
@@ -183,9 +186,11 @@ The DevSecOps workstream is assessed and prioritized through the QQQ–MROE auto
 
 ## 11. Reference notes
 
-- GitHub states that workflow dependency lockfiles are the strongest dependency-integrity approach for repositories that adopt them; full-length verified commit SHA pinning is the fallback.
+- GitHub's workflow dependency lockfile covers step-level action calls and covered transitive action dependencies, but not reusable workflow calls at job level. External reusable workflow references must use verified full commit SHAs, and their internal dependencies need separate lockfile coverage in the source repository.
 - GitHub recommends limiting `GITHUB_TOKEN` permissions and treating third-party actions as code that can compromise workflow context.
 - NIST describes ZTNA/zero trust as protecting resources rather than treating network location as an implicit trust signal.
+- NIST SP 800-82 Rev. 4 is an Initial Public Draft dated September 21, 2026, with comments due November 30, 2026; it is not a final standard. Use the current final Rev. 3 as the finalized general OT guide until Rev. 4 is finalized.
+- NIST SP 1800-45 (final, June 24, 2026) provides OT remote-access architecture examples for water utilities; NIST SP 1339 (final, June 17, 2026) provides an OT backup quick-start guide.
 - OWASP documents ZAP Baseline as spidering plus passive scanning; it does not perform active attacks.
 
 This blueprint is a versioned design artefact. Any implementation must be a separate reviewed change with explicit test evidence and approval.
