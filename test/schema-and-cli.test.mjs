@@ -46,3 +46,22 @@ test('CLI rejects unrecognized sensitive fields', () => {
   assert.equal(result.status, 1);
   assert.equal(JSON.parse(result.stdout).valid, false);
 });
+
+const wisdomDecisionSchema = JSON.parse(readFileSync(resolve(repoRoot, 'schemas/qqq-wisdom-decision-record.v1.schema.json'), 'utf8'));
+const evidenceLedgerSchema = JSON.parse(readFileSync(resolve(repoRoot, 'schemas/qqq-evidence-ledger.v1.schema.json'), 'utf8'));
+const independentReviewSchema = JSON.parse(readFileSync(resolve(repoRoot, 'schemas/qqq-independent-review.v1.schema.json'), 'utf8'));
+
+test('QQQ wisdom, evidence ledger and independent review schemas are valid fail-closed JSON contracts', () => {
+  for (const [name, contract, required] of [
+    ['wisdom decision', wisdomDecisionSchema, ['schema_version','decision_id','evidence','options','hard_gates','review','recommendation']],
+    ['evidence ledger', evidenceLedgerSchema, ['schema_version','ledger_id','sources','entries','head_hash']],
+    ['independent review', independentReviewSchema, ['schema_version','review_id','decision_id','artifact_sha256','reviewer_principal_id','identity_check','independence_check','outcome']]
+  ]) {
+    assert.equal(contract.type, 'object', name + ' schema must define an object');
+    assert.equal(contract.additionalProperties, false, name + ' schema must reject unknown root fields');
+    for (const key of required) {
+      assert.ok(contract.required.includes(key), name + ' schema missing required field: ' + key);
+      assert.ok(Object.hasOwn(contract.properties, key), name + ' schema has no property definition for: ' + key);
+    }
+  }
+});
