@@ -128,3 +128,154 @@ CREATE TABLE IF NOT EXISTS qgs.evidence_object (
   PRIMARY KEY (organization_id, evidence_id),
   FOREIGN KEY (organization_id, engagement_id) REFERENCES qgs.engagement(organization_id, engagement_id),
   FOREIGN KEY (organization_id, collected_by) REFERENCES qgs.principal(organization_id, principal_id),
+  FOREIGN KEY (organization_id, reviewed_by) REFERENCES qgs.principal(organization_id, principal_id),
+  CHECK (NOT personal_data OR length(trim(coalesce(lawful_basis,''))) > 0),
+  CHECK (reviewed_by IS NULL OR reviewed_by <> collected_by),
+  CHECK ((reviewed_by IS NULL AND reviewed_at IS NULL) OR (reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS evidence_engagement_idx ON qgs.evidence_object (organization_id, engagement_id, collected_at DESC);
+CREATE INDEX IF NOT EXISTS evidence_hash_idx ON qgs.evidence_object (organization_id, sha256);
+
+CREATE TABLE IF NOT EXISTS qgs.finding (
+  organization_id uuid NOT NULL REFERENCES qgs.organization(organization_id),
+  finding_id uuid NOT NULL DEFAULT gen_random_uuid(),
+  engagement_id uuid NOT NULL,
+  control_id uuid NOT NULL,
+  finding_code text NOT NULL CHECK (length(trim(finding_code)) > 0),
+  finding_type text NOT NULL CHECK (finding_type IN ('OBSERVATION','MINOR','MAJOR','CRITICAL')),
+  severity text NOT NULL CHECK (severity IN ('LOW','MEDIUM','HIGH','CRITICAL')),
+  criteria text NOT NULL CHECK (length(trim(criteria)) > 0),
+  condition_text text NOT NULL CHECK (length(trim(condition_text)) > 0),
+  cause_text text NOT NULL CHECK (length(trim(cause_text)) > 0),
+  consequence_text text NOT NULL CHECK (length(trim(consequence_text)) > 0),
+  owner_principal_id uuid NOT NULL,
+  status text NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','IN_REMEDIATION','READY_FOR_RETEST','CLOSED')),
+  raised_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  PRIMARY KEY (organization_id, finding_id),
+  UNIQUE (organization_id, finding_code),
+  FOREIGN KEY (organization_id, engagement_id) REFERENCES qgs.engagement(organization_id, engagement_id),
+  FOREIGN KEY (organization_id, control_id) REFERENCES qgs.control(organization_id, control_id),
+  FOREIGN KEY (organization_id, owner_principal_id) REFERENCES qgs.principal(organization_id, principal_id)
+);
+CREATE INDEX IF NOT EXISTS finding_open_severity_idx
+  ON qgs.finding (organization_id, severity, status, raised_at)
+  WHERE status <> 'CLOSED';
+
+CREATE TABLE IF NOT EXISTS qgs.finding_evidence (
+  organization_id uuid NOT NULL REFERENCES qgs.organization(organization_id),
+  link_id uuid NOT NULL DEFAULT gen_random_uuid(),
+  finding_id uuid NOT NULL,
+  evidence_id uuid NOT NULL,
+  relationship text NOT NULL CHECK (relationship IN ('SUPPORTS','CONTRADICTS','CONTEXT')),
+  linked_by uuid NOT NULL,
+  linked_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  PRIMARY KEY (organization_id, link_id),
+  UNIQUE (organization_id, finding_id, evidence_id, relationship),
+  FOREIGN KEY (organization_id, finding_id) REFERENCES qgs.finding(organization_id, finding_id),
+  FOREIGN KEY (organization_id, evidence_id) REFERENCES qgs.evidence_object(organization_id, evidence_id),
+  FOREIGN KEY (organization_id, linked_by) REFERENCES qgs.principal(organization_id, principal_id)
+);
+
+CREATE TABLE IF NOT EXISTS qgs.capa (
+  organization_id uuid NOT NULL REFERENCES qgs.organization(organization_id),
+  capa_id uuid NOT NULL DEFAULT gen_random_uuid(),
+  finding_id uuid NOT NULL,
+  owner_principal_id uuid NOT NULL,
+  action_plan text NOT NULL CHECK (length(trim(action_plan)) > 0),
+  status text NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','IN_PROGRESS','READY_FOR_VERIFICATION','CLOSED')),
+  due_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  closed_at timestamptz,
+  PRIMARY KEY (organization_id, capa_id),
+  UNIQUE (organization_id, finding_id),
+  FOREIGN KEY (organization_id, finding_id) REFERENCES qgs.finding(organization_id, finding_id),
+  FOREIGN KEY (organization_id, owner_principal_id) REFERENCES qgs.principal(organization_id, principal_id),
+  CHECK ((status = 'CLOSED' AND closed_at IS NOT NULL) OR (status <> 'CLOSED' AND closed_at IS NULL))
+);
+
+CREATE TABLE IF NOT EXISTS qgs.capa_verification (
+  organization_id uuid NOT NULL REFERENCES qgs.organization(organization_id),
+  verification_id uuid NOT NULL DEFAULT gen_random_uuid(),
+  capa_id uuid NOT NULL,
+  verification_kind text NOT NULL CHECK (verification_kind IN ('ROOT_CAUSE_VERIFIED','ACTION_IMPLEMENTED','EVIDENCE_VERIFIED','EFFECTIVENESS_CONFIRMED')),
+  sequence_no integer NOT NULL CHECK (sequence_no > 0),
+  result text NOT NULL CHECK (result IN ('PASS','FAIL')),
+  verified_by uuid NOT NULL,
+  evidence_reference text NOT NULL CHECK (length(trim(evidence_reference)) > 0),
+  verified_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  PRIMARY KEY (organization_id, verification_id),
+  UNIQUE (organization_id, capa_id, verification_kind, sequence_no),
+  FOREIGN KEY (organization_id, capa_id) REFERENCES qgs.capa(organization_id, capa_id),
+  FOREIGN KEY (organization_id, verified_by) REFERENCES qgs.principal(organization_id, principal_id)
+);
+CREATE INDEX IF NOT EXISTS capa_verification_latest_idx
+  ON qgs.capa_verification (organization_id, capa_id, verification_kind, sequence_no DESC);
+
+CREATE TABLE IF NOT EXISTS qgs.approval_request (
+  organization_id uuid NOT NULL REFERENCES qgs.organization(organization_id),
+  request_id uuid NOT NULL DEFAULT gen_random_uuid(),
+  object_type text NOT NULL CHECK (length(trim(object_type)) > 0),
+  object_id uuid NOT NULL,
+  action_digest char(64) NOT NULL CHECK (action_digest ~ '^[0-9A-Fa-f]{64}$'),
+  action_scope text NOT NULL CHECK (length(trim(action_scope)) > 0),
+  requested_by uuid NOT NULL,
+  required_role text NOT NULL CHECK (required_role IN ('GOVERNING_AUTHORITY','SECURITY_APPROVER','RELEASE_AUTHORITY')),
+  required_approval_count smallint NOT NULL DEFAULT 1 CHECK (required_approval_count IN (1,2)),
+  status text NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','APPROVED','REJECTED','EXPIRED')),
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  PRIMARY KEY (organization_id, request_id),
+  FOREIGN KEY (organization_id, requested_by) REFERENCES qgs.principal(organization_id, principal_id),
+  CHECK (expires_at > created_at)
+);
+
+CREATE TABLE IF NOT EXISTS qgs.approval_record (
+  organization_id uuid NOT NULL REFERENCES qgs.organization(organization_id),
+  approval_id uuid NOT NULL DEFAULT gen_random_uuid(),
+  request_id uuid NOT NULL,
+  approver_id uuid NOT NULL,
+  role_code text NOT NULL CHECK (role_code IN ('GOVERNING_AUTHORITY','SECURITY_APPROVER','RELEASE_AUTHORITY')),
+  decision text NOT NULL CHECK (decision IN ('APPROVE','REJECT')),
+  action_digest char(64) NOT NULL CHECK (action_digest ~ '^[0-9A-Fa-f]{64}$'),
+  action_scope text NOT NULL CHECK (length(trim(action_scope)) > 0),
+  evidence_reference text NOT NULL CHECK (length(trim(evidence_reference)) > 0),
+  approved_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  PRIMARY KEY (organization_id, approval_id),
+  UNIQUE (organization_id, request_id, approver_id),
+  FOREIGN KEY (organization_id, request_id) REFERENCES qgs.approval_request(organization_id, request_id),
+  FOREIGN KEY (organization_id, approver_id) REFERENCES qgs.principal(organization_id, principal_id)
+);
+
+CREATE TABLE IF NOT EXISTS qgs.audit_event (
+  organization_id uuid NOT NULL REFERENCES qgs.organization(organization_id),
+  event_id uuid NOT NULL DEFAULT gen_random_uuid(),
+  actor_id uuid NOT NULL,
+  entity_type text NOT NULL,
+  entity_id uuid NOT NULL,
+  operation text NOT NULL CHECK (operation IN ('INSERT','UPDATE','DELETE')),
+  before_state jsonb,
+  after_state jsonb,
+  transaction_id bigint NOT NULL DEFAULT txid_current(),
+  occurred_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  PRIMARY KEY (organization_id, event_id),
+  FOREIGN KEY (organization_id, actor_id) REFERENCES qgs.principal(organization_id, principal_id)
+);
+CREATE INDEX IF NOT EXISTS audit_entity_timeline_idx
+  ON qgs.audit_event (organization_id, entity_type, entity_id, occurred_at DESC);
+
+-- Tenant context is supplied by a trusted server-side identity gateway via
+-- transaction-scoped SET LOCAL, after JWT/session validation and membership lookup.
+-- A caller-controlled custom GUC is NOT an identity proof. Do not expose direct SQL
+-- connections or grant untrusted clients the ability to set this context.
+CREATE OR REPLACE FUNCTION qgs.current_organization_id()
+RETURNS uuid
+LANGUAGE sql STABLE PARALLEL SAFE
+SET search_path = pg_catalog, qgs
+AS $$ SELECT NULLIF(current_setting('qgs.organization_id', true), '')::uuid $$;
+
+CREATE OR REPLACE FUNCTION qgs.current_actor_id()
+RETURNS uuid
+LANGUAGE sql STABLE PARALLEL SAFE
+SET search_path = pg_catalog, qgs
+AS $$ SELECT NULLIF(current_setting('qgs.actor_id', true), '')::uuid $$;
+
