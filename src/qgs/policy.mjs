@@ -173,7 +173,7 @@ export function validateEvidenceRecord(record) {
     if (!hasText(record[key])) reasons.push(`${key} is required`);
   }
   if (record.sha256 !== undefined && !/^[a-f0-9]{64}$/i.test(record.sha256)) reasons.push('sha256 must be a 64-character hexadecimal digest');
-  if (record.collectedAt !== undefined && (!hasText(record.collectedAt) || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$/.test(record.collectedAt) || !Number.isFinite(Date.parse(record.collectedAt)))) {
+  if (record.collectedAt !== undefined && (!hasText(record.collectedAt) || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(record.collectedAt) || !Number.isFinite(Date.parse(record.collectedAt)))) {
     reasons.push('collectedAt must be a UTC ISO timestamp ending in Z');
   }
   if (record.personalData === true && !hasText(record.lawfulBasis)) reasons.push('personal-data evidence requires a recorded lawfulBasis');
