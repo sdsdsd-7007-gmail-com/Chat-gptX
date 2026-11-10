@@ -772,4 +772,162 @@ $;
 
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA qgs FROM PUBLIC;
 
+
+-- Approval requests are immutable once created except for a policy-derived,
+-- evidence-backed terminal status transition. Prevent post-approval digest/scope swaps.
+CREATE OR REPLACE FUNCTION qgs.guard_approval_request_update()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, qgs
+AS $
+DECLARE v_approval_count integer;
+BEGIN
+  IF NEW.organization_id IS DISTINCT FROM OLD.organization_id
+     OR NEW.request_id IS DISTINCT FROM OLD.request_id
+     OR NEW.object_type IS DISTINCT FROM OLD.object_type
+     OR NEW.object_id IS DISTINCT FROM OLD.object_id
+     OR NEW.action_digest IS DISTINCT FROM OLD.action_digest
+     OR NEW.action_scope IS DISTINCT FROM OLD.action_scope
+     OR NEW.requested_by IS DISTINCT FROM OLD.requested_by
+     OR NEW.required_role IS DISTINCT FROM OLD.required_role
+     OR NEW.required_approval_count IS DISTINCT FROM OLD.required_approval_count
+     OR NEW.expires_at IS DISTINCT FROM OLD.expires_at
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE EXCEPTION 'Approval request identity, action, scope, authority and expiry fields are immutable' USING ERRCODE = '42501';
+  END IF;
+  IF OLD.status <> 'PENDING' AND NEW.status IS DISTINCT FROM OLD.status THEN
+    RAISE EXCEPTION 'Terminal approval requests cannot be reopened or rewritten' USING ERRCODE = '42501';
+  END IF;
+  IF NEW.status = 'APPROVED' AND OLD.status = 'PENDING' THEN
+    SELECT count(DISTINCT approver_id) INTO v_approval_count
+      FROM qgs.approval_record
+     WHERE organization_id = NEW.organization_id
+       AND request_id = NEW.request_id
+       AND decision = 'APPROVE'
+       AND action_digest = NEW.action_digest
+       AND action_scope = NEW.action_scope
+       AND role_code = NEW.required_role
+       AND approved_at >= NEW.created_at
+       AND approved_at < NEW.expires_at;
+    IF v_approval_count < NEW.required_approval_count THEN
+      RAISE EXCEPTION 'Approval request cannot be approved without the required distinct exact-action approvals' USING ERRCODE = '42501';
+    END IF;
+  ELSIF NEW.status = 'REJECTED' AND OLD.status = 'PENDING' THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM qgs.approval_record
+       WHERE organization_id = NEW.organization_id AND request_id = NEW.request_id
+         AND decision = 'REJECT' AND action_digest = NEW.action_digest AND action_scope = NEW.action_scope
+    ) THEN
+      RAISE EXCEPTION 'Approval request cannot be rejected without a recorded matching rejection' USING ERRCODE = '42501';
+    END IF;
+  ELSIF NEW.status = 'EXPIRED' AND OLD.status = 'PENDING' THEN
+    IF NEW.expires_at > clock_timestamp() THEN
+      RAISE EXCEPTION 'Approval request cannot expire before its recorded expiry time' USING ERRCODE = '42501';
+    END IF;
+  ELSIF NEW.status IS DISTINCT FROM OLD.status THEN
+    RAISE EXCEPTION 'Unsupported approval request state transition' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS approval_request_update_guard ON qgs.approval_request;
+CREATE TRIGGER approval_request_update_guard BEFORE UPDATE ON qgs.approval_request
+  FOR EACH ROW EXECUTE FUNCTION qgs.guard_approval_request_update();
+
+-- Recheck the immutable approval evidence, current role and conflict state at
+-- execution time; a later suspension/revocation or newly declared conflict blocks use.
+CREATE OR REPLACE FUNCTION qgs.assert_approved_action(
+  p_request_id uuid, p_action_digest text, p_action_scope text
+) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, qgs
+AS $
+DECLARE
+  v_request qgs.approval_request%ROWTYPE;
+  v_valid_approvals integer;
+BEGIN
+  IF qgs.current_organization_id() IS NULL OR qgs.current_actor_id() IS NULL THEN
+    RAISE EXCEPTION 'Trusted organization and actor context is required' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO v_request FROM qgs.approval_request
+   WHERE organization_id = qgs.current_organization_id() AND request_id = p_request_id
+   FOR SHARE;
+  IF NOT FOUND OR v_request.status <> 'APPROVED' OR v_request.expires_at <= clock_timestamp()
+     OR v_request.action_digest <> p_action_digest OR v_request.action_scope <> p_action_scope THEN
+    RAISE EXCEPTION 'No current approval matches the exact action digest and scope' USING ERRCODE = '42501';
+  END IF;
+  SELECT count(DISTINCT ar.approver_id) INTO v_valid_approvals
+    FROM qgs.approval_record ar
+    JOIN qgs.role_assignment ra
+      ON ra.organization_id = ar.organization_id AND ra.principal_id = ar.approver_id
+     AND ra.role_code = ar.role_code AND ra.status = 'ACTIVE'
+     AND ra.valid_from <= clock_timestamp()
+     AND (ra.valid_until IS NULL OR ra.valid_until > clock_timestamp())
+     AND ((ra.scope_type = 'ORGANIZATION' AND ra.scope_id IS NULL)
+       OR (ra.scope_type = 'ENGAGEMENT' AND ra.scope_id = v_request.object_id))
+   WHERE ar.organization_id = v_request.organization_id
+     AND ar.request_id = v_request.request_id
+     AND ar.decision = 'APPROVE'
+     AND ar.role_code = v_request.required_role
+     AND ar.action_digest = v_request.action_digest
+     AND ar.action_scope = v_request.action_scope
+     AND ar.approved_at >= v_request.created_at
+     AND ar.approved_at < v_request.expires_at
+     AND NOT EXISTS (
+       SELECT 1 FROM qgs.conflict_declaration cd
+        WHERE cd.organization_id = ar.organization_id
+          AND cd.principal_id = ar.approver_id
+          AND cd.status NOT IN ('CLEARED','MITIGATED')
+     );
+  IF v_valid_approvals < v_request.required_approval_count THEN
+    RAISE EXCEPTION 'Approval no longer has the required distinct active, conflict-free approvers' USING ERRCODE = '42501';
+  END IF;
+END;
+$;
+
+-- Resolved conflict declarations are immutable in their entirety, not only when
+-- the status column is explicitly named in an UPDATE statement.
+CREATE OR REPLACE FUNCTION qgs.guard_conflict_resolution()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, qgs
+AS $
+BEGIN
+  IF OLD.status IN ('CLEARED','MITIGATED') AND NEW IS DISTINCT FROM OLD THEN
+    RAISE EXCEPTION 'Resolved conflict declarations are immutable; create a new declaration for new information' USING ERRCODE = '23514';
+  END IF;
+  IF NEW.status IN ('CLEARED','MITIGATED') AND OLD.status NOT IN ('CLEARED','MITIGATED') THEN
+    IF NEW.resolved_by IS DISTINCT FROM qgs.current_actor_id() OR NEW.resolved_by = NEW.principal_id THEN
+      RAISE EXCEPTION 'Conflict resolver must be the authenticated actor and separate from the conflicted principal' USING ERRCODE = '42501';
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM qgs.role_assignment ra
+       WHERE ra.organization_id = NEW.organization_id
+         AND ra.principal_id = NEW.resolved_by
+         AND ra.role_code IN ('GOVERNING_AUTHORITY','INDEPENDENT_REVIEWER')
+         AND ra.status = 'ACTIVE'
+         AND ra.valid_from <= NEW.resolved_at
+         AND (ra.valid_until IS NULL OR ra.valid_until > NEW.resolved_at)
+         AND ((ra.scope_type = 'ORGANIZATION' AND ra.scope_id IS NULL)
+           OR (ra.scope_type = 'ENGAGEMENT' AND ra.scope_id = NEW.engagement_id))
+    ) THEN
+      RAISE EXCEPTION 'Conflict resolver lacks an active independent governance role' USING ERRCODE = '42501';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$;
+DROP TRIGGER IF EXISTS conflict_resolution_guard ON qgs.conflict_declaration;
+CREATE TRIGGER conflict_resolution_guard BEFORE UPDATE ON qgs.conflict_declaration
+  FOR EACH ROW EXECUTE FUNCTION qgs.guard_conflict_resolution();
+
+-- Principal lifecycle changes (suspension/revocation and deletion) are audited;
+-- initial principal creation remains a controlled bootstrap responsibility.
+DROP TRIGGER IF EXISTS qgs_audit_principal_update_delete ON qgs.principal;
+CREATE TRIGGER qgs_audit_principal_update_delete AFTER UPDATE OR DELETE ON qgs.principal
+  FOR EACH ROW EXECUTE FUNCTION qgs.append_audit_event('principal_id');
+
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA qgs FROM PUBLIC;
+
 COMMIT;
