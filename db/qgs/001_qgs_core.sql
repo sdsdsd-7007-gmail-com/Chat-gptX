@@ -428,3 +428,225 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION qgs.guard_capa_close()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, qgs
+AS $$
+DECLARE
+  v_pass_count integer;
+BEGIN
+  IF OLD.status = 'CLOSED' AND NEW.status <> 'CLOSED' THEN
+    RAISE EXCEPTION 'Closed CAPA records cannot be reopened; create a linked follow-up CAPA' USING ERRCODE = '23514';
+  END IF;
+  IF NEW.status = 'CLOSED' AND OLD.status <> 'CLOSED' THEN
+    WITH latest AS (
+      SELECT DISTINCT ON (verification_kind) verification_kind, result, evidence_reference
+        FROM qgs.capa_verification
+       WHERE organization_id = NEW.organization_id AND capa_id = NEW.capa_id
+       ORDER BY verification_kind, sequence_no DESC, verified_at DESC
+    )
+    SELECT count(*) INTO v_pass_count
+      FROM latest
+     WHERE verification_kind IN ('ROOT_CAUSE_VERIFIED','ACTION_IMPLEMENTED','EVIDENCE_VERIFIED','EFFECTIVENESS_CONFIRMED')
+       AND result = 'PASS' AND length(trim(evidence_reference)) > 0;
+    IF v_pass_count <> 4 THEN
+      RAISE EXCEPTION 'CAPA closure blocked: all four evidence-backed verification conditions must pass' USING ERRCODE = '23514';
+    END IF;
+    NEW.closed_at := clock_timestamp();
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION qgs.guard_approval_record()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, qgs
+AS $$
+DECLARE
+  v_request qgs.approval_request%ROWTYPE;
+BEGIN
+  SELECT * INTO v_request FROM qgs.approval_request
+   WHERE organization_id = NEW.organization_id AND request_id = NEW.request_id
+   FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Approval request not found' USING ERRCODE = '23503'; END IF;
+  IF v_request.status <> 'PENDING' OR v_request.expires_at <= NEW.approved_at THEN
+    RAISE EXCEPTION 'Approval request is not pending and valid at approval time' USING ERRCODE = '23514';
+  END IF;
+  IF NEW.approver_id IS DISTINCT FROM qgs.current_actor_id() THEN
+    RAISE EXCEPTION 'Approver must match the authenticated transaction actor' USING ERRCODE = '42501';
+  END IF;
+  IF NEW.approver_id = v_request.requested_by THEN
+    RAISE EXCEPTION 'Requester cannot approve their own action' USING ERRCODE = '42501';
+  END IF;
+  IF NEW.role_code <> v_request.required_role OR NEW.action_digest <> v_request.action_digest OR NEW.action_scope <> v_request.action_scope THEN
+    RAISE EXCEPTION 'Approval does not match required role, exact action digest, and scope' USING ERRCODE = '42501';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM qgs.role_assignment ra
+     WHERE ra.organization_id = NEW.organization_id
+       AND ra.principal_id = NEW.approver_id
+       AND ra.role_code = NEW.role_code
+       AND ra.status = 'ACTIVE'
+       AND ra.valid_from <= NEW.approved_at
+       AND (ra.valid_until IS NULL OR ra.valid_until > NEW.approved_at)
+       AND ((ra.scope_type = 'ORGANIZATION' AND ra.scope_id IS NULL)
+         OR (ra.scope_type = 'ENGAGEMENT' AND ra.scope_id = v_request.object_id))
+  ) THEN
+    RAISE EXCEPTION 'Approver lacks an active role assignment for this scope' USING ERRCODE = '42501';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM qgs.conflict_declaration cd
+     WHERE cd.organization_id = NEW.organization_id
+       AND cd.principal_id = NEW.approver_id
+       AND cd.status NOT IN ('CLEARED','MITIGATED')
+  ) THEN
+    RAISE EXCEPTION 'Approver has an unresolved conflict of interest' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION qgs.assert_approved_action(
+  p_request_id uuid, p_action_digest text, p_action_scope text
+) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, qgs
+AS $$
+DECLARE v_request qgs.approval_request%ROWTYPE;
+BEGIN
+  IF qgs.current_organization_id() IS NULL OR qgs.current_actor_id() IS NULL THEN
+    RAISE EXCEPTION 'Trusted organization and actor context is required' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO v_request FROM qgs.approval_request
+   WHERE organization_id = qgs.current_organization_id() AND request_id = p_request_id;
+  IF NOT FOUND OR v_request.status <> 'APPROVED' OR v_request.expires_at <= clock_timestamp()
+     OR v_request.action_digest <> p_action_digest OR v_request.action_scope <> p_action_scope THEN
+    RAISE EXCEPTION 'No current approval matches the exact action digest and scope' USING ERRCODE = '42501';
+  END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION qgs.update_approval_request_status()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, qgs
+AS $$
+DECLARE
+  v_required smallint;
+  v_approvals integer;
+BEGIN
+  IF NEW.decision = 'REJECT' THEN
+    UPDATE qgs.approval_request SET status = 'REJECTED'
+     WHERE organization_id = NEW.organization_id AND request_id = NEW.request_id AND status = 'PENDING';
+    RETURN NEW;
+  END IF;
+  SELECT required_approval_count INTO v_required FROM qgs.approval_request
+   WHERE organization_id = NEW.organization_id AND request_id = NEW.request_id;
+  SELECT count(DISTINCT approver_id) INTO v_approvals FROM qgs.approval_record
+   WHERE organization_id = NEW.organization_id AND request_id = NEW.request_id AND decision = 'APPROVE';
+  IF v_approvals >= v_required THEN
+    UPDATE qgs.approval_request SET status = 'APPROVED'
+     WHERE organization_id = NEW.organization_id AND request_id = NEW.request_id AND status = 'PENDING';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- The declarative actor fields must agree with the authenticated transaction actor.
+DROP TRIGGER IF EXISTS role_assignment_actor_guard ON qgs.role_assignment;
+CREATE TRIGGER role_assignment_actor_guard BEFORE INSERT ON qgs.role_assignment
+  FOR EACH ROW EXECUTE FUNCTION qgs.guard_declared_actor('assigned_by');
+DROP TRIGGER IF EXISTS approval_request_actor_guard ON qgs.approval_request;
+CREATE TRIGGER approval_request_actor_guard BEFORE INSERT ON qgs.approval_request
+  FOR EACH ROW EXECUTE FUNCTION qgs.guard_declared_actor('requested_by');
+
+-- Audit-event and approval records are append-only at the database layer.
+DROP TRIGGER IF EXISTS audit_event_no_update_delete ON qgs.audit_event;
+CREATE TRIGGER audit_event_no_update_delete BEFORE UPDATE OR DELETE ON qgs.audit_event
+  FOR EACH ROW EXECUTE FUNCTION qgs.block_immutable_mutation();
+DROP TRIGGER IF EXISTS approval_record_no_update_delete ON qgs.approval_record;
+CREATE TRIGGER approval_record_no_update_delete BEFORE UPDATE OR DELETE ON qgs.approval_record
+  FOR EACH ROW EXECUTE FUNCTION qgs.block_immutable_mutation();
+
+DROP TRIGGER IF EXISTS conflict_resolution_guard ON qgs.conflict_declaration;
+CREATE TRIGGER conflict_resolution_guard BEFORE UPDATE OF status ON qgs.conflict_declaration
+  FOR EACH ROW EXECUTE FUNCTION qgs.guard_conflict_resolution();
+DROP TRIGGER IF EXISTS capa_verification_guard ON qgs.capa_verification;
+CREATE TRIGGER capa_verification_guard BEFORE INSERT ON qgs.capa_verification
+  FOR EACH ROW EXECUTE FUNCTION qgs.guard_capa_verification();
+DROP TRIGGER IF EXISTS capa_close_guard ON qgs.capa;
+CREATE TRIGGER capa_close_guard BEFORE UPDATE OF status ON qgs.capa
+  FOR EACH ROW EXECUTE FUNCTION qgs.guard_capa_close();
+DROP TRIGGER IF EXISTS approval_record_guard ON qgs.approval_record;
+CREATE TRIGGER approval_record_guard BEFORE INSERT ON qgs.approval_record
+  FOR EACH ROW EXECUTE FUNCTION qgs.guard_approval_record();
+DROP TRIGGER IF EXISTS approval_record_status_update ON qgs.approval_record;
+CREATE TRIGGER approval_record_status_update AFTER INSERT ON qgs.approval_record
+  FOR EACH ROW EXECUTE FUNCTION qgs.update_approval_request_status();
+
+-- Audit material state changes. Principal bootstrap is intentionally excluded;
+-- role assignment and all subsequent governance-sensitive changes are audited.
+DROP TRIGGER IF EXISTS qgs_audit_role_assignment ON qgs.role_assignment;
+CREATE TRIGGER qgs_audit_role_assignment AFTER INSERT OR UPDATE OR DELETE ON qgs.role_assignment
+  FOR EACH ROW EXECUTE FUNCTION qgs.append_audit_event('assignment_id');
+DROP TRIGGER IF EXISTS qgs_audit_conflict_declaration ON qgs.conflict_declaration;
+CREATE TRIGGER qgs_audit_conflict_declaration AFTER INSERT OR UPDATE OR DELETE ON qgs.conflict_declaration
+  FOR EACH ROW EXECUTE FUNCTION qgs.append_audit_event('conflict_id');
+DROP TRIGGER IF EXISTS qgs_audit_engagement ON qgs.engagement;
+CREATE TRIGGER qgs_audit_engagement AFTER INSERT OR UPDATE OR DELETE ON qgs.engagement
+  FOR EACH ROW EXECUTE FUNCTION qgs.append_audit_event('engagement_id');
+DROP TRIGGER IF EXISTS qgs_audit_control ON qgs.control;
+CREATE TRIGGER qgs_audit_control AFTER INSERT OR UPDATE OR DELETE ON qgs.control
+  FOR EACH ROW EXECUTE FUNCTION qgs.append_audit_event('control_id');
+DROP TRIGGER IF EXISTS qgs_audit_evidence ON qgs.evidence_object;
+CREATE TRIGGER qgs_audit_evidence AFTER INSERT OR UPDATE OR DELETE ON qgs.evidence_object
+  FOR EACH ROW EXECUTE FUNCTION qgs.append_audit_event('evidence_id');
+DROP TRIGGER IF EXISTS qgs_audit_finding ON qgs.finding;
+CREATE TRIGGER qgs_audit_finding AFTER INSERT OR UPDATE OR DELETE ON qgs.finding
+  FOR EACH ROW EXECUTE FUNCTION qgs.append_audit_event('finding_id');
+DROP TRIGGER IF EXISTS qgs_audit_finding_evidence ON qgs.finding_evidence;
+CREATE TRIGGER qgs_audit_finding_evidence AFTER INSERT OR UPDATE OR DELETE ON qgs.finding_evidence
+  FOR EACH ROW EXECUTE FUNCTION qgs.append_audit_event('link_id');
+DROP TRIGGER IF EXISTS qgs_audit_capa ON qgs.capa;
+CREATE TRIGGER qgs_audit_capa AFTER INSERT OR UPDATE OR DELETE ON qgs.capa
+  FOR EACH ROW EXECUTE FUNCTION qgs.append_audit_event('capa_id');
+DROP TRIGGER IF EXISTS qgs_audit_capa_verification ON qgs.capa_verification;
+CREATE TRIGGER qgs_audit_capa_verification AFTER INSERT OR UPDATE OR DELETE ON qgs.capa_verification
+  FOR EACH ROW EXECUTE FUNCTION qgs.append_audit_event('verification_id');
+DROP TRIGGER IF EXISTS qgs_audit_approval_request ON qgs.approval_request;
+CREATE TRIGGER qgs_audit_approval_request AFTER INSERT OR UPDATE OR DELETE ON qgs.approval_request
+  FOR EACH ROW EXECUTE FUNCTION qgs.append_audit_event('request_id');
+DROP TRIGGER IF EXISTS qgs_audit_approval_record ON qgs.approval_record;
+CREATE TRIGGER qgs_audit_approval_record AFTER INSERT OR UPDATE OR DELETE ON qgs.approval_record
+  FOR EACH ROW EXECUTE FUNCTION qgs.append_audit_event('approval_id');
+
+-- Force tenant filtering for every tenant-scoped relation. A privileged database
+-- owner/superuser can still bypass these controls; keep platform administrators
+-- segregated and protect audit exports in external immutable storage.
+DO $$
+DECLARE
+  t text;
+  tables text[] := ARRAY[
+    'organization','principal','engagement','role_assignment','conflict_declaration',
+    'control','evidence_object','finding','finding_evidence','capa','capa_verification',
+    'approval_request','approval_record','audit_event'
+  ];
+BEGIN
+  FOREACH t IN ARRAY tables LOOP
+    EXECUTE format('ALTER TABLE qgs.%I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('ALTER TABLE qgs.%I FORCE ROW LEVEL SECURITY', t);
+    EXECUTE format('DROP POLICY IF EXISTS qgs_tenant_isolation ON qgs.%I', t);
+    EXECUTE format(
+      'CREATE POLICY qgs_tenant_isolation ON qgs.%I USING (organization_id = qgs.current_organization_id()) WITH CHECK (organization_id = qgs.current_organization_id())',
+      t
+    );
+  END LOOP;
+END;
+$$;
+
+REVOKE ALL ON ALL TABLES IN SCHEMA qgs FROM PUBLIC;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA qgs FROM PUBLIC;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA qgs FROM PUBLIC;
+
+COMMIT;
