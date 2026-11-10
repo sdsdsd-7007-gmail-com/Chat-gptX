@@ -279,3 +279,152 @@ LANGUAGE sql STABLE PARALLEL SAFE
 SET search_path = pg_catalog, qgs
 AS $$ SELECT NULLIF(current_setting('qgs.actor_id', true), '')::uuid $$;
 
+
+CREATE OR REPLACE FUNCTION qgs.guard_declared_actor()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, qgs
+AS $$
+BEGIN
+  IF (to_jsonb(NEW) ->> TG_ARGV[0])::uuid IS DISTINCT FROM qgs.current_actor_id() THEN
+    RAISE EXCEPTION 'Declared actor must match the authenticated transaction actor' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION qgs.block_immutable_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, qgs
+AS $$
+BEGIN
+  RAISE EXCEPTION 'QGS record is append-only: % on % is prohibited', TG_OP, TG_TABLE_NAME
+    USING ERRCODE = '42501';
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION qgs.append_audit_event()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, qgs
+AS $$
+DECLARE
+  v_row jsonb;
+  v_actor uuid;
+  v_entity_id uuid;
+  v_org uuid;
+  v_before jsonb;
+  v_after jsonb;
+BEGIN
+  v_actor := qgs.current_actor_id();
+  IF v_actor IS NULL THEN
+    RAISE EXCEPTION 'qgs.actor_id transaction context is required for audited writes' USING ERRCODE = '42501';
+  END IF;
+  IF TG_OP = 'DELETE' THEN
+    v_row := to_jsonb(OLD);
+    v_before := v_row;
+  ELSIF TG_OP = 'UPDATE' THEN
+    v_row := to_jsonb(NEW);
+    v_before := to_jsonb(OLD);
+    v_after := v_row;
+  ELSE
+    v_row := to_jsonb(NEW);
+    v_after := v_row;
+  END IF;
+  v_org := (v_row ->> 'organization_id')::uuid;
+  v_entity_id := (v_row ->> TG_ARGV[0])::uuid;
+  INSERT INTO qgs.audit_event (organization_id, actor_id, entity_type, entity_id, operation, before_state, after_state)
+  VALUES (v_org, v_actor, TG_TABLE_NAME, v_entity_id, TG_OP, v_before, v_after);
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION qgs.guard_conflict_resolution()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, qgs
+AS $$
+BEGIN
+  IF OLD.status IN ('CLEARED','MITIGATED') AND (NEW.status <> OLD.status
+     OR NEW.resolved_by IS DISTINCT FROM OLD.resolved_by
+     OR NEW.resolved_at IS DISTINCT FROM OLD.resolved_at
+     OR NEW.resolution_reference IS DISTINCT FROM OLD.resolution_reference) THEN
+    RAISE EXCEPTION 'Resolved conflict records are immutable; create a new declaration for new information' USING ERRCODE = '23514';
+  END IF;
+  IF NEW.status IN ('CLEARED','MITIGATED') AND OLD.status NOT IN ('CLEARED','MITIGATED') THEN
+    IF NEW.resolved_by IS DISTINCT FROM qgs.current_actor_id() THEN
+      RAISE EXCEPTION 'Conflict resolver must match the authenticated transaction actor' USING ERRCODE = '42501';
+    END IF;
+    IF NEW.resolved_by = NEW.principal_id THEN
+      RAISE EXCEPTION 'A person cannot clear or mitigate their own conflict' USING ERRCODE = '42501';
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM qgs.role_assignment ra
+       WHERE ra.organization_id = NEW.organization_id
+         AND ra.principal_id = NEW.resolved_by
+         AND ra.role_code IN ('GOVERNING_AUTHORITY','INDEPENDENT_REVIEWER')
+         AND ra.status = 'ACTIVE'
+         AND ra.valid_from <= NEW.resolved_at
+         AND (ra.valid_until IS NULL OR ra.valid_until > NEW.resolved_at)
+         AND ((ra.scope_type = 'ORGANIZATION' AND ra.scope_id IS NULL)
+           OR (ra.scope_type = 'ENGAGEMENT' AND ra.scope_id = NEW.engagement_id))
+    ) THEN
+      RAISE EXCEPTION 'Conflict resolver lacks an active independent governance role' USING ERRCODE = '42501';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION qgs.guard_capa_verification()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, qgs
+AS $$
+DECLARE
+  v_capa qgs.capa%ROWTYPE;
+  v_finding qgs.finding%ROWTYPE;
+  v_control_owner uuid;
+BEGIN
+  IF NEW.verified_by IS DISTINCT FROM qgs.current_actor_id() THEN
+    RAISE EXCEPTION 'CAPA verifier must match the authenticated transaction actor' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO v_capa FROM qgs.capa
+   WHERE organization_id = NEW.organization_id AND capa_id = NEW.capa_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'CAPA not found' USING ERRCODE = '23503'; END IF;
+  SELECT * INTO v_finding FROM qgs.finding
+   WHERE organization_id = NEW.organization_id AND finding_id = v_capa.finding_id;
+  SELECT owner_principal_id INTO v_control_owner FROM qgs.control
+   WHERE organization_id = NEW.organization_id AND control_id = v_finding.control_id;
+  IF NEW.verified_by IN (v_capa.owner_principal_id, v_finding.owner_principal_id, v_control_owner) THEN
+    RAISE EXCEPTION 'CAPA verifier must be independent of CAPA, finding, and control ownership' USING ERRCODE = '42501';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM qgs.role_assignment ra
+     WHERE ra.organization_id = NEW.organization_id
+       AND ra.principal_id = NEW.verified_by
+       AND ra.role_code = 'INDEPENDENT_REVIEWER'
+       AND ra.status = 'ACTIVE'
+       AND ra.valid_from <= NEW.verified_at
+       AND (ra.valid_until IS NULL OR ra.valid_until > NEW.verified_at)
+       AND ((ra.scope_type = 'ORGANIZATION' AND ra.scope_id IS NULL)
+         OR (ra.scope_type = 'ENGAGEMENT' AND ra.scope_id = v_finding.engagement_id))
+  ) THEN
+    RAISE EXCEPTION 'CAPA verifier lacks an active independent reviewer assignment for this scope' USING ERRCODE = '42501';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM qgs.conflict_declaration cd
+     WHERE cd.organization_id = NEW.organization_id
+       AND cd.principal_id = NEW.verified_by
+       AND cd.status NOT IN ('CLEARED','MITIGATED')
+       AND (cd.engagement_id IS NULL OR cd.engagement_id = v_finding.engagement_id)
+  ) THEN
+    RAISE EXCEPTION 'CAPA verifier has an unresolved conflict of interest' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION qgs.guard_capa_close()
