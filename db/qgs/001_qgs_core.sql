@@ -656,7 +656,7 @@ CREATE OR REPLACE FUNCTION qgs.guard_capa_close()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, qgs
-AS $
+AS $qgs$
 DECLARE
   v_pass_count integer;
   v_capa qgs.capa%ROWTYPE;
@@ -717,14 +717,14 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$qgs$;
 
 -- Reject backdated/future approval timestamps in addition to expiry checks.
 CREATE OR REPLACE FUNCTION qgs.guard_approval_record()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, qgs
-AS $
+AS $qgs$
 DECLARE v_request qgs.approval_request%ROWTYPE;
 BEGIN
   SELECT * INTO v_request FROM qgs.approval_request
@@ -768,7 +768,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$qgs$;
 
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA qgs FROM PUBLIC;
 
@@ -779,7 +779,7 @@ CREATE OR REPLACE FUNCTION qgs.guard_approval_request_update()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, qgs
-AS $
+AS $qgs$
 DECLARE v_approval_count integer;
 BEGIN
   IF NEW.organization_id IS DISTINCT FROM OLD.organization_id
@@ -829,7 +829,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$qgs$;
 
 DROP TRIGGER IF EXISTS approval_request_update_guard ON qgs.approval_request;
 CREATE TRIGGER approval_request_update_guard BEFORE UPDATE ON qgs.approval_request
@@ -842,7 +842,7 @@ CREATE OR REPLACE FUNCTION qgs.assert_approved_action(
 ) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, qgs
-AS $
+AS $qgs$
 DECLARE
   v_request qgs.approval_request%ROWTYPE;
   v_valid_approvals integer;
@@ -884,7 +884,7 @@ BEGIN
     RAISE EXCEPTION 'Approval no longer has the required distinct active, conflict-free approvers' USING ERRCODE = '42501';
   END IF;
 END;
-$;
+$qgs$;
 
 -- Resolved conflict declarations are immutable in their entirety, not only when
 -- the status column is explicitly named in an UPDATE statement.
@@ -892,7 +892,7 @@ CREATE OR REPLACE FUNCTION qgs.guard_conflict_resolution()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, qgs
-AS $
+AS $qgs$
 BEGIN
   IF OLD.status IN ('CLEARED','MITIGATED') AND NEW IS DISTINCT FROM OLD THEN
     RAISE EXCEPTION 'Resolved conflict declarations are immutable; create a new declaration for new information' USING ERRCODE = '23514';
@@ -917,7 +917,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$qgs$;
 DROP TRIGGER IF EXISTS conflict_resolution_guard ON qgs.conflict_declaration;
 CREATE TRIGGER conflict_resolution_guard BEFORE UPDATE ON qgs.conflict_declaration
   FOR EACH ROW EXECUTE FUNCTION qgs.guard_conflict_resolution();
