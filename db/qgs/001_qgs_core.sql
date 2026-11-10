@@ -649,4 +649,127 @@ REVOKE ALL ON ALL TABLES IN SCHEMA qgs FROM PUBLIC;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA qgs FROM PUBLIC;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA qgs FROM PUBLIC;
 
+
+-- Strengthen finalization: the person closing a CAPA must be a separate,
+-- actively authorized governance/review principal, not a CAPA/finding/control owner.
+CREATE OR REPLACE FUNCTION qgs.guard_capa_close()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, qgs
+AS $
+DECLARE
+  v_pass_count integer;
+  v_capa qgs.capa%ROWTYPE;
+  v_finding qgs.finding%ROWTYPE;
+  v_control_owner uuid;
+  v_actor uuid;
+BEGIN
+  IF OLD.status = 'CLOSED' AND NEW.status <> 'CLOSED' THEN
+    RAISE EXCEPTION 'Closed CAPA records cannot be reopened; create a linked follow-up CAPA' USING ERRCODE = '23514';
+  END IF;
+  IF NEW.status = 'CLOSED' AND OLD.status <> 'CLOSED' THEN
+    v_actor := qgs.current_actor_id();
+    IF v_actor IS NULL THEN RAISE EXCEPTION 'Authenticated actor is required to close CAPA' USING ERRCODE = '42501'; END IF;
+    SELECT * INTO v_capa FROM qgs.capa
+     WHERE organization_id = NEW.organization_id AND capa_id = NEW.capa_id;
+    SELECT * INTO v_finding FROM qgs.finding
+     WHERE organization_id = NEW.organization_id AND finding_id = v_capa.finding_id;
+    SELECT owner_principal_id INTO v_control_owner FROM qgs.control
+     WHERE organization_id = NEW.organization_id AND control_id = v_finding.control_id;
+    IF v_actor IN (v_capa.owner_principal_id, v_finding.owner_principal_id, v_control_owner) THEN
+      RAISE EXCEPTION 'CAPA closure authority must be separate from CAPA, finding, and control ownership' USING ERRCODE = '42501';
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM qgs.role_assignment ra
+       WHERE ra.organization_id = NEW.organization_id
+         AND ra.principal_id = v_actor
+         AND ra.role_code IN ('GOVERNING_AUTHORITY','INDEPENDENT_REVIEWER')
+         AND ra.status = 'ACTIVE'
+         AND ra.valid_from <= clock_timestamp()
+         AND (ra.valid_until IS NULL OR ra.valid_until > clock_timestamp())
+         AND ((ra.scope_type = 'ORGANIZATION' AND ra.scope_id IS NULL)
+           OR (ra.scope_type = 'ENGAGEMENT' AND ra.scope_id = v_finding.engagement_id))
+    ) THEN
+      RAISE EXCEPTION 'CAPA closure actor lacks an active governance or independent-review role' USING ERRCODE = '42501';
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM qgs.conflict_declaration cd
+       WHERE cd.organization_id = NEW.organization_id
+         AND cd.principal_id = v_actor
+         AND cd.status NOT IN ('CLEARED','MITIGATED')
+         AND (cd.engagement_id IS NULL OR cd.engagement_id = v_finding.engagement_id)
+    ) THEN
+      RAISE EXCEPTION 'CAPA closure actor has an unresolved conflict' USING ERRCODE = '42501';
+    END IF;
+    WITH latest AS (
+      SELECT DISTINCT ON (verification_kind) verification_kind, result, evidence_reference
+        FROM qgs.capa_verification
+       WHERE organization_id = NEW.organization_id AND capa_id = NEW.capa_id
+       ORDER BY verification_kind, sequence_no DESC, verified_at DESC
+    )
+    SELECT count(*) INTO v_pass_count FROM latest
+     WHERE verification_kind IN ('ROOT_CAUSE_VERIFIED','ACTION_IMPLEMENTED','EVIDENCE_VERIFIED','EFFECTIVENESS_CONFIRMED')
+       AND result = 'PASS' AND length(trim(evidence_reference)) > 0;
+    IF v_pass_count <> 4 THEN
+      RAISE EXCEPTION 'CAPA closure blocked: all four evidence-backed verification conditions must pass' USING ERRCODE = '23514';
+    END IF;
+    NEW.closed_at := clock_timestamp();
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+-- Reject backdated/future approval timestamps in addition to expiry checks.
+CREATE OR REPLACE FUNCTION qgs.guard_approval_record()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, qgs
+AS $
+DECLARE v_request qgs.approval_request%ROWTYPE;
+BEGIN
+  SELECT * INTO v_request FROM qgs.approval_request
+   WHERE organization_id = NEW.organization_id AND request_id = NEW.request_id
+   FOR UPDATE;
+  IF NOT FOUND OR v_request.status <> 'PENDING'
+     OR v_request.expires_at <= NEW.approved_at
+     OR NEW.approved_at < v_request.created_at
+     OR NEW.approved_at > clock_timestamp() THEN
+    RAISE EXCEPTION 'Approval request is not pending, correctly timed, and valid at approval time' USING ERRCODE = '23514';
+  END IF;
+  IF NEW.approver_id IS DISTINCT FROM qgs.current_actor_id() THEN
+    RAISE EXCEPTION 'Approver must match the authenticated transaction actor' USING ERRCODE = '42501';
+  END IF;
+  IF NEW.approver_id = v_request.requested_by THEN
+    RAISE EXCEPTION 'Requester cannot approve their own action' USING ERRCODE = '42501';
+  END IF;
+  IF NEW.role_code <> v_request.required_role OR NEW.action_digest <> v_request.action_digest OR NEW.action_scope <> v_request.action_scope THEN
+    RAISE EXCEPTION 'Approval does not match required role, exact action digest, and scope' USING ERRCODE = '42501';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM qgs.role_assignment ra
+     WHERE ra.organization_id = NEW.organization_id
+       AND ra.principal_id = NEW.approver_id
+       AND ra.role_code = NEW.role_code
+       AND ra.status = 'ACTIVE'
+       AND ra.valid_from <= NEW.approved_at
+       AND (ra.valid_until IS NULL OR ra.valid_until > NEW.approved_at)
+       AND ((ra.scope_type = 'ORGANIZATION' AND ra.scope_id IS NULL)
+         OR (ra.scope_type = 'ENGAGEMENT' AND ra.scope_id = v_request.object_id))
+  ) THEN
+    RAISE EXCEPTION 'Approver lacks an active role assignment for this scope' USING ERRCODE = '42501';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM qgs.conflict_declaration cd
+     WHERE cd.organization_id = NEW.organization_id
+       AND cd.principal_id = NEW.approver_id
+       AND cd.status NOT IN ('CLEARED','MITIGATED')
+  ) THEN
+    RAISE EXCEPTION 'Approver has an unresolved conflict of interest' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA qgs FROM PUBLIC;
+
 COMMIT;
