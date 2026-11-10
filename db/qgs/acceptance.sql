@@ -66,7 +66,14 @@ DO $$ BEGIN
    RAISE EXCEPTION 'Expected mismatched digest to be denied';
  EXCEPTION WHEN insufficient_privilege THEN NULL;
  END;
-END $$;
+ BEGIN
+  UPDATE qgs.approval_request SET action_digest=repeat('f',64)
+   WHERE request_id='10000000-0000-4000-8000-000000000061';
+  RAISE EXCEPTION 'Expected approved request digest/scope immutability';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+ PERFORM qgs.assert_approved_action('10000000-0000-4000-8000-000000000061',repeat('a',64),'engagement:QGS-T-A-001');
+END $;
 
 -- Requester self-approval is denied.
 SELECT set_config('qgs.actor_id','10000000-0000-4000-8000-000000000014',true);
@@ -106,6 +113,14 @@ SELECT set_config('qgs.actor_id','10000000-0000-4000-8000-000000000011',true);
 UPDATE qgs.conflict_declaration SET status='CLEARED', resolution_reference='TEST:CONFLICT-CLEARED',
  resolved_by='10000000-0000-4000-8000-000000000011', resolved_at=clock_timestamp()
  WHERE conflict_id='10000000-0000-4000-8000-000000000071';
+DO $ BEGIN
+ BEGIN
+  UPDATE qgs.conflict_declaration SET description='tampered after resolution'
+   WHERE conflict_id='10000000-0000-4000-8000-000000000071';
+  RAISE EXCEPTION 'Expected resolved conflict to be immutable';
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+END $;
 SELECT set_config('qgs.actor_id','10000000-0000-4000-8000-000000000013',true);
 INSERT INTO qgs.capa_verification (organization_id, capa_id, verification_kind, sequence_no, result, verified_by, evidence_reference) VALUES
  ('10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000051','ROOT_CAUSE_VERIFIED',1,'PASS','10000000-0000-4000-8000-000000000013','TEST:ROOT'),
