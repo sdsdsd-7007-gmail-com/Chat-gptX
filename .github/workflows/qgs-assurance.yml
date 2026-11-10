@@ -1,0 +1,68 @@
+name: QGS Database and Governance Assurance
+
+on:
+  push:
+    branches: [main, 'feature/qgs-*']
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qgs-assurance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  policy-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js 24 LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Run QGS policy tests
+        run: node --test test/qgs-policy.test.mjs
+
+  postgres-reference-acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Start isolated PostgreSQL 17
+        run: |
+          docker run --detach --name qgs-postgres \
+            --env POSTGRES_PASSWORD=qgs_ci_only_password \
+            --env POSTGRES_DB=qgs_test \
+            --publish 5432:5432 postgres:17
+          for attempt in $(seq 1 30); do
+            if docker exec qgs-postgres pg_isready -U postgres -d qgs_test; then exit 0; fi
+            sleep 1
+          done
+          docker logs qgs-postgres
+          exit 1
+      - name: Apply reference migration
+        run: |
+          docker cp db/qgs/001_qgs_core.sql qgs-postgres:/tmp/001_qgs_core.sql
+          docker exec qgs-postgres psql -v ON_ERROR_STOP=1 -U postgres -d qgs_test -f /tmp/001_qgs_core.sql
+      - name: Run database acceptance tests
+        run: |
+          docker cp db/qgs/acceptance.sql qgs-postgres:/tmp/acceptance.sql
+          docker exec qgs-postgres psql -v ON_ERROR_STOP=1 -U postgres -d qgs_test -f /tmp/acceptance.sql
+      - name: Collect PostgreSQL version
+        if: always()
+        run: docker exec qgs-postgres psql -U postgres -d qgs_test -Atc 'show server_version' || true
+      - name: Remove test database container
+        if: always()
+        run: docker rm -f qgs-postgres || true
