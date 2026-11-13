@@ -1,0 +1,34 @@
+{
+  "policy_id": "QQQ-RELEASE-GATE-001",
+  "policy_version": "1.0.0",
+  "default_decision": "DENY",
+  "environments": {
+    "analysis": {
+      "required": ["commitSha", "policyVersion"],
+      "side_effects": false
+    },
+    "staging": {
+      "required_evidence": ["exactHeadCi", "securityScan", "signedProvenance"],
+      "side_effects": "isolated-and-approved-only"
+    },
+    "production": {
+      "required_evidence": [
+        "exactHeadCi",
+        "securityScan",
+        "signedProvenance",
+        "sbom",
+        "independentReview",
+        "ownerApproval",
+        "stagingAcceptance",
+        "rollbackPlanVerified"
+      ],
+      "side_effects": "separately-approved-change-only"
+    }
+  },
+  "exception_policy": {
+    "automatic_bypass": false,
+    "requires_documented_human_approval": true,
+    "requires_expiry": true,
+    "requires_risk_owner": true
+  }
+}
