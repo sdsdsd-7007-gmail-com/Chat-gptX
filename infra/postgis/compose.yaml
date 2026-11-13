@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: qqq_dev
       POSTGRES_USER: qqq_dev
-      POSTGRES_PASSWORD: \${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your local environment}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your local environment}
     ports:
       - "127.0.0.1:55432:5432"
     volumes:
