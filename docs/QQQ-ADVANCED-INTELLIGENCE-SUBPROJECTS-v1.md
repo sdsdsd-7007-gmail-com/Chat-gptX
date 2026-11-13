@@ -191,7 +191,8 @@ Every KPI must include a definition, unit, source, measurement window, freshness
 | Freshness Compliance | Records within their domain-specific freshness window ÷ monitored records × 100 | Report by source/domain; stale data remains visible |
 | Test Pass Rate | Passed required tests ÷ required tests executed × 100 | Must be tied to exact commit and test suite |
 | Independent Review Coverage | Changes with required independent review ÷ changes requiring review × 100 | Critical gate; not averaged against unrelated KPIs |
-| Unauthorized Action Count | Count of policy-denied or confirmed unauthorized executions | Required target: zero; alert on any confirmed execution |
+| Confirmed Unauthorized Executions | Count of actions that actually executed outside an authenticated, approved scope | Required target: zero; alert on any confirmed event |
+| Policy-Denied Attempts | Count of attempted actions correctly blocked by the policy gate | Monitor as a separate security signal; a denial is not an unauthorized execution |
 | Queue Age | Current time − enqueue time of oldest pending item | Report p50/p95/max and backlog size |
 | Service Availability | Successful eligible health checks ÷ total eligible checks × 100 over a stated window | Only from live monitoring data |
 | Latency | p50 / p95 / p99 from instrumented end-to-end traces | State workload, sample size and boundaries |
