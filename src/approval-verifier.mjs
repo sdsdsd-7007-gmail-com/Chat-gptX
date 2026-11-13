@@ -111,6 +111,12 @@ async function verifyAndExecute(envelope, adapters) {
     ? keyRecord.publicKey
     : createPublicKey(keyRecord.publicKey);
   if (publicKey.asymmetricKeyType !== 'ed25519') throw new Error('approval key must be Ed25519');
+  // The trusted key registry must bind each key to one authenticated subject.
+  // Otherwise a valid key holder could sign an approval while naming another
+  // active reviewer in the signed payload (reviewer/key-subject substitution).
+  if (keyRecord.subject !== payload.reviewerSubject) {
+    throw new Error('approval signing key is not registered to the reviewer subject');
+  }
   if (!verify(null, signedBytes, publicKey, signatureBytes)) throw new Error('approval signature verification failed');
 
   const proposal = await adapters.proposalStore.getProposal(payload.proposalId);
