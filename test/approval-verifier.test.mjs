@@ -70,6 +70,7 @@ test('request callers cannot override the verifier clock or supply alternate ada
   const p = payload({ issuedAt: new Date(now - 600_000).toISOString(), expiresAt: new Date(now - 60_000).toISOString() });
   const deps = adapters();
   const verifyRequest = createApprovalVerifier(deps);
+  deps.clock.now = () => now - 1_000_000;
   await assert.rejects(
     verifyRequest(envelope(p), { now: now - 1_000_000, approvalStore: { consumeOnce: async () => true } }),
     /expired/
