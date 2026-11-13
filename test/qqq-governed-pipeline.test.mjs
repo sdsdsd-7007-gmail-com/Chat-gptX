@@ -59,3 +59,34 @@ test('attempts rollback after execution failure and audits the incident', async 
   assert.equal(rolledBack, true);
   assert.equal(audited, true);
 });
+
+
+test('blocks malformed gate evidence references before execution', async () => {
+  for (const evidenceRefs of [[null], [''], [{}], new Array(1)]) {
+    const adapters = { ...passingAdapters, self_review: async () => ({
+      allowed: true, actor: 'reviewer', evidenceRefs,
+    }) };
+    let executed = false;
+    const result = await runMandatoryGovernancePipeline({
+      task: { id: 'task-invalid-evidence' }, adapters,
+      execute: async () => { executed = true; },
+      rollback: async () => ({ success: true }), audit: async () => {},
+    });
+    assert.equal(result.state, 'BLOCKED');
+    assert.equal(result.blockedAt, 'self_review');
+    assert.equal(executed, false);
+  }
+});
+
+test('preserves rollback outcome when incident audit also fails', async () => {
+  const result = await runMandatoryGovernancePipeline({
+    task: { id: 'task-audit-failure' }, adapters: passingAdapters,
+    execute: async () => { throw new Error('execution failed'); },
+    rollback: async () => ({ success: false, reason: 'rollback unavailable' }),
+    audit: async () => { throw new Error('audit unavailable'); },
+  });
+  assert.equal(result.state, 'ROLLBACK_REQUIRED');
+  assert.equal(result.rollbackResult.success, false);
+  assert.match(result.auditFailure, /audit unavailable/);
+  assert.match(result.failure, /execution failed/);
+});
