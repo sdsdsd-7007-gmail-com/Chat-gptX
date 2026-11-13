@@ -1,0 +1,162 @@
+import { verify } from 'node:crypto';
+
+const PAYLOAD_FIELDS = Object.freeze([
+  'version', 'approvalId', 'proposalId', 'proposalFingerprint',
+  'baseConfigVersion', 'repository', 'environment', 'operation',
+  'scope', 'reviewerSubject', 'issuedAt', 'expiresAt', 'keyId'
+]);
+const SHA256_HEX = /^[a-f0-9]{64}$/;
+const BASE64URL = /^[A-Za-z0-9_-]+$/;
+const DEFAULT_MAX_TTL_MS = 15 * 60 * 1000;
+const DEFAULT_CLOCK_SKEW_MS = 60 * 1000;
+
+function record(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function requireString(value, name, max = 512) {
+  if (typeof value !== 'string' || value.trim() === '' || value.length > max) {
+    throw new Error(`invalid approval field: ${name}`);
+  }
+}
+
+function parseUtc(value, name) {
+  requireString(value, name, 40);
+  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/.test(value)) {
+    throw new Error(`invalid approval timestamp: ${name}`);
+  }
+  const ms = Date.parse(value);
+  if (!Number.isFinite(ms) || new Date(ms).toISOString().replace('.000Z', 'Z') !== value.replace(/\\.000Z$/, 'Z')) {
+    throw new Error(`invalid approval timestamp: ${name}`);
+  }
+  return ms;
+}
+
+export function canonicalApprovalPayload(payload) {
+  if (!record(payload)) throw new Error('approval payload must be an object');
+  const keys = Object.keys(payload).sort();
+  const expected = [...PAYLOAD_FIELDS].sort();
+  if (keys.length !== expected.length || keys.some((key, index) => key !== expected[index])) {
+    throw new Error('approval payload has missing or unsupported fields');
+  }
+  return JSON.stringify(Object.fromEntries(PAYLOAD_FIELDS.map((field) => [field, payload[field]])));
+}
+
+function validatePayload(payload, now, maxTtlMs, clockSkewMs) {
+  canonicalApprovalPayload(payload);
+  if (payload.version !== 1) throw new Error('unsupported approval envelope version');
+  for (const field of ['approvalId', 'proposalId', 'repository', 'environment', 'operation', 'scope', 'reviewerSubject', 'keyId']) {
+    requireString(payload[field], field);
+  }
+  if (typeof payload.proposalFingerprint !== 'string' || !SHA256_HEX.test(payload.proposalFingerprint)) {
+    throw new Error('invalid proposal fingerprint');
+  }
+  if (!Number.isSafeInteger(payload.baseConfigVersion) || payload.baseConfigVersion < 1) {
+    throw new Error('invalid base configuration version');
+  }
+  const issuedAt = parseUtc(payload.issuedAt, 'issuedAt');
+  const expiresAt = parseUtc(payload.expiresAt, 'expiresAt');
+  if (issuedAt > now + clockSkewMs) throw new Error('approval was issued in the future');
+  if (expiresAt <= now - clockSkewMs) throw new Error('approval has expired');
+  if (expiresAt <= issuedAt || expiresAt - issuedAt > maxTtlMs) throw new Error('approval lifetime is invalid');
+}
+
+function decodeSignature(signature) {
+  requireString(signature, 'signature', 256);
+  if (!BASE64URL.test(signature)) throw new Error('signature must be base64url encoded');
+  const bytes = Buffer.from(signature, 'base64url');
+  if (bytes.length !== 64 || bytes.toString('base64url') !== signature) {
+    throw new Error('invalid Ed25519 signature encoding');
+  }
+  return bytes;
+}
+
+/**
+ * Verify and execute one signed approval.
+ * Adapters must be trusted, server-side and durable where specified.
+ * approvalStore.consumeOnce MUST be atomic across concurrent callers/processes.
+ * applyUpdate MUST be an idempotent server-side allowlisted operation.
+ */
+export async function applyVerifiedApproval(envelope, adapters, options = {}) {
+  if (!record(envelope) || !record(envelope.payload)) throw new Error('signed approval envelope is required');
+  const { payload, signature } = envelope;
+  const now = options.now ?? Date.now();
+  const maxTtlMs = options.maxTtlMs ?? DEFAULT_MAX_TTL_MS;
+  const clockSkewMs = options.clockSkewMs ?? DEFAULT_CLOCK_SKEW_MS;
+  if (!Number.isFinite(now) || !Number.isFinite(maxTtlMs) || maxTtlMs <= 0 ||
+      !Number.isFinite(clockSkewMs) || clockSkewMs < 0) throw new Error('invalid approval verifier policy');
+  validatePayload(payload, now, maxTtlMs, clockSkewMs);
+  const signedBytes = Buffer.from(canonicalApprovalPayload(payload), 'utf8');
+  const signatureBytes = decodeSignature(signature);
+
+  const required = ['keyRegistry', 'identityProvider', 'policy', 'approvalStore', 'audit', 'applyUpdate'];
+  if (!record(adapters)) throw new Error('trusted adapters are required');
+  for (const name of required) {
+    if (adapters[name] === null || adapters[name] === undefined) throw new Error(`missing trusted adapter: ${name}`);
+  }
+  if (typeof adapters.keyRegistry.getKey !== 'function' ||
+      typeof adapters.identityProvider.resolveSubject !== 'function' ||
+      typeof adapters.policy.authorize !== 'function' ||
+      typeof adapters.approvalStore.consumeOnce !== 'function' ||
+      typeof adapters.audit.append !== 'function' ||
+      typeof adapters.applyUpdate !== 'function') throw new Error('trusted adapter contract is incomplete');
+
+  const keyRecord = await adapters.keyRegistry.getKey(payload.keyId);
+  if (!record(keyRecord) || keyRecord.algorithm !== 'Ed25519' || keyRecord.revoked === true || !keyRecord.publicKey) {
+    throw new Error('approval signing key is unknown, revoked, or unsupported');
+  }
+  if (!verify(null, signedBytes, keyRecord.publicKey, signatureBytes)) throw new Error('approval signature verification failed');
+
+  const identity = await adapters.identityProvider.resolveSubject(payload.reviewerSubject);
+  if (!record(identity) || identity.active !== true || identity.subject !== payload.reviewerSubject) {
+    throw new Error('reviewer identity is inactive or does not match the signed subject');
+  }
+  if (await adapters.policy.authorize(identity, payload) !== true) {
+    throw new Error('reviewer is not authorized for this operation and scope');
+  }
+
+  const consumed = await adapters.approvalStore.consumeOnce({
+    approvalId: payload.approvalId,
+    proposalFingerprint: payload.proposalFingerprint,
+    expiresAt: payload.expiresAt
+  });
+  if (consumed !== true) throw new Error('approval has already been consumed or could not be reserved');
+
+  await adapters.audit.append({
+    event: 'approval.execution_authorized',
+    approvalId: payload.approvalId,
+    proposalId: payload.proposalId,
+    proposalFingerprint: payload.proposalFingerprint,
+    reviewerSubject: payload.reviewerSubject,
+    keyId: payload.keyId,
+    repository: payload.repository,
+    environment: payload.environment,
+    operation: payload.operation,
+    scope: payload.scope,
+    recordedAt: new Date(now).toISOString()
+  });
+
+  try {
+    const result = await adapters.applyUpdate(payload, { idempotencyKey: payload.approvalId });
+    await adapters.audit.append({
+      event: 'approval.execution_succeeded',
+      approvalId: payload.approvalId,
+      proposalFingerprint: payload.proposalFingerprint,
+      recordedAt: new Date().toISOString()
+    });
+    return { approved: true, approvalId: payload.approvalId, result };
+  } catch (error) {
+    try {
+      await adapters.audit.append({
+        event: 'approval.execution_failed',
+        approvalId: payload.approvalId,
+        proposalFingerprint: payload.proposalFingerprint,
+        errorCode: 'EXECUTION_FAILED',
+        recordedAt: new Date().toISOString()
+      });
+    } catch {
+      // The write-ahead authorization event remains the minimum durable audit evidence.
+    }
+    throw error;
+  }
+}
