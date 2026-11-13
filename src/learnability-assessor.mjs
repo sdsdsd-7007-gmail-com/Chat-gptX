@@ -281,6 +281,11 @@ export function assessLearningCycle(cycle) {
   };
 
   const isSynthetic = cycle.mode === 'SYNTHETIC_FIXTURE';
+  const allClaimsHaveEvidence = cycle.evidence.assessedClaims.length > 0 &&
+    cycle.evidence.assessedClaims.every((claim) => claim.evidenceReferences.length > 0);
+  const m5EvidenceComplete = cycle.delayed !== undefined && cycle.delayed !== null &&
+    cycle.transferTasks.length > 0 && cycle.evidence.registeredReferences.length > 0 &&
+    allClaimsHaveEvidence;
   return {
     engine: 'QQQ_LEARNABILITY_ASSESSOR',
     engineVersion: '1.0.0',
@@ -288,7 +293,7 @@ export function assessLearningCycle(cycle) {
     cycleId: cycle.cycleId,
     evidenceMode: cycle.mode,
     subjectRef: cycle.subjectRef,
-    status: isSynthetic ? 'DEMO_ONLY' : 'READY_FOR_INDEPENDENT_REVIEW',
+    status: isSynthetic ? 'DEMO_ONLY' : (m5EvidenceComplete ? 'READY_FOR_INDEPENDENT_REVIEW' : 'PARTIAL_NEEDS_EVIDENCE'),
     approvalStatus: 'NOT_GRANTED',
     promotionEligible: false,
     versions: { ...cycle.versions },
@@ -299,6 +304,8 @@ export function assessLearningCycle(cycle) {
       delayedAssessment: cycle.delayed !== undefined && cycle.delayed !== null,
       novelTransferTask: cycle.transferTasks.length > 0,
       evidenceRegistered: cycle.evidence.registeredReferences.length > 0,
+      allAssessedClaimsHaveEvidence,
+      m5EvidenceComplete,
       independentlyReviewed: false
     },
     limitations: isSynthetic ?
