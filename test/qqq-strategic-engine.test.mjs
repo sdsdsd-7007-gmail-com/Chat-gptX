@@ -15,3 +15,5 @@ test('blocks recommendation if evidence is provisional',()=>{const r=evaluateStr
 test('rejects invalid weights and incomplete option scores',()=>{assert.throws(()=>evaluateStrategicOptions({...base,criteria:[{id:'x',weight:0,direction:'benefit'},base.criteria[1]]}));assert.throws(()=>evaluateStrategicOptions({...base,options:[{...base.options[0],scores:{impact:1}},base.options[1]]}));});
 test('scores risk with owner and mitigation',()=>{const r=scoreStrategicRisk({riskId:'r1',description:'Dependency outage',likelihood:4,impact:5,mitigationOwner:'platform-owner',mitigation:'Test recovery'});assert.equal(r.score,20);assert.equal(r.band,'critical');});
 test('rejects invalid risk scale',()=>{assert.throws(()=>scoreStrategicRisk({riskId:'r2',description:'risk',likelihood:0,impact:3,mitigationOwner:'owner',mitigation:'action'}));});
+
+test('rejects duplicate alternative identifiers',()=>{const duplicate={...base,options:[base.options[0],{...base.options[1],id:base.options[0].id}]};assert.throws(()=>evaluateStrategicOptions(duplicate),/option ids must be unique/);});
