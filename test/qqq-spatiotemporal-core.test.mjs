@@ -58,7 +58,9 @@ test('rejects unsupported fields and overlong identifiers', () => {
 });
 
 test('rejects inherited-property event objects', () => {
-  const inherited = Object.create({ eventId: 'inherited-id' });
-  Object.assign(inherited, { ...event, eventId: undefined });
+  const inherited = Object.create({ eventId: event.eventId });
+  const ownFields = { ...event };
+  delete ownFields.eventId;
+  Object.assign(inherited, ownFields);
   assert.equal(validateSpatioTemporalEvent(inherited).valid, false);
 });
