@@ -137,9 +137,27 @@ DO $$ BEGIN
 END $$;
 SELECT set_config('qgs.actor_id','10000000-0000-4000-8000-000000000011',true);
 UPDATE qgs.capa SET status='CLOSED' WHERE capa_id='10000000-0000-4000-8000-000000000051';
-DO $$ BEGIN
+DO $ BEGIN
  IF (SELECT status FROM qgs.capa WHERE capa_id='10000000-0000-4000-8000-000000000051') <> 'CLOSED' THEN RAISE EXCEPTION 'Expected fully verified CAPA to close'; END IF;
-END $$;
+END $;
+
+-- Closed CAPA records and verification evidence are immutable after acceptance.
+DO $
+BEGIN
+  BEGIN
+    UPDATE qgs.capa_verification SET result='FAIL'
+     WHERE capa_id='10000000-0000-4000-8000-000000000051'
+       AND verification_kind='EFFECTIVENESS_CONFIRMED';
+    RAISE EXCEPTION 'Expected CAPA verification update to be denied';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    UPDATE qgs.capa SET action_plan='tampered after closure'
+     WHERE capa_id='10000000-0000-4000-8000-000000000051';
+    RAISE EXCEPTION 'Expected closed CAPA update to be denied';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END $;
 
 -- A second tenant is invisible and cannot be written by tenant A.
 SELECT set_config('qgs.organization_id','20000000-0000-4000-8000-000000000002',true);
