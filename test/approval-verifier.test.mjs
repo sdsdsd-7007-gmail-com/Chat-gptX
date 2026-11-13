@@ -24,7 +24,7 @@ function adapters(overrides = {}) {
   return {
     events, calls,
     clock: { now: () => Date.now() },
-    keyRegistry: { getKey: async () => ({ publicKey, algorithm: 'Ed25519', revoked: false }) },
+    keyRegistry: { getKey: async () => ({ publicKey, algorithm: 'Ed25519', revoked: false, subject: 'reviewer:42' }) },
     proposalStore: { getProposal: async (proposalId) => ({
       proposalId, fingerprint: 'a'.repeat(64), baseConfigVersion: 7,
       repository: 'owner/project', environment: 'staging',
@@ -50,7 +50,7 @@ test('snapshots the signed payload before awaited adapters can mutate the caller
     keyRegistry: { getKey: async () => {
       originalPayload.scope = 'production.unapprovedScope';
       originalPayload.approvalId = 'approval-mutated';
-      return { publicKey, algorithm: 'Ed25519', revoked: false };
+      return { publicKey, algorithm: 'Ed25519', revoked: false, subject: 'reviewer:42' };
     } }
   });
   const result = await createApprovalVerifier(deps)(signed);
@@ -90,6 +90,20 @@ test('rejects a non-Ed25519 key even when the trusted registry labels it Ed25519
   });
   await assert.rejects(createApprovalVerifier(deps)(envelope()), /key must be Ed25519/);
   assert.equal(deps.calls.length, 0);
+});
+
+test('rejects a valid signing key registered to a different reviewer subject', async () => {
+  const deps = adapters({
+    keyRegistry: { getKey: async () => ({
+      publicKey, algorithm: 'Ed25519', revoked: false, subject: 'reviewer:other'
+    }) }
+  });
+  await assert.rejects(
+    createApprovalVerifier(deps)(envelope()),
+    /approval signing key is not registered to the reviewer subject/
+  );
+  assert.equal(deps.calls.length, 0);
+  assert.equal(deps.events.length, 0);
 });
 
 test('requires the trusted clock adapter during initialization', () => {
