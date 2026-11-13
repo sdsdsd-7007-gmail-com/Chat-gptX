@@ -57,6 +57,22 @@ test('blocks direct identifiers in the subject reference', () => {
   assert.equal(validateLearningCycle(cycle).valid, false);
 });
 
+test('blocks synthetic records with a real-pilot subject reference', () => {
+  const cycle = demoCycle();
+  cycle.subjectRef = 'anon:should-not-be-synthetic';
+  const result = validateLearningCycle(cycle);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some((item) => item.includes('SYNTHETIC_FIXTURE records require')));
+});
+
+test('blocks real-pilot records with a synthetic subject reference', () => {
+  const cycle = demoCycle();
+  cycle.mode = 'REAL_PILOT';
+  const result = validateLearningCycle(cycle);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some((item) => item.includes('REAL_PILOT records require')));
+});
+
 test('blocks missing semantic versions', () => {
   const cycle = demoCycle();
   delete cycle.versions.rubric;
@@ -140,6 +156,8 @@ test('marks a real pilot partial when M5 transfer or evidence is missing', () =>
 test('schema contract remains versioned and strict', () => {
   const schema = JSON.parse(readFileSync(new URL('../schemas/qqq-learnability-cycle.v1.schema.json', import.meta.url), 'utf8'));
   assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
+  assert.equal(schema.$id, 'urn:qqq:schema:learnability-cycle:v1');
+  assert.equal(schema.allOf.length, 2);
   assert.equal(schema.properties.schemaVersion.const, 'qqq.learnability-cycle.v1');
   assert.equal(schema.additionalProperties, false);
   assert.ok(schema.properties.delayed.oneOf[1].required.includes('intervalDays'));
