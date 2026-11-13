@@ -1,0 +1,61 @@
+# ASSD Trusted Approval Boundary — v1
+
+## Status and scope
+
+This change adds a testable Ed25519 approval-verification boundary and disables the legacy caller-supplied approval write path. It does **not** connect an identity provider, trusted key registry, durable approval store, audit database, or production configuration writer. The adapters remain integration contracts.
+
+Release status remains **NOT PRODUCTION READY / HOLD** until all adapters are implemented, threat-modeled, independently reviewed, and verified in staging.
+
+## Signed envelope
+
+The version-1 payload binds the signature to:
+- approval ID and proposal ID
+- immutable proposal fingerprint and base configuration version
+- repository, environment, operation and exact scope
+- authenticated reviewer subject
+- issue and expiry timestamps
+- signing key ID and envelope version
+
+The wire format is deterministic: fields are serialized in the fixed order defined by `canonicalApprovalPayload`. Signatures use Ed25519 over the UTF-8 canonical payload. Unknown/revoked keys, invalid signatures, unsupported versions/fields, malformed timestamps, future-issued approvals, expired approvals and excessive TTL are rejected.
+
+## Required trusted adapters
+
+`applyVerifiedApproval(envelope, adapters, options)` requires:
+
+1. `keyRegistry.getKey(keyId)`: trusted public key, algorithm and revocation state.
+2. `proposalStore.getProposal(proposalId)`: authoritative immutable proposal record. Fingerprint, version, repository, environment, operation and scope must exactly match the signed payload.
+3. `identityProvider.resolveSubject(subject)`: active authenticated identity matching the signed reviewer subject.
+4. `policy.authorize(identity, payload)`: server-side role and scope decision; must enforce least privilege, separation of duties and environment restrictions.
+5. `approvalStore.consumeOnce(record)`: atomic, durable, cross-process single-use enforcement. A process-local Set is not acceptable in production.
+6. `audit.append(event)`: durable append-only write-ahead audit. If the pre-execution audit fails, the configuration writer is not called.
+7. `applyUpdate(payload, { idempotencyKey })`: server-side allowlisted operation with optimistic concurrency, durable idempotency, post-write verification and rollback/recovery semantics.
+
+The adapter contract is fail-closed. Missing or unavailable dependencies must reject execution. The caller must not supply identity claims, key trust, policy decisions, or replay state as untrusted request fields.
+
+## Operational caveats
+
+- The verifier consumes the approval before the write-ahead audit and execution. If a later dependency fails, the approval remains consumed. Production adapters therefore need a durable execution state machine / recovery workflow keyed by approval ID; do not reissue or silently reuse the approval.
+- The audit intent record is written before the side effect. The result event records success/failure. The audit store must provide durable append semantics.
+- Idempotency must be enforced by the operation's durable system of record, not merely by passing a key.
+- The proposal record must be immutable or versioned; the adapter must retrieve the authoritative record at decision time.
+- Reviewer identity and authorization are separate checks. The policy adapter must reject requester self-approval and verify role, repository, environment, operation and scope.
+- Clock policy, key rotation/revocation, key custody, incident response and audit retention must be defined by the operating organization.
+
+## Tests added
+
+The tests cover valid signed execution using in-memory adapters, altered payload, expiry, inactive identity, denied policy, proposal mismatch, requester self-approval, replay, audit outage, unsupported fields and unsupported envelope versions. These tests validate the module contract only; they do not prove any external adapter is durable or connected.
+
+## Acceptance gates
+
+- [ ] Production-grade key registry with rotation/revocation
+- [ ] Real identity-provider integration and authorization policy
+- [ ] Immutable proposal source-of-record adapter
+- [ ] Atomic durable consume-once approval store
+- [ ] Durable audit and recovery state machine
+- [ ] Idempotent allowlisted writer with optimistic concurrency
+- [ ] Concurrency, process-restart, dependency-outage and recovery tests
+- [ ] Independent security review
+- [ ] Staging acceptance and rollback/recovery drill
+- [ ] Signed operational-owner release approval
+
+Until every gate is evidenced: **PRODUCTION HOLD**.
