@@ -289,3 +289,16 @@ These are recommendations, not claims that controls have already been installed.
 - Autonomous background activation: **NOT AUTHORIZED**.
 
 The statement “resumed activation” does not itself execute or authorize anything. No workflow, daemon, infrastructure, credential, permission, external integration or production setting was changed by this review.
+
+
+## 14. External engineering and standards references reviewed (2026-11-13)
+
+The following primary-source guidance informs the recommendations in section 13. This is a research baseline, not a certification or implementation claim.
+
+- GitHub Actions security guidance: pin actions to verified full commit SHAs, use artifact attestations for build provenance, and use OIDC rather than long-lived cloud credentials where cloud authentication is required: https://docs.github.com/en/actions/how-tos/secure-your-work
+- NIST SSDF SP 800-218 v1.1 remains the final published SSDF baseline; SP 800-218 Rev. 1 / SSDF v1.2 was listed by NIST as a draft dated 2025-12-17 at the time checked. Do not represent the draft as a final standard: https://csrc.nist.gov/pubs/sp/800/218/final and https://csrc.nist.gov/projects/ssdf/publications
+- ISO confirms ISO 9001:2026 is published as Edition 6 and provides a transition period for organizations certified to the 2015 edition; the transition timeline must not be confused with a claim that this project is certified: https://committee.iso.org/standard/9001 and https://committee.iso.org/sites/tc176sc2/home/news/content-left-area/news-and-updates/news-2.html
+- ISO 19011:2026 is Edition 4, published May 2026, and provides management-system audit guidance; ISO explicitly states it does not itself lead to certification: https://www.iso.org/standard/19011
+- NIST PQC migration guidance recommends cryptographic discovery/inventory, including algorithms, protocols, keys/certificates, dependent systems, implementation/library versions and module-validation status. FIPS 203/204/205 define algorithms; they do not certify a particular deployment: https://pages.nist.gov/nccoe-migration-post-quantum-cryptography/ and https://csrc.nist.gov/news/2024/postquantum-cryptography-fips-approved
+
+**Research interpretation:** standards references should be converted into a control-to-evidence matrix with owner, scope, implementation state, test evidence, exception expiry and independent disposition. A citation alone never closes a control.
