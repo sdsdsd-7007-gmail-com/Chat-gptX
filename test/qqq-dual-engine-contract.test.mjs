@@ -81,3 +81,24 @@ test('rejects a non-object envelope', () => {
     errors: ['envelope must be an object']
   });
 });
+
+test('rejects impossible calendar dates', () => {
+  const result = validateDualEngineEnvelope({ ...validEnvelope(), created_at: '2026-02-31T09:00:00Z' });
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(error => error.includes('real UTC ISO 8601')));
+});
+
+test('rejects duplicate source references', () => {
+  const result = validateDualEngineEnvelope({ ...validEnvelope(), source_refs: ['evidence:one', 'evidence:one'] });
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(error => error.includes('source_refs must not contain duplicates')));
+});
+
+test('accepts internal data only with a referenced authorization record', () => {
+  const result = validateDualEngineEnvelope({
+    ...validEnvelope(),
+    data_classification: 'approved_internal',
+    authorization_ref: 'approval:reviewed-001'
+  });
+  assert.equal(result.valid, true);
+});
