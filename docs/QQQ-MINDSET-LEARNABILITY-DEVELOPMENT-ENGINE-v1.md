@@ -100,7 +100,7 @@ All scores must carry a measurement window, sample size, instrument/rubric versi
 | Delayed Retention (DR) | Delayed assessment score − immediate post-assessment score | Negative values show decay; state delay interval |
 | Transfer Success (TS) | Novel tasks meeting rubric ÷ novel tasks attempted × 100 | Tasks must be genuinely novel and difficulty-described |
 | Feedback Uptake (FU) | Actionable feedback items correctly addressed ÷ actionable items selected for correction × 100 | Human review for ambiguous cases |
-| Confidence Calibration Gap (CCG) | Mean absolute difference between pre-answer confidence and observed correctness, both on 0–1 scale | Lower is better; never reward overconfidence |
+| Confidence Calibration Brier Score (CCBS) | Mean((pᵢ − yᵢ)²) across N predictions, where pᵢ is pre-answer confidence in [0,1] and yᵢ is 1 when the stated criterion is met or 0 otherwise | Lower is better; report N and calibration by confidence band; overconfident wrong answers receive a larger penalty than calibrated predictions |
 | Recurrent Error Rate (RER) | Reoccurrences of previously corrected error types ÷ eligible later opportunities × 100 | Define error taxonomy and observation window |
 | Evidence Coverage (EC) | Learning claims with linked assessment artefact and source/rubric version ÷ claims sampled × 100 | Coverage is traceability, not truth |
 | Time to Demonstrated Competence (TDC) | Elapsed time from declared learning start to first independently accepted demonstration | Report median/P90 and distinguish active practice from calendar time |
@@ -168,7 +168,7 @@ Reflection prompts:
 | M2 — Baseline & rubric | Baseline instrument and scoring rubric | Rubric reviewed; pilot baseline recorded | NOT RUN |
 | M3 — Curriculum & practice | Source pack, worked examples, retrieval and spaced practice plan | Source audit and sample lesson review | NOT RUN |
 | M4 — Assessment | Immediate, delayed and transfer tasks | Blind/independent sample scoring and rubric reliability review | NOT RUN |
-| M5 — Pilot evaluation | Small bounded pilot and KPI results | Pre/post/delayed data, uncertainty and regression analysis | NOT RUN |
+| M5 — Pilot evaluation | Small bounded pilot and KPI results | Pre/post/delayed data, transfer task results, uncertainty and regression analysis | NOT RUN |
 | M6 — Adoption decision | Versioned improvement proposal | Independent review, owner decision and rollback plan | NOT RUN |
 
 No milestone becomes PASS because this specification exists. A milestone is complete only when its exit evidence is attached and reviewed.
