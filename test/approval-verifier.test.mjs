@@ -54,6 +54,21 @@ test('executes only after signature, identity, policy, consume-once and write-ah
   assert.equal(deps.events[1].event, 'approval.execution_succeeded');
 });
 
+test('rejects a non-Ed25519 key even when the trusted registry labels it Ed25519', async () => {
+  const { publicKey: rsaPublicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const deps = adapters({
+    keyRegistry: { getKey: async () => ({ publicKey: rsaPublicKey, algorithm: 'Ed25519', revoked: false }) }
+  });
+  await assert.rejects(createApprovalVerifier(deps)(envelope()), /key must be Ed25519/);
+  assert.equal(deps.calls.length, 0);
+});
+
+test('requires the trusted clock adapter during initialization', () => {
+  const deps = adapters();
+  delete deps.clock;
+  assert.throws(() => createApprovalVerifier(deps), /missing trusted adapter: clock/);
+});
+
 test('rejects a forged or modified signed payload without executing', async () => {
   const signed = envelope(); signed.payload.environment = 'production';
   const deps = adapters();
