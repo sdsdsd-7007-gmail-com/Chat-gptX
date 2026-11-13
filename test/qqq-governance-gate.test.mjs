@@ -70,7 +70,7 @@ test('audit canonicalization rejects non-JSON values and lone surrogates', () =>
   const base = { sequence: 1, eventType: 'CI', actor: 'ci', subjectId: 'PR-52', outcome: 'PASS', occurredAt: '2026-11-13T17:00:00Z' };
   assert.throws(() => createAuditRecord({ ...base, evidenceRefs: [undefined] }), /JSON-compatible/);
   assert.throws(() => createAuditRecord({ ...base, evidenceRefs: [Number.NaN] }), /non-finite/);
-  assert.throws(() => createAuditRecord({ ...base, subjectId: '\\uD800' }), /lone surrogate/);
+  assert.throws(() => createAuditRecord({ ...base, subjectId: '\uD800' }), /lone surrogate/);
 });
 
 test('audit append validates the candidate before persistence', async () => {
