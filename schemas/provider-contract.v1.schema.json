@@ -4,71 +4,254 @@
   "title": "QQQ Multi-AI Provider Contract v1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["contract_version", "task_id", "provider", "model_id", "input", "data_classification", "permissions", "limits"],
+  "required": [
+    "contract_version",
+    "task_id",
+    "provider",
+    "model_id",
+    "input",
+    "data_classification",
+    "permissions",
+    "limits"
+  ],
   "properties": {
-    "contract_version": { "const": "1.0.0" },
-    "task_id": { "type": "string", "minLength": 8, "maxLength": 128 },
-    "correlation_id": { "type": "string", "minLength": 8, "maxLength": 128 },
-    "provider": { "type": "string", "enum": ["openai", "google"] },
-    "api_surface": { "type": "string", "enum": ["responses", "gemini_interactions"] },
-    "model_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128
+    },
+    "correlation_id": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128
+    },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "openai",
+        "google"
+      ]
+    },
+    "api_surface": {
+      "type": "string",
+      "enum": [
+        "responses",
+        "gemini_interactions"
+      ]
+    },
+    "model_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
     "input": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["type", "content"],
+        "required": [
+          "type",
+          "content"
+        ],
         "properties": {
-          "type": { "type": "string", "enum": ["text", "image_reference", "file_reference"] },
-          "content": { "type": "string", "minLength": 1, "maxLength": 200000 },
-          "media_type": { "type": "string", "maxLength": 128 },
-          "source_ref": { "type": "string", "maxLength": 2048 }
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "image_reference",
+              "file_reference"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200000
+          },
+          "media_type": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "source_ref": {
+            "type": "string",
+            "maxLength": 2048
+          }
         }
       }
     },
-    "data_classification": { "type": "string", "enum": ["public", "internal", "confidential", "restricted"] },
+    "data_classification": {
+      "type": "string",
+      "enum": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+      ]
+    },
     "permissions": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["tools_enabled", "external_side_effects", "human_approval_required"],
+      "required": [
+        "tools_enabled",
+        "external_side_effects",
+        "human_approval_required"
+      ],
       "properties": {
-        "tools_enabled": { "type": "array", "uniqueItems": true, "items": { "type": "string", "maxLength": 100 } },
-        "external_side_effects": { "type": "boolean" },
-        "human_approval_required": { "type": "boolean" }
+        "tools_enabled": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "external_side_effects": {
+          "type": "boolean"
+        },
+        "human_approval_required": {
+          "type": "boolean"
+        }
       }
     },
     "limits": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["timeout_ms", "max_output_tokens", "max_retries"],
+      "required": [
+        "timeout_ms",
+        "max_output_tokens",
+        "max_retries"
+      ],
       "properties": {
-        "timeout_ms": { "type": "integer", "minimum": 100, "maximum": 300000 },
-        "max_output_tokens": { "type": "integer", "minimum": 1, "maximum": 100000 },
-        "max_retries": { "type": "integer", "minimum": 0, "maximum": 5 },
-        "max_cost_usd": { "type": "number", "minimum": 0 }
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 300000
+        },
+        "max_output_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "max_retries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "max_cost_usd": {
+          "type": "number",
+          "minimum": 0
+        }
       }
     },
-    "output_schema_ref": { "type": "string", "maxLength": 2048 },
-    "requested_at": { "type": "string", "format": "date-time" }
+    "output_schema_ref": {
+      "type": "string",
+      "maxLength": 2048
+    },
+    "requested_at": {
+      "type": "string",
+      "format": "date-time"
+    }
   },
   "allOf": [
     {
-      "if": { "properties": { "data_classification": { "enum": ["confidential", "restricted"] } }, "required": ["data_classification"] },
+      "if": {
+        "properties": {
+          "data_classification": {
+            "enum": [
+              "confidential",
+              "restricted"
+            ]
+          }
+        },
+        "required": [
+          "data_classification"
+        ]
+      },
       "then": {
         "properties": {
           "permissions": {
             "properties": {
-              "human_approval_required": { "const": true },
-              "external_side_effects": { "const": false }
+              "human_approval_required": {
+                "const": true
+              },
+              "external_side_effects": {
+                "const": false
+              }
             }
           }
         }
       }
     },
     {
-      "if": { "properties": { "permissions": { "properties": { "external_side_effects": { "const": true } }, "required": ["external_side_effects"] } }, "required": ["permissions"] },
-      "then": { "properties": { "permissions": { "properties": { "human_approval_required": { "const": true } } } } }
+      "if": {
+        "properties": {
+          "permissions": {
+            "properties": {
+              "external_side_effects": {
+                "const": true
+              }
+            },
+            "required": [
+              "external_side_effects"
+            ]
+          }
+        },
+        "required": [
+          "permissions"
+        ]
+      },
+      "then": {
+        "properties": {
+          "permissions": {
+            "properties": {
+              "human_approval_required": {
+                "const": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "provider": {
+            "const": "openai"
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "then": {
+        "properties": {
+          "api_surface": {
+            "const": "responses"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "provider": {
+            "const": "google"
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "then": {
+        "properties": {
+          "api_surface": {
+            "const": "gemini_interactions"
+          }
+        }
+      }
     }
   ]
 }
