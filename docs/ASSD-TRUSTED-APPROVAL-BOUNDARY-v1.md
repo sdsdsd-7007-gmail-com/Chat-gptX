@@ -20,7 +20,7 @@ The wire format is deterministic: fields are serialized in the fixed order defin
 
 ## Required trusted adapters
 
-`applyVerifiedApproval(envelope, adapters, options)` requires:
+`createApprovalVerifier(trustedAdapters)` captures trusted services at server initialization and returns a request handler that accepts only the signed envelope. It requires:
 
 1. `clock.now()`: trusted server-side UTC clock; request payloads cannot override the verifier's time.
 2. `keyRegistry.getKey(keyId)`: trusted public key, algorithm and revocation state.
@@ -31,11 +31,11 @@ The wire format is deterministic: fields are serialized in the fixed order defin
 7. `audit.append(event)`: durable append-only write-ahead audit. If the pre-execution audit fails, the configuration writer is not called.
 8. `applyUpdate(payload, { idempotencyKey })`: server-side allowlisted operation with optimistic concurrency, durable idempotency, post-write verification and rollback/recovery semantics.
 
-The adapter contract is fail-closed. Missing or unavailable dependencies must reject execution. The caller must not supply identity claims, key trust, policy decisions, or replay state as untrusted request fields.
+The adapter contract is fail-closed. Adapter methods are captured and bound at initialization; request-time arguments cannot replace the clock, stores, identity service, policy, audit sink or writer. Missing or unavailable dependencies must reject execution. The caller must not supply identity claims, key trust, policy decisions, or replay state as untrusted request fields.
 
 ## Operational caveats
 
-- The verifier consumes the approval before the write-ahead audit and execution. If a later dependency fails, the approval remains consumed. Production adapters therefore need a durable execution state machine / recovery workflow keyed by approval ID; do not reissue or silently reuse the approval.
+- The verifier reserves the approval before writing the authorization audit and executing. If a later dependency fails, the approval remains consumed. Production must pair this with a durable execution state machine keyed by approval ID, supporting explicit RESERVED / AUTHORIZED / EXECUTING / SUCCEEDED / FAILED / RECONCILIATION_REQUIRED states and operator-controlled recovery. Never silently reuse or reissue an approval.
 - The audit intent record is written before the side effect. The result event records success/failure. The audit store must provide durable append semantics.
 - Idempotency must be enforced by the operation's durable system of record, not merely by passing a key.
 - The proposal record must be immutable or versioned; the adapter must retrieve the authoritative record at decision time.
@@ -51,8 +51,8 @@ The tests cover valid signed execution using in-memory adapters, altered payload
 - [ ] Production-grade key registry with rotation/revocation
 - [ ] Real identity-provider integration and authorization policy
 - [ ] Immutable proposal source-of-record adapter
-- [ ] Atomic durable consume-once approval store
-- [ ] Durable audit and recovery state machine
+- [ ] Atomic durable consume-once approval store with recoverable reservation states
+- [ ] Durable audit and recovery state machine with ambiguous-outcome reconciliation
 - [ ] Idempotent allowlisted writer with optimistic concurrency
 - [ ] Concurrency, process-restart, dependency-outage and recovery tests
 - [ ] Independent security review
