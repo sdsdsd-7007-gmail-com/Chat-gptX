@@ -1,6 +1,6 @@
 # QQQ Dual-Engine Integration Charter
 **Document ID:** QQQ-DUAL-ENGINE-CHARTER  
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Created:** 2026-11-13  
 **Parent:** Project QQQ / QQQ NextGen AI Ecosystem  
 **Related:** QQQ-SP-Google; QQQ-SP-Gemini; QQQ-SP-AI-EvalLab; QQQ-StudyCore  
