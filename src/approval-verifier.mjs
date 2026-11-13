@@ -15,7 +15,7 @@ function record(value) {
 }
 
 function requireString(value, name, max = 512) {
-  if (typeof value !== 'string' || value.trim() === '' || value.length > max) {
+  if (typeof value !== 'string' || value.trim() === '' || value.trim() !== value || value.length > max) {
     throw new Error(`invalid approval field: ${name}`);
   }
 }
@@ -78,7 +78,7 @@ function decodeSignature(signature) {
  * applyUpdate MUST be an idempotent server-side allowlisted operation.
  */
 export async function applyVerifiedApproval(envelope, adapters, options = {}) {
-  if (!record(envelope) || !record(envelope.payload)) throw new Error('signed approval envelope is required');
+  if (!record(envelope) || !record(envelope.payload) || Object.keys(envelope).sort().join(',') !== 'payload,signature') throw new Error('signed approval envelope is required');
   const { payload, signature } = envelope;
   const now = options.now ?? Date.now();
   const maxTtlMs = options.maxTtlMs ?? DEFAULT_MAX_TTL_MS;
@@ -103,13 +103,14 @@ export async function applyVerifiedApproval(envelope, adapters, options = {}) {
       typeof adapters.applyUpdate !== 'function') throw new Error('trusted adapter contract is incomplete');
 
   const keyRecord = await adapters.keyRegistry.getKey(payload.keyId);
-  if (!record(keyRecord) || keyRecord.algorithm !== 'Ed25519' || keyRecord.revoked === true || !keyRecord.publicKey) {
+  if (!record(keyRecord) || keyRecord.algorithm !== 'Ed25519' || keyRecord.revoked !== false || !keyRecord.publicKey) {
     throw new Error('approval signing key is unknown, revoked, or unsupported');
   }
   if (!verify(null, signedBytes, keyRecord.publicKey, signatureBytes)) throw new Error('approval signature verification failed');
 
   const proposal = await adapters.proposalStore.getProposal(payload.proposalId);
   if (!record(proposal) ||
+      proposal.proposalId !== payload.proposalId ||
       proposal.fingerprint !== payload.proposalFingerprint ||
       proposal.baseConfigVersion !== payload.baseConfigVersion ||
       proposal.repository !== payload.repository ||
@@ -151,15 +152,9 @@ export async function applyVerifiedApproval(envelope, adapters, options = {}) {
     recordedAt: new Date(now).toISOString()
   });
 
+  let result;
   try {
-    const result = await adapters.applyUpdate(payload, { idempotencyKey: payload.approvalId });
-    await adapters.audit.append({
-      event: 'approval.execution_succeeded',
-      approvalId: payload.approvalId,
-      proposalFingerprint: payload.proposalFingerprint,
-      recordedAt: new Date().toISOString()
-    });
-    return { approved: true, approvalId: payload.approvalId, result };
+    result = await adapters.applyUpdate(payload, { idempotencyKey: payload.approvalId });
   } catch (error) {
     try {
       await adapters.audit.append({
@@ -174,4 +169,12 @@ export async function applyVerifiedApproval(envelope, adapters, options = {}) {
     }
     throw error;
   }
+  // Do not mislabel a successful write as failed if the result-audit append fails.
+  await adapters.audit.append({
+    event: 'approval.execution_succeeded',
+    approvalId: payload.approvalId,
+    proposalFingerprint: payload.proposalFingerprint,
+    recordedAt: new Date().toISOString()
+  });
+  return { approved: true, approvalId: payload.approvalId, result };
 }
