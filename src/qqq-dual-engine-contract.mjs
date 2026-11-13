@@ -12,7 +12,7 @@ const OUTPUTS = new Set([
   'evidence_report', 'comparison_report', 'learning_artifact', 'recommendation_draft'
 ]);
 const ROLES = new Set(['requester', 'project_owner', 'reviewer', 'service']);
-const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]+$/;
+const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]+$/;\n\nfunction isStrictUtcDateTime(value) {\n  if (typeof value !== 'string') return false;\n  const match = value.match(/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.\\d+)?Z$/);\n  if (!match) return false;\n  const instant = new Date(value);\n  return !Number.isNaN(instant.getTime()) && Number(match[1]) >= 1 &&\n    instant.getUTCFullYear() === Number(match[1]) && instant.getUTCMonth() + 1 === Number(match[2]) &&\n    instant.getUTCDate() === Number(match[3]) && instant.getUTCHours() === Number(match[4]) &&\n    instant.getUTCMinutes() === Number(match[5]) && instant.getUTCSeconds() === Number(match[6]);\n}
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
