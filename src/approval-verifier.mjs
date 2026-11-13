@@ -89,12 +89,13 @@ export async function applyVerifiedApproval(envelope, adapters, options = {}) {
   const signedBytes = Buffer.from(canonicalApprovalPayload(payload), 'utf8');
   const signatureBytes = decodeSignature(signature);
 
-  const required = ['keyRegistry', 'identityProvider', 'policy', 'approvalStore', 'audit', 'applyUpdate'];
+  const required = ['keyRegistry', 'proposalStore', 'identityProvider', 'policy', 'approvalStore', 'audit', 'applyUpdate'];
   if (!record(adapters)) throw new Error('trusted adapters are required');
   for (const name of required) {
     if (adapters[name] === null || adapters[name] === undefined) throw new Error(`missing trusted adapter: ${name}`);
   }
   if (typeof adapters.keyRegistry.getKey !== 'function' ||
+      typeof adapters.proposalStore.getProposal !== 'function' ||
       typeof adapters.identityProvider.resolveSubject !== 'function' ||
       typeof adapters.policy.authorize !== 'function' ||
       typeof adapters.approvalStore.consumeOnce !== 'function' ||
@@ -106,6 +107,20 @@ export async function applyVerifiedApproval(envelope, adapters, options = {}) {
     throw new Error('approval signing key is unknown, revoked, or unsupported');
   }
   if (!verify(null, signedBytes, keyRecord.publicKey, signatureBytes)) throw new Error('approval signature verification failed');
+
+  const proposal = await adapters.proposalStore.getProposal(payload.proposalId);
+  if (!record(proposal) ||
+      proposal.fingerprint !== payload.proposalFingerprint ||
+      proposal.baseConfigVersion !== payload.baseConfigVersion ||
+      proposal.repository !== payload.repository ||
+      proposal.environment !== payload.environment ||
+      proposal.operation !== payload.operation ||
+      proposal.scope !== payload.scope) {
+    throw new Error('approval does not match the immutable stored proposal');
+  }
+  if (typeof proposal.requestedBy !== 'string' || proposal.requestedBy === payload.reviewerSubject) {
+    throw new Error('requester and reviewer must be different authenticated subjects');
+  }
 
   const identity = await adapters.identityProvider.resolveSubject(payload.reviewerSubject);
   if (!record(identity) || identity.active !== true || identity.subject !== payload.reviewerSubject) {
