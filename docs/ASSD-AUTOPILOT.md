@@ -82,7 +82,7 @@ A lockfile improves reproducibility; it does not prove that an action is safe. C
 
 ### Review disposition
 
-- Proposal tamper-detection regression tests: present; latest CI passed on the current feature-branch head.
+- Proposal tamper-detection regression tests: present in the feature branch; latest observed GitHub Actions attempts failed before any job steps were recorded (runner allocation unavailable in the run metadata). No current-head test pass is established.
 - Trusted reviewer authentication / signed approval: **NOT IMPLEMENTED**.
 - Evidence authenticity and provenance verification: **NOT IMPLEMENTED**.
 - Workflow dependency lockfile: **NOT IMPLEMENTED**.
