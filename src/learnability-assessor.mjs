@@ -12,6 +12,7 @@ const SUBJECT_REF_PATTERN = /^(?:anon|synthetic):[A-Za-z0-9._-]{3,64}$/;
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const finite = (value) => typeof value === 'number' && Number.isFinite(value);
 const pct = (score, maxScore) => (score / maxScore) * 100;
+const percentage = (numerator, denominator) => denominator > 0 ? Math.round((numerator / denominator) * 10000) / 100 : null;
 
 function addUnknownKeyErrors(value, allowed, path, errors) {
   if (!isRecord(value)) return;
@@ -34,12 +35,12 @@ function validUtc(value) {
     date.getUTCSeconds() === Number(match[6]);
 }
 
-function validateScorePair(value, path, errors) {
+function validateScorePair(value, path, errors, additionalKeys = []) {
   if (!isRecord(value)) {
     errors.push(path + ' must be an object');
     return;
   }
-  addUnknownKeyErrors(value, new Set(['score', 'maxScore']), path, errors);
+  addUnknownKeyErrors(value, new Set(['score', 'maxScore', ...additionalKeys]), path, errors);
   if (!finite(value.score) || !finite(value.maxScore) || value.maxScore <= 0 ||
       value.score < 0 || value.score > value.maxScore) {
     errors.push(path + ' requires finite score/maxScore with 0 <= score <= maxScore and maxScore > 0');
@@ -90,7 +91,7 @@ export function calculateBrierScore(predictions) {
     const outcome = prediction.correct ? 1 : 0;
     total += (prediction.confidence - outcome) ** 2;
   }
-  return total / predictions.length;
+  return Math.round((total / predictions.length) * 1000000) / 1000000;
 }
 
 export function validateLearningCycle(cycle) {
@@ -126,7 +127,7 @@ export function validateLearningCycle(cycle) {
   validateScorePair(cycle.baseline, 'baseline', errors);
   validateScorePair(cycle.immediate, 'immediate', errors);
   if (cycle.delayed !== undefined && cycle.delayed !== null) {
-    validateScorePair(cycle.delayed, 'delayed', errors);
+    validateScorePair(cycle.delayed, 'delayed', errors, ['intervalDays']);
     if (!Number.isInteger(cycle.delayed.intervalDays) || cycle.delayed.intervalDays < 1) {
       errors.push('delayed.intervalDays must be an integer >= 1');
     }
@@ -258,25 +259,25 @@ export function assessLearningCycle(cycle) {
   const firstDemonstrated = cycle.firstDemonstratedAtUtc ? Date.parse(cycle.firstDemonstratedAtUtc) : null;
 
   const kpis = {
-    baselineSkillScorePct: baseline,
-    immediateAssessmentScorePct: immediate,
-    learningGainPercentagePoints: immediate - baseline,
-    masteryRatePct: (mastered / cycle.competencies.length) * 100,
-    delayedRetentionChangePercentagePoints: delayed === null ? null : delayed - immediate,
-    delayedAssessmentScorePct: delayed,
+    baselineSkillScorePct: Math.round(baseline * 100) / 100,
+    immediateAssessmentScorePct: Math.round(immediate * 100) / 100,
+    learningGainPercentagePoints: Math.round((immediate - baseline) * 100) / 100,
+    masteryRatePct: percentage(mastered, cycle.competencies.length),
+    delayedRetentionChangePercentagePoints: delayed === null ? null : Math.round((delayed - immediate) * 100) / 100,
+    delayedAssessmentScorePct: delayed === null ? null : Math.round(delayed * 100) / 100,
     delayedIntervalDays: cycle.delayed ? cycle.delayed.intervalDays : null,
-    transferSuccessPct: cycle.transferTasks.length > 0 ? (transferPassed / cycle.transferTasks.length) * 100 : null,
+    transferSuccessPct: percentage(transferPassed, cycle.transferTasks.length),
     transferTasksPassed: transferPassed,
     transferTasksAttempted: cycle.transferTasks.length,
-    feedbackUptakePct: feedbackSelected > 0 ? (cycle.feedback.itemsCorrected / feedbackSelected) * 100 : null,
+    feedbackUptakePct: percentage(cycle.feedback.itemsCorrected, feedbackSelected),
     confidenceCalibrationBrierScore: calculateBrierScore(cycle.confidencePredictions),
     confidencePredictionCount: cycle.confidencePredictions.length,
-    recurrentErrorRatePct: errorsEligible > 0 ? (cycle.errors.recurrentErrors / errorsEligible) * 100 : null,
+    recurrentErrorRatePct: percentage(cycle.errors.recurrentErrors, errorsEligible),
     evidenceCoveragePct: cycle.evidence.assessedClaims.length > 0 ?
-      (claimsWithEvidence / cycle.evidence.assessedClaims.length) * 100 : null,
+      percentage(claimsWithEvidence, cycle.evidence.assessedClaims.length) : null,
     claimsAssessed: cycle.evidence.assessedClaims.length,
     claimsWithEvidence,
-    timeToDemonstratedCompetenceHours: firstDemonstrated === null ? null : (firstDemonstrated - started) / 3600000
+    timeToDemonstratedCompetenceHours: firstDemonstrated === null ? null : Math.round(((firstDemonstrated - started) / 3600000) * 100) / 100
   };
 
   const isSynthetic = cycle.mode === 'SYNTHETIC_FIXTURE';
