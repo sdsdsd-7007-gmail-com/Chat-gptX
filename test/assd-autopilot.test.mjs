@@ -91,55 +91,28 @@ test('study engine emits verified no-update state when no tuning recommendation 
   assert.equal(result.updateProposal, null);
 });
 
-test('engine update cannot be applied without explicit approval', () => {
-  const result = runStudyCycle(study(), config());
-  assert.throws(() => applyApprovedEngineUpdate(config(), result.updateProposal, null), /explicit approval/);
-});
-
-test('self-approval is rejected', () => {
-  const result = runStudyCycle(study(), config());
-  assert.throws(() => applyApprovedEngineUpdate(config(), result.updateProposal, {
-    status:'approved', proposalId:result.updateProposal.proposalId, reviewerId:'analyst-1',
-    evidenceReference:'approval:123', approvedAtUtc:'2026-10-28T10:00:00Z', baseConfigVersion:1
-  }), /independent reviewer/);
-});
-
-test('stale config versions are rejected', () => {
-  const base = config();
-  const result = runStudyCycle(study(), base);
-  const changed = { ...config(), version:2 };
-  assert.throws(() => applyApprovedEngineUpdate(changed, result.updateProposal, {
-    status:'approved', proposalId:result.updateProposal.proposalId, reviewerId:'reviewer-2',
-    proposalFingerprint:result.updateProposal.fingerprint,
-    evidenceReference:'approval:123', approvedAtUtc:'2026-10-28T10:00:00Z', baseConfigVersion:1
-  }), /stale configuration version/);
-});
-
-test('legacy caller-supplied approval objects fail closed', () => {
+test('legacy approval entry point rejects every caller-supplied approval and leaves config unchanged', () => {
   const base = config();
   const result = runStudyCycle(study(), base);
   const before = structuredClone(base);
-  assert.throws(
-    () => applyApprovedEngineUpdate(base, result.updateProposal, {
-      status:'approved', proposalId:result.updateProposal.proposalId, reviewerId:'reviewer-2',
-      proposalFingerprint:result.updateProposal.fingerprint,
-      evidenceReference:'approval:123', approvedAtUtc:'2026-10-28T10:00:00Z', baseConfigVersion:1
-    }),
-    /caller-supplied approval objects are untrusted/
-  );
-  assert.deepEqual(base, before);
+  const attempts = [
+    null,
+    { status:'approved', proposalId:result.updateProposal.proposalId, reviewerId:'analyst-1' },
+    { status:'approved', proposalId:result.updateProposal.proposalId, reviewerId:'reviewer-2',
+      proposalFingerprint:result.updateProposal.fingerprint, evidenceReference:'approval:123',
+      approvedAtUtc:'2026-10-28T10:00:00Z', baseConfigVersion:1 },
+    { status:'approved', proposalId:'different-proposal', reviewerId:'reviewer-2',
+      proposalFingerprint:'0'.repeat(64), evidenceReference:'untrusted', approvedAtUtc:'invalid', baseConfigVersion:999 }
+  ];
+  for (const approval of attempts) {
+    assert.throws(
+      () => applyApprovedEngineUpdate(base, result.updateProposal, approval),
+      /caller-supplied approval objects are untrusted/
+    );
+    assert.deepEqual(base, before);
+  }
 });
 
-test('cannot apply an update when the current value differs from the study baseline', () => {
-  const base = config();
-  const result = runStudyCycle(study(), base);
-  base.routing.confidenceThreshold = 0.88;
-  assert.throws(() => applyApprovedEngineUpdate(base, result.updateProposal, {
-    status:'approved', proposalId:result.updateProposal.proposalId, reviewerId:'reviewer-2',
-    proposalFingerprint:result.updateProposal.fingerprint,
-    evidenceReference:'approval:123', approvedAtUtc:'2026-10-28T10:00:00Z', baseConfigVersion:1
-  }), /configuration changed since the study/);
-});
 test('subengine evidence outside the registered study sources blocks updates', () => {
   const input = study();
   input.subsystems.CERE.evidenceReferences = ['unregistered:reference'];
