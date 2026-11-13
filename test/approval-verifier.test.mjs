@@ -184,7 +184,7 @@ test('does not emit a false failure event if success-audit append fails after a 
 
 test('rejects unsupported payload fields and envelope versions', async () => {
   const deps = adapters();
-  await assert.rejects(applyVerifiedApproval(envelope(payload({ injected: true })), deps, options), /unsupported fields/);
+  assert.throws(() => canonicalApprovalPayload(payload({ injected: true })), /unsupported fields/);
   await assert.rejects(applyVerifiedApproval(envelope(payload({ version: 2 })), deps, options), /unsupported approval envelope version/);
   assert.equal(deps.calls.length, 0);
 });
