@@ -22,13 +22,14 @@ The wire format is deterministic: fields are serialized in the fixed order defin
 
 `applyVerifiedApproval(envelope, adapters, options)` requires:
 
-1. `keyRegistry.getKey(keyId)`: trusted public key, algorithm and revocation state.
-2. `proposalStore.getProposal(proposalId)`: authoritative immutable proposal record. Fingerprint, version, repository, environment, operation and scope must exactly match the signed payload.
-3. `identityProvider.resolveSubject(subject)`: active authenticated identity matching the signed reviewer subject.
-4. `policy.authorize(identity, payload)`: server-side role and scope decision; must enforce least privilege, separation of duties and environment restrictions.
-5. `approvalStore.consumeOnce(record)`: atomic, durable, cross-process single-use enforcement. A process-local Set is not acceptable in production.
-6. `audit.append(event)`: durable append-only write-ahead audit. If the pre-execution audit fails, the configuration writer is not called.
-7. `applyUpdate(payload, { idempotencyKey })`: server-side allowlisted operation with optimistic concurrency, durable idempotency, post-write verification and rollback/recovery semantics.
+1. `clock.now()`: trusted server-side UTC clock; request payloads cannot override the verifier's time.
+2. `keyRegistry.getKey(keyId)`: trusted public key, algorithm and revocation state.
+3. `proposalStore.getProposal(proposalId)`: authoritative immutable proposal record. Fingerprint, version, repository, environment, operation and scope must exactly match the signed payload.
+4. `identityProvider.resolveSubject(subject)`: active authenticated identity matching the signed reviewer subject.
+5. `policy.authorize(identity, payload)`: server-side role and scope decision; must enforce least privilege, separation of duties and environment restrictions.
+6. `approvalStore.consumeOnce(record)`: atomic, durable, cross-process single-use enforcement. A process-local Set is not acceptable in production.
+7. `audit.append(event)`: durable append-only write-ahead audit. If the pre-execution audit fails, the configuration writer is not called.
+8. `applyUpdate(payload, { idempotencyKey })`: server-side allowlisted operation with optimistic concurrency, durable idempotency, post-write verification and rollback/recovery semantics.
 
 The adapter contract is fail-closed. Missing or unavailable dependencies must reject execution. The caller must not supply identity claims, key trust, policy decisions, or replay state as untrusted request fields.
 
