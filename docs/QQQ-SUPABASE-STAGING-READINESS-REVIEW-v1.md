@@ -94,7 +94,7 @@ Do not create queues, cron jobs, secrets, new tables or functions until the DB i
 - [ ] Backup/restore and rollback drill passes.
 - [ ] Queue/cron/worker pilot runs only in staging with bounded test data.
 - [ ] Independent reviewer signs the exact commit/migration and staging evidence.
-- [ ] Separate owner decision authorizes any production promotion.
+- [ ] Signed production approval from an approver independent of both requester and executor is bound to the exact artifact digest, version and production scope before any production promotion.
 
 ## 7. Current decision
 
