@@ -200,7 +200,19 @@ export function createApprovalVerifier(trustedAdapters) {
       typeof trustedAdapters.applyUpdate !== 'function') {
     throw new Error('trusted adapter contract is incomplete');
   }
+  // Snapshot and bind adapter methods once so request-time mutation of the
+  // original dependency object cannot replace the trusted implementations.
+  const dependencies = Object.freeze({
+    clock: Object.freeze({ now: trustedAdapters.clock.now.bind(trustedAdapters.clock) }),
+    keyRegistry: Object.freeze({ getKey: trustedAdapters.keyRegistry.getKey.bind(trustedAdapters.keyRegistry) }),
+    proposalStore: Object.freeze({ getProposal: trustedAdapters.proposalStore.getProposal.bind(trustedAdapters.proposalStore) }),
+    identityProvider: Object.freeze({ resolveSubject: trustedAdapters.identityProvider.resolveSubject.bind(trustedAdapters.identityProvider) }),
+    policy: Object.freeze({ authorize: trustedAdapters.policy.authorize.bind(trustedAdapters.policy) }),
+    approvalStore: Object.freeze({ consumeOnce: trustedAdapters.approvalStore.consumeOnce.bind(trustedAdapters.approvalStore) }),
+    audit: Object.freeze({ append: trustedAdapters.audit.append.bind(trustedAdapters.audit) }),
+    applyUpdate: trustedAdapters.applyUpdate.bind(trustedAdapters)
+  });
   return async function verifyApprovalRequest(envelope) {
-    return verifyAndExecute(envelope, trustedAdapters);
+    return verifyAndExecute(envelope, dependencies);
   };
 }
