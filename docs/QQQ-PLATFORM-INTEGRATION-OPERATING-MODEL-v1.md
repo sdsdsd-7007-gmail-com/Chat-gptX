@@ -343,7 +343,8 @@ The existing QQQ-LEARNING logical component now has a bounded deterministic asse
 | Curriculum | docs/QQQ-LEARNABILITY-CURRICULUM-v1.md v1.0.0 | Designed; source/context review pending |
 | Source pack | docs/QQQ-LEARNABILITY-SOURCE-PACK-v1.csv | Registered; full methodology/rights review pending |
 | Assessment rubric | docs/QQQ-LEARNABILITY-RUBRIC-v1.md v1.0.0 | Designed; independent scoring reliability review pending |
-| Baseline / transfer instrument | docs/QQQ-LEARNABILITY-BASELINE-ASSESSMENT-v1.md v1.0.0 | Designed; not administered |
+| Baseline / transfer instrument | docs/QQQ-LEARNABILITY-BASELINE-ASSESSMENT-v1.md v1.0.0 | Designed; not administered; answer key separate |
+| Reviewer answer key | docs/QQQ-LEARNABILITY-BASELINE-ANSWER-KEY-REVIEWER-ONLY-v1.md v1.0.0 | Separate reviewer/facilitator artifact; not for pre-attempt display |
 | Record schema | schemas/qqq-learnability-cycle.v1.schema.json | JSON Schema 2020-12 |
 | Deterministic assessor / CLI | src/learnability-assessor.mjs; src/assess-learning-cycle.mjs | Implemented |
 | Contract tests | test/learnability-assessor.test.mjs | 21 local tests pass on Node.js 22.16.0 |
