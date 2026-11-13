@@ -42,7 +42,7 @@ export function validateSpatioTemporalEvent(input) {
     }
   }
   const datePart = typeof input.occurredAt === 'string' ? input.occurredAt.slice(0, 10) : '';
-  const validCalendarDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(datePart) &&
+  const validCalendarDate = /^\d{4}-\d{2}-\d{2}$/.test(datePart) &&
     Number.isFinite(Date.parse(datePart + 'T00:00:00Z')) &&
     new Date(Date.parse(datePart + 'T00:00:00Z')).toISOString().slice(0, 10) === datePart;
   if (typeof input.occurredAt !== 'string' || !ISO_WITH_ZONE.test(input.occurredAt) ||
