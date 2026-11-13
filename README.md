@@ -10,6 +10,9 @@ This repository contains a small, dependency-free foundation for validating tele
 - CI test workflow: `.github/workflows/qz-validation.yml`
 - QQQ multi-AI governance schemas: `schemas/*-v1.schema.json`
 - Provider example configuration: `config/ai-providers.example.json`
+- QGS control registry baseline: `data/control-registry.v1.json`
+- Fail-closed QGS autopilot gate and tamper-evident audit helper: `src/qqq-governance-gate.mjs`
+- QGS gate tests: `test/qqq-governance-gate.test.mjs`
 
 ## QQQ architecture & sub-project documentation
 - [QQQ Master Framework v53.0](docs/QQQ-MASTER-FRAMEWORK-v53.md)
@@ -23,6 +26,7 @@ This repository contains a small, dependency-free foundation for validating tele
 - [QQQ Next-Cycle Steering Charter](docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md)
 - [Intelligence + Recommendation Engine Contract](docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md)
 - [Multi-AI Governance Architecture: ChatGPT + Gemini](docs/QQQ-MULTI-AI-GOVERNANCE-ARCHITECTURE.md)
+- [QGS Governance Gate — Autopilot Integration](docs/QQQ-QGS-AUTOPILOT-INTEGRATION.md)
 
 ## Study & Knowledge Assimilation
 - [QQQ-Study & Knowledge Assimilation Core](docs/QQQ-STUDY-KNOWLEDGE-CORE.md)
