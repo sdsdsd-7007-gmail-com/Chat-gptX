@@ -1,5 +1,10 @@
 const ISO_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
 
+const ALLOWED_EVENT_FIELDS = new Set([
+  'eventId', 'eventType', 'occurredAt', 'timeZone', 'geo',
+  'source', 'version', 'confidence', 'evidenceId', 'status'
+]);
+
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -20,6 +25,8 @@ function validateGeo(geo, errors) {
     errors.push('geo must be an object when provided');
     return null;
   }
+  const unsupportedGeoFields = Object.keys(geo).filter(key => !['latitude', 'longitude', 'srid'].includes(key));
+  if (unsupportedGeoFields.length) errors.push('geo contains unsupported fields');
   const { latitude, longitude, srid = 4326 } = geo;
   if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
     errors.push('geo.latitude must be a finite number between -90 and 90');
@@ -36,11 +43,16 @@ function validateGeo(geo, errors) {
 export function validateSpatioTemporalEvent(input) {
   const errors = [];
   if (!isRecord(input)) return { valid: false, errors: ['event must be an object'] };
-  for (const field of ['eventId', 'eventType', 'source', 'version']) {
+  const fieldLimits = { eventId: 128, eventType: 128, source: 256, version: 64 };
+  for (const [field, maxLength] of Object.entries(fieldLimits)) {
     if (typeof input[field] !== 'string' || input[field].trim().length === 0) {
       errors.push(field + ' is required');
+    } else if (input[field].trim().length > maxLength) {
+      errors.push(field + ' exceeds maximum length ' + maxLength);
     }
   }
+  const unsupportedFields = Object.keys(input).filter(key => !ALLOWED_EVENT_FIELDS.has(key));
+  if (unsupportedFields.length) errors.push('event contains unsupported fields');
   const datePart = typeof input.occurredAt === 'string' ? input.occurredAt.slice(0, 10) : '';
   const validCalendarDate = /^\d{4}-\d{2}-\d{2}$/.test(datePart) &&
     Number.isFinite(Date.parse(datePart + 'T00:00:00Z')) &&
@@ -49,13 +61,15 @@ export function validateSpatioTemporalEvent(input) {
       !validCalendarDate || !Number.isFinite(Date.parse(input.occurredAt))) {
     errors.push('occurredAt must be valid ISO-8601 with Z or explicit UTC offset');
   }
-  if (!isValidTimeZone(input.timeZone)) errors.push('timeZone must be a valid IANA identifier');
+  if (!isValidTimeZone(input.timeZone) || input.timeZone.length > 64) {
+    errors.push('timeZone must be a valid IANA identifier of at most 64 characters');
+  }
   if (input.confidence !== undefined &&
       (!Number.isFinite(input.confidence) || input.confidence < 0 || input.confidence > 1)) {
     errors.push('confidence must be between 0 and 1');
   }
   if (input.evidenceId !== undefined &&
-      (typeof input.evidenceId !== 'string' || input.evidenceId.trim().length === 0)) {
+      (typeof input.evidenceId !== 'string' || input.evidenceId.trim().length === 0 || input.evidenceId.length > 256)) {
     errors.push('evidenceId must be a non-empty string when provided');
   }
   if (input.status !== undefined && !['pending', 'verified', 'rejected', 'quarantined'].includes(input.status)) {
