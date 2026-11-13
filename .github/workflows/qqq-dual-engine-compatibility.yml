@@ -32,4 +32,4 @@ jobs:
       - name: Validate JSON schema syntax
         run: node -e "JSON.parse(require('node:fs').readFileSync('schemas/qqq-dual-engine-envelope.v1.schema.json', 'utf8'))"
       - name: Run contract and compatibility tests
-        run: node --test test/qqq-dual-engine-contract.test.mjs test/qqq-dual-engine-compatibility.test.mjs
+        run: node --test test/qqq-dual-engine-contract.test.mjs test/qqq-dual-engine-compatibility.test.mjs test/qqq-evidence-ledger.test.mjs test/qqq-release-policy.test.mjs
