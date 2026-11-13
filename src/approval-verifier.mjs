@@ -103,7 +103,9 @@ async function verifyAndExecute(envelope, adapters) {
   if (!record(keyRecord) || keyRecord.algorithm !== 'Ed25519' || keyRecord.revoked !== false || !keyRecord.publicKey) {
     throw new Error('approval signing key is unknown, revoked, or unsupported');
   }
-  const publicKey = createPublicKey(keyRecord.publicKey);
+  const publicKey = keyRecord.publicKey?.type === 'public'
+    ? keyRecord.publicKey
+    : createPublicKey(keyRecord.publicKey);
   if (publicKey.asymmetricKeyType !== 'ed25519') throw new Error('approval key must be Ed25519');
   if (!verify(null, signedBytes, publicKey, signatureBytes)) throw new Error('approval signature verification failed');
 
