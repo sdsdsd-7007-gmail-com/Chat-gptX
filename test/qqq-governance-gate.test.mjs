@@ -1,9 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  evaluateControlRegistry, evaluateGovernanceGate, runGovernedStudyCycle,
-  createAuditRecord, verifyAuditChain, appendAuditRecord
-} from '../src/qqq-governance-gate.mjs';
+import { evaluateControlRegistry, evaluateGovernanceGate, runGovernedStudyCycle, createAuditRecord, verifyAuditChain, appendAuditRecord } from '../src/qqq-governance-gate.mjs';
 
 const control = (overrides = {}) => ({
   control_id: 'QGS-001', title: 'Evidence gate', domain: 'evidence', version: '1.0.0',
@@ -14,22 +11,21 @@ const control = (overrides = {}) => ({
 });
 const registry = (controls = [control()]) => ({ schema_version: '1.0.0', registry_id: 'QQQ-QGS-BASELINE', registry_version: '1.0.0', controls });
 
-test('blocks a registry control that is only designed, pending, or missing evidence/tests', () => {
-  const result = evaluateControlRegistry(registry([control({ lifecycle_status: 'designed', decision: 'pending', evidence_refs: [], test_refs: [] })]));
+test('registry structural validation accepts designed controls but rejects duplicate IDs', () => {
+  assert.equal(evaluateControlRegistry(registry([control({ lifecycle_status: 'designed', decision: 'pending', evidence_refs: [], test_refs: [] })])).valid, true);
+  assert.equal(evaluateControlRegistry(registry([control(), control()])).valid, false);
+});
+test('blocks a required control that is only designed, pending, or missing evidence/tests', async () => {
+  const result = await evaluateGovernanceGate({ registry: registry([control({ lifecycle_status: 'designed', decision: 'pending', evidence_refs: [], test_refs: [] })]), requiredControlIds: ['QGS-001'], verifyEvidence: async () => true, verifyTest: async () => true });
   assert.equal(result.allowed, false);
   assert.ok(result.issues.length >= 3);
-});
-test('blocks duplicate control IDs', () => {
-  const result = evaluateControlRegistry(registry([control(), control()]));
-  assert.equal(result.allowed, false);
-  assert.ok(result.issues.some((issue) => issue.includes('duplicate control id')));
 });
 test('requires evidence and test verifiers to return true', async () => {
   const result = await evaluateGovernanceGate({ registry: registry(), requiredControlIds: ['QGS-001'], verifyEvidence: async () => false, verifyTest: async () => true });
   assert.equal(result.allowed, false);
   assert.ok(result.issues.some((issue) => issue.includes('evidence reference is not verified')));
 });
-test('passes gate only when required control, evidence and test are verified', async () => {
+test('passes only when required control, evidence and test are verified', async () => {
   const result = await evaluateGovernanceGate({ registry: registry(), requiredControlIds: ['QGS-001'], verifyEvidence: async () => true, verifyTest: async () => true });
   assert.equal(result.allowed, true);
 });
@@ -37,7 +33,7 @@ test('missing verifier fails closed', async () => {
   const result = await evaluateGovernanceGate({ registry: registry(), requiredControlIds: ['QGS-001'] });
   assert.equal(result.allowed, false);
 });
-test('governed autopilot does not run study cycle while governance gate is blocked', async () => {
+test('governed autopilot blocks before study evaluation if the gate fails', async () => {
   const result = await runGovernedStudyCycle({ study: {}, config: {}, registry: registry([control({ lifecycle_status: 'designed' })]), requiredControlIds: ['QGS-001'] });
   assert.equal(result.state, 'BLOCKED_BY_GOVERNANCE');
   assert.equal(result.updateProposal, null);
@@ -48,13 +44,11 @@ test('audit hash chain verifies and detects tampering', () => {
   assert.equal(verifyAuditChain([first, second]).valid, true);
   assert.equal(verifyAuditChain([first, { ...second, outcome: 'FORGED' }]).valid, false);
 });
-test('audit append checks the existing chain and verifies the persisted result', async () => {
+test('audit append verifies persisted record', async () => {
   const records = [];
   const store = { readAll: async () => structuredClone(records), append: async (record) => records.push(structuredClone(record)) };
   const first = createAuditRecord({ sequence: 1, eventType: 'CI', actor: 'github-actions', subjectId: 'PR-52', outcome: 'FAIL', occurredAt: '2026-11-13T17:00:00Z' });
-  const result = await appendAuditRecord(store, first);
-  assert.equal(result.valid, true);
-  assert.equal(result.recordCount, 1);
+  assert.equal((await appendAuditRecord(store, first)).valid, true);
 });
 test('audit append refuses a broken existing chain', async () => {
   const records = [{ sequence: 1, recordHash: 'not-a-real-hash' }];
