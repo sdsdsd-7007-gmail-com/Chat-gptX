@@ -44,3 +44,30 @@ for fixture_name, schema_name in fixture_map.items():
 
 validate_file(ROOT / "data" / "control-registry.v1.json", "control-registry.v1.schema.json", "REGISTRY")
 validate_file(ROOT / "config" / "ai-providers.example.json", "provider-config.v1.schema.json", "CONFIG")
+
+def assert_invalid(schema_name, instance, label):
+    validator = Draft202012Validator(schemas[schema_name], format_checker=FORMAT_CHECKER)
+    if validator.is_valid(instance):
+        raise SystemExit(f"{label} ERROR: invalid provider/surface combination was accepted")
+    print(f"{label} OK: incompatible provider/surface rejected")
+
+with (ROOT / "test" / "fixtures" / "evaluation-result.valid.json").open(encoding="utf-8") as handle:
+    invalid_evaluation = json.load(handle)
+invalid_evaluation["surface"] = "openai_responses_api"
+assert_invalid("evaluation-result.v1.schema.json", invalid_evaluation, "NEGATIVE FIXTURE")
+
+with (ROOT / "config" / "ai-providers.example.json").open(encoding="utf-8") as handle:
+    invalid_config = json.load(handle)
+invalid_config["providers"]["openai"]["api_surface"] = "gemini_interactions"
+assert_invalid("provider-config.v1.schema.json", invalid_config, "NEGATIVE CONFIG")
+
+with (ROOT / "test" / "fixtures" / "provider-contract.valid.json").open(encoding="utf-8") as handle:
+    invalid_contract = json.load(handle)
+invalid_contract["api_surface"] = "gemini_interactions"
+assert_invalid("provider-contract.v1.schema.json", invalid_contract, "NEGATIVE CONTRACT")
+
+contract_without_surface = dict(invalid_contract)
+contract_without_surface.pop("api_surface")
+if not Draft202012Validator(schemas["provider-contract.v1.schema.json"], format_checker=FORMAT_CHECKER).is_valid(contract_without_surface):
+    raise SystemExit("OPTIONAL SURFACE ERROR: contract without api_surface should remain valid")
+print("OPTIONAL SURFACE OK: provider contract without api_surface remains valid")
