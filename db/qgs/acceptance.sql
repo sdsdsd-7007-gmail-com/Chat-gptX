@@ -73,7 +73,7 @@ DO $$ BEGIN
  EXCEPTION WHEN insufficient_privilege THEN NULL;
  END;
  PERFORM qgs.assert_approved_action('10000000-0000-4000-8000-000000000061',repeat('a',64),'engagement:QGS-T-A-001');
-END $;
+END $$;
 
 -- Requester self-approval is denied.
 SELECT set_config('qgs.actor_id','10000000-0000-4000-8000-000000000014',true);
@@ -113,14 +113,14 @@ SELECT set_config('qgs.actor_id','10000000-0000-4000-8000-000000000011',true);
 UPDATE qgs.conflict_declaration SET status='CLEARED', resolution_reference='TEST:CONFLICT-CLEARED',
  resolved_by='10000000-0000-4000-8000-000000000011', resolved_at=clock_timestamp()
  WHERE conflict_id='10000000-0000-4000-8000-000000000071';
-DO $ BEGIN
+DO $$ BEGIN
  BEGIN
   UPDATE qgs.conflict_declaration SET description='tampered after resolution'
    WHERE conflict_id='10000000-0000-4000-8000-000000000071';
   RAISE EXCEPTION 'Expected resolved conflict to be immutable';
  EXCEPTION WHEN check_violation THEN NULL;
  END;
-END $;
+END $$;
 SELECT set_config('qgs.actor_id','10000000-0000-4000-8000-000000000013',true);
 INSERT INTO qgs.capa_verification (organization_id, capa_id, verification_kind, sequence_no, result, verified_by, evidence_reference) VALUES
  ('10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000051','ROOT_CAUSE_VERIFIED',1,'PASS','10000000-0000-4000-8000-000000000013','TEST:ROOT'),
@@ -128,13 +128,13 @@ INSERT INTO qgs.capa_verification (organization_id, capa_id, verification_kind, 
  ('10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000051','EVIDENCE_VERIFIED',1,'PASS','10000000-0000-4000-8000-000000000013','TEST:EVIDENCE'),
  ('10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000051','EFFECTIVENESS_CONFIRMED',1,'PASS','10000000-0000-4000-8000-000000000013','TEST:EFFECTIVENESS');
 SELECT set_config('qgs.actor_id','10000000-0000-4000-8000-000000000012',true);
-DO $ BEGIN
+DO $$ BEGIN
  BEGIN
   UPDATE qgs.capa SET status='CLOSED' WHERE capa_id='10000000-0000-4000-8000-000000000051';
   RAISE EXCEPTION 'Expected CAPA owner to be denied closure authority';
  EXCEPTION WHEN insufficient_privilege THEN NULL;
  END;
-END $;
+END $$;
 SELECT set_config('qgs.actor_id','10000000-0000-4000-8000-000000000011',true);
 UPDATE qgs.capa SET status='CLOSED' WHERE capa_id='10000000-0000-4000-8000-000000000051';
 DO $$ BEGIN
