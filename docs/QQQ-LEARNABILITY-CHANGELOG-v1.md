@@ -1,9 +1,18 @@
 # QQQ Learnability Engine — Change Log
 
 **Document ID:** QQQ-LEARN-CHANGELOG-001  
-**Current design bundle:** 1.1.0-draft  
+**Current design bundle:** 1.1.1-draft  
 **Parent component:** QQQ-LEARNING  
 **Release posture:** local implementation evidence only; hosted CI unverified; learner pilot not run.
+
+## v1.1.1-draft — 2026-11-13
+
+### Patch update
+- Bumped deterministic assessor engine version from 1.0.0 to 1.0.1.
+- Enforced the mode/subject-reference invariant: synthetic fixtures must use `synthetic:` references and real-pilot records must use `anon:` references.
+- Replaced the example schema identifier with the stable `urn:qqq:schema:learnability-cycle:v1` identifier and mirrored the mode/reference rule in JSON Schema conditionals.
+- Added two negative regression tests for mismatched mode/reference types.
+- Pinned the synthetic fixture to assessor engine version 1.0.1.
 
 ## v1.1.0-draft — 2026-11-13
 
@@ -32,10 +41,10 @@
 - Every result remains non-authorizing: `approvalStatus=NOT_GRANTED`, `promotionEligible=false`.
 
 ### Verification evidence
-- Local Node.js 22.16.0 test run: **19 passed / 0 failed**.
+- Local Node.js 22.16.0 test run: **21 passed / 0 failed**; JSON Schema Draft 2020-12 meta-validation and fixture validation passed; mode/reference mismatch validation passed.
 - Synthetic demo CLI output: `DEMO_ONLY`; not learner evidence.
-- Latest known PR #44 exact head before this changelog entry: `48472f4b1f0dea6d4d4c8a6223622d0c829e3612`.
-- Exact-head GitHub Actions run #995: both Ubuntu matrix jobs concluded failure before steps were reported. No runner/job-step/log evidence was available. **Hosted CI remains UNVERIFIED / INCONCLUSIVE**; this is not a test assertion failure and not a pass.
+- GitHub run #1005 on earlier PR #44 commit `38a5736b37d529e3b8e760ad2c8c77befb0c0fbe` failed before steps were reported; subsequent code and test commits require a fresh exact-head run.
+- GitHub Actions run #1005: both Ubuntu matrix jobs concluded failure before steps were reported. No runner/job-step/log evidence was available. **Hosted CI remains UNVERIFIED / INCONCLUSIVE**; this is not a test assertion failure and not a pass.
 - Independent rubric scoring reliability review: PENDING.
 - Real learner baseline, immediate test, delayed test and transfer test: NOT RUN.
 - Adoption and production release: NOT APPROVED / HOLD.
@@ -52,7 +61,7 @@
 - **MINOR:** additive fields, competencies, KPIs, source records, assessment variants or learning units.
 - **PATCH:** non-semantic corrections that preserve formulae, field meaning and acceptance gates.
 
-The following versions must be captured separately in each cycle record:
+Assessor engine version is now 1.0.1. The following versions must be captured separately in each cycle record:
 `competencyMap`, `sourcePack`, `curriculum`, `rubric`, `assessment`, `engine`.
 
 A score must not be compared directly across materially changed rubrics or assessment forms without an explicit equivalence/recalibration decision.
