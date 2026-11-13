@@ -63,6 +63,17 @@ test('rejects unsupported policy versions even when all evidence is present', ()
   assert.ok(result.errors.some(error => error.includes('supported release policy')));
 });
 
+test('rejects inherited object property names without throwing', () => {
+  for (const policyVersion of ['constructor', 'toString', '__proto__']) {
+    assert.doesNotThrow(() => {
+      const result = evaluateReleasePolicy(candidate({ policyVersion }));
+      assert.equal(result.allowed, false);
+      assert.equal(result.policyVersion, null);
+      assert.ok(result.errors.some(error => error.includes('supported release policy')));
+    });
+  }
+});
+
 test('requires exact-head CI, security scan and provenance for staging', () => {
   const input = candidate({
     targetEnvironment: 'staging',
