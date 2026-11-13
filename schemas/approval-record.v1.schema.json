@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qqq.example/schemas/approval-record.v1.schema.json",
+  "title": "QQQ Approval Record v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "approval_id", "proposal_id", "proposal_digest", "approver_id", "approver_role", "decision", "issued_at", "expires_at", "consumption_status"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "approval_id": { "type": "string", "minLength": 12, "maxLength": 128 },
+    "proposal_id": { "type": "string", "minLength": 8, "maxLength": 128 },
+    "proposal_digest": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+    "approver_id": { "type": "string", "minLength": 2, "maxLength": 128 },
+    "approver_role": { "type": "string", "minLength": 2, "maxLength": 128 },
+    "decision": { "type": "string", "enum": ["approve", "reject"] },
+    "issued_at": { "type": "string", "format": "date-time" },
+    "expires_at": { "type": "string", "format": "date-time" },
+    "signature_algorithm": { "type": "string", "enum": ["Ed25519"] },
+    "signature": { "type": "string", "minLength": 1, "maxLength": 2048 },
+    "key_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "consumption_status": { "type": "string", "enum": ["unused", "consumed", "revoked", "expired"] },
+    "consumed_at": { "type": "string", "format": "date-time" },
+    "audit_reference": { "type": "string", "maxLength": 2048 }
+  }
+}
