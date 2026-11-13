@@ -65,7 +65,7 @@ Repeated republication of one originating statement is one dependency group, not
 
 ## 4. Data quality rules
 
-1. Preserve source wording separately from analyst paraphrase.
+1. Preserve source wording separately from analyst paraphrase. Store the exact source wording or a stable excerpt reference, collection method, and every transformation in the evidence record or a linked, versioned provenance record.
 2. Keep observed facts, reported claims, estimates, inferences and forecasts distinct.
 3. Never silently overwrite corrections; append a correction event and retain the prior version.
 4. Store timestamps in ISO-8601 UTC where possible; preserve source-local time and timezone if material.
@@ -137,10 +137,10 @@ Thresholds must be calibrated by competent authorities and local datasets. This 
 ## 9. Decision register
 
 Required fields:
-`decision_id, project_id, decision_title, evidence_ids, impact_level, options_considered, recommendation, assumptions, confidence, owner_role, independent_reviewer_role, approver_role, authorization_scope, authorization_expiry, status, outcome_evidence_ids, created_at, updated_at`.
+`decision_id, project_id, decision_title, evidence_ids, impact_level, options_considered, recommendation, assumptions, confidence, owner_role, author_identity_ref, independent_reviewer_role, reviewer_identity_ref, approver_role, approver_identity_ref, authorization_scope, authorization_expiry, status, outcome_evidence_ids, created_at, updated_at`.\n\nIdentity references must resolve to organization-maintained identity/appointment records (for example, directory subject IDs plus role and appointment validity). Do not store passwords, tokens or unnecessary personal data in this register. The references must allow an auditor to verify that author, reviewer and approver are distinct where separation of duties is required.
 
 Decision statuses:
-`DRAFT → EVIDENCE_REVIEW → INDEPENDENT_REVIEW → AWAITING_AUTHORIZATION → AUTHORIZED / REJECTED → EXECUTION_PENDING → OUTCOME_REVIEW → CLOSED`.
+`DRAFT → EVIDENCE_REVIEW → INDEPENDENT_REVIEW → AWAITING_AUTHORIZATION → AUTHORIZED → EXECUTION_PENDING → OUTCOME_REVIEW → CLOSED`.\n\n`AWAITING_AUTHORIZATION → REJECTED` (terminal for this decision version; any reconsideration creates a new, linked decision version).
 
 An authorization is scoped, time-limited and non-transferable. No authorization may be inferred from conversational language alone for external high-impact operations.
 
