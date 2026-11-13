@@ -60,6 +60,21 @@ test('rejects a forged or modified signed payload without executing', async () =
   assert.equal(deps.calls.length, 0);
 });
 
+test('rejects incomplete trusted adapters during verifier initialization', () => {
+  assert.throws(() => createApprovalVerifier({}), /missing trusted adapter/);
+});
+
+test('request callers cannot override the verifier clock or supply alternate adapters', async () => {
+  const p = payload({ issuedAt: new Date(now - 600_000).toISOString(), expiresAt: new Date(now - 60_000).toISOString() });
+  const deps = adapters();
+  const verifyRequest = createApprovalVerifier(deps);
+  await assert.rejects(
+    verifyRequest(envelope(p), { now: now - 1_000_000, approvalStore: { consumeOnce: async () => true } }),
+    /expired/
+  );
+  assert.equal(deps.calls.length, 0);
+});
+
 test('rejects expired approvals before consuming or executing', async () => {
   const p = payload({ issuedAt: new Date(now - 600_000).toISOString(), expiresAt: new Date(now - 60_000).toISOString() });
   const deps = adapters();
