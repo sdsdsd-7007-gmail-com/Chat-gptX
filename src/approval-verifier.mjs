@@ -22,11 +22,11 @@ function requireString(value, name, max = 512) {
 
 function parseUtc(value, name) {
   requireString(value, name, 40);
-  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/.test(value)) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) {
     throw new Error(`invalid approval timestamp: ${name}`);
   }
   const ms = Date.parse(value);
-  if (!Number.isFinite(ms) || new Date(ms).toISOString().replace('.000Z', 'Z') !== value.replace(/\\.000Z$/, 'Z')) {
+  if (!Number.isFinite(ms) || new Date(ms).toISOString().replace('.000Z', 'Z') !== value.replace(/\.000Z$/, 'Z')) {
     throw new Error(`invalid approval timestamp: ${name}`);
   }
   return ms;
