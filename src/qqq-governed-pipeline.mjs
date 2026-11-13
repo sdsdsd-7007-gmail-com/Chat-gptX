@@ -15,7 +15,8 @@ const REQUIRED_STAGES = Object.freeze([
 
 const record = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const ok = (result) => record(result) && result.allowed === true &&
-  Array.isArray(result.evidenceRefs) && result.evidenceRefs.length > 0;
+  Array.isArray(result.evidenceRefs) && result.evidenceRefs.length > 0 &&
+  Array.from(result.evidenceRefs).every((ref) => typeof ref === 'string' && ref.trim().length > 0);
 
 function blocked(stage, reason, history) {
   return { pipeline: 'QQQ_MANDATORY_GOVERNANCE', state: 'BLOCKED', blockedAt: stage, reason, history };
@@ -75,8 +76,20 @@ export async function runMandatoryGovernancePipeline({
     } catch (rollbackError) {
       rollbackResult = { success: false, reason: String(rollbackError?.message || rollbackError) };
     }
-    await audit({ task, event: 'EXECUTION_FAILED', failure, rollbackResult, governanceEvidence: history });
-    return { pipeline: 'QQQ_MANDATORY_GOVERNANCE', state: rollbackResult?.success === true ? 'ROLLED_BACK' : 'ROLLBACK_REQUIRED', failure, rollbackResult, history };
+    let auditFailure = null;
+    try {
+      await audit({ task, event: 'EXECUTION_FAILED', failure, rollbackResult, governanceEvidence: history });
+    } catch (auditError) {
+      auditFailure = String(auditError?.message || auditError);
+    }
+    return {
+      pipeline: 'QQQ_MANDATORY_GOVERNANCE',
+      state: rollbackResult?.success === true ? 'ROLLED_BACK' : 'ROLLBACK_REQUIRED',
+      failure,
+      rollbackResult,
+      auditFailure,
+      history,
+    };
   }
 
   try {
