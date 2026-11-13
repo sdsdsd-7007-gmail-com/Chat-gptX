@@ -19,7 +19,7 @@
 ### Added
 - Versioned competency map with six assessable capabilities and six observable learning behaviours.
 - Pilot curriculum with baseline, explanation, retrieval, guided practice, spaced retrieval, delayed assessment and novel transfer.
-- Ten-item baseline instrument, alternate-form requirement and novel transfer case.
+- Ten-item baseline instrument, alternate-form requirement and novel transfer case; answer key separated into a reviewer-only document to preserve attempt integrity.
 - Behavioural assessment rubric with critical non-compensable misconceptions and independent scoring reliability requirements.
 - Source pack covering a 2026 classroom meta-analysis, IES/WWC practice guide, a 2025 randomized study on AI-assisted retention and a 2026 prospective AI-supported retrieval tutorial evaluation.
 - JSON Schema Draft 2020-12 record contract for version-pinned learnability cycles.
