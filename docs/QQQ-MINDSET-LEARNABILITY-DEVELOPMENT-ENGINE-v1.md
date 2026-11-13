@@ -257,8 +257,8 @@ Every output sets `approvalStatus=NOT_GRANTED` and `promotionEligible=false`. Th
 
 - Local execution: **21/21 passed, 0 failed**, on Node.js **22.16.0**.
 - Repository CI target: Node.js 24 on Ubuntu 24.04 and 26.04.
-- Latest PR #44 exact-head workflow #1005 ran on commit `38a5736b37d529e3b8e760ad2c8c77befb0c0fbe`; both jobs concluded failure before steps were reported, with log retrieval returning BlobNotFound.
-- Exact-head GitHub Actions run #995 concluded with both matrix jobs marked failure, but neither job exposed steps or runner logs. This is **CI UNVERIFIED / INCONCLUSIVE**; it does not prove the tests ran or that an assertion failed.
+- Latest PR #44 exact-head workflow #1029 ran on commit `b8a1d6e19372b54d0fa43ae708e7ac3e0b4db61d`; both Ubuntu jobs concluded failure before steps were reported, and log retrieval returned BlobNotFound. A single bounded retry also ended without step/log evidence.
+- Earlier workflow run #995 and latest run #1029 both concluded with matrix jobs marked failure, but neither exposed steps or runner logs. This is **CI UNVERIFIED / INCONCLUSIVE**; it does not prove the tests ran or that an assertion failed.
 - Independent scoring reliability review remains pending.
 
 The local pass is scoped to the implementation source and checked-out 21-test suite on Node.js 22.16.0. The repository CI target is Node.js 24. It is not a substitute for exact-head CI on the repository's Node 24 matrix.
