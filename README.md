@@ -101,3 +101,10 @@ This is a starter implementation and documentation/prototype workspace, not a de
 Live status remains **UNKNOWN** unless a current, direct health check and fresh heartbeat prove otherwise. Production remains **HOLD / NOT APPROVED** until accountable owners and independent reviewers are assigned, permissions are reviewed, current-head CI and staging tests pass, backup/restore and rollback are demonstrated, live telemetry is connected and verified, and an authorized approver signs off.
 
 Financial impact must be classified as forecast, estimated, attributed or realized. A value must not be described as realized unless reconciled to an approved source of record. Do not claim zero latency, zero risk, 100% accuracy, complete web coverage or a cryptographic certification without a defined method and reproducible evidence.
+
+
+## Mandatory governance pipeline
+- [QQQ mandatory governance pipeline](docs/QQQ-MANDATORY-GOVERNANCE-PIPELINE.md)
+- [QGS autopilot integration](docs/QQQ-QGS-AUTOPILOT-INTEGRATION.md)
+- Implementation: `src/qqq-governed-pipeline.mjs`
+- Tests: `test/qqq-governed-pipeline.test.mjs`
