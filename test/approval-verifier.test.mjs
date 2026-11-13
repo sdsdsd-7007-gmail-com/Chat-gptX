@@ -23,6 +23,7 @@ function adapters(overrides = {}) {
   const consumed = new Set(), events = [], calls = [];
   return {
     events, calls,
+    clock: { now: () => Date.now() },
     keyRegistry: { getKey: async () => ({ publicKey, algorithm: 'Ed25519', revoked: false }) },
     proposalStore: { getProposal: async (proposalId) => ({
       proposalId, fingerprint: 'a'.repeat(64), baseConfigVersion: 7,
@@ -62,6 +63,7 @@ test('rejects a forged or modified signed payload without executing', async () =
 
 test('rejects incomplete trusted adapters during verifier initialization', () => {
   assert.throws(() => createApprovalVerifier({}), /missing trusted adapter/);
+  assert.throws(() => createApprovalVerifier({ clock: {}, keyRegistry: {}, proposalStore: {}, identityProvider: {}, policy: {}, approvalStore: {}, audit: {}, applyUpdate: () => {} }), /adapter contract is incomplete/);
 });
 
 test('request callers cannot override the verifier clock or supply alternate adapters', async () => {
