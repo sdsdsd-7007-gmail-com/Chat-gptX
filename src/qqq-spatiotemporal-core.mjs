@@ -1,0 +1,102 @@
+const ISO_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isValidTimeZone(value) {
+  if (typeof value !== 'string' || value.length === 0) return false;
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value }).format(0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function validateGeo(geo, errors) {
+  if (geo === undefined || geo === null) return null;
+  if (!isRecord(geo)) {
+    errors.push('geo must be an object when provided');
+    return null;
+  }
+  const { latitude, longitude, srid = 4326 } = geo;
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+    errors.push('geo.latitude must be a finite number between -90 and 90');
+  }
+  if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+    errors.push('geo.longitude must be a finite number between -180 and 180');
+  }
+  if (srid !== 4326) errors.push('geo.srid must be 4326 (WGS 84)');
+  if (errors.length) return null;
+  return { latitude, longitude, srid: 4326 };
+}
+
+/** Validate and normalize a QQQ event without network or database access. */
+export function validateSpatioTemporalEvent(input) {
+  const errors = [];
+  if (!isRecord(input)) return { valid: false, errors: ['event must be an object'] };
+  for (const field of ['eventId', 'eventType', 'source', 'version']) {
+    if (typeof input[field] !== 'string' || input[field].trim().length === 0) {
+      errors.push(field + ' is required');
+    }
+  }
+  if (typeof input.occurredAt !== 'string' || !ISO_WITH_ZONE.test(input.occurredAt) ||
+      !Number.isFinite(Date.parse(input.occurredAt))) {
+    errors.push('occurredAt must be valid ISO-8601 with Z or explicit UTC offset');
+  }
+  if (!isValidTimeZone(input.timeZone)) errors.push('timeZone must be a valid IANA identifier');
+  if (input.confidence !== undefined &&
+      (!Number.isFinite(input.confidence) || input.confidence < 0 || input.confidence > 1)) {
+    errors.push('confidence must be between 0 and 1');
+  }
+  if (input.evidenceId !== undefined &&
+      (typeof input.evidenceId !== 'string' || input.evidenceId.trim().length === 0)) {
+    errors.push('evidenceId must be a non-empty string when provided');
+  }
+  const geo = validateGeo(input.geo, errors);
+  if (errors.length) return { valid: false, errors };
+  return {
+    valid: true,
+    event: {
+      eventId: input.eventId.trim(),
+      eventType: input.eventType.trim(),
+      occurredAt: new Date(Date.parse(input.occurredAt)).toISOString(),
+      timeZone: input.timeZone,
+      geo,
+      source: input.source.trim(),
+      version: input.version.trim(),
+      confidence: input.confidence ?? null,
+      evidenceId: input.evidenceId ?? null,
+      status: input.status ?? 'pending'
+    }
+  };
+}
+
+export function calculateEventLagMs(occurredAt, referenceAt) {
+  const occurred = Date.parse(occurredAt);
+  const reference = Date.parse(referenceAt);
+  if (!Number.isFinite(occurred) || !Number.isFinite(reference)) {
+    throw new TypeError('occurredAt and referenceAt must be valid date-time values');
+  }
+  return Math.max(0, reference - occurred);
+}
+
+/** Haversine distance between WGS-84 points, returned in metres. */
+export function distanceBetweenGeoPointsMetres(a, b) {
+  for (const [label, point] of [['a', a], ['b', b]]) {
+    if (!isRecord(point) || !Number.isFinite(point.latitude) ||
+        !Number.isFinite(point.longitude) || point.latitude < -90 ||
+        point.latitude > 90 || point.longitude < -180 || point.longitude > 180) {
+      throw new TypeError(label + ' must contain valid latitude and longitude');
+    }
+  }
+  const radians = degrees => degrees * Math.PI / 180;
+  const dLat = radians(b.latitude - a.latitude);
+  const dLon = radians(b.longitude - a.longitude);
+  const lat1 = radians(a.latitude);
+  const lat2 = radians(b.latitude);
+  const h = Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 6371008.8 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
