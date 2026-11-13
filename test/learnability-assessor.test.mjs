@@ -1,44 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { assessLearningCycle, calculateBrierScore, validateLearningCycle } from '../src/learnability-assessor.mjs';
 
-const demoCycle = () => ({
-  schemaVersion: 'qqq.learnability-cycle.v1',
-  cycleId: 'demo-pr-status-001',
-  mode: 'SYNTHETIC_FIXTURE',
-  subjectRef: 'synthetic:qqq-demo-001',
-  startedAtUtc: '2026-11-13T08:00:00Z',
-  firstDemonstratedAtUtc: '2026-11-13T10:00:00Z',
-  versions: {
-    competencyMap: '1.0.0', sourcePack: '1.0.0', curriculum: '1.0.0',
-    rubric: '1.0.0', assessment: '1.0.0', engine: '1.0.0'
-  },
-  baseline: { score: 6, maxScore: 10 },
-  immediate: { score: 8, maxScore: 10 },
-  delayed: { score: 7, maxScore: 10, intervalDays: 7 },
-  competencies: [
-    { competencyId: 'PR-STATE', score: 9, maxScore: 10, masteryThresholdPct: 80 },
-    { competencyId: 'CI-EVIDENCE', score: 6, maxScore: 10, masteryThresholdPct: 70 }
-  ],
-  transferTasks: [
-    { taskId: 'novel-case-a', novel: true, score: 4, maxScore: 5, masteryThresholdPct: 80 },
-    { taskId: 'novel-case-b', novel: true, score: 2, maxScore: 5, masteryThresholdPct: 60 }
-  ],
-  feedback: { actionableItemsSelected: 4, itemsCorrected: 3 },
-  confidencePredictions: [
-    { confidence: 0.8, correct: true },
-    { confidence: 0.9, correct: false }
-  ],
-  errors: { recurrentErrors: 2, eligibleOpportunities: 8 },
-  evidence: {
-    registeredReferences: ['fixture:baseline', 'fixture:assessment'],
-    assessedClaims: [
-      { claimId: 'claim-1', evidenceReferences: ['fixture:baseline'] },
-      { claimId: 'claim-2', evidenceReferences: ['fixture:assessment'] },
-      { claimId: 'claim-3', evidenceReferences: [] }
-    ]
-  }
-});
+const fixtureText = readFileSync(new URL('./fixtures/learnability-demo-cycle.v1.json', import.meta.url), 'utf8');
+const fixtureEnvelope = JSON.parse(fixtureText);
+const demoCycle = () => structuredClone(fixtureEnvelope.cycle);
 
 test('computes baseline, gain, mastery, delayed change, transfer and feedback KPIs', () => {
   const result = assessLearningCycle(demoCycle());
@@ -54,7 +21,7 @@ test('computes baseline, gain, mastery, delayed change, transfer and feedback KP
   assert.equal(result.kpis.feedbackUptakePct, 75);
   assert.equal(result.kpis.confidenceCalibrationBrierScore, 0.425);
   assert.equal(result.kpis.recurrentErrorRatePct, 25);
-  assert.equal(result.kpis.evidenceCoveragePct, 200 / 3);
+  assert.equal(result.kpis.evidenceCoveragePct, 66.67);
   assert.equal(result.kpis.timeToDemonstratedCompetenceHours, 2);
 });
 
