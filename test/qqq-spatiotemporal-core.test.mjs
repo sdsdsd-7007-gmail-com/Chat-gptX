@@ -49,3 +49,10 @@ test('rejects impossible calendar dates and unsupported event states', () => {
   assert.equal(badStatus.valid, false);
   assert.match(badStatus.errors.join(' '), /status must be/);
 });
+
+test('rejects unsupported fields and overlong identifiers', () => {
+  const extra = validateSpatioTemporalEvent({ ...event, admin: true });
+  assert.equal(extra.valid, false);
+  const longId = validateSpatioTemporalEvent({ ...event, eventId: 'x'.repeat(129) });
+  assert.equal(longId.valid, false);
+});
