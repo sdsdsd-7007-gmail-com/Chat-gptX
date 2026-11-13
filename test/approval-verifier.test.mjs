@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, sign } from 'node:crypto';
+import { applyVerifiedApproval, canonicalApprovalPayload } from '../src/approval-verifier.mjs';
+
+const now = Date.parse('2026-11-13T12:00:00.000Z');
+const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+
+function payload(overrides = {}) {
+  return {
+    version: 1, approvalId: 'approval-0001', proposalId: 'proposal-0001',
+    proposalFingerprint: 'a'.repeat(64), baseConfigVersion: 7,
+    repository: 'owner/project', environment: 'staging',
+    operation: 'config.update', scope: 'routing.confidenceThreshold',
+    reviewerSubject: 'reviewer:42', issuedAt: '2026-11-13T11:59:00Z',
+    expiresAt: '2026-11-13T12:05:00Z', keyId: 'key-2026-01', ...overrides
+  };
+}
+function envelope(p = payload(), key = privateKey) {
+  return { payload: p, signature: sign(null, Buffer.from(canonicalApprovalPayload(p)), key).toString('base64url') };
+}
+function adapters(overrides = {}) {
+  const consumed = new Set(), events = [], calls = [];
+  return {
+    events, calls,
+    keyRegistry: { getKey: async () => ({ publicKey, algorithm: 'Ed25519', revoked: false }) },
+    identityProvider: { resolveSubject: async (subject) => ({ subject, active: true }) },
+    policy: { authorize: async () => true },
+    approvalStore: { consumeOnce: async ({ approvalId }) => {
+      if (consumed.has(approvalId)) return false;
+      consumed.add(approvalId); return true;
+    } },
+    audit: { append: async (event) => { events.push(event); } },
+    applyUpdate: async (p, context) => { calls.push({ p, context }); return { version: p.baseConfigVersion + 1 }; },
+    ...overrides
+  };
+}
+const options = { now, maxTtlMs: 10 * 60 * 1000, clockSkewMs: 30 * 1000 };
+
+test('executes only after signature, identity, policy, consume-once and write-ahead audit gates', async () => {
+  const deps = adapters();
+  const result = await applyVerifiedApproval(envelope(), deps, options);
+  assert.equal(result.approved, true);
+  assert.equal(result.result.version, 8);
+  assert.equal(deps.calls.length, 1);
+  assert.equal(deps.calls[0].context.idempotencyKey, 'approval-0001');
+  assert.equal(deps.events[0].event, 'approval.execution_authorized');
+  assert.equal(deps.events[1].event, 'approval.execution_succeeded');
+});
+
+test('rejects a forged or modified signed payload without executing', async () => {
+  const signed = envelope(); signed.payload.environment = 'production';
+  const deps = adapters();
+  await assert.rejects(applyVerifiedApproval(signed, deps, options), /signature verification failed/);
+  assert.equal(deps.calls.length, 0);
+});
+
+test('rejects expired approvals before consuming or executing', async () => {
+  const p = payload({ issuedAt: '2026-11-13T11:50:00Z', expiresAt: '2026-11-13T11:59:00Z' });
+  const deps = adapters();
+  await assert.rejects(applyVerifiedApproval(envelope(p), deps, options), /expired/);
+  assert.equal(deps.calls.length, 0);
+});
+
+test('rejects inactive reviewer identity and never executes', async () => {
+  const deps = adapters({ identityProvider: { resolveSubject: async (subject) => ({ subject, active: false }) } });
+  await assert.rejects(applyVerifiedApproval(envelope(), deps, options), /inactive/);
+  assert.equal(deps.calls.length, 0);
+});
+
+test('rejects unauthorized reviewer and never consumes approval', async () => {
+  let consumed = false;
+  const deps = adapters({
+    policy: { authorize: async () => false },
+    approvalStore: { consumeOnce: async () => { consumed = true; return true; } }
+  });
+  await assert.rejects(applyVerifiedApproval(envelope(), deps, options), /not authorized/);
+  assert.equal(consumed, false);
+  assert.equal(deps.calls.length, 0);
+});
+
+test('rejects replayed approval IDs', async () => {
+  const deps = adapters();
+  await applyVerifiedApproval(envelope(), deps, options);
+  await assert.rejects(applyVerifiedApproval(envelope(), deps, options), /already been consumed/);
+  assert.equal(deps.calls.length, 1);
+});
+
+test('fails closed when write-ahead audit is unavailable', async () => {
+  const deps = adapters({ audit: { append: async () => { throw new Error('audit unavailable'); } } });
+  await assert.rejects(applyVerifiedApproval(envelope(), deps, options), /audit unavailable/);
+  assert.equal(deps.calls.length, 0);
+});
+
+test('rejects unsupported payload fields and envelope versions', async () => {
+  const deps = adapters();
+  await assert.rejects(applyVerifiedApproval(envelope(payload({ injected: true })), deps, options), /unsupported fields/);
+  await assert.rejects(applyVerifiedApproval(envelope(payload({ version: 2 })), deps, options), /unsupported approval envelope version/);
+  assert.equal(deps.calls.length, 0);
+});
