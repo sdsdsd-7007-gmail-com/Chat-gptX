@@ -282,3 +282,20 @@ Useful primary references:
 ## 13. Release rule
 
 The system remains **PRODUCTION HOLD** until every applicable gate is evidenced for an exact version and environment. A model recommendation, Git commit, green CI run, Supabase function registration, Dropbox manifest or UI preview is not proof of live operational acceptance.
+
+
+## 14. Mindset, learnability and capability development
+
+The existing `QQQ-LEARNING` component is the single logical owner for learning design, practice, assessment, retention, transfer and versioned improvement. Do not create a parallel learning engine for each subject.
+
+- Specification: `docs/QQQ-MINDSET-LEARNABILITY-DEVELOPMENT-ENGINE-v1.md`.
+- Acceptance register: `docs/QQQ-LEARNABILITY-ACCEPTANCE-REGISTER-v1.csv`.
+- Canonical registry row: `QQQ-LEARNING` in `docs/QQQ-MASTER-COMPONENT-REGISTRY-v1.csv`.
+- Mindset is represented through observable learning behaviours (questioning, evidence use, feedback uptake, calibrated confidence and persistence with achievable challenge), not personality labels or psychological diagnosis.
+- Use baseline, retrieval practice, distributed review, worked examples, interleaving, feedback, transfer tasks and delayed reassessment as suitable for the competency.
+- Report learning gain, mastery, delayed retention, transfer success, feedback uptake, confidence-calibration gap, recurrent error rate, evidence coverage and time to demonstrated competence separately.
+- Every result pins the competency map, source pack, curriculum, rubric, assessment and engine versions. Material rubric changes require review and prevent unqualified score comparisons across versions.
+- Milestones M0–M6 remain DESIGN / NOT RUN until evidence is attached. The initial pilot is assessment-only; it does not write to production systems or authorize repository changes.
+- Software delivery KPIs (DORA) remain separate from learner-development KPIs.
+
+The specification is a design addition only. No learner telemetry, pilot dataset, assessment result, independent review, learning service or autonomous background learning daemon is claimed.
