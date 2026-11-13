@@ -16,13 +16,13 @@ The version-1 payload binds the signature to:
 - issue and expiry timestamps
 - signing key ID and envelope version
 
-The wire format is deterministic: fields are serialized in the fixed order defined by `canonicalApprovalPayload`. Signatures use Ed25519 over the UTF-8 canonical payload. Unknown/revoked keys, invalid signatures, unsupported versions/fields, malformed timestamps, future-issued approvals, expired approvals and excessive TTL are rejected.
+The wire format is deterministic: fields are serialized in the fixed order defined by `canonicalApprovalPayload`. Signatures use Ed25519 over the UTF-8 canonical payload. Unknown/revoked keys, non-Ed25519 key objects, invalid signatures, unsupported versions/fields, malformed timestamps, future-issued approvals, expired approvals and excessive TTL are rejected.
 
 ## Required trusted adapters
 
 `createApprovalVerifier(trustedAdapters)` captures trusted services at server initialization and returns a request handler that accepts only the signed envelope. It requires:
 
-1. `clock.now()`: trusted server-side UTC clock; request payloads cannot override the verifier's time.
+1. `clock.now()`: trusted server-side UTC clock; request payloads cannot override the verifier's time. Its absence prevents verifier initialization.
 2. `keyRegistry.getKey(keyId)`: trusted public key, algorithm and revocation state.
 3. `proposalStore.getProposal(proposalId)`: authoritative immutable proposal record. Fingerprint, version, repository, environment, operation and scope must exactly match the signed payload.
 4. `identityProvider.resolveSubject(subject)`: active authenticated identity matching the signed reviewer subject.
