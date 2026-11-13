@@ -142,7 +142,7 @@ DO $$ BEGIN
 END $$;
 
 -- Closed CAPA records and verification evidence are immutable after acceptance.
-DO $
+DO $$
 BEGIN
   BEGIN
     UPDATE qgs.capa_verification SET result='FAIL'
