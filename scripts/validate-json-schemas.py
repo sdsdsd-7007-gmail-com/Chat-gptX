@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate QQQ Draft 2020-12 schemas and committed example fixtures."""
+"""Validate QQQ Draft 2020-12 schemas and committed fixtures/registry."""
 import json
 from pathlib import Path
 from jsonschema import Draft202012Validator, FormatChecker
@@ -8,7 +8,6 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_DIR = ROOT / "schemas"
 SCHEMA_FILES = sorted(SCHEMA_DIR.glob("*.schema.json"))
 FORMAT_CHECKER = FormatChecker()
-
 if not SCHEMA_FILES:
     raise SystemExit("No JSON Schema files found")
 
@@ -20,6 +19,19 @@ for schema_path in SCHEMA_FILES:
     schemas[schema_path.name] = schema
     print(f"SCHEMA OK: {schema_path.relative_to(ROOT)}")
 
+def validate_file(path, schema_name, label):
+    with path.open(encoding="utf-8") as handle:
+        instance = json.load(handle)
+    errors = sorted(
+        Draft202012Validator(schemas[schema_name], format_checker=FORMAT_CHECKER).iter_errors(instance),
+        key=lambda error: list(map(str, error.path)),
+    )
+    if errors:
+        for error in errors:
+            print(f"{label} ERROR at {list(error.path)}: {error.message}")
+        raise SystemExit(1)
+    print(f"{label} OK: {path.relative_to(ROOT)}")
+
 fixture_map = {
     "control-registry.valid.json": "control-registry.v1.schema.json",
     "provider-contract.valid.json": "provider-contract.v1.schema.json",
@@ -28,28 +40,7 @@ fixture_map = {
     "evaluation-result.valid.json": "evaluation-result.v1.schema.json",
 }
 for fixture_name, schema_name in fixture_map.items():
-    fixture_path = ROOT / "test" / "fixtures" / fixture_name
-    with fixture_path.open(encoding="utf-8") as handle:
-        instance = json.load(handle)
-    errors = sorted(
-        Draft202012Validator(schemas[schema_name], format_checker=FORMAT_CHECKER).iter_errors(instance),
-        key=lambda error: list(map(str, error.path)),
-    )
-    if errors:
-        for error in errors:
-            print(f"FIXTURE ERROR {fixture_name} at {list(error.path)}: {error.message}")
-        raise SystemExit(1)
-    print(f"FIXTURE OK: {fixture_path.relative_to(ROOT)}")
+    validate_file(ROOT / "test" / "fixtures" / fixture_name, schema_name, "FIXTURE")
 
-config_path = ROOT / "config" / "ai-providers.example.json"
-with config_path.open(encoding="utf-8") as handle:
-    config = json.load(handle)
-errors = sorted(
-    Draft202012Validator(schemas["provider-config.v1.schema.json"], format_checker=FORMAT_CHECKER).iter_errors(config),
-    key=lambda error: list(map(str, error.path)),
-)
-if errors:
-    for error in errors:
-        print(f"CONFIG ERROR at {list(error.path)}: {error.message}")
-    raise SystemExit(1)
-print("CONFIG OK: config/ai-providers.example.json")
+validate_file(ROOT / "data" / "control-registry.v1.json", "control-registry.v1.schema.json", "REGISTRY")
+validate_file(ROOT / "config" / "ai-providers.example.json", "provider-config.v1.schema.json", "CONFIG")
