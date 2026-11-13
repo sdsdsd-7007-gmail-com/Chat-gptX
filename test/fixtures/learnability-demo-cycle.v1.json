@@ -11,7 +11,7 @@
     "curriculum": "1.0.0",
     "rubric": "1.0.0",
     "assessment": "1.0.0",
-    "engine": "1.0.0"
+    "engine": "1.0.1"
   },
   "baseline": {
     "score": 6,
