@@ -55,7 +55,7 @@ node src/assess-learning-cycle.mjs < test/fixtures/learnability-demo-cycle.v1.js
 node --test test/learnability-assessor.test.mjs
 ```
 
-The fixture returns `DEMO_ONLY`; it is not a learner result and cannot complete M0–M6. Latest local evidence is 21/21 tests passing on Node.js 22.16.0; the Draft 2020-12 schema, synthetic fixture and mode/reference separation were also validated locally. Repository CI targets Node.js 24, but the the most recent inspected exact-head job run #1005 had no steps/logs, so hosted CI remains UNVERIFIED; later commits require a fresh exact-head run. A real pilot, independent scoring review, and adoption decision remain pending.
+The fixture returns `DEMO_ONLY`; it is not a learner result and cannot complete M0–M6. Latest local evidence is 21/21 tests passing on Node.js 22.16.0; the Draft 2020-12 schema, synthetic fixture and mode/reference separation were also validated locally. Repository CI targets Node.js 24, but the the latest exact-head run #1029 and its bounded retry exposed no steps/logs, so hosted CI remains UNVERIFIED / INCONCLUSIVE. A real pilot, independent scoring review, and adoption decision remain pending.
 
 ## Intelligence & recommendation cycle
 The Next-Cycle design separates an evidence-based Intelligence Engine (all analysis phases and report) from a Recommendation Engine (options, priority, risk, acceptance criteria and rollback), followed by a bounded next-cycle decision. The dashboard's local cycle simulator does not fetch live sources, call external APIs or execute recommendations.
