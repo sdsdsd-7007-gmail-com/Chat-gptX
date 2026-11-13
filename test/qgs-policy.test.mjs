@@ -77,6 +77,16 @@ test('CAPA closure uses latest verification result; later failure blocks closure
   const result = evaluateCapaClosure({ ownerId:'owner', implementerId:'implementer', findingOwnerId:'finding-owner', controlOwnerId:'control-owner', verifierId:'independent', verifierRole:'INDEPENDENT_REVIEWER', verifierActive:true, verifications:[...verifications,newerFailure], closureEvidenceRef:'EV-CLOSE-1' });
   assert.equal(result.allowed, false);
 });
+test('CAPA closure rejects invalid verification timestamps', () => {
+  const malformed = verifications.map((item, index) => index === 3 ? {...item, verifiedAt:'not-a-date'} : item);
+  const result = evaluateCapaClosure({ ownerId:'owner', implementerId:'implementer', findingOwnerId:'finding-owner', controlOwnerId:'control-owner', verifierId:'independent', verifierRole:'INDEPENDENT_REVIEWER', verifierActive:true, verifications:malformed, closureEvidenceRef:'EV-CLOSE-1' });
+  assert.equal(result.allowed, false);
+});
+test('CAPA closure rejects a failing result tied with a passing result', () => {
+  const tiedFailure = {...verifications[3], result:'FAIL'};
+  const result = evaluateCapaClosure({ ownerId:'owner', implementerId:'implementer', findingOwnerId:'finding-owner', controlOwnerId:'control-owner', verifierId:'independent', verifierRole:'INDEPENDENT_REVIEWER', verifierActive:true, verifications:[...verifications,tiedFailure], closureEvidenceRef:'EV-CLOSE-1' });
+  assert.equal(result.allowed, false);
+});
 test('release remains HOLD with missing evidence-backed gates', () => {
   assert.equal(evaluateRelease({}).decision, 'HOLD');
 });
@@ -96,5 +106,13 @@ test('evidence validation requires provenance, SHA-256, UTC time and retention',
 });
 test('evidence validation rejects personal data without lawful basis and malformed digest', () => {
   const result = validateEvidenceRecord({ evidenceId:'E-1', engagementId:'ENG-1', sourceId:'SRC-1', sourceLocator:'source', collectorId:'C-1', collectedAt:'2026-11-10T09:00:00Z', objectVersion:'v1', sha256:'bad', classification:'RESTRICTED', retentionRuleId:'RET-1', personalData:true });
+  assert.equal(result.allowed, false);
+});
+test('evidence validation rejects unknown classification values', () => {
+  const result = validateEvidenceRecord({ evidenceId:'E-1', engagementId:'ENG-1', sourceId:'SRC-1', sourceLocator:'source', collectorId:'C-1', collectedAt:'2026-11-10T09:00:00Z', objectVersion:'v1', sha256:digest, classification:'FOO', retentionRuleId:'RET-1' });
+  assert.equal(result.allowed, false);
+});
+test('evidence validation rejects non-boolean personalData values', () => {
+  const result = validateEvidenceRecord({ evidenceId:'E-1', engagementId:'ENG-1', sourceId:'SRC-1', sourceLocator:'source', collectorId:'C-1', collectedAt:'2026-11-10T09:00:00Z', objectVersion:'v1', sha256:digest, classification:'RESTRICTED', retentionRuleId:'RET-1', personalData:'true' });
   assert.equal(result.allowed, false);
 });
