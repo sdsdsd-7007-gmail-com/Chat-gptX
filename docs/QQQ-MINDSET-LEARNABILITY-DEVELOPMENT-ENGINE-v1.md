@@ -257,7 +257,7 @@ Every output sets `approvalStatus=NOT_GRANTED` and `promotionEligible=false`. Th
 
 - Local execution: **21/21 passed, 0 failed**, on Node.js **22.16.0**.
 - Repository CI target: Node.js 24 on Ubuntu 24.04 and 26.04.
-- Latest PR #44 exact-head workflow #1029 ran on commit `b8a1d6e19372b54d0fa43ae708e7ac3e0b4db61d`; both Ubuntu jobs concluded failure before steps were reported, and log retrieval returned BlobNotFound. A single bounded retry also ended without step/log evidence.
+- Latest inspected PR #44 exact-head workflow #1053 ran on commit `7fc2135adfdce1fc97315541cab0f3f06d0d45ab`; both Ubuntu jobs concluded failure before steps were reported, and log retrieval returned BlobNotFound. This is inconclusive for test assertions.
 - Earlier workflow run #995 and latest run #1029 both concluded with matrix jobs marked failure, but neither exposed steps or runner logs. This is **CI UNVERIFIED / INCONCLUSIVE**; it does not prove the tests ran or that an assertion failed.
 - Independent scoring reliability review remains pending.
 
