@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0.0",
+  "registry_id": "QQQ-QGS-BASELINE",
+  "registry_version": "0.1.0",
+  "updated_at": "2026-11-13T17:00:00Z",
+  "controls": [{
+    "control_id": "QGS-001",
+    "title": "System identity and ownership",
+    "domain": "identity",
+    "version": "1.0.0",
+    "owner": "Platform Owner",
+    "reviewer": "Independent Reviewer",
+    "risk_level": "high",
+    "lifecycle_status": "designed",
+    "requirements": ["Every integrated system has a unique identifier and named owner."],
+    "dependency_ids": [],
+    "evidence_refs": [],
+    "test_refs": [],
+    "decision": "pending",
+    "deployment_status": "not_deployed"
+  }]
+}
