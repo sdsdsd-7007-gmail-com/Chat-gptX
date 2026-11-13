@@ -1,0 +1,42 @@
+# QQQ Mandatory Governance Pipeline
+
+**Version:** 0.2.0-draft  
+**Implementation status:** reference orchestrator and unit tests authored on the governance feature branch; repository-wide enforcement and live adapters are not yet proven.
+
+## Non-bypassable stage order
+
+The `runMandatoryGovernancePipeline` entrypoint enforces this order:
+
+1. Self-review against task contract.
+2. Independent verification of output, sources, data and tests.
+3. Strict approval by an authenticated approver distinct from the verifier.
+4. Execution authorization.
+5. Audit readiness and audit contract.
+6. Rollback readiness.
+7. Continuous-improvement/evaluation gate.
+
+Every gate must return explicit `allowed: true`, a non-empty evidence reference list and an actor identity. Missing adapters, errors, ambiguous results or missing evidence fail closed. The execution callback is not invoked until every gate passes.
+
+## Failure handling
+
+- Gate failure: stop before side effects and return `BLOCKED`.
+- Execution failure: attempt rollback and persist an incident audit event.
+- Audit persistence failure after execution: treat as a critical integrity incident and attempt rollback.
+- Rollback failure: return `ROLLBACK_REQUIRED`; do not represent the system as recovered.
+
+## Integration contract
+
+Production agent routers must expose only this governed entrypoint for state-changing operations. Raw provider calls may draft or analyze but must not possess write privileges. Bind task permissions, provider identity, environment, control IDs and approval to a canonical proposal digest. Approval must be authenticated, time-limited, single-use and replay-protected by a separately operated service.
+
+## Required deployment controls
+
+- CI must run schema validation, unit tests, security scans and policy checks on the exact commit.
+- Protected branch rules must require all named checks and independent code-owner review.
+- Auto-merge may be enabled only after required checks and reviews pass; it must not deploy production by itself.
+- Staging deployment must run health, data-integrity, rollback and recovery tests.
+- Production rollout must be gradual with explicit operational approval, monitoring thresholds and automatic rollback.
+- Secrets belong in GitHub Actions Secrets or an approved secret manager; never commit tokens or expose them in logs.
+
+## Honest limitations
+
+This branch code is an orchestration reference. It does not by itself install provider adapters, secret stores, signed approval, WORM audit storage, staging infrastructure, production rollback automation or enforce every existing agent path. Those integrations require separate implementation and evidence. Production remains HOLD until verified.
