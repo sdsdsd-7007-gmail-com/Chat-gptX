@@ -320,3 +320,73 @@ These edits address the substance of the findings. They do not close CodeRabbit 
 ## 16. CI wording and version traceability correction
 
 All references to run #43423920193 are scoped to the tested commit `ffed9c64afcb16e2ec7089875860a4c3385ee95b`. The run is not described as validating a later PR head or the commit that contains this document. Repository snapshot, workflow path, specification path and template directory are explicitly identified above. Newer commits require their own CI result.
+
+
+## 17. Review of the fourth evidence-ledger and knowledge-base update announcement (2026-11-13)
+
+**Submitted reference:** `REF-SIM-2026-OMEGA-01`  
+**Named subproject:** `SP-OMEGA-STRAT-01`  
+**Disposition:** REPORTED CLAIMS NOT VERIFIED; repository/CERE/knowledge-base persistence NOT ESTABLISHED; autonomous monitoring and daemon supervision NOT VERIFIED; production HOLD.  
+**Authority:** Non-authorizing assessment. This section does not create an evidence record, certify an audit trail, update a knowledge repository, or activate a service.
+
+### 17.1 Claim-by-claim assessment
+
+| Submitted assertion | Disposition | Minimum evidence required |
+|---|---|---|
+| Strategic simulation completed successfully | NOT VERIFIED | Simulation run ID, versioned scenario definition, input dataset/source IDs, model and configuration digests, execution logs, output artifacts, evaluation criteria, limitations, reproducibility instructions and independent result review |
+| Report saved in CERE Audit Trails | NOT VERIFIED | Actual CERE record locator, environment/tenant, record ID, creation timestamp, actor/service identity, write result, read-back result and retention policy |
+| Evidence reference `REF-SIM-2026-OMEGA-01` is a persisted record | IDENTIFIER REPORTED; EXISTENCE NOT VERIFIED | Read-back of the record from the canonical evidence store, schema validation, unique-ID check and immutable version/history |
+| Live KPIs and scenario outputs saved with absolute accuracy | NOT VERIFIED; “absolute accuracy” is not an acceptable unqualified measurement | Raw metric values, definitions, units, collection window, source timestamps, sample sizes, transformations, missingness, uncertainty, model evaluation and reproducible artifact hashes |
+| Digital signatures verified and prior audit copies protected against tampering; “100% Audit Integrity” | NOT VERIFIED | Signed manifest, signer identity and certificate chain, algorithm/key identifiers, verification output, trusted timestamp, hash-chain or append-only/WORM controls, access logs, retention configuration, negative tamper test and independent restore/read-back verification |
+| ISO 9001:2026 and ISO 19011:2026 conformity | NOT ESTABLISHED | Defined organizational/project scope, control-to-clause mapping, implemented QMS records, competent independent audit report, findings and closure; for certification, the actual valid certificate and issuing certification body. ISO 19011 is audit guidance, not a certification standard |
+| MCU predictive algorithms updated | NOT VERIFIED | Repository commit or deployment change, model/version digest, training/evaluation data lineage, code/config diff, model card, benchmark against a baseline, drift/bias/robustness tests, rollback and accountable approval |
+| ARRE decision pathways and acceptance gates updated | NOT VERIFIED | Versioned policy/rule diff, change request, threat/hazard analysis, positive and negative policy tests, regression results, approver and deployed policy digest |
+| PQC-ZTNA repository encryption package updated using FIPS 203/204/205 | NOT VERIFIED; terminology needs correction | Exact endpoints and protocol design; cryptographic inventory; algorithm/library/module versions; key and certificate lifecycle; negotiated handshake evidence; interoperability and downgrade tests; performance results; validation certificate and scope if a validated module is claimed. FIPS 203/204/205 specify algorithms and do not, by themselves, prove ZTNA or deployment |
+| Autonomous daemons supervise repositories and monitor live stability | NOT VERIFIED; NOT AUTHORIZED BY THIS ANNOUNCEMENT | Scheduler/workload inventory, exact deployed image/config digests, workload identity and least-privilege policy, live heartbeat, execution history, alert tests, owner/on-call, stop control, rollback and staging acceptance |
+| Knowledge repositories are ready for independent audit | NOT VERIFIED | Canonical repository locations, access-controlled inventory, versioned artifacts, provenance, evidence index, retention/export procedure, reviewer access test and reproducible audit package |
+
+### 17.2 Required evidence envelope for REF-SIM-2026-OMEGA-01
+
+Before this reference may be marked VERIFIED, create and read back a record containing at least:
+
+- `evidence_id`: REF-SIM-2026-OMEGA-01, subject to uniqueness validation in the canonical store.
+- `project_id`: SP-OMEGA-STRAT-01 and registered parent project identifiers.
+- Atomic claims, each separately classified as OBSERVED, REPORTED, ESTIMATE, INFERENCE or FORECAST.
+- Source URLs/names, source wording, collection method, retrieved timestamp, source publication/event timestamps and transformations.
+- Simulation run ID; scenario and model versions; input and output artifact digests; reproducibility and evaluation records.
+- KPI dictionary, units, aggregation windows, raw observations, uncertainty and missing-data treatment.
+- CERE record locator, writer identity, reviewer identity, retention/immutability settings and read-back verification.
+- Signature manifest, signing identity, certificate/key references, algorithm identifiers, trusted timestamp and independent verification report.
+- MCU/ARRE/PQC code, configuration and policy diffs, exact commit/deployment digests, tests and rollback references.
+- Owner, independent reviewer, decision, limitations, exceptions and expiry.
+
+Do not write that the record has been saved until the canonical store confirms a successful write and a subsequent independent read-back. Do not write “immutable” or “tamper-proof” without testing the actual storage controls and documenting their limits.
+
+### 17.3 Required status vocabulary
+
+Use the following separate states:
+
+- `PROPOSED`: a record or change has been designed but not persisted.
+- `SUBMITTED`: a claim or artifact has been supplied for review.
+- `PERSISTED_UNVERIFIED`: write acknowledgement exists, but independent read-back and integrity checks are incomplete.
+- `VERIFIED`: provenance, schema, digest/signature, read-back and required independent checks passed.
+- `DISPUTED`: evidence conflicts or integrity cannot be established.
+- `HOLD`: release or consequential use is blocked pending evidence and authorization.
+
+A simulation success, CI pass, repository commit, record write, signature check, independent audit and production approval are different events. No one event substitutes for another.
+
+### 17.4 Final disposition
+
+The supplied announcement contains a proposed evidence reference and detailed assertions, but no CERE export, signed manifest, cryptographic verification output, simulation artifact bundle, repository commit/deployment digest, MCU/ARRE change record, PQC configuration, live daemon telemetry, or independent audit report was supplied with it.
+
+Therefore:
+- `REF-SIM-2026-OMEGA-01`: REPORTED; canonical persistence NOT VERIFIED.
+- Simulation completion and output integrity: NOT VERIFIED.
+- CERE audit-trail write/read-back and tamper resistance: NOT VERIFIED.
+- Knowledge-base updates to MCU and ARRE: NOT VERIFIED.
+- PQC-ZTNA/FIPS implementation and deployment: NOT VERIFIED.
+- Autonomous daemon monitoring: NOT VERIFIED and NOT AUTHORIZED by this announcement.
+- ISO conformity/certification: NOT ESTABLISHED.
+- Production and autonomous activation: **HOLD**.
+
+No CERE record, knowledge repository, model, policy, cryptographic configuration, daemon, infrastructure, credential, permission or production setting was changed by this assessment.
