@@ -1,8 +1,8 @@
-# QQQ Mindset, Learnability & Development Engine — v1.0.0
+# QQQ Mindset, Learnability & Development Engine — v1.1.0
 
 **Document ID:** QQQ-LEARN-DEV-001  
-**Version:** 1.0.0  
-**Status:** DESIGN / IMPLEMENTATION NOT YET VERIFIED  
+**Version:** 1.1.0  
+**Status:** SPECIFICATION + DETERMINISTIC ASSESSOR IMPLEMENTED / LOCAL TESTS PASS / PILOT NOT RUN  
 **Parent:** QQQ-LEARNING  
 **Layer:** Strategic / Conceptual / Tactical  
 **Authority:** Read, teach, assess, and propose only; no self-modifying policy or production authority.
@@ -221,3 +221,79 @@ Reference: NIST AI RMF Core, GOVERN / MAP / MEASURE / MANAGE: https://airc.nist.
 The improvement loop is:
 
 `OBSERVE → BASELINE → LEARN → RETRIEVE → APPLY → VERIFY → REFLECT → VERSION → REVIEW → IMPROVE`
+
+
+## 14. Deterministic assessor implementation — v1.1.0
+
+The first bounded implementation of this specification is now in the repository:
+
+| Artifact | Responsibility | State |
+|---|---|---|
+| `src/learnability-assessor.mjs` | Validate cycle records, calculate KPIs and enforce review-readiness completeness | IMPLEMENTED |
+| `src/assess-learning-cycle.mjs` | JSON stdin command-line entry point | IMPLEMENTED |
+| `schemas/qqq-learnability-cycle.v1.schema.json` | Strict JSON Schema Draft 2020-12 contract | IMPLEMENTED |
+| `test/learnability-assessor.test.mjs` | 19 positive, negative, KPI, CLI and schema contract tests | LOCAL TESTED |
+| `test/fixtures/learnability-demo-cycle.v1.json` | Clearly synthetic demo record | FIXTURE ONLY |
+
+Run the assessor from the repository root:
+
+```sh
+node src/assess-learning-cycle.mjs < test/fixtures/learnability-demo-cycle.v1.json
+node --test test/learnability-assessor.test.mjs
+```
+
+The assessor is deterministic and reads only the supplied JSON. It does not call an AI model, fetch evidence, verify source authenticity, observe learner activity, issue credentials, approve changes or write to external systems. Evidence checks validate reference membership and record completeness; they do not establish that the cited source is authentic or that a claimed score is true.
+
+### Assessor disposition states
+
+- `BLOCKED`: the record fails schema or semantic checks.
+- `DEMO_ONLY`: the record is synthetic and must never count as a learner milestone.
+- `PARTIAL_NEEDS_EVIDENCE`: a real-pilot record lacks delayed assessment, novel transfer or complete evidence coverage.
+- `READY_FOR_INDEPENDENT_REVIEW`: the submitted record has the required fields and M5 evidence structure, but still requires source/learner verification and independent reviewer disposition.
+
+Every output sets `approvalStatus=NOT_GRANTED` and `promotionEligible=false`. These values are deliberate: assessment readiness is not approval or completion.
+
+### Current test evidence
+
+- Local execution: **19/19 passed, 0 failed**, on Node.js **22.16.0**.
+- Repository CI target: Node.js 24 on Ubuntu 24.04 and 26.04.
+- Latest PR #44 head at the time of this update: `48472f4b1f0dea6d4d4c8a6223622d0c829e3612`.
+- Exact-head GitHub Actions run #995 concluded with both matrix jobs marked failure, but neither job exposed steps or runner logs. This is **CI UNVERIFIED / INCONCLUSIVE**; it does not prove the tests ran or that an assertion failed.
+- Independent scoring reliability review remains pending.
+
+The local pass is scoped to the checked-out 19-test file and local Node version. It is not a substitute for exact-head CI on the repository's Node 24 matrix.
+
+## 15. Reconciled M0–M6 status
+
+| Milestone | Design evidence | Current verification state | Remaining gate |
+|---|---|---|---|
+| M0 — Charter | Scope, authority and privacy principles documented | OWNER APPROVAL PENDING | Named accountable owner and independent data/privacy review |
+| M1 — Competency model | Versioned six-skill map and observable behaviour definitions | SUBJECT REVIEW PENDING | Independent reviewer disposition |
+| M2 — Baseline & rubric | Ten-item baseline instrument and scoring rubric designed | BASELINE NOT RUN | Voluntary learner attempt; record confidence and item-level rationale |
+| M3 — Curriculum & practice | Source pack and S0–S5 learning sequence documented | SOURCE / RIGHTS REVIEW PENDING | Source/context review and sample lesson check |
+| M4 — Assessment | Schema, deterministic assessor, CLI, fixture and 19 tests implemented | LOCAL 19/19 PASS; GITHUB CI UNVERIFIED | Exact-head Node 24 CI and independent scoring reliability review |
+| M5 — Pilot evaluation | Pilot design and novel transfer assessment defined | NOT RUN | Real learner's consented, pseudonymous baseline, immediate, delayed and transfer evidence |
+| M6 — Adoption | Adoption and rollback decision criteria defined | BLOCKED PENDING M5 / INDEPENDENT REVIEW | Independent review, accountable owner decision and versioned rollback record |
+
+A document, synthetic fixture or local test cannot satisfy the learner-dependent milestones. Missing or delayed learner evidence is `NOT_RUN`, never zero and never PASS.
+
+## 16. Version history
+
+| Version | Change | Evidence / compatibility |
+|---|---|---|
+| 1.0.0 | Initial learning model, KPIs, governance, strategic/conceptual/tactical integration and M0–M6 gates | Design baseline |
+| 1.1.0 | Added deterministic assessor, CLI, strict schema, pseudonymous record validation, KPI calculations, Brier score, M5 evidence completeness and local test suite | Additive implementation; output contract is `qqq.learnability-cycle.v1`; engine version `1.0.0` |
+
+Bump the engine MAJOR version if a KPI formula, status meaning, evidence gate or record semantics change incompatibly. Use MINOR for additive fields/KPIs and PATCH for corrections that preserve the contract. Every output must retain all six artefact versions.
+
+## 17. Current disposition
+
+**Design and instruments:** DOCUMENTED.  
+**Deterministic assessor:** IMPLEMENTED.  
+**Local test suite:** 19/19 PASS on Node.js 22.16.0.  
+**Exact-head GitHub CI:** UNVERIFIED / INCONCLUSIVE.  
+**Independent rubric reliability review:** PENDING.  
+**Real learner baseline and pilot:** NOT RUN.  
+**M5 and M6:** NOT COMPLETE.  
+**Background learning daemon / live telemetry:** NOT VERIFIED.  
+**Production:** HOLD.
