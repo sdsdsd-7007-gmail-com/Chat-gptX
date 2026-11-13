@@ -1,0 +1,355 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:qqq:schema:learnability-cycle:v1",
+  "title": "QQQ Learnability Cycle v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "cycleId",
+    "mode",
+    "subjectRef",
+    "startedAtUtc",
+    "versions",
+    "baseline",
+    "immediate",
+    "competencies",
+    "transferTasks",
+    "feedback",
+    "confidencePredictions",
+    "errors",
+    "evidence"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "qqq.learnability-cycle.v1"
+    },
+    "cycleId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{3,80}$"
+    },
+    "mode": {
+      "enum": [
+        "SYNTHETIC_FIXTURE",
+        "REAL_PILOT"
+      ]
+    },
+    "subjectRef": {
+      "type": "string",
+      "pattern": "^(anon|synthetic):[A-Za-z0-9._-]{3,64}$",
+      "description": "Pseudonymous reference only; never a name, email, account number or direct identifier."
+    },
+    "startedAtUtc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "firstDemonstratedAtUtc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "versions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "competencyMap",
+        "sourcePack",
+        "curriculum",
+        "rubric",
+        "assessment",
+        "engine"
+      ],
+      "properties": {
+        "competencyMap": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$"
+        },
+        "sourcePack": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$"
+        },
+        "curriculum": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$"
+        },
+        "rubric": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$"
+        },
+        "assessment": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$"
+        },
+        "engine": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$"
+        }
+      }
+    },
+    "baseline": {
+      "$ref": "#/$defs/scorePair"
+    },
+    "immediate": {
+      "$ref": "#/$defs/scorePair"
+    },
+    "delayed": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "score",
+            "maxScore",
+            "intervalDays"
+          ],
+          "properties": {
+            "score": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxScore": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "intervalDays": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      ]
+    },
+    "competencies": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "competencyId",
+          "score",
+          "maxScore",
+          "masteryThresholdPct"
+        ],
+        "properties": {
+          "competencyId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,80}$"
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0
+          },
+          "maxScore": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "masteryThresholdPct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      }
+    },
+    "transferTasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "taskId",
+          "novel",
+          "score",
+          "maxScore",
+          "masteryThresholdPct"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,80}$"
+          },
+          "novel": {
+            "const": true
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0
+          },
+          "maxScore": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "masteryThresholdPct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      }
+    },
+    "feedback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actionableItemsSelected",
+        "itemsCorrected"
+      ],
+      "properties": {
+        "actionableItemsSelected": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "itemsCorrected": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "confidencePredictions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "confidence",
+          "correct"
+        ],
+        "properties": {
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "correct": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "errors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recurrentErrors",
+        "eligibleOpportunities"
+      ],
+      "properties": {
+        "recurrentErrors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "eligibleOpportunities": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "registeredReferences",
+        "assessedClaims"
+      ],
+      "properties": {
+        "registeredReferences": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "assessedClaims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "claimId",
+              "evidenceReferences"
+            ],
+            "properties": {
+              "claimId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "evidenceReferences": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "scorePair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "score",
+        "maxScore"
+      ],
+      "properties": {
+        "score": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maxScore": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "SYNTHETIC_FIXTURE"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "subjectRef": {
+            "pattern": "^synthetic:"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "REAL_PILOT"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "subjectRef": {
+            "pattern": "^anon:"
+          }
+        }
+      }
+    }
+  ]
+}
