@@ -23,7 +23,7 @@ The version-1 wire format is deterministic and schema-specific: the exact 13 sca
 `createApprovalVerifier(trustedAdapters)` captures trusted services at server initialization and returns a request handler that accepts only the signed envelope. It requires:
 
 1. `clock.now()`: trusted server-side UTC clock; request payloads cannot override the verifier's time. Its absence prevents verifier initialization.
-2. `keyRegistry.getKey(keyId)`: trusted public key, algorithm and revocation state.
+2. `keyRegistry.getKey(keyId)`: trusted public key, algorithm, revocation state and the authenticated subject to whom the key is registered. The returned subject must exactly match the signed `reviewerSubject`; key ownership must never be inferred from the payload or caller.
 3. `proposalStore.getProposal(proposalId)`: authoritative immutable proposal record. Fingerprint, version, repository, environment, operation and scope must exactly match the signed payload.
 4. `identityProvider.resolveSubject(subject)`: active authenticated identity matching the signed reviewer subject.
 5. `policy.authorize(identity, payload)`: server-side role and scope decision; must enforce least privilege, separation of duties and environment restrictions.
@@ -39,7 +39,7 @@ The adapter contract is fail-closed. Adapter methods are captured and bound at i
 - The audit intent record is written before the side effect. The result event records success/failure. The audit store must provide durable append semantics.
 - Idempotency must be enforced by the operation's durable system of record, not merely by passing a key.
 - The proposal record must be immutable or versioned; the adapter must retrieve the authoritative record at decision time.
-- Reviewer identity and authorization are separate checks. The policy adapter must reject requester self-approval and verify role, repository, environment, operation and scope.
+- Reviewer identity and authorization are separate checks. The key registry must bind the signing key to the same subject resolved by the identity provider; otherwise a key holder could impersonate another reviewer by naming that subject in the signed payload. The policy adapter must reject requester self-approval and verify role, repository, environment, operation and scope.
 - Clock policy, key rotation/revocation, key custody, incident response and audit retention must be defined by the operating organization.
 
 ## Tests added
