@@ -79,7 +79,7 @@ node src/validate-event.mjs < event.json
 
 Validate QQQ schemas and fixtures:
 ```sh
-python -m pip install jsonschema==4.25.1
+python -m pip install 'jsonschema[format-nongpl]==4.25.1'
 python scripts/validate-json-schemas.py
 ```
 
