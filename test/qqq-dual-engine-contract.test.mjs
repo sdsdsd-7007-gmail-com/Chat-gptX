@@ -102,3 +102,23 @@ test('accepts internal data only with a referenced authorization record', () => 
   });
   assert.equal(result.valid, true);
 });
+
+
+test('rejects an engine object without throwing during error formatting', () => {
+  const result = validateDualEngineEnvelope({
+    ...validEnvelope(),
+    engines: ['gemini', { toString: null }]
+  });
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.includes('unsupported engine ID'));
+});
+
+test('rejects an empty authorization reference for approved internal data', () => {
+  const result = validateDualEngineEnvelope({
+    ...validEnvelope(),
+    data_classification: 'approved_internal',
+    authorization_ref: ''
+  });
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(error => error.includes('authorization_ref')));
+});
