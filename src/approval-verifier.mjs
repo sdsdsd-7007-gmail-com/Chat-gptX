@@ -1,4 +1,4 @@
-import { verify } from 'node:crypto';
+import { createPublicKey, verify } from 'node:crypto';
 
 const PAYLOAD_FIELDS = Object.freeze([
   'version', 'approvalId', 'proposalId', 'proposalFingerprint',
@@ -103,7 +103,9 @@ async function verifyAndExecute(envelope, adapters) {
   if (!record(keyRecord) || keyRecord.algorithm !== 'Ed25519' || keyRecord.revoked !== false || !keyRecord.publicKey) {
     throw new Error('approval signing key is unknown, revoked, or unsupported');
   }
-  if (!verify(null, signedBytes, keyRecord.publicKey, signatureBytes)) throw new Error('approval signature verification failed');
+  const publicKey = createPublicKey(keyRecord.publicKey);
+  if (publicKey.asymmetricKeyType !== 'ed25519') throw new Error('approval key must be Ed25519');
+  if (!verify(null, signedBytes, publicKey, signatureBytes)) throw new Error('approval signature verification failed');
 
   const proposal = await adapters.proposalStore.getProposal(payload.proposalId);
   if (!record(proposal) ||
@@ -184,7 +186,7 @@ async function verifyAndExecute(envelope, adapters) {
  */
 export function createApprovalVerifier(trustedAdapters) {
   if (!record(trustedAdapters)) throw new Error('trusted adapters are required at service initialization');
-  const required = ['keyRegistry', 'proposalStore', 'identityProvider', 'policy', 'approvalStore', 'audit', 'applyUpdate'];
+  const required = ['clock', 'keyRegistry', 'proposalStore', 'identityProvider', 'policy', 'approvalStore', 'audit', 'applyUpdate'];
   for (const name of required) {
     if (trustedAdapters[name] === null || trustedAdapters[name] === undefined) {
       throw new Error(`missing trusted adapter: ${name}`);
