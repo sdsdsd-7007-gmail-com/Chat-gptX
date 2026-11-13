@@ -1,6 +1,6 @@
 # QQQ Dual-Engine Integration Charter
 **Document ID:** QQQ-DUAL-ENGINE-CHARTER  
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Created:** 2026-11-13  
 **Parent:** Project QQQ / QQQ NextGen AI Ecosystem  
 **Related:** QQQ-SP-Google; QQQ-SP-Gemini; QQQ-SP-AI-EvalLab; QQQ-StudyCore  
@@ -189,3 +189,74 @@ The design milestone is complete when the architecture decision, contract, valid
 The integration milestone is not complete until both identities are verified, adapters are implemented, tests pass on the exact commit, staging evidence exists, permissions are approved and an independent reviewer records the decision.
 
 **Current conclusion: DESIGN + CONTRACT PROTOTYPE ONLY. No live Gemini/Jiminy integration, background agent, credentials, staging or production deployment is claimed.**
+
+
+## 14. Continuous cross-engine compatibility and divergence monitoring
+
+The next implementation increment introduces a deterministic **compatibility sentinel**. It operates on recorded outputs and metadata; it does not call Gemini or Jiminy and does not imply either adapter is connected.
+
+### Evaluation flow
+
+`FIXED TASK PACK → PARALLEL ISOLATED RUNS → CONTRACT CHECK → OUTPUT NORMALIZATION → DIGEST → COMPARE → DIVERGENCE QUEUE → HUMAN REVIEW → EVIDENCE LEDGER`
+
+For each task, preserve:
+- task ID and trace ID;
+- exact engine ID, provider/runtime identity and model version;
+- adapter, prompt, schema and policy versions;
+- run ID, timestamp, region and tool permissions;
+- input/source evidence references and data classification;
+- output digest, validation result, latency and cost where available;
+- comparison status, reviewer decision and follow-up action.
+
+### Compatibility states
+
+- `EXACT_MATCH`: canonical JSON digests match. This is a narrow deterministic signal, not proof of factual correctness.
+- `DIVERGENCE`: both outputs exist and canonical digests differ. Preserve both outputs in the protected evidence store and queue a rubric-based review; do not automatically select a winner.
+- `INCOMPLETE`: a required engine result is missing or invalid. Block any comparative conclusion.
+- `NOT_COMPARABLE`: task, prompt, model, tools, data, or output contract differ in a way that invalidates a paired comparison. Record the reason and do not calculate a winner.
+
+The comparator sorts object keys recursively but preserves array order and string content. It hashes outputs with SHA-256 and reports digests rather than copying potentially sensitive output text into the comparison summary. It rejects unsupported/non-JSON values, circular values, missing model pins and duplicate engine identities. Before computing an output comparison, it requires both runs to match on task/trace identity, prompt version, contract version, policy version, source-snapshot SHA-256, tool-profile SHA-256 and data classification. A mismatch returns `NOT_COMPARABLE`; it never compares runs produced under different frozen contexts. It does not normalize away meaningful semantic differences.
+
+### Divergence triage
+
+1. Check that both runs used the same task, source snapshot, prompt version, schema, policy and allowed tools.
+2. Classify the difference: factual, citation/provenance, reasoning, completeness, formatting, language, safety/policy, latency/cost, or nondeterminism.
+3. Verify claims against primary sources and independently reproducible calculations.
+4. Record severity, impact, root cause, corrective action, owner and due date.
+5. Re-run the same frozen case after a change; retain the original failed run.
+6. Escalate critical data-leakage, authorization or policy failures as hard blockers, regardless of average score.
+
+### Initial guardrails
+
+- No automatic failover from one engine to the other based only on disagreement.
+- No majority vote between two engines; two opinions are not independent ground truth.
+- No training or fine-tuning on user data from this monitoring loop.
+- No raw private prompts or outputs in public CI logs. Use synthetic fixtures in repository tests.
+- No model alias drift: exact model/runtime identifiers are mandatory for benchmark comparability.
+- Missing engine identity or missing evidence is a blocker, never a pass.
+- All results remain analysis-only until separately approved.
+
+### Compatibility KPIs (proposed; actuals not yet measured)
+
+| KPI | Definition | Initial target | Actual |
+|---|---|---:|---|
+| Paired-run completeness | Tasks with valid outputs from both engines / paired tasks | ≥95% in controlled pilot | NOT MEASURED |
+| Contract conformance | Valid engine envelopes / submitted envelopes | 100% | NOT MEASURED |
+| Divergence triage coverage | Divergences with reviewer disposition / all divergences | 100% | NOT MEASURED |
+| Critical issue escape | Critical issues reaching an approved release | 0 | NOT MEASURED |
+| Evidence completeness | Runs with all required provenance fields / runs | 100% | NOT MEASURED |
+| Reproducibility | Frozen cases reproducible under pinned versions / rerun cases | ≥95% pilot target | NOT MEASURED |
+| False-agreement rate | Exact matches later found materially wrong / exact matches audited | Baseline, then reduce | NOT MEASURED |
+
+Do not optimize for a low divergence rate alone: independent engines can agree and both be wrong. The objective is earlier detection, faster triage and higher independently verified correctness.
+
+## 15. Source register
+
+1. Google AI for Developers, Gemini API models catalogue, checked 2026-11-13: https://ai.google.dev/gemini-api/docs/models
+2. Google AI for Developers, Gemini API key / authorization guidance, checked 2026-11-13: https://ai.google.dev/gemini-api/docs/api-key
+3. Google Cloud, Gemini Enterprise Agent Platform overview, checked 2026-11-13: https://cloud.google.com/products/agent-platform
+4. Ruitenburg, S.K., Goos, M., Lambert, G. et al. (2026). “A Meta-Analysis of the Effectiveness and Boundary Conditions of Retrieval Practice, Distributed Practice, and Interleaved Practice in Authentic School Classrooms.” *Educational Psychology Review*, 38, 137. Published 29 October 2026. https://doi.org/10.1007/s10648-026-10225-5
+5. ECMAScript 2022, Abstract Operations / ToPrimitive semantics: https://tc39.es/ecma262/2022/multipage/abstract-operations.html
+6. GitHub Actions documentation, workflow syntax and events: https://docs.github.com/actions/using-workflows/workflow-syntax-for-github-actions
+
+The classroom meta-analysis synthesizes 233 effect sizes from 53 studies and 7,303 participants. Its reported average effects were retrieval practice g=0.37, distributed practice g=0.20 and interleaved practice g=0.40; moderator patterns and study context matter. These are group-level findings in authentic primary/secondary school classrooms, not guaranteed personal outcomes or direct proof about AI-supported learning. The charter therefore uses these methods as a pilot design, with baseline and independent measurement.

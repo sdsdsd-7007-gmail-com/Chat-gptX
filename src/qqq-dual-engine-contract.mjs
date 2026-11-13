@@ -88,7 +88,9 @@ export function validateDualEngineEnvelope(value) {
       errors.push('engines must not contain duplicates');
     }
     for (const engine of value.engines) {
-      if (!ENGINES.has(engine)) errors.push('unsupported engine ID: ' + String(engine));
+      if (typeof engine !== 'string' || !ENGINES.has(engine)) {
+        errors.push('unsupported engine ID');
+      }
     }
   }
 

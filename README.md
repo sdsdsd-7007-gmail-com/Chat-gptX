@@ -26,6 +26,9 @@ This repository contains a small, dependency-free foundation for validating tele
 - [QQQ Dual-Engine Integration Charter](docs/QQQ-DUAL-ENGINE-INTEGRATION-CHARTER.md)
 - [QQQ Learnability & Human Development Charter](docs/QQQ-LEARNABILITY-AND-DEVELOPMENT-CHARTER.md)
 - [Dual-Engine Request Schema](schemas/qqq-dual-engine-envelope.v1.schema.json)
+- Dual-engine compatibility comparator: `src/qqq-dual-engine-compatibility.mjs`
+- Compatibility regression tests: `test/qqq-dual-engine-compatibility.test.mjs`
+- Continuous compatibility CI gate: `.github/workflows/qqq-dual-engine-compatibility.yml`
 
 ## Study & Knowledge Assimilation
 - [QQQ-Study & Knowledge Assimilation Core](docs/QQQ-STUDY-KNOWLEDGE-CORE.md)

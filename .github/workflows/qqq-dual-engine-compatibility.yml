@@ -1,0 +1,35 @@
+name: QQQ Dual-Engine Compatibility Gate
+
+on:
+  push:
+    branches: ['feature/qqq-dual-engine-compatibility-v1', 'feature/**']
+  pull_request:
+    branches: [main, 'feature/qqq-google-platform-subproject']
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qqq-dual-engine-compatibility-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract-and-compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js 24 LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Validate JSON schema syntax
+        run: node -e "JSON.parse(require('node:fs').readFileSync('schemas/qqq-dual-engine-envelope.v1.schema.json', 'utf8'))"
+      - name: Run contract and compatibility tests
+        run: node --test test/qqq-dual-engine-contract.test.mjs test/qqq-dual-engine-compatibility.test.mjs
