@@ -197,6 +197,7 @@ Critical gates are non-compensable: a high average KPI cannot offset failed secu
 
 ### OpenAI Platform
 - Choose the runtime by control needs: Responses API for direct model/tool calls; Agents SDK where application code owns orchestration, state and approvals; managed Agents API for hosted sessions and long-running tool workflows when its retention, region and lifecycle characteristics fit.
+- The current Agents API overview describes OpenAI-managed durable sessions, orchestration and recovery, but also states U.S.-only data residency and no Zero Data Retention (ZDR) support. A self-hosted sandbox does not change that Agents API data-control status. Do not route restricted or country-sensitive content until retention, residency and legal requirements are approved.
 - Instrument model, tool, handoff and root/child traces. Record model, prompt/config version, tool policy, token/cost, latency, result and evaluator outcome.
 - Keep deterministic policy, durable system-of-record state and release authority outside the model.
 - Verify current data retention and data-residency terms before routing confidential, personal, country-sensitive or regulated information.
