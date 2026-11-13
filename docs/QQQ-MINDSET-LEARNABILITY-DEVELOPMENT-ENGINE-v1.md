@@ -1,7 +1,7 @@
-# QQQ Mindset, Learnability & Development Engine — v1.1.0
+# QQQ Mindset, Learnability & Development Engine — v1.1.1
 
 **Document ID:** QQQ-LEARN-DEV-001  
-**Version:** 1.1.0  
+**Version:** 1.1.1  
 **Status:** SPECIFICATION + DETERMINISTIC ASSESSOR IMPLEMENTED / LOCAL TESTS PASS / PILOT NOT RUN  
 **Parent:** QQQ-LEARNING  
 **Layer:** Strategic / Conceptual / Tactical  
@@ -211,7 +211,7 @@ Reference: NIST AI RMF Core, GOVERN / MAP / MEASURE / MANAGE: https://airc.nist.
 
 ## 13. Current disposition
 
-**Specification:** versioned draft created for review.  
+**Specification:** v1.1.1 versioned and linked to implementation.  
 **Registry:** logical QQQ-LEARNING component remains DESIGNED.  
 **Implementation:** NOT VERIFIED.  
 **Pilot:** NOT RUN.  
@@ -232,7 +232,7 @@ The first bounded implementation of this specification is now in the repository:
 | `src/learnability-assessor.mjs` | Validate cycle records, calculate KPIs and enforce review-readiness completeness | IMPLEMENTED |
 | `src/assess-learning-cycle.mjs` | JSON stdin command-line entry point | IMPLEMENTED |
 | `schemas/qqq-learnability-cycle.v1.schema.json` | Strict JSON Schema Draft 2020-12 contract | IMPLEMENTED |
-| `test/learnability-assessor.test.mjs` | 19 positive, negative, KPI, CLI and schema contract tests | LOCAL TESTED |
+| `test/learnability-assessor.test.mjs` | 21 positive, negative, KPI, identity-boundary, CLI and schema contract tests | LOCAL TESTED |
 | `test/fixtures/learnability-demo-cycle.v1.json` | Clearly synthetic demo record | FIXTURE ONLY |
 
 Run the assessor from the repository root:
@@ -255,9 +255,9 @@ Every output sets `approvalStatus=NOT_GRANTED` and `promotionEligible=false`. Th
 
 ### Current test evidence
 
-- Local execution: **19/19 passed, 0 failed**, on Node.js **22.16.0**.
+- Local execution: **21/21 passed, 0 failed**, on Node.js **22.16.0**.
 - Repository CI target: Node.js 24 on Ubuntu 24.04 and 26.04.
-- Latest PR #44 head at the time of this update: `48472f4b1f0dea6d4d4c8a6223622d0c829e3612`.
+- Latest PR #44 exact-head workflow #1005 ran on commit `38a5736b37d529e3b8e760ad2c8c77befb0c0fbe`; both jobs concluded failure before steps were reported, with log retrieval returning BlobNotFound.
 - Exact-head GitHub Actions run #995 concluded with both matrix jobs marked failure, but neither job exposed steps or runner logs. This is **CI UNVERIFIED / INCONCLUSIVE**; it does not prove the tests ran or that an assertion failed.
 - Independent scoring reliability review remains pending.
 
@@ -282,7 +282,7 @@ A document, synthetic fixture or local test cannot satisfy the learner-dependent
 | Version | Change | Evidence / compatibility |
 |---|---|---|
 | 1.0.0 | Initial learning model, KPIs, governance, strategic/conceptual/tactical integration and M0–M6 gates | Design baseline |
-| 1.1.0 | Added deterministic assessor, CLI, strict schema, pseudonymous record validation, KPI calculations, Brier score, M5 evidence completeness and local test suite | Additive implementation; output contract is `qqq.learnability-cycle.v1`; engine version `1.0.0` |
+| 1.1.0 | Added deterministic assessor, CLI, strict schema, pseudonymous record validation, KPI calculations, Brier score, M5 evidence completeness and local test suite | Additive implementation; output contract is `qqq.learnability-cycle.v1`; engine version `1.0.1` |
 
 Bump the engine MAJOR version if a KPI formula, status meaning, evidence gate or record semantics change incompatibly. Use MINOR for additive fields/KPIs and PATCH for corrections that preserve the contract. Every output must retain all six artefact versions.
 
@@ -290,8 +290,8 @@ Bump the engine MAJOR version if a KPI formula, status meaning, evidence gate or
 
 **Design and instruments:** DOCUMENTED.  
 **Deterministic assessor:** IMPLEMENTED.  
-**Local test suite:** 19/19 PASS on Node.js 22.16.0.  
-**Exact-head GitHub CI:** UNVERIFIED / INCONCLUSIVE.  
+**Local test suite:** 21/21 PASS on Node.js 22.16.0; JSON Schema meta-validation and fixture validation PASS.  
+**Exact-head GitHub CI:** UNVERIFIED / INCONCLUSIVE (run #1005, commit `38a5736b...`; no job steps/logs).  
 **Independent rubric reliability review:** PENDING.  
 **Real learner baseline and pilot:** NOT RUN.  
 **M5 and M6:** NOT COMPLETE.  
