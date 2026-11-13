@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "evidence_id": "EV-QQQ-SCHEMA-0001",
+  "subject_id": "QGS-001",
+  "source_type": "official_documentation",
+  "source_reference": "https://developers.openai.com/api/reference/overview",
+  "content_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "captured_at": "2026-11-13T17:00:00Z",
+  "verification_status": "unverified",
+  "reviewer": "Pending Reviewer",
+  "limitations": ["Fixture only; not evidence of a production control."],
+  "retention_class": "standard"
+}
