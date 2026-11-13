@@ -102,6 +102,8 @@ export function validateLearningCycle(cycle) {
   if (cycle.schemaVersion !== 'qqq.learnability-cycle.v1') errors.push('schemaVersion must be qqq.learnability-cycle.v1');
   if (typeof cycle.cycleId !== 'string' || !/^[A-Za-z0-9._-]{3,80}$/.test(cycle.cycleId)) errors.push('cycleId is invalid');
   if (!['SYNTHETIC_FIXTURE', 'REAL_PILOT'].includes(cycle.mode)) errors.push('mode must be SYNTHETIC_FIXTURE or REAL_PILOT');
+  if (cycle.mode === 'SYNTHETIC_FIXTURE' && typeof cycle.subjectRef === 'string' && !cycle.subjectRef.startsWith('synthetic:')) errors.push('SYNTHETIC_FIXTURE records require a synthetic: subjectRef');
+  if (cycle.mode === 'REAL_PILOT' && typeof cycle.subjectRef === 'string' && !cycle.subjectRef.startsWith('anon:')) errors.push('REAL_PILOT records require an anon: subjectRef');
   if (typeof cycle.subjectRef !== 'string' || !SUBJECT_REF_PATTERN.test(cycle.subjectRef)) {
     errors.push('subjectRef must be a pseudonymous anon: or synthetic: reference; do not provide direct identifiers');
   }
