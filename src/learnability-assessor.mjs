@@ -237,7 +237,7 @@ export function assessLearningCycle(cycle) {
   if (!validation.valid) {
     return {
       engine: 'QQQ_LEARNABILITY_ASSESSOR',
-      engineVersion: '1.0.0',
+      engineVersion: '1.0.1',
       cycleId: isRecord(cycle) && typeof cycle.cycleId === 'string' ? cycle.cycleId : null,
       status: 'BLOCKED',
       approvalStatus: 'NOT_GRANTED',
@@ -290,7 +290,7 @@ export function assessLearningCycle(cycle) {
     allClaimsHaveEvidence;
   return {
     engine: 'QQQ_LEARNABILITY_ASSESSOR',
-    engineVersion: '1.0.0',
+    engineVersion: '1.0.1',
     schemaVersion: cycle.schemaVersion,
     cycleId: cycle.cycleId,
     evidenceMode: cycle.mode,
