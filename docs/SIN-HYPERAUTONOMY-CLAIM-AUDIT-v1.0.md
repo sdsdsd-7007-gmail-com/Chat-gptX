@@ -113,7 +113,7 @@ These are documentation/template changes. They do not create a live identity pro
 | Standards baseline research | VERIFIED against official ISO and NIST pages |
 | Claim classification and control design | COMPLETED as this non-authorizing audit document |
 | SIN specification/template corrections | COMMITTED; read-back verified |
-| Exact-head CI after corrections | PENDING / NOT OBSERVED |
+| Exact-head CI after corrections | PENDING / NOT OBSERVED — run #43423129997 applied to head `ee2b3579229b0dae2ded7a6a36fc277b4dddcaf0`; it predates the M8 audit update |
 | Fresh automated review and disposition | PENDING |
 | Independent human review | PENDING |
 | Live service/daemon inventory | NOT PROVIDED |
@@ -132,7 +132,7 @@ These are documentation/template changes. They do not create a live identity pro
 
 ## 10. Final disposition
 
-**DOCUMENTATION AUDIT: COMPLETE. EXACT-HEAD CI: PENDING. INDEPENDENT REVIEW: PENDING. LIVE OPERATIONS: NOT VERIFIED. PRODUCTION: HOLD.**
+**DOCUMENTATION AUDIT: COMPLETE. EXACT-HEAD CI: PENDING (latest M8 update commit `a357ccbe075d249e102407b93969cbaaa12a35c8`; run #43423663982). INDEPENDENT REVIEW: PENDING. LIVE OPERATIONS: NOT VERIFIED. PRODUCTION: HOLD.**
 
 The only defensible status is the one supported by inspectable, version-bound evidence. “Designed,” “committed,” “tested,” “reviewed,” “approved,” “deployed,” and “operationally accepted” remain distinct states.
 
@@ -140,7 +140,7 @@ The only defensible status is the one supported by inspectable, version-bound ev
 
 **Disposition: NOT AUTHORIZED / NOT CERTIFIED. Production HOLD.**
 
-A submitted M8 declaration claims M1-M7 complete and sets E=T=S=A=1. No supporting M1-M7 evidence bundle, signed stage-gate records, independent audit report, cryptographic module validation evidence, production environment attestation, recovery exercise results, or authorized release decision was supplied with that declaration.
+A submitted document titled **“M8 Final Operational Authorization”**, provided in the conversation on **2026-11-13**, claims M1-M7 complete and sets E=T=S=A=1. The claim was assessed against the repository state at commit `ee2b3579229b0dae2ded7a6a36fc277b4dddcaf0` (specification `docs/SIN-v1.3.005-IMPLEMENTATION-SPEC.md`, audit `docs/SIN-HYPERAUTONOMY-CLAIM-AUDIT-v1.0.md`, and templates under `docs/templates/`). No supporting M1-M7 evidence bundle, signed stage-gate records, independent audit report, cryptographic module validation evidence, production environment attestation, recovery exercise results, or authorized release decision was supplied with that declaration.
 
 | M8 assertion | Review disposition | Minimum evidence required |
 |---|---|---|
