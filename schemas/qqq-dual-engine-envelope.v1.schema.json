@@ -92,7 +92,9 @@
     },
     "created_at": {
       "type": "string",
-      "format": "date-time"
+      "format": "date-time",
+      "pattern": "Z$",
+      "description": "Strict UTC ISO 8601 timestamp ending in Z; impossible calendar dates are rejected by the runtime validator."
     }
   },
   "required": [
