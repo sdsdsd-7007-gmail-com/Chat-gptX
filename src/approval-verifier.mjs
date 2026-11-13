@@ -77,15 +77,11 @@ function decodeSignature(signature) {
  * approvalStore.consumeOnce MUST be atomic across concurrent callers/processes.
  * applyUpdate MUST be an idempotent server-side allowlisted operation.
  */
-export async function applyVerifiedApproval(envelope, adapters, options = {}) {
+async function verifyAndExecute(envelope, adapters) {
   if (!record(envelope) || !record(envelope.payload) || Object.keys(envelope).sort().join(',') !== 'payload,signature') throw new Error('signed approval envelope is required');
   const { payload, signature } = envelope;
-  const now = options.now ?? Date.now();
-  const maxTtlMs = options.maxTtlMs ?? DEFAULT_MAX_TTL_MS;
-  const clockSkewMs = options.clockSkewMs ?? DEFAULT_CLOCK_SKEW_MS;
-  if (!Number.isFinite(now) || !Number.isFinite(maxTtlMs) || maxTtlMs <= 0 ||
-      !Number.isFinite(clockSkewMs) || clockSkewMs < 0) throw new Error('invalid approval verifier policy');
-  validatePayload(payload, now, maxTtlMs, clockSkewMs);
+  const now = Date.now();
+  validatePayload(payload, now, DEFAULT_MAX_TTL_MS, DEFAULT_CLOCK_SKEW_MS);
   const signedBytes = Buffer.from(canonicalApprovalPayload(payload), 'utf8');
   const signatureBytes = decodeSignature(signature);
 
@@ -177,4 +173,32 @@ export async function applyVerifiedApproval(envelope, adapters, options = {}) {
     recordedAt: new Date().toISOString()
   });
   return { approved: true, approvalId: payload.approvalId, result };
+}
+
+
+/**
+ * Create once during trusted server startup. Keep the returned function private
+ * to the service boundary; never construct adapters from request data.
+ * Request handlers should receive only the signed envelope.
+ */
+export function createApprovalVerifier(trustedAdapters) {
+  if (!record(trustedAdapters)) throw new Error('trusted adapters are required at service initialization');
+  const required = ['keyRegistry', 'proposalStore', 'identityProvider', 'policy', 'approvalStore', 'audit', 'applyUpdate'];
+  for (const name of required) {
+    if (trustedAdapters[name] === null || trustedAdapters[name] === undefined) {
+      throw new Error(`missing trusted adapter: ${name}`);
+    }
+  }
+  if (typeof trustedAdapters.keyRegistry.getKey !== 'function' ||
+      typeof trustedAdapters.proposalStore.getProposal !== 'function' ||
+      typeof trustedAdapters.identityProvider.resolveSubject !== 'function' ||
+      typeof trustedAdapters.policy.authorize !== 'function' ||
+      typeof trustedAdapters.approvalStore.consumeOnce !== 'function' ||
+      typeof trustedAdapters.audit.append !== 'function' ||
+      typeof trustedAdapters.applyUpdate !== 'function') {
+    throw new Error('trusted adapter contract is incomplete');
+  }
+  return async function verifyApprovalRequest(envelope) {
+    return verifyAndExecute(envelope, trustedAdapters);
+  };
 }
