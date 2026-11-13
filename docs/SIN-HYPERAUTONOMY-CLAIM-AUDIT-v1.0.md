@@ -98,7 +98,7 @@ Strategic / Conceptual / Tactical views share the same evidence identifiers and 
 
 ## 7. Repository work completed in this change
 
-The SIN v1.3.005 implementation specification was corrected to:
+The SIN v1.3.005 implementation specification at the inspected repository snapshot `ffed9c64afcb16e2ec7089875860a4c3385ee95b` (`docs/SIN-v1.3.005-IMPLEMENTATION-SPEC.md`) was corrected to:
 - Add explicit evidence source wording, collection method and transformation fields.
 - Bind author, independent reviewer and approver roles to organization-maintained identity references.
 - Separate the rejection path from the authorized execution path; only AUTHORIZED may progress to EXECUTION_PENDING.
@@ -190,7 +190,7 @@ A second announcement titled **“M8 Final Certification”** was supplied in th
 
 - PR #42 was OPEN and UNMERGED at the time of this snapshot assessment; inspected commit: `ffed9c64afcb16e2ec7089875860a4c3385ee95b`.
 - GitHub Actions run **#43423920193** (run number **836**) completed with conclusion **success** on tested commit `ffed9c64afcb16e2ec7089875860a4c3385ee95b`. It ran workflow `.github/workflows/qz-validation.yml`, which executes `node --test` in a two-OS matrix: Ubuntu 24.04 and Ubuntu 26.04. Both jobs passed. This run does not validate commits created afterward.
-- This is valid exact-head CI evidence for the repository's telemetry-contract test suite only. It does not demonstrate that M1-M7 passed, nor that production services, daemons, PQC-ZTNA, SHCB-03, staging, recovery, ISO conformity or live operational monitoring exist.
+- This is valid CI evidence for the identified tested commit's telemetry-contract test suite only. It does not demonstrate that M1-M7 passed, nor that production services, daemons, PQC-ZTNA, SHCB-03, staging, recovery, ISO conformity or live operational monitoring exist.
 - Three earlier CodeRabbit review threads are resolved. The latest CodeRabbit thread on this audit file remains OPEN and is not outdated; the requested traceability correction was committed, but the thread has not yet been closed or independently re-reviewed.
 - The PR review records returned by GitHub show CodeRabbit COMMENTED reviews; no independent human APPROVED review is recorded in the retrieved PR review list.
 - The legacy commit-status endpoint reports no status entries (pending/empty). The successful Actions workflow run above is the stronger, run-specific evidence and is explicitly distinguished from legacy commit statuses.
@@ -227,7 +227,7 @@ Unknown, missing, stale, disputed or failed evidence means `NOT_ELIGIBLE / HOLD`
 
 **Final state as of this reassessment:**
 - Documentation and templates: committed on PR #42.
-- Exact-head CI: PASS for the limited telemetry-contract workflow on current SHA `ffed9c64afcb16e2ec7089875860a4c3385ee95b` (run #43423920193 / #836).
+- Tested-commit CI: PASS for the limited telemetry-contract workflow on SHA `ffed9c64afcb16e2ec7089875860a4c3385ee95b` (run #43423920193 / #836).
 - Latest CodeRabbit thread: OPEN.
 - Independent human approval: NOT RECORDED / PENDING.
 - M1-M7 evidence bundle: NOT PROVIDED.
@@ -235,7 +235,7 @@ Unknown, missing, stale, disputed or failed evidence means `NOT_ELIGIBLE / HOLD`
 - M8 production certification/authorization: NOT ESTABLISHED.
 - Production activation: **HOLD — no activation or autonomous execution is authorized by this announcement or this audit.**
 
-This addendum supersedes the earlier “Exact-head CI: PENDING” wording in sections 8 and 10 only with respect to the exact-head workflow result. It does not change the independent-review, M1-M7 evidence, live-operation or production-hold dispositions.
+This addendum updates the earlier CI status for tested commit `ffed9c64afcb16e2ec7089875860a4c3385ee95b`. It does not claim that later commits were validated and does not change the independent-review, M1-M7 evidence, live-operation or production-hold dispositions.
 
 
 ## 13. Review of the third operational/autonomy announcement (2026-11-13)
@@ -246,8 +246,8 @@ The third supplied statement, titled **“Hyper-Autonomy & Live Infrastructure R
 
 ### Exact repository and CI check
 
-- PR #42 is OPEN and UNMERGED. Current head checked: `ffed9c64afcb16e2ec7089875860a4c3385ee95b`.
-- Exact-head workflow run **#43423920193** (run number **836**) is SUCCESS on that exact SHA, event `pull_request`, workflow `.github/workflows/qz-validation.yml`.
+- PR #42 was OPEN and UNMERGED at the time of this snapshot check. Inspected PR head: `ffed9c64afcb16e2ec7089875860a4c3385ee95b`.
+- Workflow run **#43423920193** (run number **836**) is SUCCESS on tested commit `ffed9c64afcb16e2ec7089875860a4c3385ee95b`, event `pull_request`, workflow `.github/workflows/qz-validation.yml`.
 - Both matrix jobs passed: `telemetry-contract-tests (ubuntu-24.04)` and `telemetry-contract-tests (ubuntu-26.04)`. The run used Node.js 24 LTS and the `Run validation tests` step invoked `node --test`.
 - The workflow definition was inspected. Positive supply-chain controls present: minimal explicit `permissions: contents: read`; third-party actions pinned to full commit SHAs; checkout uses `persist-credentials: false`; package-manager cache disabled; job timeout is five minutes; no deployment, cloud login, OIDC permission, secret injection or production environment is configured in this workflow.
 - These are useful CI hardening properties for this test-only workflow. They do not prove all repository workflows are equally hardened; a repository-wide workflow inventory and review is still required.
@@ -315,3 +315,8 @@ This revision addresses three CodeRabbit findings on the audit document:
 3. Both M8 eligibility expressions now require `E_PASS`, `T_PASS` and `S_PASS`, and those gates are defined in terms of evidence. The existing `AUTHORIZED_SIGNOFF_PRESENT` term represents the A/authorization gate.
 
 These edits address the substance of the findings. They do not close CodeRabbit threads automatically; refreshed review is still required.
+
+
+## 16. CI wording and version traceability correction
+
+All references to run #43423920193 are scoped to the tested commit `ffed9c64afcb16e2ec7089875860a4c3385ee95b`. The run is not described as validating a later PR head or the commit that contains this document. Repository snapshot, workflow path, specification path and template directory are explicitly identified above. Newer commits require their own CI result.
