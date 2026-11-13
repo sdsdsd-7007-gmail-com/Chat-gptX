@@ -354,7 +354,7 @@ The existing QQQ-LEARNING logical component now has a bounded deterministic asse
 ### Current engineering evidence
 
 - Local test suite: **19/19 pass**, Node.js 22.16.0.
-- GitHub's CI target is Node.js 24. Latest known exact-head run #995 (43452591524) had two failed matrix jobs with no reported steps or runner evidence. Hosted CI is **UNVERIFIED / INCONCLUSIVE**; do not interpret it as an assertion failure or a pass.
+- GitHub's CI target is Node.js 24. Latest exact-head run #1029 on commit b8a1d6e19372b54d0fa43ae708e7ac3e0b4db61d had two failed jobs with no reported steps; a single bounded retry also returned failure without steps, and log retrieval returned BlobNotFound. Hosted CI is **UNVERIFIED / INCONCLUSIVE**; do not interpret this as an assertion failure or a pass.
 - The assessor validates submitted shapes, pins assessor engine version 1.0.1, enforces mode-to-subject-reference separation (synthetic: versus anon:) and checks that evidence references are registered. It does not authenticate the original source, independently observe a learner, or verify the truth of submitted results.
 - Synthetic records always return DEMO_ONLY. Real records can at most become READY_FOR_INDEPENDENT_REVIEW after required M5 evidence structure is present; no approval or promotion is implied.
 - M0 owner/privacy acceptance, M1 independent subject review, M2 real baseline, M3 source/rights review, M4 independent scoring reliability review, M5 real learner pilot and M6 adoption decision remain open or blocked as recorded in the acceptance register.
