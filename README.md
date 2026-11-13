@@ -23,9 +23,13 @@ This repository contains a small, dependency-free foundation for validating tele
 - [Google Platform Sub-project](docs/QQQ-SP-Google.md)
 - [Google Platform Integrated Delivery Blueprint](docs/QQQ-SP-Google-INTEGRATED-DELIVERY-BLUEPRINT.md)
 - [Google Site Verification Child Project](docs/QQQ-SP-Google-Site-Verification.md)
+- [QQQ Dual-Engine Integration Charter](docs/QQQ-DUAL-ENGINE-INTEGRATION-CHARTER.md)
+- [QQQ Learnability & Human Development Charter](docs/QQQ-LEARNABILITY-AND-DEVELOPMENT-CHARTER.md)
+- [Dual-Engine Request Schema](schemas/qqq-dual-engine-envelope.v1.schema.json)
 
 ## Study & Knowledge Assimilation
 - [QQQ-Study & Knowledge Assimilation Core](docs/QQQ-STUDY-KNOWLEDGE-CORE.md)
+- [QQQ Learnability & Human Development Charter](docs/QQQ-LEARNABILITY-AND-DEVELOPMENT-CHARTER.md)
 - [QQQ-ISP-JassimSultan-Leadership Project](docs/QQQ-ISP-JASSIMSULTAN-LEADERSHIP.md)
 - [First Strategic Thinking Executive Synthesis](docs/QQQ-JS-ST-01-EXECUTIVE-SYNTHESIS.md)
 - [Second Synthesis: Historical Change & Societal Renewal](docs/QQQ-JS-HL-02-HISTORICAL-LAWS-SYNTHESIS.md)
