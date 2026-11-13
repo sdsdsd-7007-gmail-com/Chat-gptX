@@ -292,7 +292,7 @@ Bump the engine MAJOR version if a KPI formula, status meaning, evidence gate or
 **Design and instruments:** DOCUMENTED.  
 **Deterministic assessor:** IMPLEMENTED.  
 **Local test suite:** 21/21 PASS on Node.js 22.16.0; JSON Schema meta-validation and fixture validation PASS.  
-**Exact-head GitHub CI:** UNVERIFIED / INCONCLUSIVE (run #1005, commit `38a5736b...`; no job steps/logs).  
+**Exact-head GitHub CI:** UNVERIFIED / INCONCLUSIVE (run #1029 on exact head `b8a1d6e...`; both jobs and one bounded retry exposed no steps/logs).  
 **Independent rubric reliability review:** PENDING.  
 **Real learner baseline and pilot:** NOT RUN.  
 **M5 and M6:** NOT COMPLETE.  
