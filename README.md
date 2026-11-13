@@ -8,6 +8,8 @@ This repository contains a small, dependency-free foundation for validating tele
 - Fail-closed validator: `src/validate-event.mjs`
 - Automated tests: `test/validate-event.test.mjs`
 - CI test workflow: `.github/workflows/qz-validation.yml`
+- QQQ multi-AI governance schemas: `schemas/*-v1.schema.json`
+- Provider example configuration: `config/ai-providers.example.json`
 
 ## QQQ architecture & sub-project documentation
 - [QQQ Master Framework v53.0](docs/QQQ-MASTER-FRAMEWORK-v53.md)
@@ -20,6 +22,7 @@ This repository contains a small, dependency-free foundation for validating tele
 - [Autopilot Engine Protocol](docs/AUTOPILOT-ENGINE-PROTOCOL.md)
 - [QQQ Next-Cycle Steering Charter](docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md)
 - [Intelligence + Recommendation Engine Contract](docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md)
+- [Multi-AI Governance Architecture: ChatGPT + Gemini](docs/QQQ-MULTI-AI-GOVERNANCE-ARCHITECTURE.md)
 
 ## Study & Knowledge Assimilation
 - [QQQ-Study & Knowledge Assimilation Core](docs/QQQ-STUDY-KNOWLEDGE-CORE.md)
@@ -58,7 +61,7 @@ This is a starter implementation, not a deployed telemetry service. It does not 
 
 ## Requirements
 main
-Node.js 24.x LTS is the CI target. No third-party runtime dependencies are required.
+Node.js 24.x LTS is the CI target. No third-party runtime dependencies are required for the telemetry validator. The QQQ JSON Schema CI check installs the pinned Python `jsonschema` validation package.
 
 Run tests:
 ```sh
@@ -70,7 +73,13 @@ Validate one JSON event:
 node src/validate-event.mjs < event.json
 ```
 
- feature/qz-hardening-recommendations
+Validate QQQ schemas and fixtures:
+```sh
+python -m pip install jsonschema==4.25.1
+python scripts/validate-json-schemas.py
+```
+
+feature/qz-hardening-recommendations
 Exit code 0 means valid; exit code 1 means invalid event or invalid JSON. The validator emits a compact JSON result. Do not send secrets, credentials or unnecessary personal data in telemetry.
 
 ## ASSD autopilot study cycle
@@ -79,8 +88,8 @@ Use `runStudyCycle(study, config)` to validate study metadata, evaluate MCU/CERE
 The autopilot does not rewrite its own source code or bypass safety/compliance gates. It proposes bounded configuration changes; it does not auto-approve or deploy them.
 
 ## Validate one JSON event
-Run: node src/validate-event.mjs < event.json
- main
+Run: node src/validate-event.mjs < event.json>
+main
 
 ## Evidence and production gate
 This is a starter implementation and documentation/prototype workspace, not a deployed telemetry or autonomous service. Repository documents and a local dashboard do not themselves connect to cloud storage, Dropbox, Odoo, Gemini, ChatGPT, disaster feeds or production systems. A scheduled review is not a 24/7 live agent.
