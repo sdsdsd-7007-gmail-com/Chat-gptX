@@ -390,3 +390,27 @@ Therefore:
 - Production and autonomous activation: **HOLD**.
 
 No CERE record, knowledge repository, model, policy, cryptographic configuration, daemon, infrastructure, credential, permission or production setting was changed by this assessment.
+
+
+## 18. Pull-request CI checkout and merge-commit traceability correction (2026-11-13)
+
+A pull-request workflow using the default `actions/checkout` ref checks out GitHub's synthetic PR merge ref. Therefore, for the runs below, distinguish the PR head commit from the exact merge commit on which the tests executed.
+
+### Run #43423920193 (workflow run #836)
+
+- PR head: `ffed9c64afcb16e2ec7089875860a4c3385ee95b`.
+- PR base: `61ca9855e2237647976449bc369796ed3cd925ec`.
+- Exact checked-out synthetic merge commit, verified in the job log: `d552c12c78890cbee8c47a07f83c6d2d9c44f3d4`.
+- Both telemetry-contract matrix jobs (Ubuntu 24.04 and Ubuntu 26.04) completed successfully.
+- Correct description: run #836 tested merge commit `d552c12c78890cbee8c47a07f83c6d2d9c44f3d4`, combining head `ffed9c64...` with base `61ca9855...`. It did not test the head commit in isolation.
+
+### Run #43425063139 (workflow run #841)
+
+- PR head: `d9614b5dfb888fe614b7fc042cf0ab697fffec95`.
+- PR base: `61ca9855e2237647976449bc369796ed3cd925ec`.
+- Exact checked-out synthetic merge commit, verified in the job log: `2f01de440c85a840e9494328dc1e3673923e589d`.
+- Both telemetry-contract matrix jobs (Ubuntu 24.04 and Ubuntu 26.04) completed successfully.
+- The Ubuntu 26.04 job log reports 46 tests passed, 0 failed, 0 skipped. This remains the telemetry-contract workflow's scope only.
+- Correct description: run #841 tested merge commit `2f01de440c85a840e9494328dc1e3673923e589d`, combining head `d9614b5d...` with base `61ca9855...`.
+
+These run results do not establish M1-M8 acceptance, production runtime, live CERE storage, immutable audit retention, cryptographic deployment, autonomous daemons, ISO conformity or independent operational approval. Any later PR head requires its own workflow run and corresponding merge-ref/log verification. A successful PR merge-queue simulation is not a production deployment.
