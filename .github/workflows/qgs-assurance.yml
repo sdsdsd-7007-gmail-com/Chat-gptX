@@ -45,9 +45,9 @@ jobs:
           docker run --detach --name qgs-postgres \
             --env POSTGRES_PASSWORD=qgs_ci_only_password \
             --env POSTGRES_DB=qgs_test \
-            --publish 5432:5432 postgres:17
+            postgres:17
           for attempt in $(seq 1 30); do
-            if docker exec qgs-postgres pg_isready -U postgres -d qgs_test; then exit 0; fi
+            if docker exec qgs-postgres pg_isready -h 127.0.0.1 -U postgres -d qgs_test; then exit 0; fi
             sleep 1
           done
           docker logs qgs-postgres
