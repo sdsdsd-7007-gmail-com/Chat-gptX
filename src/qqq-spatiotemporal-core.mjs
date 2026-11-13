@@ -41,8 +41,12 @@ export function validateSpatioTemporalEvent(input) {
       errors.push(field + ' is required');
     }
   }
+  const datePart = typeof input.occurredAt === 'string' ? input.occurredAt.slice(0, 10) : '';
+  const validCalendarDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(datePart) &&
+    Number.isFinite(Date.parse(datePart + 'T00:00:00Z')) &&
+    new Date(Date.parse(datePart + 'T00:00:00Z')).toISOString().slice(0, 10) === datePart;
   if (typeof input.occurredAt !== 'string' || !ISO_WITH_ZONE.test(input.occurredAt) ||
-      !Number.isFinite(Date.parse(input.occurredAt))) {
+      !validCalendarDate || !Number.isFinite(Date.parse(input.occurredAt))) {
     errors.push('occurredAt must be valid ISO-8601 with Z or explicit UTC offset');
   }
   if (!isValidTimeZone(input.timeZone)) errors.push('timeZone must be a valid IANA identifier');
@@ -53,6 +57,9 @@ export function validateSpatioTemporalEvent(input) {
   if (input.evidenceId !== undefined &&
       (typeof input.evidenceId !== 'string' || input.evidenceId.trim().length === 0)) {
     errors.push('evidenceId must be a non-empty string when provided');
+  }
+  if (input.status !== undefined && !['pending', 'verified', 'rejected', 'quarantined'].includes(input.status)) {
+    errors.push('status must be pending, verified, rejected or quarantined');
   }
   const geo = validateGeo(input.geo, errors);
   if (errors.length) return { valid: false, errors };
