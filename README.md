@@ -127,3 +127,7 @@ This is a local-first prototype. No external provider, Supabase project, live ma
 - Strategy tests: test/qqq-strategic-engine.test.mjs and test/qqq-strategy-kpis.test.mjs
 
 The strategic engine is recommendation-only. It never authorizes execution. Human approval, verified evidence, security controls and independent review remain required.
+
+
+## QQQ Integrated Intelligence Architecture v0.1.0
+- [Integrated engine architecture, authority boundaries and release gates](docs/QQQ-INTEGRATED-ENGINE-ARCHITECTURE-v0.1.0.md)
