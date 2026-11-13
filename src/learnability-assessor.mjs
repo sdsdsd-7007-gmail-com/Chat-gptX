@@ -304,7 +304,7 @@ export function assessLearningCycle(cycle) {
       delayedAssessment: cycle.delayed !== undefined && cycle.delayed !== null,
       novelTransferTask: cycle.transferTasks.length > 0,
       evidenceRegistered: cycle.evidence.registeredReferences.length > 0,
-      allAssessedClaimsHaveEvidence,
+      allAssessedClaimsHaveEvidence: allClaimsHaveEvidence,
       m5EvidenceComplete,
       independentlyReviewed: false
     },
