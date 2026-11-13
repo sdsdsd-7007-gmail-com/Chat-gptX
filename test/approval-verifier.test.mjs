@@ -43,6 +43,35 @@ function adapters(overrides = {}) {
   };
 }
 
+test('snapshots the signed payload before awaited adapters can mutate the caller-owned object', async () => {
+  const signed = envelope();
+  const originalPayload = signed.payload;
+  const deps = adapters({
+    keyRegistry: { getKey: async () => {
+      originalPayload.scope = 'production.unapprovedScope';
+      originalPayload.approvalId = 'approval-mutated';
+      return { publicKey, algorithm: 'Ed25519', revoked: false };
+    } }
+  });
+  const result = await createApprovalVerifier(deps)(signed);
+  assert.equal(result.approvalId, 'approval-0001');
+  assert.equal(deps.calls.length, 1);
+  assert.equal(deps.calls[0].p.scope, 'routing.confidenceThreshold');
+  assert.equal(deps.calls[0].context.idempotencyKey, 'approval-0001');
+});
+
+test('rechecks approval expiry immediately before the writer call', async () => {
+  let clockCalls = 0;
+  let writerCalled = false;
+  const deps = adapters({
+    clock: { now: () => (++clockCalls === 1 ? now : now + 500_000) },
+    applyUpdate: async () => { writerCalled = true; return { version: 8 }; }
+  });
+  await assert.rejects(createApprovalVerifier(deps)(envelope()), /expired/);
+  assert.equal(writerCalled, false);
+  assert.equal(clockCalls, 2);
+});
+
 test('executes only after signature, identity, policy, consume-once and write-ahead audit gates', async () => {
   const deps = adapters();
   const result = await createApprovalVerifier(deps)(envelope());
@@ -119,8 +148,8 @@ test('rejects unauthorized reviewer and never consumes approval', async () => {
 
 test('rejects an approval that does not match the immutable stored proposal', async () => {
   const deps = adapters({
-    proposalStore: { getProposal: async () => ({
-      fingerprint: 'b'.repeat(64), baseConfigVersion: 7,
+    proposalStore: { getProposal: async (proposalId) => ({
+      proposalId, fingerprint: 'b'.repeat(64), baseConfigVersion: 7,
       repository: 'owner/project', environment: 'staging',
       operation: 'config.update', scope: 'routing.confidenceThreshold',
       requestedBy: 'requester:17'
