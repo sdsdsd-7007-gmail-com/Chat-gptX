@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qgs.example.invalid/schemas/qgs-evidence.v1.schema.json",
+  "title": "QGS Evidence Record v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["evidenceId", "engagementId", "sourceId", "sourceLocator", "collectorId", "collectedAt", "objectVersion", "sha256", "classification", "retentionRuleId"],
+  "properties": {
+    "evidenceId": {"type": "string", "minLength": 1, "maxLength": 128},
+    "engagementId": {"type": "string", "minLength": 1, "maxLength": 128},
+    "sourceId": {"type": "string", "minLength": 1, "maxLength": 128},
+    "sourceLocator": {"type": "string", "minLength": 1, "maxLength": 2048},
+    "collectorId": {"type": "string", "minLength": 1, "maxLength": 128},
+    "collectedAt": {"type": "string", "format": "date-time", "pattern": "Z$"},
+    "objectVersion": {"type": "string", "minLength": 1, "maxLength": 128},
+    "sha256": {"type": "string", "pattern": "^[A-Fa-f0-9]{64}$"},
+    "classification": {"enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]},
+    "personalData": {"type": "boolean", "default": false},
+    "lawfulBasis": {"type": "string", "minLength": 1, "maxLength": 512},
+    "retentionRuleId": {"type": "string", "minLength": 1, "maxLength": 128},
+    "reviewerId": {"type": "string", "minLength": 1, "maxLength": 128},
+    "storageReference": {"type": "string", "minLength": 1, "maxLength": 2048}
+  },
+  "allOf": [
+    {"if": {"properties": {"personalData": {"const": true}}, "required": ["personalData"]}, "then": {"required": ["lawfulBasis"]}}
+  ]
+}

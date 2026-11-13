@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qgs.example.invalid/schemas/qgs-approval.v1.schema.json",
+  "title": "QGS Action-Bound Approval v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["requestId", "actionDigest", "scope", "requestedBy", "requestedAt", "executeAt", "expiresAt", "requiredRole", "requiredApprovals", "approvals"],
+  "properties": {
+    "requestId": {"type": "string", "minLength": 1, "maxLength": 128},
+    "actionDigest": {"type": "string", "pattern": "^[A-Fa-f0-9]{64}$"},
+    "scope": {"type": "string", "minLength": 1, "maxLength": 512},
+    "requestedBy": {"type": "string", "minLength": 1, "maxLength": 128},
+    "requestedAt": {"type": "string", "format": "date-time"},
+    "executeAt": {"type": "string", "format": "date-time"},
+    "expiresAt": {"type": "string", "format": "date-time"},
+    "requiredRole": {"enum": ["GOVERNING_AUTHORITY", "SECURITY_APPROVER", "RELEASE_AUTHORITY"]},
+    "requiredApprovals": {"type": "integer", "minimum": 1, "maximum": 2},
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["principalId", "status"],
+        "properties": {
+          "principalId": {"type": "string", "minLength": 1, "maxLength": 128},
+          "status": {"enum": ["DECLARED", "UNDER_REVIEW", "CLEARED", "MITIGATED", "RECUSED"]}
+        }
+      }
+    },
+    "approvals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["principalId", "role", "active", "verified", "decision", "approvedAt", "requestId", "actionDigest", "scope"],
+        "properties": {
+          "principalId": {"type": "string", "minLength": 1},
+          "role": {"enum": ["GOVERNING_AUTHORITY", "SECURITY_APPROVER", "RELEASE_AUTHORITY"]},
+          "active": {"const": true},
+          "verified": {"const": true},
+          "decision": {"enum": ["APPROVE", "REJECT"]},
+          "approvedAt": {"type": "string", "format": "date-time"},
+          "requestId": {"type": "string", "minLength": 1},
+          "actionDigest": {"type": "string", "pattern": "^[A-Fa-f0-9]{64}$"},
+          "scope": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

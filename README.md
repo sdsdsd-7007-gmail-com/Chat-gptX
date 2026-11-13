@@ -32,6 +32,9 @@ The Jassim Sultan study project uses official author descriptions and published 
 ## Intelligence & recommendation cycle
 The Next-Cycle design separates an evidence-based Intelligence Engine (all analysis phases and report) from a Recommendation Engine (options, priority, risk, acceptance criteria and rollback), followed by a bounded next-cycle decision. The dashboard's local cycle simulator does not fetch live sources, call external APIs or execute recommendations.
 
+## QGS Assurance
+- [QGS Ω∞ Database & Governance Remediation v1.2](docs/QGS-DATABASE-GOVERNANCE-REMEDIATION-v1.2.md) — draft reference implementation and acceptance tests; not deployed; production HOLD.
+
 ## NextGen AI project family
 - [NextGen AI Ecosystem](docs/QQQ-SP-NEXTGEN-AI-ECOSYSTEM.md)
 - [Gemini](docs/QQQ-SP-Gemini.md)
