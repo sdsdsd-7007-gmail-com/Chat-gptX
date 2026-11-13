@@ -3,10 +3,60 @@ import { runStudyCycle } from './assd-autopilot.mjs';
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
+function assertJsonCompatible(value, seen = new Set()) {
+  if (value === null || typeof value === 'boolean') return;
+  if (typeof value === 'string') {
+    for (let i = 0; i < value.length; i += 1) {
+      const code = value.charCodeAt(i);
+      if (code >= 0xD800 && code <= 0xDBFF) {
+        const next = value.charCodeAt(i + 1);
+        if (!(next >= 0xDC00 && next <= 0xDFFF)) throw new TypeError('lone surrogate is not valid JCS input');
+        i += 1;
+      } else if (code >= 0xDC00 && code <= 0xDFFF) {
+        throw new TypeError('lone surrogate is not valid JCS input');
+      }
+    }
+    return;
+  }
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new TypeError('non-finite number is not valid JSON');
+    return;
+  }
+  if (typeof value !== 'object' || value === undefined) throw new TypeError('value is not JSON-compatible');
+  if (seen.has(value)) throw new TypeError('cyclic value is not valid JSON');
+  seen.add(value);
+  if (Array.isArray(value)) {
+    const keys = Reflect.ownKeys(value);
+    if (keys.some((key) => typeof key !== 'string' || (key !== 'length' && !/^(0|[1-9][0-9]*)$/.test(key)))) {
+      throw new TypeError('array has non-JSON properties');
+    }
+    for (let i = 0; i < value.length; i += 1) {
+      if (!Object.prototype.hasOwnProperty.call(value, i)) throw new TypeError('sparse arrays are not valid JCS input');
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(i));
+      if (!descriptor || !('value' in descriptor)) throw new TypeError('accessors are not valid JCS input');
+      assertJsonCompatible(descriptor.value, seen);
+    }
+  } else {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) throw new TypeError('only plain JSON objects are supported');
+    const keys = Reflect.ownKeys(value);
+    if (keys.some((key) => typeof key !== 'string') || keys.length !== Object.keys(value).length) {
+      throw new TypeError('symbol or non-enumerable properties are not valid JCS input');
+    }
+    for (const key of keys) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !('value' in descriptor)) throw new TypeError('accessors are not valid JCS input');
+      assertJsonCompatible(descriptor.value, seen);
+    }
+  }
+  seen.delete(value);
+}
+
 function canonical(value) {
+  assertJsonCompatible(value);
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
-  if (isRecord(value)) return '{' + Object.keys(value).sort().map((key) => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
-  return JSON.stringify(value);
+  return '{' + Object.keys(value).sort().map((key) => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
 }
 
 export function evaluateControlRegistry(registry) {
@@ -29,10 +79,12 @@ export function evaluateControlRegistry(registry) {
 export async function evaluateGovernanceGate({ registry, requiredControlIds, verifyEvidence, verifyTest }) {
   const registryResult = evaluateControlRegistry(registry);
   const issues = [...registryResult.issues];
-  if (!Array.isArray(requiredControlIds) || requiredControlIds.length === 0) {
-    issues.push('requiredControlIds must be a non-empty array');
+  if (!registryResult.valid) return { allowed: false, issues, registry: registryResult, requiredControls: [] };
+  if (!Array.isArray(requiredControlIds) || requiredControlIds.length === 0 || requiredControlIds.some((id) => typeof id !== 'string' || !id)) {
+    issues.push('requiredControlIds must be a non-empty array of control IDs');
+    return { allowed: false, issues, registry: registryResult, requiredControls: [] };
   }
-  const byId = new Map((registry?.controls || []).filter(isRecord).map((control) => [control.control_id, control]));
+  const byId = new Map(registry.controls.map((control) => [control.control_id, control]));
   const evidenceCheck = typeof verifyEvidence === 'function' ? verifyEvidence : async () => false;
   const testCheck = typeof verifyTest === 'function' ? verifyTest : async () => false;
   const requiredResults = [];
@@ -44,14 +96,16 @@ export async function evaluateGovernanceGate({ registry, requiredControlIds, ver
     } else {
       if (control.lifecycle_status !== 'approved' || !['accept', 'accept_with_conditions'].includes(control.decision)) localIssues.push('required control has not passed approval gate');
       if (typeof control.owner !== 'string' || typeof control.reviewer !== 'string' || control.owner === control.reviewer) localIssues.push('required control needs distinct owner and reviewer');
-      if (!Array.isArray(control.evidence_refs) || control.evidence_refs.length === 0) localIssues.push('required control has no evidence references');
-      if (!Array.isArray(control.test_refs) || control.test_refs.length === 0) localIssues.push('required control has no test references');
-      for (const ref of control.evidence_refs || []) {
+      if (!Array.isArray(control.evidence_refs) || control.evidence_refs.length === 0 || control.evidence_refs.some((ref) => typeof ref !== 'string' || !ref)) localIssues.push('required control has invalid or missing evidence references');
+      if (!Array.isArray(control.test_refs) || control.test_refs.length === 0 || control.test_refs.some((ref) => typeof ref !== 'string' || !ref)) localIssues.push('required control has invalid or missing test references');
+      const evidenceRefs = Array.isArray(control.evidence_refs) ? control.evidence_refs.filter((ref) => typeof ref === 'string' && ref) : [];
+      const testRefs = Array.isArray(control.test_refs) ? control.test_refs.filter((ref) => typeof ref === 'string' && ref) : [];
+      for (const ref of evidenceRefs) {
         let verified = false;
         try { verified = await evidenceCheck(ref, control); } catch { verified = false; }
         if (verified !== true) localIssues.push('evidence reference is not verified: ' + ref);
       }
-      for (const ref of control.test_refs || []) {
+      for (const ref of testRefs) {
         let passed = false;
         try { passed = await testCheck(ref, control); } catch { passed = false; }
         if (passed !== true) localIssues.push('test reference is not verified as passing: ' + ref);
@@ -100,14 +154,26 @@ export function verifyAuditChain(records) {
 }
 
 export async function appendAuditRecord(store, record) {
-  if (!isRecord(store) || typeof store.append !== 'function' || typeof store.readAll !== 'function') throw new TypeError('audit store must implement append(record) and readAll()');
+  if (!isRecord(store) || typeof store.appendIfHead !== 'function' || typeof store.readAll !== 'function') {
+    throw new TypeError('audit store must implement readAll() and atomic appendIfHead(record, expectedPreviousHash)');
+  }
   const existing = await store.readAll();
   const verified = verifyAuditChain(existing);
   if (!verified.valid) throw new Error('existing audit chain is invalid; refusing append');
-  if (record.sequence !== existing.length + 1 || (record.previousHash || null) !== verified.headHash) throw new Error('audit record does not extend the current chain head');
-  await store.append(structuredClone(record));
+  const candidate = structuredClone(record);
+  if (!isRecord(candidate) || candidate.sequence !== existing.length + 1 ||
+      (candidate.previousHash || null) !== verified.headHash) {
+    throw new Error('audit record does not extend the current chain head');
+  }
+  const proposed = verifyAuditChain([...existing, candidate]);
+  if (!proposed.valid) throw new Error('candidate audit record is invalid; refusing persistence');
+  const appended = await store.appendIfHead(candidate, verified.headHash);
+  if (appended !== true) throw new Error('atomic audit append rejected: chain head changed');
   const after = await store.readAll();
   const afterVerification = verifyAuditChain(after);
-  if (!afterVerification.valid || after.length !== existing.length + 1 || after.at(-1).recordHash !== record.recordHash) throw new Error('audit store failed append verification');
+  if (!afterVerification.valid || after.length !== existing.length + 1 ||
+      after.at(-1).recordHash !== candidate.recordHash) {
+    throw new Error('audit store failed append verification');
+  }
   return afterVerification;
 }
