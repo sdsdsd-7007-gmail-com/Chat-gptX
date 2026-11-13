@@ -1,5 +1,7 @@
-# QQQ Unified Platform Integration & Operating Model — v1.0
+# QQQ Unified Platform Integration & Operating Model — v1.1.0
 
+**Version:** 1.1.0-draft  
+**Updated:** 2026-11-13  
 **Status:** architecture / integration specification  
 **Created:** 2026-11-13  
 **Repository:** sdsdsd7007-uxx/Chat-gptX  
@@ -299,3 +301,33 @@ The existing `QQQ-LEARNING` component is the single logical owner for learning d
 - Software delivery KPIs (DORA) remain separate from learner-development KPIs.
 
 The specification is a design addition only. No learner telemetry, pilot dataset, assessment result, independent review, learning service or autonomous background learning daemon is claimed.
+
+
+## 15. Runtime separation and technology decision
+
+Use clear separation between durable workflow control, model reasoning, policy decisions, system-of-record state and telemetry. Do not let two independent orchestrators own the same task lifecycle.
+
+| Concern | Preferred QQQ role | Control boundary |
+|---|---|---|
+| Durable orchestration | Temporal as the primary workflow authority for long-running, retryable, interruptible work | Workflow history is the durable process state; keep workflow code deterministic and place network/API/database/model side effects in Activities |
+| Agent reasoning | OpenAI Agents SDK inside a bounded worker Activity where its tool loop, handoffs, guardrails, sessions and tracing add value | The SDK runs the reasoning loop; it does not own QQQ's authoritative business record or production release authority |
+| Policy decision | OPA/Rego as a deterministic policy-decision service, queried by server-side enforcement points | Model output and SDK guardrails never replace server-side identity, authorization, scope, expiry or separation-of-duties checks |
+| System of record | PostgreSQL/Supabase only after staging restoration and database security acceptance | Durable task lifecycle must have one authoritative owner; do not run a second independent queue state machine in Supabase when Temporal owns that workflow |
+| Agent and service telemetry | OpenTelemetry-compatible traces, metrics and logs, plus provider traces where appropriate | Correlate trace IDs with task IDs, exact versions, evidence IDs, actor/service identity and evaluator outcome |
+| Source and release control | GitHub branch/PR/CI with least-privilege workflow tokens and pinned action dependencies | CI is scoped to exact commit and test suite; release requires protected environment, independent review and approved artifact digest |
+
+### Why this split
+
+- Temporal Workflows persist ordered event history and can replay a Workflow Execution after infrastructure failure. This makes them a better fit for durable multi-step orchestration than an in-memory loop. Workflow code must remain deterministic; external calls such as API requests, database queries, file I/O and LLM invocations belong in Activities. Official guide: https://docs.temporal.io/workflows
+- OpenAI Agents SDK provides the agent loop, handoffs, guardrails, sessions and built-in tracing. It also supports approval interruptions and resumable RunState. That approval interface is not identity authentication: the application must authenticate the reviewer, authorize against the server-owned run, atomically consume the pending request, and prevent replay before resuming. Official guides: https://openai.github.io/openai-agents-js/guides/sessions/ and https://openai.github.io/openai-agents-js/guides/human-in-the-loop/
+- OPA separates policy decision-making from enforcement and returns decisions to policy enforcement points. The tool/worker that performs an action must enforce the result at the target boundary; a policy decision by itself does not execute or authorize a downstream system outside its declared context. Official guide: https://www.openpolicyagent.org/docs
+- OpenTelemetry's GenAI conventions have moved to a dedicated repository, whose current documentation describes the GenAI conventions as **Development** status. Pin the convention/repository revision and record the schema version; do not claim stable standardization for fields that remain in development. References: https://github.com/open-telemetry/semantic-conventions-genai and https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/README.md
+- GitHub recommends least-privilege workflow permissions and full-length SHA pinning for actions; use short-lived OIDC federation rather than long-lived cloud credentials when a future deployment genuinely requires cloud access. References: https://docs.github.com/en/actions/reference/security/secure-use and https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments
+
+### QQQ execution pattern
+
+`TEMPORAL WORKFLOW → AUTHENTICATED SCOPE CHECK → OPA POLICY DECISION → AGENT SDK ACTIVITY (IF NEEDED) → HUMAN APPROVAL (IF REQUIRED) → SERVER-SIDE ATOMIC CONSUME → IDEMPOTENT SYSTEM-OF-RECORD WRITE → INDEPENDENT VERIFY → AUDIT / TELEMETRY → VERSIONED LEARNING PROPOSAL`
+
+For a first implementation, use one low-risk, read-only reconciliation workflow. Test deterministic replay, worker restart, duplicate delivery, timeout, cancellation, stale evidence, policy denial, approval replay and ambiguous writer outcomes before enabling any write adapter.
+
+No Temporal cluster, OPA service, OpenAI API runtime, telemetry collector, new credentials or daemon is connected by this specification. These remain architecture decisions / implementation candidates, not deployed components.
