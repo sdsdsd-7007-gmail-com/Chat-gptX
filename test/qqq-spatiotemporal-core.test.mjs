@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validateSpatioTemporalEvent, calculateEventLagMs, distanceBetweenGeoPointsMetres } from '../src/qqq-spatiotemporal-core.mjs';
+
+const event = {
+  eventId: 'evt-001', eventType: 'learning.review.completed',
+  occurredAt: '2026-11-13T10:00:00+03:00', timeZone: 'Africa/Kampala',
+  geo: { latitude: 0.3476, longitude: 32.5825, srid: 4326 },
+  source: 'synthetic-test', version: '0.1.0', confidence: 0.95, evidenceId: 'ev-001'
+};
+
+test('normalizes valid timestamp to UTC and retains IANA zone', () => {
+  const result = validateSpatioTemporalEvent(event);
+  assert.equal(result.valid, true);
+  assert.equal(result.event.occurredAt, '2026-11-13T07:00:00.000Z');
+  assert.equal(result.event.timeZone, 'Africa/Kampala');
+});
+test('rejects timestamps without explicit timezone offset', () => {
+  const result = validateSpatioTemporalEvent({ ...event, occurredAt: '2026-11-13T10:00:00' });
+  assert.equal(result.valid, false);
+  assert.match(result.errors.join(' '), /explicit UTC offset/);
+});
+test('rejects invalid coordinates and confidence', () => {
+  const result = validateSpatioTemporalEvent({ ...event, geo: { latitude: 91, longitude: 200 }, confidence: 1.1 });
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.length >= 3);
+});
+test('allows events without location', () => {
+  const result = validateSpatioTemporalEvent({ ...event, geo: undefined });
+  assert.equal(result.valid, true);
+  assert.equal(result.event.geo, null);
+});
+test('calculates non-negative event lag', () => {
+  assert.equal(calculateEventLagMs('2026-11-13T00:00:00Z', '2026-11-13T00:00:02Z'), 2000);
+  assert.equal(calculateEventLagMs('2026-11-13T00:00:02Z', '2026-11-13T00:00:00Z'), 0);
+});
+test('calculates approximate distance between geographic points', () => {
+  const metres = distanceBetweenGeoPointsMetres({ latitude: 0, longitude: 0 }, { latitude: 0, longitude: 1 });
+  assert.ok(metres > 111000 && metres < 112000);
+});
+test('rejects malformed distance points', () => {
+  assert.throws(() => distanceBetweenGeoPointsMetres({}, { latitude: 0, longitude: 0 }), /valid latitude/);
+});
