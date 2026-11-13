@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:qqq:dual-engine-envelope:1.0.0",
+  "title": "QQQ Dual-Engine Request Envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]+$"
+    },
+    "trace_id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]+$"
+    },
+    "project_id": {
+      "const": "QQQ"
+    },
+    "task_type": {
+      "enum": [
+        "research",
+        "analysis",
+        "learning",
+        "evaluation",
+        "draft"
+      ]
+    },
+    "data_classification": {
+      "enum": [
+        "public",
+        "synthetic",
+        "approved_internal"
+      ]
+    },
+    "source_refs": {
+      "type": "array",
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      }
+    },
+    "engines": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "gemini",
+          "jiminy"
+        ]
+      }
+    },
+    "execution_mode": {
+      "enum": [
+        "analysis_only",
+        "recommendation_only"
+      ]
+    },
+    "authorization_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 256
+    },
+    "expected_output": {
+      "enum": [
+        "evidence_report",
+        "comparison_report",
+        "learning_artifact",
+        "recommendation_draft"
+      ]
+    },
+    "requester_role": {
+      "enum": [
+        "requester",
+        "project_owner",
+        "reviewer",
+        "service"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$",
+      "description": "Strict UTC ISO 8601 timestamp ending in Z; impossible calendar dates are rejected by the runtime validator."
+    }
+  },
+  "required": [
+    "contract_version",
+    "task_id",
+    "trace_id",
+    "project_id",
+    "task_type",
+    "data_classification",
+    "source_refs",
+    "engines",
+    "execution_mode",
+    "authorization_ref",
+    "expected_output",
+    "requester_role",
+    "created_at"
+  ]
+}
