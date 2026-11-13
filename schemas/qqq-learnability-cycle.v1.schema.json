@@ -99,23 +99,27 @@
           "type": "null"
         },
         {
-          "allOf": [
-            {
-              "$ref": "#/$defs/scorePair"
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "score",
+            "maxScore",
+            "intervalDays"
+          ],
+          "properties": {
+            "score": {
+              "type": "number",
+              "minimum": 0
             },
-            {
-              "type": "object",
-              "required": [
-                "intervalDays"
-              ],
-              "properties": {
-                "intervalDays": {
-                  "type": "integer",
-                  "minimum": 1
-                }
-              }
+            "maxScore": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "intervalDays": {
+              "type": "integer",
+              "minimum": 1
             }
-          ]
+          }
         }
       ]
     },
