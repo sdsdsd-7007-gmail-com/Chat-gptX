@@ -14,7 +14,7 @@ function isRecord(value) {
 function isValidIsoDateTime(value) {
   if (typeof value !== 'string' || !ISO_WITH_ZONE.test(value)) return false;
   const datePart = value.slice(0, 10);
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(datePart)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart)) return false;
   const midnight = Date.parse(datePart + 'T00:00:00Z');
   return Number.isFinite(midnight) &&
     new Date(midnight).toISOString().slice(0, 10) === datePart &&
