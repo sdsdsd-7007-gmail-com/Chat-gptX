@@ -149,30 +149,12 @@ export function runStudyCycle(study, config) {
   };
 }
 
-export function applyApprovedEngineUpdate(config, proposal, approval) {
-  if (!isRecord(config) || !Number.isInteger(config.version) || config.version < 1) throw new TypeError('config must have a positive integer version');
-  if (!isRecord(proposal) || proposal.status !== 'PENDING_APPROVAL') throw new Error('only a pending, unblocked proposal may be applied');
-  if (!isRecord(approval) || approval.status !== 'approved') throw new Error('explicit approval is required');
-  if (approval.proposalId !== proposal.proposalId) throw new Error('approval proposalId does not match');
-  if (approval.reviewerId === proposal.requestedBy || typeof approval.reviewerId !== 'string' || approval.reviewerId.trim() === '') throw new Error('independent reviewer identity is required');
-  if (typeof approval.evidenceReference !== 'string' || approval.evidenceReference.trim() === '') throw new Error('approval evidence reference is required');
-  if (!validUtc(approval.approvedAtUtc)) throw new Error('approval timestamp must be a real UTC ISO timestamp');
-  if (proposal.baseConfigVersion !== config.version || approval.baseConfigVersion !== config.version) throw new Error('stale configuration version; regenerate and re-review proposal');
-  if (!Object.hasOwn(TUNABLE_PATHS, proposal.configPath) || !validValue(proposal.configPath, proposal.proposedValue)) throw new Error('configuration update is outside the approved tuning allowlist');
-  if (proposal.fingerprint !== fingerprintProposal(proposal)) throw new Error('proposal contents changed since its fingerprint was recorded; regenerate and re-review');
-  if (approval.proposalFingerprint !== proposal.fingerprint) throw new Error('approval fingerprint does not match the proposal');
-  const currentValue = readPath(config, proposal.configPath);
-  if (currentValue !== proposal.baseValue) throw new Error('configuration changed since the study; regenerate proposal');
-  const next = structuredClone(config);
-  writePath(next, proposal.configPath, proposal.proposedValue);
-  next.version = config.version + 1;
-  next.lastUpdate = {
-    proposalId: proposal.proposalId, studyId: proposal.studyId, path: proposal.configPath,
-    previousValue: currentValue, newValue: proposal.proposedValue,
-    approvedBy: approval.reviewerId, approvedAtUtc: approval.approvedAtUtc,
-    approvalEvidenceReference: approval.evidenceReference, sourceReferences: [...proposal.evidenceReferences]
-  };
-  return next;
+/**
+ * Deprecated compatibility entry point. Caller-supplied approval objects
+ * are not an authentication boundary and can never authorize configuration writes.
+ */
+export function applyApprovedEngineUpdate() {
+  throw new Error('caller-supplied approval objects are untrusted; use the server-side signed approval verifier');
 }
 
 export const AUTOPILOT_TUNING_ALLOWLIST = Object.freeze(Object.keys(TUNABLE_PATHS));
