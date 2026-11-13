@@ -1,0 +1,42 @@
+{
+  "config_version": "1.0.0",
+  "default_routing_mode": "best_fit",
+  "providers": {
+    "openai": {
+      "enabled": false,
+      "api_surface": "responses",
+      "base_url": "https://api.openai.com/v1",
+      "credential_env": "OPENAI_API_KEY",
+      "model_id": "SET_FROM_CURRENT_OFFICIAL_MODEL_CATALOG",
+      "timeout_ms": 60000,
+      "max_retries": 2,
+      "store": false,
+      "allowed_data_classes": ["public"],
+      "tools_allowlist": []
+    },
+    "google": {
+      "enabled": false,
+      "api_surface": "gemini_interactions",
+      "base_url": "https://generativelanguage.googleapis.com/v1/interactions",
+      "credential_env": "GEMINI_API_KEY",
+      "model_id": "SET_FROM_CURRENT_OFFICIAL_MODEL_CATALOG",
+      "timeout_ms": 60000,
+      "max_retries": 2,
+      "store": false,
+      "allowed_data_classes": ["public"],
+      "tools_allowlist": []
+    }
+  },
+  "routing": {
+    "require_schema_validation": true,
+    "require_evidence_for_factual_claims": true,
+    "require_human_approval_for_external_side_effects": true,
+    "fail_closed_on_provider_error": true,
+    "fallback_requires_same_data_classification": true
+  },
+  "secrets_policy": {
+    "store_credentials_in_repository": false,
+    "log_credentials": false,
+    "use_server_side_secret_store": true
+  }
+}
