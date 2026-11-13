@@ -24,6 +24,12 @@ function adapters(overrides = {}) {
   return {
     events, calls,
     keyRegistry: { getKey: async () => ({ publicKey, algorithm: 'Ed25519', revoked: false }) },
+    proposalStore: { getProposal: async (proposalId) => ({
+      proposalId, fingerprint: 'a'.repeat(64), baseConfigVersion: 7,
+      repository: 'owner/project', environment: 'staging',
+      operation: 'config.update', scope: 'routing.confidenceThreshold',
+      requestedBy: 'requester:17'
+    }) },
     identityProvider: { resolveSubject: async (subject) => ({ subject, active: true }) },
     policy: { authorize: async () => true },
     approvalStore: { consumeOnce: async ({ approvalId }) => {
@@ -76,6 +82,32 @@ test('rejects unauthorized reviewer and never consumes approval', async () => {
   });
   await assert.rejects(applyVerifiedApproval(envelope(), deps, options), /not authorized/);
   assert.equal(consumed, false);
+  assert.equal(deps.calls.length, 0);
+});
+
+test('rejects an approval that does not match the immutable stored proposal', async () => {
+  const deps = adapters({
+    proposalStore: { getProposal: async () => ({
+      fingerprint: 'b'.repeat(64), baseConfigVersion: 7,
+      repository: 'owner/project', environment: 'staging',
+      operation: 'config.update', scope: 'routing.confidenceThreshold',
+      requestedBy: 'requester:17'
+    }) }
+  });
+  await assert.rejects(applyVerifiedApproval(envelope(), deps, options), /does not match the immutable stored proposal/);
+  assert.equal(deps.calls.length, 0);
+});
+
+test('rejects requester self-approval', async () => {
+  const deps = adapters({
+    proposalStore: { getProposal: async (proposalId) => ({
+      proposalId, fingerprint: 'a'.repeat(64), baseConfigVersion: 7,
+      repository: 'owner/project', environment: 'staging',
+      operation: 'config.update', scope: 'routing.confidenceThreshold',
+      requestedBy: 'reviewer:42'
+    }) }
+  });
+  await assert.rejects(applyVerifiedApproval(envelope(), deps, options), /must be different/);
   assert.equal(deps.calls.length, 0);
 });
 
