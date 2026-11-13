@@ -240,7 +240,7 @@ Useful primary references:
 - OpenAI Agents API: https://openai.com/index/introducing-the-agents-api
 - OpenAI Agents API overview: https://developers.openai.com/api/docs/guides/agents-api/overview
 - OpenAI Agents tracing: https://developers.openai.com/api/docs/guides/agents/tracing
-- OpenAI agent observability: https://developers.openai.com/api/docs/guides/agents/observability
+- OpenAI agent observability: https://developers.openai.com/api/docs/guides/agents-api/observability
 - GitHub Actions security hardening: https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions
 - GitHub artifact attestations: https://docs.github.com/en/actions/concepts/security/artifact-attestations
 - Supabase Queues: https://supabase.com/docs/guides/queues
