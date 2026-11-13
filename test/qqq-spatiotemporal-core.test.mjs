@@ -64,3 +64,29 @@ test('rejects inherited-property event objects', () => {
   Object.assign(inherited, ownFields);
   assert.equal(validateSpatioTemporalEvent(inherited).valid, false);
 });
+
+test('omits absent optional fields from normalized events', () => {
+  const input = { ...event };
+  delete input.confidence;
+  delete input.evidenceId;
+  const result = validateSpatioTemporalEvent(input);
+  assert.equal(result.valid, true);
+  assert.equal(Object.hasOwn(result.event, 'confidence'), false);
+  assert.equal(Object.hasOwn(result.event, 'evidenceId'), false);
+  assert.equal(validateSpatioTemporalEvent(result.event).valid, true);
+});
+
+test('requires explicit offsets for both event-lag timestamps', () => {
+  assert.throws(() => calculateEventLagMs('2026-11-13T00:00:00', '2026-11-13T00:00:02Z'), /explicit UTC offsets/);
+  assert.throws(() => calculateEventLagMs('2026-11-13T00:00:00Z', '2026-11-13T00:00:02'), /explicit UTC offsets/);
+  assert.throws(() => calculateEventLagMs('2026-02-30T00:00:00Z', '2026-03-01T00:00:00Z'), /explicit UTC offsets/);
+});
+
+test('returns finite distance for antipodal points despite floating-point rounding', () => {
+  const metres = distanceBetweenGeoPointsMetres(
+    { latitude: 0, longitude: 0 },
+    { latitude: 0, longitude: 180 }
+  );
+  assert.ok(Number.isFinite(metres));
+  assert.ok(metres > 20000000 && metres < 20020000);
+});
