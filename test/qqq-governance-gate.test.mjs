@@ -46,13 +46,59 @@ test('audit hash chain verifies and detects tampering', () => {
 });
 test('audit append verifies persisted record', async () => {
   const records = [];
-  const store = { readAll: async () => structuredClone(records), append: async (record) => records.push(structuredClone(record)) };
+  const store = { readAll: async () => structuredClone(records), appendIfHead: async (record, expectedHead) => { if ((records.at(-1)?.recordHash || null) !== expectedHead) return false; records.push(structuredClone(record)); return true; } };
   const first = createAuditRecord({ sequence: 1, eventType: 'CI', actor: 'github-actions', subjectId: 'PR-52', outcome: 'FAIL', occurredAt: '2026-11-13T17:00:00Z' });
   assert.equal((await appendAuditRecord(store, first)).valid, true);
 });
 test('audit append refuses a broken existing chain', async () => {
   const records = [{ sequence: 1, recordHash: 'not-a-real-hash' }];
-  const store = { readAll: async () => records, append: async () => { throw new Error('must not append'); } };
+  const store = { readAll: async () => records, appendIfHead: async () => { throw new Error('must not append'); } };
   const next = createAuditRecord({ sequence: 2, previousHash: 'not-a-real-hash', eventType: 'CI', actor: 'ci', subjectId: 'PR-52', outcome: 'PASS', occurredAt: '2026-11-13T17:01:00Z' });
   await assert.rejects(() => appendAuditRecord(store, next), /existing audit chain is invalid/);
+});
+
+test('invalid registry collections return a blocked result instead of throwing', async () => {
+  const result = await evaluateGovernanceGate({
+    registry: { schema_version: '1.0.0', controls: {} },
+    requiredControlIds: ['QGS-001'],
+  });
+  assert.equal(result.allowed, false);
+  assert.ok(result.issues.length > 0);
+});
+
+test('audit canonicalization rejects non-JSON values and lone surrogates', () => {
+  const base = { sequence: 1, eventType: 'CI', actor: 'ci', subjectId: 'PR-52', outcome: 'PASS', occurredAt: '2026-11-13T17:00:00Z' };
+  assert.throws(() => createAuditRecord({ ...base, evidenceRefs: [undefined] }), /JSON-compatible/);
+  assert.throws(() => createAuditRecord({ ...base, evidenceRefs: [Number.NaN] }), /non-finite/);
+  assert.throws(() => createAuditRecord({ ...base, subjectId: '\\uD800' }), /lone surrogate/);
+});
+
+test('audit append validates the candidate before persistence', async () => {
+  const records = [];
+  const store = { readAll: async () => structuredClone(records), appendIfHead: async (record, expectedHead) => {
+    if ((records.at(-1)?.recordHash || null) !== expectedHead) return false;
+    records.push(structuredClone(record)); return true;
+  } };
+  const candidate = createAuditRecord({ sequence: 1, eventType: 'CI', actor: 'ci', subjectId: 'PR-52', outcome: 'PASS', occurredAt: '2026-11-13T17:00:00Z' });
+  candidate.outcome = 'MUTATED';
+  await assert.rejects(() => appendAuditRecord(store, candidate), /candidate audit record is invalid/);
+  assert.equal(records.length, 0);
+});
+
+test('concurrent audit appends cannot corrupt the hash chain', async () => {
+  const records = [];
+  const store = {
+    readAll: async () => structuredClone(records),
+    appendIfHead: async (record, expectedHead) => {
+      if ((records.at(-1)?.recordHash || null) !== expectedHead) return false;
+      records.push(structuredClone(record));
+      return true;
+    },
+  };
+  const a = createAuditRecord({ sequence: 1, eventType: 'CI', actor: 'ci-a', subjectId: 'PR-52', outcome: 'PASS', occurredAt: '2026-11-13T17:00:00Z' });
+  const b = createAuditRecord({ sequence: 1, eventType: 'CI', actor: 'ci-b', subjectId: 'PR-52', outcome: 'PASS', occurredAt: '2026-11-13T17:00:01Z' });
+  const outcomes = await Promise.allSettled([appendAuditRecord(store, a), appendAuditRecord(store, b)]);
+  assert.equal(outcomes.filter((x) => x.status === 'fulfilled').length, 1);
+  assert.equal(records.length, 1);
+  assert.equal(verifyAuditChain(records).valid, true);
 });
