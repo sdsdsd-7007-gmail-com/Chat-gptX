@@ -80,12 +80,13 @@ function decodeSignature(signature) {
 async function verifyAndExecute(envelope, adapters) {
   if (!record(envelope) || !record(envelope.payload) || Object.keys(envelope).sort().join(',') !== 'payload,signature') throw new Error('signed approval envelope is required');
   const { payload, signature } = envelope;
-  const now = Date.now();
+  const now = adapters.clock.now();
+  if (!Number.isFinite(now)) throw new Error('trusted clock returned an invalid timestamp');
   validatePayload(payload, now, DEFAULT_MAX_TTL_MS, DEFAULT_CLOCK_SKEW_MS);
   const signedBytes = Buffer.from(canonicalApprovalPayload(payload), 'utf8');
   const signatureBytes = decodeSignature(signature);
 
-  const required = ['keyRegistry', 'proposalStore', 'identityProvider', 'policy', 'approvalStore', 'audit', 'applyUpdate'];
+  const required = ['clock', 'keyRegistry', 'proposalStore', 'identityProvider', 'policy', 'approvalStore', 'audit', 'applyUpdate'];
   if (!record(adapters)) throw new Error('trusted adapters are required');
   for (const name of required) {
     if (adapters[name] === null || adapters[name] === undefined) throw new Error(`missing trusted adapter: ${name}`);
@@ -189,7 +190,8 @@ export function createApprovalVerifier(trustedAdapters) {
       throw new Error(`missing trusted adapter: ${name}`);
     }
   }
-  if (typeof trustedAdapters.keyRegistry.getKey !== 'function' ||
+  if (typeof trustedAdapters.clock.now !== 'function' ||
+      typeof trustedAdapters.keyRegistry.getKey !== 'function' ||
       typeof trustedAdapters.proposalStore.getProposal !== 'function' ||
       typeof trustedAdapters.identityProvider.resolveSubject !== 'function' ||
       typeof trustedAdapters.policy.authorize !== 'function' ||
