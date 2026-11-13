@@ -16,7 +16,7 @@ The version-1 payload binds the signature to:
 - issue and expiry timestamps
 - signing key ID and envelope version
 
-The wire format is deterministic: fields are serialized in the fixed order defined by `canonicalApprovalPayload`. Signatures use Ed25519 over the UTF-8 canonical payload. Unknown/revoked keys, non-Ed25519 key objects, invalid signatures, unsupported versions/fields, malformed timestamps, future-issued approvals, expired approvals and excessive TTL are rejected.
+The version-1 wire format is deterministic and schema-specific: the exact 13 scalar fields are serialized in the fixed order defined by `canonicalApprovalPayload`, with UTF-8 JSON bytes and no unknown or nested fields. This is a versioned protocol encoding, not a claim of RFC 8785 JCS conformance. Any future change to field types, ordering or canonicalization requires a new protocol version and independent test vectors. Unknown/revoked keys, non-Ed25519 key objects, invalid signatures, unsupported versions/fields, malformed timestamps, future-issued approvals, expired approvals and excessive TTL are rejected.
 
 ## Required trusted adapters
 
