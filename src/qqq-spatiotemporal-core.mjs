@@ -6,7 +6,9 @@ const ALLOWED_EVENT_FIELDS = new Set([
 ]);
 
 function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
 }
 
 function isValidTimeZone(value) {
