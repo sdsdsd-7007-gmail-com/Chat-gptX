@@ -1,0 +1,8 @@
+milestone_id,stage,deliverable,exit_criteria,status,owner_role,reviewer_role,required_evidence,version
+QQQ-LRN-M0,Charter,Objectives and learner/data boundaries,Approved scope plus privacy/data-minimization review,DESIGN,Learning Owner,Independent Privacy Reviewer,Charter and data inventory,1.0.0
+QQQ-LRN-M1,Competency Model,Skill map and observable outcomes,Unique competency IDs prerequisites and reviewed rubrics,NOT_RUN,Learning Architect,Independent Subject Reviewer,Competency map and review decision,1.0.0
+QQQ-LRN-M2,Baseline and Rubric,Diagnostic instrument and scoring rubric,Instrument version locked and pilot baseline collected,NOT_RUN,Assessment Owner,Independent Assessment Reviewer,Baseline sample and scoring guide,1.0.0
+QQQ-LRN-M3,Curriculum and Practice,Source pack and learning sequence,Source provenance usage rights and retrieval/spaced/interleaved practice reviewed,NOT_RUN,Curriculum Owner,Independent Research Reviewer,Source register lesson plan and sample review,1.0.0
+QQQ-LRN-M4,Assessment,Immediate delayed and transfer tasks,Assessment validation independent sample scoring and rubric reliability review,NOT_RUN,Assessment Owner,Independent Assessment Reviewer,Assessment set scoring report and reliability notes,1.0.0
+QQQ-LRN-M5,Pilot Evaluation,Bounded non-sensitive learning pilot,Pre/post/delayed measures transfer task uncertainty and regression analysis documented,NOT_RUN,Pilot Owner,Independent Evaluation Reviewer,Raw de-identified results and KPI report,1.0.0
+QQQ-LRN-M6,Adoption Decision,Reviewed versioned improvement proposal,Independent review owner decision and rollback/version plan recorded,NOT_RUN,Learning Owner,Independent Portfolio Reviewer,Decision record release note and rollback reference,1.0.0
