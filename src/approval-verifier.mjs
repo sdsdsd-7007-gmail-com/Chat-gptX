@@ -79,7 +79,11 @@ function decodeSignature(signature) {
  */
 async function verifyAndExecute(envelope, adapters) {
   if (!record(envelope) || !record(envelope.payload) || Object.keys(envelope).sort().join(',') !== 'payload,signature') throw new Error('signed approval envelope is required');
-  const { payload, signature } = envelope;
+  const { payload: callerPayload, signature } = envelope;
+  // The signed payload contains only primitive schema fields. Snapshot it before
+  // the first await so caller mutation cannot change what is later authorized,
+  // consumed, audited or executed (TOCTOU protection).
+  const payload = Object.freeze({ ...callerPayload });
   const now = adapters.clock.now();
   if (!Number.isFinite(now)) throw new Error('trusted clock returned an invalid timestamp');
   validatePayload(payload, now, DEFAULT_MAX_TTL_MS, DEFAULT_CLOCK_SKEW_MS);
@@ -155,6 +159,12 @@ async function verifyAndExecute(envelope, adapters) {
 
   let result;
   try {
+    // Re-check trusted time immediately before the irreversible writer call.
+    // This prevents a slow key/identity/policy/audit adapter from carrying an
+    // otherwise valid approval beyond its validity window.
+    const executionNow = adapters.clock.now();
+    if (!Number.isFinite(executionNow)) throw new Error('trusted clock returned an invalid timestamp');
+    validatePayload(payload, executionNow, DEFAULT_MAX_TTL_MS, DEFAULT_CLOCK_SKEW_MS);
     result = await adapters.applyUpdate(payload, { idempotencyKey: payload.approvalId });
   } catch (error) {
     try {
