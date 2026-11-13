@@ -11,6 +11,16 @@ function isRecord(value) {
   return prototype === Object.prototype || prototype === null;
 }
 
+function isValidIsoDateTime(value) {
+  if (typeof value !== 'string' || !ISO_WITH_ZONE.test(value)) return false;
+  const datePart = value.slice(0, 10);
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(datePart)) return false;
+  const midnight = Date.parse(datePart + 'T00:00:00Z');
+  return Number.isFinite(midnight) &&
+    new Date(midnight).toISOString().slice(0, 10) === datePart &&
+    Number.isFinite(Date.parse(value));
+}
+
 function isValidTimeZone(value) {
   if (typeof value !== 'string' || value.length === 0) return false;
   try {
@@ -89,19 +99,19 @@ export function validateSpatioTemporalEvent(input) {
       geo,
       source: input.source.trim(),
       version: input.version.trim(),
-      confidence: input.confidence ?? null,
-      evidenceId: input.evidenceId ?? null,
+      ...(input.confidence !== undefined && { confidence: input.confidence }),
+      ...(input.evidenceId !== undefined && { evidenceId: input.evidenceId }),
       status: input.status ?? 'pending'
     }
   };
 }
 
 export function calculateEventLagMs(occurredAt, referenceAt) {
+  if (!isValidIsoDateTime(occurredAt) || !isValidIsoDateTime(referenceAt)) {
+    throw new TypeError('occurredAt and referenceAt must be valid ISO-8601 date-time values with explicit UTC offsets');
+  }
   const occurred = Date.parse(occurredAt);
   const reference = Date.parse(referenceAt);
-  if (!Number.isFinite(occurred) || !Number.isFinite(reference)) {
-    throw new TypeError('occurredAt and referenceAt must be valid date-time values');
-  }
   return Math.max(0, reference - occurred);
 }
 
@@ -119,7 +129,8 @@ export function distanceBetweenGeoPointsMetres(a, b) {
   const dLon = radians(b.longitude - a.longitude);
   const lat1 = radians(a.latitude);
   const lat2 = radians(b.latitude);
-  const h = Math.sin(dLat / 2) ** 2 +
+  const rawH = Math.sin(dLat / 2) ** 2 +
     Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  const h = Math.min(1, Math.max(0, rawH));
   return 6371008.8 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
