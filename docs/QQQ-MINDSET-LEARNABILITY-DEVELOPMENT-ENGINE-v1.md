@@ -212,8 +212,8 @@ Reference: NIST AI RMF Core, GOVERN / MAP / MEASURE / MANAGE: https://airc.nist.
 ## 13. Current disposition
 
 **Specification:** v1.1.1 versioned and linked to implementation.  
-**Registry:** logical QQQ-LEARNING component remains DESIGNED.  
-**Implementation:** NOT VERIFIED.  
+**Registry:** QQQ-LEARNING is IMPLEMENTED_LOCAL_TESTED_CI_UNVERIFIED.  
+**Implementation:** deterministic assessor and CLI IMPLEMENTED; local tests PASS.  
 **Pilot:** NOT RUN.  
 **Live telemetry / autonomous learning daemon:** NOT VERIFIED.  
 **Production:** HOLD.
@@ -223,7 +223,7 @@ The improvement loop is:
 `OBSERVE → BASELINE → LEARN → RETRIEVE → APPLY → VERIFY → REFLECT → VERSION → REVIEW → IMPROVE`
 
 
-## 14. Deterministic assessor implementation — v1.1.0
+## 14. Deterministic assessor implementation — engine v1.0.1 / specification v1.1.1
 
 The first bounded implementation of this specification is now in the repository:
 
@@ -261,7 +261,7 @@ Every output sets `approvalStatus=NOT_GRANTED` and `promotionEligible=false`. Th
 - Exact-head GitHub Actions run #995 concluded with both matrix jobs marked failure, but neither job exposed steps or runner logs. This is **CI UNVERIFIED / INCONCLUSIVE**; it does not prove the tests ran or that an assertion failed.
 - Independent scoring reliability review remains pending.
 
-The local pass is scoped to the checked-out 19-test file and local Node version. It is not a substitute for exact-head CI on the repository's Node 24 matrix.
+The local pass is scoped to the implementation source and checked-out 21-test suite on Node.js 22.16.0. The repository CI target is Node.js 24. It is not a substitute for exact-head CI on the repository's Node 24 matrix.
 
 ## 15. Reconciled M0–M6 status
 
@@ -271,7 +271,7 @@ The local pass is scoped to the checked-out 19-test file and local Node version.
 | M1 — Competency model | Versioned six-skill map and observable behaviour definitions | SUBJECT REVIEW PENDING | Independent reviewer disposition |
 | M2 — Baseline & rubric | Ten-item baseline instrument and scoring rubric designed | BASELINE NOT RUN | Voluntary learner attempt; record confidence and item-level rationale |
 | M3 — Curriculum & practice | Source pack and S0–S5 learning sequence documented | SOURCE / RIGHTS REVIEW PENDING | Source/context review and sample lesson check |
-| M4 — Assessment | Schema, deterministic assessor, CLI, fixture and 19 tests implemented | LOCAL 19/19 PASS; GITHUB CI UNVERIFIED | Exact-head Node 24 CI and independent scoring reliability review |
+| M4 — Assessment | Schema, deterministic assessor, CLI, fixture and 21 tests implemented | LOCAL 21/21 PASS; GITHUB CI UNVERIFIED | Exact-head Node 24 CI and independent scoring reliability review |
 | M5 — Pilot evaluation | Pilot design and novel transfer assessment defined | NOT RUN | Real learner's consented, pseudonymous baseline, immediate, delayed and transfer evidence |
 | M6 — Adoption | Adoption and rollback decision criteria defined | BLOCKED PENDING M5 / INDEPENDENT REVIEW | Independent review, accountable owner decision and versioned rollback record |
 
@@ -282,7 +282,8 @@ A document, synthetic fixture or local test cannot satisfy the learner-dependent
 | Version | Change | Evidence / compatibility |
 |---|---|---|
 | 1.0.0 | Initial learning model, KPIs, governance, strategic/conceptual/tactical integration and M0–M6 gates | Design baseline |
-| 1.1.0 | Added deterministic assessor, CLI, strict schema, pseudonymous record validation, KPI calculations, Brier score, M5 evidence completeness and local test suite | Additive implementation; output contract is `qqq.learnability-cycle.v1`; engine version `1.0.1` |
+| 1.1.0 | Added deterministic assessor, CLI, strict schema, pseudonymous record validation, KPI calculations, Brier score, M5 evidence completeness and initial local test suite | Output contract is `qqq.learnability-cycle.v1`; assessor 1.0.0 |
+| 1.1.1 | Bound record mode to subject-reference class (synthetic: for fixtures; anon: for real pilot), added stable URN schema ID and regression coverage | Assessor 1.0.1; 21/21 local tests; hosted CI still inconclusive |
 
 Bump the engine MAJOR version if a KPI formula, status meaning, evidence gate or record semantics change incompatibly. Use MINOR for additive fields/KPIs and PATCH for corrections that preserve the contract. Every output must retain all six artefact versions.
 
