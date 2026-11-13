@@ -215,7 +215,7 @@ For each task, preserve:
 - `INCOMPLETE`: a required engine result is missing or invalid. Block any comparative conclusion.
 - `NOT_COMPARABLE`: task, prompt, model, tools, data, or output contract differ in a way that invalidates a paired comparison. Record the reason and do not calculate a winner.
 
-The comparator sorts object keys recursively but preserves array order and string content. It hashes outputs with SHA-256 and reports digests rather than copying potentially sensitive output text into the comparison summary. It rejects unsupported/non-JSON values and duplicate engine identities. It does not normalize away meaningful semantic differences.
+The comparator sorts object keys recursively but preserves array order and string content. It hashes outputs with SHA-256 and reports digests rather than copying potentially sensitive output text into the comparison summary. It rejects unsupported/non-JSON values, circular values, missing model pins and duplicate engine identities. Before computing an output comparison, it requires both runs to match on task/trace identity, prompt version, contract version, policy version, source-snapshot SHA-256, tool-profile SHA-256 and data classification. A mismatch returns `NOT_COMPARABLE`; it never compares runs produced under different frozen contexts. It does not normalize away meaningful semantic differences.
 
 ### Divergence triage
 
