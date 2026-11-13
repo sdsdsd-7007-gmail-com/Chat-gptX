@@ -30,11 +30,32 @@ This repository contains a small, dependency-free foundation for validating tele
 The Jassim Sultan study project uses official author descriptions and published contents as its initial evidence base. The syntheses are original study notes, not substitutes for the books; full chapter-by-chapter study and reconciliation of the complete book/programme catalogue remain in progress.
 
 ## Mindset, Learnability & Development
-- [QQQ Mindset, Learnability & Development Engine v1.0.0](docs/QQQ-MINDSET-LEARNABILITY-DEVELOPMENT-ENGINE-v1.md)
+- [QQQ Mindset, Learnability & Development Engine v1.1.0](docs/QQQ-MINDSET-LEARNABILITY-DEVELOPMENT-ENGINE-v1.md)
 - [QQQ Learnability Milestone & Acceptance Register v1](docs/QQQ-LEARNABILITY-ACCEPTANCE-REGISTER-v1.csv)
 - [QQQ Master Component Registry v1](docs/QQQ-MASTER-COMPONENT-REGISTRY-v1.csv)
+- [QQQ Learnability Competency Map v1](docs/QQQ-LEARNABILITY-COMPETENCY-MAP-v1.json)
+- [QQQ Learnability Curriculum v1](docs/QQQ-LEARNABILITY-CURRICULUM-v1.md)
+- [QQQ Learnability Source Pack v1](docs/QQQ-LEARNABILITY-SOURCE-PACK-v1.csv)
+- [QQQ Learnability Assessment Rubric v1](docs/QQQ-LEARNABILITY-RUBRIC-v1.md)
+- [QQQ Learnability Baseline & Transfer Assessment v1](docs/QQQ-LEARNABILITY-BASELINE-ASSESSMENT-v1.md)
+- [QQQ Learnability Cycle Schema v1](schemas/qqq-learnability-cycle.v1.schema.json)
+- Deterministic assessor: `src/learnability-assessor.mjs`
+- CLI entry point: `src/assess-learning-cycle.mjs`
+- Local tests: `test/learnability-assessor.test.mjs`
+- [Learnability version history](docs/QQQ-LEARNABILITY-CHANGELOG-v1.md)
 
 This is an evidence-led learning design, not a deployed learning daemon. Mastery, retention and transfer remain NOT RUN until a bounded pilot produces version-pinned assessment evidence and independent review.
+
+
+### Deterministic learnability assessor (v1.1.0)
+
+Run the synthetic demo only:
+```sh
+node src/assess-learning-cycle.mjs < test/fixtures/learnability-demo-cycle.v1.json
+node --test test/learnability-assessor.test.mjs
+```
+
+The fixture returns `DEMO_ONLY`; it is not a learner result and cannot complete M0–M6. Latest local evidence is 19/19 tests passing on Node.js 22.16.0. Repository CI targets Node.js 24, but the latest exact-head GitHub runner jobs exposed no steps/logs, so hosted CI remains UNVERIFIED. A real pilot, independent scoring review, and adoption decision remain pending.
 
 ## Intelligence & recommendation cycle
 The Next-Cycle design separates an evidence-based Intelligence Engine (all analysis phases and report) from a Recommendation Engine (options, priority, risk, acceptance criteria and rollback), followed by a bounded next-cycle decision. The dashboard's local cycle simulator does not fetch live sources, call external APIs or execute recommendations.
