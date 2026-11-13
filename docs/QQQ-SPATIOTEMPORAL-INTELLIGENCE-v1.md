@@ -28,7 +28,7 @@ Implement as modules within a bounded service first. Split into services only wh
 ## 3. Canonical event model
 
 Every event must distinguish:
-- `occurred_at`: claimed event time in RFC 3339 with explicit offset, normalized to UTC for comparison.
+- `occurred_at`: claimed event time in RFC 3339 with explicit offset, normalized to UTC for comparison; it may be `null` only when the source provides no event time, in which case `time_quality` MUST be `unknown`. Null is a valid unknown-time state, not a malformed timestamp. Never invent an occurrence time.
 - `recorded_at`: trusted system time when the record was persisted.
 - `observed_at`: time the source or sensor says it observed the event, if different.
 - `valid_from` / `valid_to`: period during which the assertion is considered valid.
@@ -105,7 +105,7 @@ A global template does not authorize country-specific conclusions. Local data, j
 | Provenance Coverage | Records with source, retrieval time, version and evidence reference / records assessed | Digest is integrity evidence, not proof of truth |
 | Bitemporal Completeness | Records with valid-time and transaction-time fields / records requiring both | Report exceptions |
 | Relationship Integrity | Validated links with resolvable endpoints and provenance / links assessed | Correlation is not causation |
-| Country Context Freshness | Country context elements within review window / elements due | Per-country reporting; no global averaging to hide stale nodes |
+| Country Context Freshness | Fresh elements within the review window / all monitored country-context elements in the same measured population × 100 | Report per country; if no elements are monitored, report N/A (not zero); keep stale and unknown counts visible |
 | Correction Latency | Time from authoritative correction to downstream reconciliation | State measurement window and source |
 | Geospatial Transformation Error | Measured error against independent control/reference points | Include CRS, method, sample size and confidence |
 
@@ -140,5 +140,6 @@ This is a schema for analysis, not a universal predictive law. Model outputs mus
 **Tested** requires exact-head CI and reproducible test artifacts.
 **Staging-verified** requires authorized staging data and operational acceptance.
 **Online-verified** requires a named deployed service, authenticated health endpoint, fresh heartbeat, telemetry, owner and incident/rollback procedure.
+**Production release** additionally requires signed approval from an approver independent of both requester and executor, bound to the exact artifact digest, version and production scope, as defined in `QQQ-ADVANCED-INTELLIGENCE-SUBPROJECTS-v1.md`.
 
 Until those gates are satisfied, the status is **DESIGN ONLY / RUNTIME NOT VERIFIED / PRODUCTION HOLD**.
