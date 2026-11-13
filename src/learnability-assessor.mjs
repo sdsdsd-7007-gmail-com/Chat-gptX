@@ -7,7 +7,7 @@ const ROOT_KEYS = new Set([
 const VERSION_KEYS = [
   'competencyMap', 'sourcePack', 'curriculum', 'rubric', 'assessment', 'engine'
 ];
-const VERSION_PATTERN = /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/;
+const VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const SUBJECT_REF_PATTERN = /^(?:anon|synthetic):[A-Za-z0-9._-]{3,64}$/;
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const finite = (value) => typeof value === 'number' && Number.isFinite(value);
@@ -23,7 +23,7 @@ function addUnknownKeyErrors(value, allowed, path, errors) {
 
 function validUtc(value) {
   if (typeof value !== 'string') return false;
-  const match = value.match(/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.\\d{1,3})?Z$/);
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?Z$/);
   if (!match) return false;
   const date = new Date(value);
   return !Number.isNaN(date.getTime()) &&
