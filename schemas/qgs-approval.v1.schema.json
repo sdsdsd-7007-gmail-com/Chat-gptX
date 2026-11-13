@@ -15,6 +15,18 @@
     "expiresAt": {"type": "string", "format": "date-time"},
     "requiredRole": {"enum": ["GOVERNING_AUTHORITY", "SECURITY_APPROVER", "RELEASE_AUTHORITY"]},
     "requiredApprovals": {"type": "integer", "minimum": 1, "maximum": 2},
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["principalId", "status"],
+        "properties": {
+          "principalId": {"type": "string", "minLength": 1, "maxLength": 128},
+          "status": {"enum": ["DECLARED", "UNDER_REVIEW", "CLEARED", "MITIGATED", "RECUSED"]}
+        }
+      }
+    },
     "approvals": {
       "type": "array",
       "items": {
