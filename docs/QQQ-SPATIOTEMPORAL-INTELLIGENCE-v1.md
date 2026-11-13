@@ -28,12 +28,13 @@ Implement as modules within a bounded service first. Split into services only wh
 ## 3. Canonical event model
 
 Every event must distinguish:
-- `occurred_at`: claimed event time in RFC 3339 with explicit offset, normalized to UTC for comparison; it may be `null` only when the source provides no event time, in which case `time_quality` MUST be `unknown`. Null is a valid unknown-time state, not a malformed timestamp. Never invent an occurrence time.
+- `occurred_at`: claimed occurrence value. When `time_precision=datetime`, store an RFC 3339 datetime with explicit offset and normalize a separate comparison value to UTC while preserving the original string. When `time_precision=date`, store the source's date-only value as `YYYY-MM-DD`; do not append midnight or invent a timezone/offset. It may be `null` only when the source gives no occurrence date/time.
+- `time_precision`: `datetime`, `date` or `unknown`. This describes source precision, not trust. Date-only values are valid records; downstream calculations requiring time-of-day must treat that detail as unknown.
 - `recorded_at`: trusted system time when the record was persisted.
-- `observed_at`: time the source or sensor says it observed the event, if different.
+- `observed_at`: source/sensor observation time, if supplied, with its own precision and source timezone metadata where applicable.
 - `valid_from` / `valid_to`: period during which the assertion is considered valid.
-- `source_timezone`: IANA timezone identifier, not a manually guessed fixed offset.
-- `time_quality`: trusted, source-asserted, estimated, unknown.
+- `source_timezone`: IANA timezone identifier when explicitly supplied; otherwise `null`. If only UTC (`Z`) or a numeric offset is supplied, preserve that offset but do not infer an IANA zone. A record with an explicit offset or date-only precision remains valid for its declared precision; quarantine it only if a downstream operation requires an unavailable local timezone.
+- `time_quality`: trusted, source-asserted, estimated, unknown. Keep this separate from `time_precision`; a source-asserted date can have source-asserted quality and date precision.
 - `position`: coordinates or geometry plus an explicit coordinate reference system (CRS).
 - `spatial_accuracy_m`: stated uncertainty; null when unknown.
 - `administrative_context`: country/region/district identifiers with source and version.
@@ -41,7 +42,7 @@ Every event must distinguish:
 - `evidence`: source reference, publisher/owner, retrieval time, content digest and authentication status.
 - `epistemic_status`: fact, source_claim, estimate, hypothesis, interpretation or unknown.
 
-Never infer a precise location from a country name, or a precise event time from an undated report. Preserve source precision and uncertainty.
+Never infer a precise location from a country name, or a precise event time from an undated report. Preserve source precision and uncertainty. Date-only values remain date-only and are not coerced to an artificial midnight timestamp.
 
 ## 4. Bitemporal integrity
 
@@ -55,8 +56,10 @@ All persisted timestamps use UTC RFC 3339. Preserve the original offset and IANA
 
 ## 5. Spatial integrity
 
-- Store CRS identifiers explicitly; use WGS 84 / EPSG:4326 for geographic longitude/latitude only when that is the actual source CRS.
-- Validate latitude and longitude ranges and coordinate order.
+- Store CRS identifiers explicitly; use WGS 84 / EPSG:4326 only when that is the actual source CRS.
+- Preserve source axis order in `source_axis_order` (`longitude_latitude`, `latitude_longitude` or `not_provided`) and record `axis_order_evidence` (source data specification/metadata reference or independent location-check reference).
+- Normalize validated geographic coordinates to a canonical longitude/latitude representation only after axis order is established. CRS/range checks alone cannot prove axis order.
+- If source axis order is absent or ambiguous and no independent location check resolves it, quarantine the record; do not guess or silently swap coordinates.
 - Never mix degrees, projected metres and local grid coordinates without an explicit transformation.
 - Retain source geometry, transformation method/version and uncertainty.
 - Country/administrative boundaries are versioned reference datasets; boundary changes must not rewrite historical event provenance.
@@ -121,10 +124,13 @@ This is a schema for analysis, not a universal predictive law. Model outputs mus
 
 ## 10. Acceptance tests
 
-- Reject invalid timestamps, missing timezone offsets and impossible calendar values.
-- Preserve original timestamp and offset when normalizing to UTC.
+- Reject malformed datetime values that lack an explicit offset when the contract requires one, and reject impossible calendar values.
+- Accept a source date-only value only as `time_precision=date` with an exact `YYYY-MM-DD` value; do not add a time or offset.
+- Accept `source_timezone=null` when no IANA zone is supplied; keep an explicit UTC/offset datetime valid for offset-based normalization, and quarantine only when a required local-time operation cannot be resolved.
+- Preserve original datetime string/offset when normalizing to UTC; keep date-only values outside datetime normalization.
 - Test DST transitions using named IANA zones.
-- Reject invalid coordinate ranges, swapped axes and missing CRS.
+- Reject invalid coordinate ranges and missing CRS.
+- Accept coordinate order only when source axis-order evidence or an independent location check establishes it; quarantine ambiguous pairs instead of guessing or claiming automatic swapped-axis detection.
 - Test transformations against independent reference points and declared tolerances.
 - Ensure a correction creates a superseding record and preserves prior transaction-time history.
 - Ensure stale or unauthenticated sources cannot be labelled verified.
