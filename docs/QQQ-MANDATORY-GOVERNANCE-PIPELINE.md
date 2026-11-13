@@ -20,9 +20,9 @@ Every gate must return explicit `allowed: true`, a non-empty evidence reference 
 ## Failure handling
 
 - Gate failure: stop before side effects and return `BLOCKED`.
-- Execution failure: attempt rollback and persist an incident audit event.
-- Audit persistence failure after execution: treat as a critical integrity incident and attempt rollback.
-- Rollback failure: return `ROLLBACK_REQUIRED`; do not represent the system as recovered.
+- Execution failure: attempt rollback and persist an incident audit event. If incident-audit persistence also fails, the result still preserves the execution failure and `rollbackResult`; inspect `auditFailure` as a separate integrity incident.
+- Audit persistence failure after an otherwise successful execution: treat as a critical integrity incident and attempt rollback. The result is `AUDIT_FAILURE`; callers must inspect `rollbackResult.success` to determine whether recovery succeeded.
+- Rollback failure: when returned as `ROLLBACK_REQUIRED`, do not represent the system as recovered. An `AUDIT_FAILURE` result can also contain a failed rollback and must be treated as requiring recovery.
 
 ## Integration contract
 
