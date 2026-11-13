@@ -41,3 +41,11 @@ test('calculates approximate distance between geographic points', () => {
 test('rejects malformed distance points', () => {
   assert.throws(() => distanceBetweenGeoPointsMetres({}, { latitude: 0, longitude: 0 }), /valid latitude/);
 });
+
+test('rejects impossible calendar dates and unsupported event states', () => {
+  const badDate = validateSpatioTemporalEvent({ ...event, occurredAt: '2026-02-30T10:00:00Z' });
+  assert.equal(badDate.valid, false);
+  const badStatus = validateSpatioTemporalEvent({ ...event, status: 'approved-without-review' });
+  assert.equal(badStatus.valid, false);
+  assert.match(badStatus.errors.join(' '), /status must be/);
+});
