@@ -637,6 +637,14 @@ BEGIN
 END;
 $qgs$;
 
+-- Install guards only after their final hardened function definitions exist.
+DROP TRIGGER IF EXISTS capa_close_guard ON qgs.capa;
+CREATE TRIGGER capa_close_guard BEFORE UPDATE OF status ON qgs.capa
+  FOR EACH ROW EXECUTE FUNCTION qgs.guard_capa_close();
+DROP TRIGGER IF EXISTS approval_record_guard ON qgs.approval_record;
+CREATE TRIGGER approval_record_guard BEFORE INSERT ON qgs.approval_record
+  FOR EACH ROW EXECUTE FUNCTION qgs.guard_approval_record();
+
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA qgs FROM PUBLIC;
 
 
