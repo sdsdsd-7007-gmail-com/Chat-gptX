@@ -29,6 +29,13 @@ This repository contains a small, dependency-free foundation for validating tele
 
 The Jassim Sultan study project uses official author descriptions and published contents as its initial evidence base. The syntheses are original study notes, not substitutes for the books; full chapter-by-chapter study and reconciliation of the complete book/programme catalogue remain in progress.
 
+## Mindset, Learnability & Development
+- [QQQ Mindset, Learnability & Development Engine v1.0.0](docs/QQQ-MINDSET-LEARNABILITY-DEVELOPMENT-ENGINE-v1.md)
+- [QQQ Learnability Milestone & Acceptance Register v1](docs/QQQ-LEARNABILITY-ACCEPTANCE-REGISTER-v1.csv)
+- [QQQ Master Component Registry v1](docs/QQQ-MASTER-COMPONENT-REGISTRY-v1.csv)
+
+This is an evidence-led learning design, not a deployed learning daemon. Mastery, retention and transfer remain NOT RUN until a bounded pilot produces version-pinned assessment evidence and independent review.
+
 ## Intelligence & recommendation cycle
 The Next-Cycle design separates an evidence-based Intelligence Engine (all analysis phases and report) from a Recommendation Engine (options, priority, risk, acceptance criteria and rollback), followed by a bounded next-cycle decision. The dashboard's local cycle simulator does not fetch live sources, call external APIs or execute recommendations.
 
