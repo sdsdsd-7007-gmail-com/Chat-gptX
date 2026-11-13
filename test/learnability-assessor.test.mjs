@@ -12,6 +12,8 @@ const demoCycle = () => structuredClone(demoFixture);
 test('computes baseline, gain, mastery, delayed change, transfer and feedback KPIs', () => {
   const result = assessLearningCycle(demoCycle());
   assert.equal(result.status, 'DEMO_ONLY');
+  assert.equal(result.engineVersion, '1.0.1');
+  assert.equal(result.versions.engine, '1.0.1');
   assert.equal(result.approvalStatus, 'NOT_GRANTED');
   assert.equal(result.promotionEligible, false);
   assert.equal(result.kpis.baselineSkillScorePct, 60);
