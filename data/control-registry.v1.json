@@ -1,0 +1,368 @@
+{
+  "schema_version": "1.0.0",
+  "registry_id": "QQQ-QGS-BASELINE",
+  "registry_version": "0.1.0",
+  "updated_at": "2026-11-13T17:30:00Z",
+  "controls": [
+    {
+      "control_id": "QGS-001",
+      "title": "System identity and ownership",
+      "domain": "identity",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "high",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "System identity and ownership must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-002",
+      "title": "Data source provenance",
+      "domain": "data",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "high",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Data source provenance must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-003",
+      "title": "Data integrity and completeness",
+      "domain": "data",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "high",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Data integrity and completeness must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-004",
+      "title": "Data freshness",
+      "domain": "data",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "high",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Data freshness must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-005",
+      "title": "Evidence traceability",
+      "domain": "evidence",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "high",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Evidence traceability must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-006",
+      "title": "Independent verification",
+      "domain": "audit",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "high",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Independent verification must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-007",
+      "title": "Least privilege access",
+      "domain": "security",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "high",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Least privilege access must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-008",
+      "title": "Agent permission boundaries",
+      "domain": "security",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "high",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Agent permission boundaries must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-009",
+      "title": "Trusted approval verification",
+      "domain": "approval",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "critical",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Trusted approval verification must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-010",
+      "title": "Idempotency and replay prevention",
+      "domain": "execution",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "high",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Idempotency and replay prevention must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-011",
+      "title": "Tamper-evident audit records",
+      "domain": "audit",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "critical",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Tamper-evident audit records must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-012",
+      "title": "Risk assessment",
+      "domain": "quality",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "high",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Risk assessment must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-013",
+      "title": "Version and change control",
+      "domain": "quality",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "high",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Version and change control must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-014",
+      "title": "Automated test gates",
+      "domain": "quality",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "high",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Automated test gates must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-015",
+      "title": "Rollback and recovery",
+      "domain": "resilience",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "critical",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Rollback and recovery must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-016",
+      "title": "Service continuity",
+      "domain": "resilience",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "high",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Service continuity must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-017",
+      "title": "Privacy and data minimization",
+      "domain": "privacy",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "critical",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Privacy and data minimization must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-018",
+      "title": "Policy and compliance mapping",
+      "domain": "security",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "high",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Policy and compliance mapping must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-019",
+      "title": "Learning and corrective action",
+      "domain": "learning",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "high",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Learning and corrective action must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    },
+    {
+      "control_id": "QGS-020",
+      "title": "Operational acceptance",
+      "domain": "approval",
+      "version": "1.0.0",
+      "owner": "Unassigned Control Owner",
+      "reviewer": "Unassigned Independent Reviewer",
+      "risk_level": "high",
+      "lifecycle_status": "designed",
+      "requirements": [
+        "Operational acceptance must be implemented, evidenced, tested and independently reviewed before approval."
+      ],
+      "dependency_ids": [],
+      "evidence_refs": [],
+      "test_refs": [],
+      "decision": "pending",
+      "deployment_status": "not_deployed"
+    }
+  ]
+}
