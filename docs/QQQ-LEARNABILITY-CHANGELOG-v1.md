@@ -44,7 +44,7 @@
 - Local Node.js 22.16.0 test run: **21 passed / 0 failed**; JSON Schema Draft 2020-12 meta-validation and fixture validation passed; mode/reference mismatch validation passed.
 - Synthetic demo CLI output: `DEMO_ONLY`; not learner evidence.
 - GitHub run #1005 on earlier PR #44 commit `38a5736b37d529e3b8e760ad2c8c77befb0c0fbe` failed before steps were reported; subsequent code and test commits require a fresh exact-head run.
-- GitHub Actions run #1029 on the exact head: both Ubuntu matrix jobs concluded failure before steps were reported. The single bounded retry also returned failure with no steps; job-log retrieval returned BlobNotFound. No test assertions were observable. This is not evidence of a test assertion failure and not a pass.
+- GitHub Actions run #1053 on exact-head commit `7fc2135adfdce1fc97315541cab0f3f06d0d45ab`: both Ubuntu matrix jobs concluded failure before steps were reported; job-log retrieval returned BlobNotFound. This does not expose test assertion results. No test assertions were observable. This is not evidence of a test assertion failure and not a pass.
 - Independent rubric scoring reliability review: PENDING.
 - Real learner baseline, immediate test, delayed test and transfer test: NOT RUN.
 - Adoption and production release: NOT APPROVED / HOLD.
