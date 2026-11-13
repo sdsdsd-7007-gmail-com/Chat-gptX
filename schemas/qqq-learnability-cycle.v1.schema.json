@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://qqq.example/schemas/learnability-cycle.v1.schema.json",
+  "$id": "urn:qqq:schema:learnability-cycle:v1",
   "title": "QQQ Learnability Cycle v1",
   "type": "object",
   "additionalProperties": false,
@@ -311,5 +311,45 @@
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "SYNTHETIC_FIXTURE"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "subjectRef": {
+            "pattern": "^synthetic:"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "REAL_PILOT"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "subjectRef": {
+            "pattern": "^anon:"
+          }
+        }
+      }
+    }
+  ]
 }
