@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { runStudyCycle } from './assd-autopilot.mjs';
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
-const sha256 = (value) => createHash('sha256').update(value).digest('hex');
+const sha256 = (value) => createHash('sha256').update(Buffer.from(value, 'utf8')).digest('hex');
 function assertJsonCompatible(value, seen = new Set()) {
   if (value === null || typeof value === 'boolean') return;
   if (typeof value === 'string') {
@@ -44,6 +44,7 @@ function assertJsonCompatible(value, seen = new Set()) {
       throw new TypeError('symbol or non-enumerable properties are not valid JCS input');
     }
     for (const key of keys) {
+      assertJsonCompatible(key, seen);
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
       if (!descriptor || !('value' in descriptor)) throw new TypeError('accessors are not valid JCS input');
       assertJsonCompatible(descriptor.value, seen);
@@ -134,7 +135,12 @@ export function createAuditRecord({ sequence, previousHash, eventType, actor, su
   if (typeof subjectId !== 'string' || !subjectId.trim()) throw new TypeError('subjectId is required');
   if (typeof outcome !== 'string' || !outcome.trim()) throw new TypeError('outcome is required');
   if (typeof occurredAt !== 'string' || Number.isNaN(Date.parse(occurredAt))) throw new TypeError('occurredAt must be a timestamp');
+  if (!Array.isArray(evidenceRefs) || evidenceRefs.length === 0 ||
+      Array.from(evidenceRefs).some((ref) => typeof ref !== 'string' || !ref.trim())) {
+    throw new TypeError('evidenceRefs must be a non-empty dense array of non-empty strings');
+  }
   const payload = { sequence, previousHash: previousHash || null, eventType, actor, subjectId, outcome, evidenceRefs: [...evidenceRefs], occurredAt };
+  assertJsonCompatible(payload);
   return { ...payload, recordHash: sha256(canonical(payload)) };
 }
 
