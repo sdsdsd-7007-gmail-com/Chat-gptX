@@ -7,7 +7,7 @@
 
 ## 1. Executive decision
 
-The supplied announcement is treated as a set of claims, not as telemetry or proof of deployment. The available repository evidence supports a documentation and contract-development workflow. It does not establish a live production mesh, autonomous background daemons, real-time KPI feeds, PQC deployment, or the stated throughput and latency.
+This audit assesses three user-submitted operational announcements dated 2026-11-13: (1) “M8 Final Operational Authorization”, (2) “M8 Final Certification”, and (3) “Hyper-Autonomy & Live Infrastructure Report”. Each is treated as a set of claims, not as telemetry or proof of deployment. The repository snapshot inspected for the third assessment was commit `ffed9c64afcb16e2ec7089875860a4c3385ee95b`; relevant paths were `.github/workflows/qz-validation.yml`, `docs/SIN-v1.3.005-IMPLEMENTATION-SPEC.md`, `docs/SIN-HYPERAUTONOMY-CLAIM-AUDIT-v1.0.md`, and `docs/templates/`. The available repository evidence supports a documentation and contract-development workflow. It does not establish a live production mesh, autonomous background daemons, real-time KPI feeds, PQC deployment, or the stated throughput and latency.
 
 **Decision: KEEP PRODUCTION HOLD.** No production activation, external integration, privileged action, or automatic remediation is authorized by this audit.
 
@@ -113,7 +113,7 @@ These are documentation/template changes. They do not create a live identity pro
 | Standards baseline research | VERIFIED against official ISO and NIST pages |
 | Claim classification and control design | COMPLETED as this non-authorizing audit document |
 | SIN specification/template corrections | COMMITTED; read-back verified |
-| Exact-head CI after corrections | WORKFLOW SUCCESS on current PR head `ffed9c64afcb16e2ec7089875860a4c3385ee95b`: run #43423920193 (run #836); two telemetry-contract matrix jobs (Ubuntu 24.04 and 26.04) passed. Scope is limited to the workflow's `node --test` suite; this is not M1-M8, production, security, PQC, disaster-recovery or ISO certification evidence |
+| Tested-commit CI after corrections | WORKFLOW SUCCESS on tested commit `ffed9c64afcb16e2ec7089875860a4c3385ee95b`: run #43423920193 (run #836); two telemetry-contract matrix jobs (Ubuntu 24.04 and 26.04) passed. This result does not cover later commits. Scope is limited to the workflow's `node --test` suite; this is not M1-M8, production, security, PQC, disaster-recovery or ISO certification evidence |
 | Fresh automated review and disposition | PENDING |
 | Independent human review | PENDING |
 | Live service/daemon inventory | NOT PROVIDED |
@@ -132,7 +132,7 @@ These are documentation/template changes. They do not create a live identity pro
 
 ## 10. Final disposition
 
-**DOCUMENTATION AUDIT: COMPLETE. EXACT-HEAD CI: WORKFLOW SUCCESS for current head `ffed9c64afcb16e2ec7089875860a4c3385ee95b` (run #43423920193 / #836; two telemetry-contract jobs passed; limited scope). CODE REVIEW: one current CodeRabbit thread remains open. INDEPENDENT HUMAN REVIEW: PENDING. LIVE OPERATIONS: NOT VERIFIED. PRODUCTION: HOLD.**
+**DOCUMENTATION AUDIT: COMPLETE. LATEST CONFIRMED CI: WORKFLOW SUCCESS on tested commit `ffed9c64afcb16e2ec7089875860a4c3385ee95b` (run #43423920193 / #836; two telemetry-contract jobs passed; limited scope). This does not validate subsequent commits. CODE REVIEW: current CodeRabbit findings remain open. INDEPENDENT HUMAN REVIEW: PENDING. LIVE OPERATIONS: NOT VERIFIED. PRODUCTION: HOLD.**
 
 The only defensible status is the one supported by inspectable, version-bound evidence. “Designed,” “committed,” “tested,” “reviewed,” “approved,” “deployed,” and “operationally accepted” remain distinct states.
 
@@ -162,7 +162,7 @@ The previously proposed score R = E × T × S × A is a governance heuristic, no
 
 For release decisions, use explicit conjunctive gates:
 
-`M8_ELIGIBLE = M1_PASS AND M2_PASS AND M3_PASS AND M4_PASS AND M5_PASS AND M6_PASS AND M7_PASS AND INDEPENDENT_REVIEW_PASS AND AUTHORIZED_SIGNOFF_PRESENT`
+`M8_ELIGIBLE = M1_PASS AND M2_PASS AND M3_PASS AND M4_PASS AND M5_PASS AND M6_PASS AND M7_PASS AND E_PASS AND T_PASS AND S_PASS AND INDEPENDENT_REVIEW_PASS AND AUTHORIZED_SIGNOFF_PRESENT`
 
 If any item is unknown, missing, expired, disputed or failed, the result is `NOT_ELIGIBLE / HOLD`, not a partial authorization. A numeric statement `A > 0` is insufficient: authorization is a discrete, scoped, time-bounded decision, not a fractional score.
 
@@ -188,8 +188,8 @@ A second announcement titled **“M8 Final Certification”** was supplied in th
 
 ### Repository facts checked for this reassessment
 
-- PR #42 is OPEN and UNMERGED; at the time of this reassessment its current head is `ffed9c64afcb16e2ec7089875860a4c3385ee95b`.
-- Exact-head GitHub Actions run **#43423920193** (run number **836**) completed with conclusion **success** on current head `ffed9c64afcb16e2ec7089875860a4c3385ee95b`. It ran workflow `.github/workflows/qz-validation.yml`, which executes `node --test` in a two-OS matrix: Ubuntu 24.04 and Ubuntu 26.04. Both jobs passed.
+- PR #42 was OPEN and UNMERGED at the time of this snapshot assessment; inspected commit: `ffed9c64afcb16e2ec7089875860a4c3385ee95b`.
+- GitHub Actions run **#43423920193** (run number **836**) completed with conclusion **success** on tested commit `ffed9c64afcb16e2ec7089875860a4c3385ee95b`. It ran workflow `.github/workflows/qz-validation.yml`, which executes `node --test` in a two-OS matrix: Ubuntu 24.04 and Ubuntu 26.04. Both jobs passed. This run does not validate commits created afterward.
 - This is valid exact-head CI evidence for the repository's telemetry-contract test suite only. It does not demonstrate that M1-M7 passed, nor that production services, daemons, PQC-ZTNA, SHCB-03, staging, recovery, ISO conformity or live operational monitoring exist.
 - Three earlier CodeRabbit review threads are resolved. The latest CodeRabbit thread on this audit file remains OPEN and is not outdated; the requested traceability correction was committed, but the thread has not yet been closed or independently re-reviewed.
 - The PR review records returned by GitHub show CodeRabbit COMMENTED reviews; no independent human APPROVED review is recorded in the retrieved PR review list.
@@ -210,7 +210,7 @@ A second announcement titled **“M8 Final Certification”** was supplied in th
 
 ### Important distinctions
 
-1. **Exact-head CI is now verified as passed, but only within its actual test scope.** It must not be generalized into full system acceptance.
+1. **CI is verified as passed on the identified tested commit, but only within its actual test scope.** It must not be generalized into full system acceptance.
 2. A CodeRabbit comment or automated review is not an independent human approval. A resolved comment is not the same as an approved PR or signed production decision.
 3. The PR being open and unmerged is a repository workflow state; it does not itself authorize or prohibit a separately governed deployment. No separate production authorization record was provided here.
 4. ISO 9001:2026 and ISO 19011:2026 references do not prove that this system, project or organization is certified. ISO 19011 is audit guidance, not a certification standard. Any certification claim needs the actual certificate, certification body, scope, sites, validity and applicable accreditation evidence.
@@ -219,7 +219,9 @@ A second announcement titled **“M8 Final Certification”** was supplied in th
 
 ### Release gate and final state
 
-`M8_ELIGIBLE = M1_PASS AND M2_PASS AND M3_PASS AND M4_PASS AND M5_PASS AND M6_PASS AND M7_PASS AND INDEPENDENT_REVIEW_PASS AND AUTHORIZED_SIGNOFF_PRESENT`
+`M8_ELIGIBLE = M1_PASS AND M2_PASS AND M3_PASS AND M4_PASS AND M5_PASS AND M6_PASS AND M7_PASS AND E_PASS AND T_PASS AND S_PASS AND INDEPENDENT_REVIEW_PASS AND AUTHORIZED_SIGNOFF_PRESENT`
+
+Definitions: `E_PASS` requires complete, source-bound and integrity-verified evidence with independent sampling; `T_PASS` requires verified human/service identities, scoped authorization, key custody/lifecycle and access evidence; `S_PASS` requires security test results, threat/risk treatment, protected audit records and recovery evidence. `A_PASS` is represented by `AUTHORIZED_SIGNOFF_PRESENT` and requires the signed, scoped, time-bounded decision of the accountable authority. These controls must each be supported by their own evidence records.
 
 Unknown, missing, stale, disputed or failed evidence means `NOT_ELIGIBLE / HOLD`.
 
@@ -280,7 +282,7 @@ These are recommendations, not claims that controls have already been installed.
 ### Updated final state
 
 - Documentation/template work: committed on PR #42.
-- Exact-head CI: **PASS** on `ffed9c64afcb16e2ec7089875860a4c3385ee95b`, run #43423920193 / #836, two telemetry-contract jobs.
+- Tested-commit CI: **PASS** on `ffed9c64afcb16e2ec7089875860a4c3385ee95b`, run #43423920193 / #836, two telemetry-contract jobs; later commits require their own exact-SHA result.
 - Workflow security: useful least-privilege and pinned-action controls observed in the single inspected workflow; repository-wide posture not assessed.
 - Latest CodeRabbit thread: OPEN.
 - Independent human review: NOT RECORDED.
@@ -302,3 +304,14 @@ The following primary-source guidance informs the recommendations in section 13.
 - NIST PQC migration guidance recommends cryptographic discovery/inventory, including algorithms, protocols, keys/certificates, dependent systems, implementation/library versions and module-validation status. FIPS 203/204/205 define algorithms; they do not certify a particular deployment: https://pages.nist.gov/nccoe-migration-post-quantum-cryptography/ and https://csrc.nist.gov/news/2024/postquantum-cryptography-fips-approved
 
 **Research interpretation:** standards references should be converted into a control-to-evidence matrix with owner, scope, implementation state, test evidence, exception expiry and independent disposition. A citation alone never closes a control.
+
+
+## 15. Review-finding corrections (2026-11-13)
+
+This revision addresses three CodeRabbit findings on the audit document:
+
+1. The opening assessment now names all three announcements, their date, the inspected commit and the repository paths used.
+2. CI results are explicitly labelled by the commit they tested. Run #43423920193 validates commit `ffed9c64afcb16e2ec7089875860a4c3385ee95b` only; it is not described as validating later commits or the commit containing this correction.
+3. Both M8 eligibility expressions now require `E_PASS`, `T_PASS` and `S_PASS`, and those gates are defined in terms of evidence. The existing `AUTHORIZED_SIGNOFF_PRESENT` term represents the A/authorization gate.
+
+These edits address the substance of the findings. They do not close CodeRabbit threads automatically; refreshed review is still required.
