@@ -92,7 +92,7 @@ Use `runStudyCycle(study, config)` to validate study metadata, evaluate MCU/CERE
 The autopilot does not rewrite its own source code or bypass safety/compliance gates. It proposes bounded configuration changes; it does not auto-approve or deploy them.
 
 ## Validate one JSON event
-Run: node src/validate-event.mjs < event.json>
+Run: `node src/validate-event.mjs < event.json`
 main
 
 ## Evidence and production gate
