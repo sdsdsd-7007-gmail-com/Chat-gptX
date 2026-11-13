@@ -117,3 +117,13 @@ Financial impact must be classified as forecast, estimated, attributed or realiz
 - CI gate: .github/workflows/qqq-spatiotemporal-v0.1.yml
 
 This is a local-first prototype. No external provider, Supabase project, live map, background worker or production database is connected. Production remains HOLD.
+
+
+## QQQ Strategic Intelligence Engine v0.1.0
+- [Strategic Engine design, decision gates and risk model](docs/QQQ-STRATEGIC-ENGINE-v0.1.0.md)
+- Decision scoring: src/qqq-strategic-engine.mjs
+- Strategy KPIs: src/qqq-strategy-kpis.mjs
+- Decision input contract: schemas/qqq-strategic-decision.v0.1.schema.json
+- Strategy tests: test/qqq-strategic-engine.test.mjs and test/qqq-strategy-kpis.test.mjs
+
+The strategic engine is recommendation-only. It never authorizes execution. Human approval, verified evidence, security controls and independent review remain required.
