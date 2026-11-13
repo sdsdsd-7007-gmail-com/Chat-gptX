@@ -113,7 +113,7 @@ These are documentation/template changes. They do not create a live identity pro
 | Standards baseline research | VERIFIED against official ISO and NIST pages |
 | Claim classification and control design | COMPLETED as this non-authorizing audit document |
 | SIN specification/template corrections | COMMITTED; read-back verified |
-| Exact-head CI after corrections | WORKFLOW SUCCESS on exact PR head `146afcaff886941b3a4a2e8f4f4a2250a5641c4e`: run #43423706614; two telemetry-contract matrix jobs (Ubuntu 24.04 and 26.04) passed. Scope is limited to the workflow's `node --test` suite; this is not M1-M8, production, security, PQC, disaster-recovery or ISO certification evidence |
+| Exact-head CI after corrections | WORKFLOW SUCCESS on current PR head `ffed9c64afcb16e2ec7089875860a4c3385ee95b`: run #43423920193 (run #836); two telemetry-contract matrix jobs (Ubuntu 24.04 and 26.04) passed. Scope is limited to the workflow's `node --test` suite; this is not M1-M8, production, security, PQC, disaster-recovery or ISO certification evidence |
 | Fresh automated review and disposition | PENDING |
 | Independent human review | PENDING |
 | Live service/daemon inventory | NOT PROVIDED |
@@ -132,7 +132,7 @@ These are documentation/template changes. They do not create a live identity pro
 
 ## 10. Final disposition
 
-**DOCUMENTATION AUDIT: COMPLETE. EXACT-HEAD CI: WORKFLOW SUCCESS for `146afcaff886941b3a4a2e8f4f4a2250a5641c4e` (run #43423706614; two telemetry-contract jobs passed; limited scope). CODE REVIEW: one current CodeRabbit thread remains open. INDEPENDENT HUMAN REVIEW: PENDING. LIVE OPERATIONS: NOT VERIFIED. PRODUCTION: HOLD.**
+**DOCUMENTATION AUDIT: COMPLETE. EXACT-HEAD CI: WORKFLOW SUCCESS for current head `ffed9c64afcb16e2ec7089875860a4c3385ee95b` (run #43423920193 / #836; two telemetry-contract jobs passed; limited scope). CODE REVIEW: one current CodeRabbit thread remains open. INDEPENDENT HUMAN REVIEW: PENDING. LIVE OPERATIONS: NOT VERIFIED. PRODUCTION: HOLD.**
 
 The only defensible status is the one supported by inspectable, version-bound evidence. “Designed,” “committed,” “tested,” “reviewed,” “approved,” “deployed,” and “operationally accepted” remain distinct states.
 
@@ -188,8 +188,8 @@ A second announcement titled **“M8 Final Certification”** was supplied in th
 
 ### Repository facts checked for this reassessment
 
-- PR #42 is OPEN and UNMERGED; current head is `146afcaff886941b3a4a2e8f4f4a2250a5641c4e`.
-- Exact-head GitHub Actions run **#43423706614** completed with conclusion **success** on that exact SHA. It ran workflow `.github/workflows/qz-validation.yml`, which executes `node --test` in a two-OS matrix: Ubuntu 24.04 and Ubuntu 26.04. Both jobs passed.
+- PR #42 is OPEN and UNMERGED; at the time of this reassessment its current head is `ffed9c64afcb16e2ec7089875860a4c3385ee95b`.
+- Exact-head GitHub Actions run **#43423920193** (run number **836**) completed with conclusion **success** on current head `ffed9c64afcb16e2ec7089875860a4c3385ee95b`. It ran workflow `.github/workflows/qz-validation.yml`, which executes `node --test` in a two-OS matrix: Ubuntu 24.04 and Ubuntu 26.04. Both jobs passed.
 - This is valid exact-head CI evidence for the repository's telemetry-contract test suite only. It does not demonstrate that M1-M7 passed, nor that production services, daemons, PQC-ZTNA, SHCB-03, staging, recovery, ISO conformity or live operational monitoring exist.
 - Three earlier CodeRabbit review threads are resolved. The latest CodeRabbit thread on this audit file remains OPEN and is not outdated; the requested traceability correction was committed, but the thread has not yet been closed or independently re-reviewed.
 - The PR review records returned by GitHub show CodeRabbit COMMENTED reviews; no independent human APPROVED review is recorded in the retrieved PR review list.
@@ -225,7 +225,7 @@ Unknown, missing, stale, disputed or failed evidence means `NOT_ELIGIBLE / HOLD`
 
 **Final state as of this reassessment:**
 - Documentation and templates: committed on PR #42.
-- Exact-head CI: PASS for the limited telemetry-contract workflow on SHA `146afcaff886941b3a4a2e8f4f4a2250a5641c4e`.
+- Exact-head CI: PASS for the limited telemetry-contract workflow on current SHA `ffed9c64afcb16e2ec7089875860a4c3385ee95b` (run #43423920193 / #836).
 - Latest CodeRabbit thread: OPEN.
 - Independent human approval: NOT RECORDED / PENDING.
 - M1-M7 evidence bundle: NOT PROVIDED.
@@ -234,3 +234,58 @@ Unknown, missing, stale, disputed or failed evidence means `NOT_ELIGIBLE / HOLD`
 - Production activation: **HOLD — no activation or autonomous execution is authorized by this announcement or this audit.**
 
 This addendum supersedes the earlier “Exact-head CI: PENDING” wording in sections 8 and 10 only with respect to the exact-head workflow result. It does not change the independent-review, M1-M7 evidence, live-operation or production-hold dispositions.
+
+
+## 13. Review of the third operational/autonomy announcement (2026-11-13)
+
+**Disposition: LIVE OPERATION CLAIMS NOT VERIFIED; AUTONOMOUS PRODUCTION ACTIVATION NOT AUTHORIZED; PRODUCTION HOLD.**
+
+The third supplied statement, titled **“Hyper-Autonomy & Live Infrastructure Report”**, asserts that autonomous background daemons have resumed full-capacity operation, the Strategic / Conceptual / Tactical layers are fully synchronized, MCU/CERE/ARRE are live, and ISO/PQC controls continuously protect tamper-resistant evidence records. It also implies live telemetry, continuous monitoring and automatic response to field changes. No runtime telemetry, deployment attestations, daemon scheduler records, operational dashboard exports, service inventory, access-control evidence, key/configuration evidence, or accountable operator acceptance was attached.
+
+### Exact repository and CI check
+
+- PR #42 is OPEN and UNMERGED. Current head checked: `ffed9c64afcb16e2ec7089875860a4c3385ee95b`.
+- Exact-head workflow run **#43423920193** (run number **836**) is SUCCESS on that exact SHA, event `pull_request`, workflow `.github/workflows/qz-validation.yml`.
+- Both matrix jobs passed: `telemetry-contract-tests (ubuntu-24.04)` and `telemetry-contract-tests (ubuntu-26.04)`. The run used Node.js 24 LTS and the `Run validation tests` step invoked `node --test`.
+- The workflow definition was inspected. Positive supply-chain controls present: minimal explicit `permissions: contents: read`; third-party actions pinned to full commit SHAs; checkout uses `persist-credentials: false`; package-manager cache disabled; job timeout is five minutes; no deployment, cloud login, OIDC permission, secret injection or production environment is configured in this workflow.
+- These are useful CI hardening properties for this test-only workflow. They do not prove all repository workflows are equally hardened; a repository-wide workflow inventory and review is still required.
+- The workflow's scope is telemetry-contract tests. It does not deploy or inspect production services and cannot verify live daemons, infrastructure synchronization, cryptographic configuration, ISO conformity, operational monitoring or autonomous response.
+- The PR remains open/unmerged. Three earlier review threads are resolved; the latest CodeRabbit thread remains open. Retrieved review records contain automated COMMENTED reviews, not an independent human APPROVED review.
+
+### Claim disposition
+
+| Operational claim | Disposition | Evidence required |
+|---|---|---|
+| Daemons resumed and run continuously | NOT VERIFIED; DO NOT TREAT AS ACTIVE | Deployed workload/scheduler inventory, exact image digest, runtime heartbeat, execution logs, operator, least-privilege policy, kill switch and rollback test |
+| Real-time infrastructure monitoring | NOT VERIFIED | Named telemetry source, timestamps, coverage, alert rules, sample dashboard export, incident history and monitoring owner |
+| Full synchronization of Strategic / Conceptual / Tactical layers | NOT VERIFIED | Versioned interface contracts, consistency invariants, event lineage, drift metrics, reconciliation tests and observed integration runs |
+| MCU / CERE / ARRE live and stable | NOT VERIFIED | Service inventory, deployed versions, environment, service identity, health endpoints, SLOs, error budgets and independent operational acceptance |
+| Tamper-resistant evidence records | NOT VERIFIED | Storage architecture, retention/immutability policy, cryptographic integrity verification, access audit and restore test |
+| PQC-ZTNA using FIPS 203/204/205 | NOT VERIFIED | Cryptographic inventory, endpoint negotiation evidence, deployed algorithms and library versions, module validation scope where claimed, key lifecycle, interoperability and downgrade tests |
+| Autonomous immediate response to field changes | NOT AUTHORIZED | Explicitly scoped action catalogue, hazard analysis, policy engine tests, human approval boundaries, rate limits, kill switch, audit trail and controlled staging acceptance |
+
+### Workflow hardening assessment and next improvements
+
+The inspected `.github/workflows/qz-validation.yml` is reasonably constrained for its current purpose. Recommended next improvements before using CI as a stronger release gate:
+
+1. Add a repository-wide workflow inventory and check every workflow for token permissions, secret exposure, untrusted pull-request code, action pinning, third-party reusable workflows and privileged triggers.
+2. Add a protected release environment with required reviewers and branch/tag restrictions before any deployment workflow is introduced. Keep test-only pull-request workflows separate from release workflows.
+3. If a future deployment needs cloud identity, use narrowly scoped OIDC trust conditions and short-lived credentials; do not store long-lived cloud credentials in repository secrets.
+4. For distributable build artifacts, generate provenance/attestations and verify them against the exact source commit, workflow identity and artifact digest. This repository workflow currently produces no release artifact, so do not invent an attestation claim.
+5. Add SBOM and dependency/license/vulnerability review to the release pipeline where applicable, with documented exception ownership and expiry.
+6. Require staged deployment, health verification, recovery/rollback rehearsal and accountable operational acceptance before production promotion.
+
+These are recommendations, not claims that controls have already been installed.
+
+### Updated final state
+
+- Documentation/template work: committed on PR #42.
+- Exact-head CI: **PASS** on `ffed9c64afcb16e2ec7089875860a4c3385ee95b`, run #43423920193 / #836, two telemetry-contract jobs.
+- Workflow security: useful least-privilege and pinned-action controls observed in the single inspected workflow; repository-wide posture not assessed.
+- Latest CodeRabbit thread: OPEN.
+- Independent human review: NOT RECORDED.
+- Live daemons, monitoring, synchronization, PQC-ZTNA and tamper-resistant runtime evidence: NOT PROVIDED / NOT VERIFIED.
+- Production authorization: NOT ESTABLISHED.
+- Autonomous background activation: **NOT AUTHORIZED**.
+
+The statement “resumed activation” does not itself execute or authorize anything. No workflow, daemon, infrastructure, credential, permission, external integration or production setting was changed by this review.
