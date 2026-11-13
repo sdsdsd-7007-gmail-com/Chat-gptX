@@ -111,6 +111,30 @@ test('rejects requester self-approval', async () => {
   assert.equal(deps.calls.length, 0);
 });
 
+test('rejects revoked signing keys', async () => {
+  const deps = adapters({ keyRegistry: { getKey: async () => ({ publicKey, algorithm: 'Ed25519', revoked: true }) } });
+  await assert.rejects(applyVerifiedApproval(envelope(), deps, options), /unknown, revoked, or unsupported/);
+  assert.equal(deps.calls.length, 0);
+});
+
+test('rejects approvals issued in the future', async () => {
+  const p = payload({ issuedAt: '2026-11-13T12:10:00Z', expiresAt: '2026-11-13T12:14:00Z' });
+  const deps = adapters();
+  await assert.rejects(applyVerifiedApproval(envelope(p), deps, options), /future/);
+  assert.equal(deps.calls.length, 0);
+});
+
+test('concurrent duplicate submissions result in only one execution with an atomic store', async () => {
+  const deps = adapters();
+  const results = await Promise.allSettled([
+    applyVerifiedApproval(envelope(), deps, options),
+    applyVerifiedApproval(envelope(), deps, options)
+  ]);
+  assert.equal(results.filter((item) => item.status === 'fulfilled').length, 1);
+  assert.equal(results.filter((item) => item.status === 'rejected').length, 1);
+  assert.equal(deps.calls.length, 1);
+});
+
 test('rejects replayed approval IDs', async () => {
   const deps = adapters();
   await applyVerifiedApproval(envelope(), deps, options);
