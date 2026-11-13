@@ -238,11 +238,11 @@ Use immutable release artifacts and signed provenance where supported. Never put
 | 0 — Baseline | Inventory existing code, docs, branches, workflows and unresolved findings | Exact commit, file inventory, ownership and gap register |
 | 1 — Contracts | Schemas for task, evidence, recommendation, approval and audit event | Contract tests, negative tests, version policy |
 | 2 — Core engines | Factor, relation, research, learning, scenario and recommendation modules | Unit tests and reproducible evaluation fixtures |
-| 3 — Trust boundary | Authenticated approval service, signed approval envelope, replay protection and policy enforcement | Forgery, expiry, role, scope and replay tests pass |
+| 3 — Trust boundary | Authenticated approval service, signed approval envelope bound to the immutable digest of the exact artifact/version being approved, replay protection and policy enforcement | Forgery, expiry, role, scope, replay and artifact-digest-mismatch tests pass |
 | 4 — Durable orchestration | Queue, scheduler, idempotency, retries, cancellation and dead-letter handling | Interrupted-run, duplicate, retry-storm and recovery tests |
 | 5 — Observability | OpenTelemetry traces, structured logs, SLO dashboards and alerts | Trace completeness, freshness and alert drills |
 | 6 — Staging pilot | One low-risk workflow, one country context pack, no production writes | Staging acceptance, rollback and independent review |
-| 7 — Controlled release | Explicitly approved production scope | Signed approval, current-head CI, owner acceptance and verified rollback |
+| 7 — Controlled release | Explicitly approved production scope | Signed production approval from an approver independent of both requester and executor, bound to exact artifact digest, version and production scope; current-head CI; owner acceptance; verified rollback |
 
 **Production remains HOLD** until the existing repository's outstanding trust-boundary, staging, recovery and operational-approval requirements are closed with evidence.
 
