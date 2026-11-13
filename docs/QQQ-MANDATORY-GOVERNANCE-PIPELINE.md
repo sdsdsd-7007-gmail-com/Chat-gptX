@@ -40,3 +40,12 @@ Production agent routers must expose only this governed entrypoint for state-cha
 ## Honest limitations
 
 This branch code is an orchestration reference. It does not by itself install provider adapters, secret stores, signed approval, WORM audit storage, staging infrastructure, production rollback automation or enforce every existing agent path. Those integrations require separate implementation and evidence. Production remains HOLD until verified.
+
+
+## Automated workflow integration
+
+The dedicated `.github/workflows/qqq-mandatory-governance.yml` workflow runs on pull-request updates, pushes to the main/feature branches, and manual dispatch. It executes the governance orchestrator and audit-gate contract tests, the full Node test suite, JSON Schema validation and a patch-integrity check. A final `governance-result` job uses an always-run, fail-closed dependency check so failed or skipped contract checks cannot produce a successful workflow result.
+
+The workflow creates a distinct status check named `governance-result`. Repository administrators must explicitly add that exact check (and the existing validation check) to protected-branch required status checks, require independent approval and resolved conversations, and verify the rules through repository settings. This workflow does not change branch protection by itself.
+
+**Scope boundary:** CI validates the code contracts and test suite. It does not automatically call production approval/evidence adapters for every business task, intercept every provider write path, or authorize deployment. Runtime enforcement still requires all state-changing integrations to expose only the governed entrypoint, deny direct write privileges, and provide authenticated adapters. No auto-merge or production deployment is enabled by this workflow.
