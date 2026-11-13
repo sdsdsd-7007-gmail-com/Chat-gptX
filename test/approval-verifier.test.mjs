@@ -148,6 +148,40 @@ test('fails closed when write-ahead audit is unavailable', async () => {
   assert.equal(deps.calls.length, 0);
 });
 
+test('rejects unexpected outer envelope fields', async () => {
+  const signed = envelope();
+  signed.untrustedFlag = true;
+  const deps = adapters();
+  await assert.rejects(applyVerifiedApproval(signed, deps, options), /signed approval envelope is required/);
+  assert.equal(deps.calls.length, 0);
+});
+
+test('records execution failure and never reports success when writer rejects', async () => {
+  let called = false;
+  const deps = adapters({ applyUpdate: async () => { called = true; throw new Error('writer unavailable'); } });
+  await assert.rejects(applyVerifiedApproval(envelope(), deps, options), /writer unavailable/);
+  assert.equal(called, true);
+  assert.equal(deps.events.at(-1).event, 'approval.execution_failed');
+});
+
+test('does not emit a false failure event if success-audit append fails after a successful write', async () => {
+  const events = [];
+  let count = 0;
+  let writerCalled = false;
+  const deps = adapters({
+    applyUpdate: async () => { writerCalled = true; return { version: 8 }; },
+    audit: { append: async (event) => {
+      count += 1;
+      if (count === 2) throw new Error('success audit unavailable');
+      events.push(event);
+    } }
+  });
+  await assert.rejects(applyVerifiedApproval(envelope(), deps, options), /success audit unavailable/);
+  assert.equal(writerCalled, true);
+  assert.equal(events[0].event, 'approval.execution_authorized');
+  assert.equal(events.some((event) => event.event === 'approval.execution_failed'), false);
+});
+
 test('rejects unsupported payload fields and envelope versions', async () => {
   const deps = adapters();
   await assert.rejects(applyVerifiedApproval(envelope(payload({ injected: true })), deps, options), /unsupported fields/);
