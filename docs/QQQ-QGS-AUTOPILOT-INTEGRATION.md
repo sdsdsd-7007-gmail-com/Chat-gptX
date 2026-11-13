@@ -38,3 +38,10 @@ The included helper creates and verifies a SHA-256 hash chain and checks persist
 
 ## Release rule
 Any missing, failed or unknown gate yields `BLOCKED_BY_GOVERNANCE` and no proposal. Production remains HOLD until all required adapters and gates are independently evidenced.
+
+
+## Mandatory pipeline enforcement (v0.2.0-draft)
+
+The additional `src/qqq-governed-pipeline.mjs` module defines the required ordered gates: self-review, independent verification, strict approval, execution authorization, audit readiness, rollback readiness and continuous-improvement evaluation. Every adapter must return explicit PASS, actor identity and evidence references. Missing/failed/ambiguous gates block before execution. The independent verifier and approver must be different actors. Execution failure triggers rollback; audit persistence failure after execution is treated as a critical incident and also triggers rollback. See `docs/QQQ-MANDATORY-GOVERNANCE-PIPELINE.md` and `test/qqq-governed-pipeline.test.mjs`.
+
+This is a reference orchestration entrypoint, not yet proof of universal enforcement. Production routers must route every state-changing action through it and deny direct write-capable access to model agents. CI, protected-branch rules, signed approval, secret-manager adapters, WORM audit, staging and production rollback still require verified integration. Production remains HOLD.
