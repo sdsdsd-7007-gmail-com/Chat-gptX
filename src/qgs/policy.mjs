@@ -129,7 +129,13 @@ export function evaluateCapaClosure(input) {
   else {
     for (const kind of required) {
       const matching = verifications.filter((item) => item?.kind === kind);
-      const latest = matching.sort((a, b) => Date.parse(b.verifiedAt) - Date.parse(a.verifiedAt))[0];
+      if (matching.some((item) => !Number.isFinite(Date.parse(item?.verifiedAt)))) {
+        reasons.push(`${kind} has a verification with an invalid verifiedAt`);
+        continue;
+      }
+      const newest = Math.max(...matching.map((item) => Date.parse(item.verifiedAt)));
+      const newestSet = matching.filter((item) => Date.parse(item.verifiedAt) === newest);
+      const latest = newestSet.find((item) => item.result !== 'PASS') ?? newestSet[0];
       if (!latest || latest.result !== 'PASS' || !hasText(latest.evidenceRef)) {
         reasons.push(`missing passing, evidence-backed verification: ${kind}`);
       }
@@ -176,6 +182,9 @@ export function validateEvidenceRecord(record) {
   if (record.collectedAt !== undefined && (!hasText(record.collectedAt) || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(record.collectedAt) || !Number.isFinite(Date.parse(record.collectedAt)))) {
     reasons.push('collectedAt must be a UTC ISO timestamp ending in Z');
   }
+  const allowedClassifications = ['PUBLIC', 'INTERNAL', 'CONFIDENTIAL', 'RESTRICTED'];
+  if (record.classification !== undefined && !allowedClassifications.includes(record.classification)) reasons.push('classification is not an allowed value');
+  if (record.personalData !== undefined && typeof record.personalData !== 'boolean') reasons.push('personalData must be a boolean');
   if (record.personalData === true && !hasText(record.lawfulBasis)) reasons.push('personal-data evidence requires a recorded lawfulBasis');
   if (record.reviewerId && record.collectorId && record.reviewerId === record.collectorId) reasons.push('evidence collector cannot be its sole reviewer');
   return reasons.length ? { allowed: false, reasons } : pass();
