@@ -135,3 +135,46 @@ These are documentation/template changes. They do not create a live identity pro
 **DOCUMENTATION AUDIT: COMPLETE. EXACT-HEAD CI: PENDING. INDEPENDENT REVIEW: PENDING. LIVE OPERATIONS: NOT VERIFIED. PRODUCTION: HOLD.**
 
 The only defensible status is the one supported by inspectable, version-bound evidence. “Designed,” “committed,” “tested,” “reviewed,” “approved,” “deployed,” and “operationally accepted” remain distinct states.
+
+## 11. M8 final operational authorization claim review (2026-11-13)
+
+**Disposition: NOT AUTHORIZED / NOT CERTIFIED. Production HOLD.**
+
+A submitted M8 declaration claims M1-M7 complete and sets E=T=S=A=1. No supporting M1-M7 evidence bundle, signed stage-gate records, independent audit report, cryptographic module validation evidence, production environment attestation, recovery exercise results, or authorized release decision was supplied with that declaration.
+
+| M8 assertion | Review disposition | Minimum evidence required |
+|---|---|---|
+| M1 inventory complete | NOT VERIFIED | Versioned service inventory, owner, environment, identity, deployment digest and observed health |
+| M2 architecture approved | NOT VERIFIED | Versioned architecture, threat model, interfaces, approval record and change history |
+| M3 data tests passed | NOT VERIFIED | Test plan, exact dataset/build, reproducible results, data lineage and defect disposition |
+| M4 PQC/FIPS passed | NOT VERIFIED | Exact implementation/module, applicable validation certificate and scope where claimed, algorithm/configuration evidence, interoperability and downgrade tests |
+| M5 performance passed | NOT VERIFIED | Reproducible workload, sample size, environment, p50/p95/p99 latency, throughput, error rate, saturation and independent benchmark; “zero latency” is not accepted |
+| M6 recovery passed | NOT VERIFIED | Dated recovery exercise, measured RTO/RPO, restore integrity, dependencies, operator sign-off and corrective actions |
+| M7 ISO audit/conformity | NOT VERIFIED | Actual audit report, scope, criteria, auditor competence/independence, findings and closure evidence; a reference to ISO editions is not a certification |
+| E=1 | NOT VERIFIED | Complete evidence index, provenance, integrity controls, timestamps and independent sampling |
+| T=1 | NOT VERIFIED | Verified identity provider, service identities, scoped authorization, key custody/rotation, policy tests and access logs |
+| S=1 | NOT VERIFIED | Threat model, security test results, vulnerability disposition, cryptographic inventory, incident/recovery controls |
+| A=1 | NOT ESTABLISHED | Signed decision by the named accountable operational authority, independent review, exact release scope, target environment, expiry, rollback and monitoring plan |
+
+### Required correction to the readiness equation
+
+The previously proposed score R = E × T × S × A is a governance heuristic, not a recognized ISO/NIST certification formula. It may be used as a fail-closed checklist only if every factor is evidence-backed and defined. It cannot create authorization.
+
+For release decisions, use explicit conjunctive gates:
+
+`M8_ELIGIBLE = M1_PASS AND M2_PASS AND M3_PASS AND M4_PASS AND M5_PASS AND M6_PASS AND M7_PASS AND INDEPENDENT_REVIEW_PASS AND AUTHORIZED_SIGNOFF_PRESENT`
+
+If any item is unknown, missing, expired, disputed or failed, the result is `NOT_ELIGIBLE / HOLD`, not a partial authorization. A numeric statement `A > 0` is insufficient: authorization is a discrete, scoped, time-bounded decision, not a fractional score.
+
+### ISO and FIPS wording guardrails
+
+- An ISO 9001 quality-management-system certificate must be issued by a competent certification body and is limited to the organization, sites, activities and scope stated on that certificate. A project audit or internal checklist is not itself an ISO certificate.
+- ISO 19011 provides auditing guidance; it does not certify an organization or system.
+- NIST FIPS 203/204/205 are cryptographic standards. Their existence or citation does not prove that a particular product or deployment implements them correctly or has a relevant cryptographic module validation.
+- “FIPS-aligned,” “uses an algorithm specified by FIPS,” and “validated cryptographic module” are different claims and must not be conflated.
+
+### M8 decision record required before any release
+
+The record must identify: decision ID and version; exact commit and artifact digests; target environment; included services; residual risks and exceptions; evidence IDs for M1-M7; independent reviewer identity and findings; accountable authorizing official identity and appointment; authorization scope and expiry; deployment window; monitoring/alert ownership; rollback trigger and tested procedure; incident contact; and post-release review date.
+
+**No deployment, daemon activation, autonomous remediation, external integration, credential change or production promotion is authorized by the submitted declaration or by this audit.**
