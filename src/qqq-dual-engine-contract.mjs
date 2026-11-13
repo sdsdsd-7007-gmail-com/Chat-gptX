@@ -12,7 +12,21 @@ const OUTPUTS = new Set([
   'evidence_report', 'comparison_report', 'learning_artifact', 'recommendation_draft'
 ]);
 const ROLES = new Set(['requester', 'project_owner', 'reviewer', 'service']);
-const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]+$/;\n\nfunction isStrictUtcDateTime(value) {\n  if (typeof value !== 'string') return false;\n  const match = value.match(/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.\\d+)?Z$/);\n  if (!match) return false;\n  const instant = new Date(value);\n  return !Number.isNaN(instant.getTime()) && Number(match[1]) >= 1 &&\n    instant.getUTCFullYear() === Number(match[1]) && instant.getUTCMonth() + 1 === Number(match[2]) &&\n    instant.getUTCDate() === Number(match[3]) && instant.getUTCHours() === Number(match[4]) &&\n    instant.getUTCMinutes() === Number(match[5]) && instant.getUTCSeconds() === Number(match[6]);\n}
+const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]+$/;
+
+function isStrictUtcDateTime(value) {
+  if (typeof value !== 'string') return false;
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z$/);
+  if (!match) return false;
+  const instant = new Date(value);
+  return !Number.isNaN(instant.getTime()) && Number(match[1]) >= 1 &&
+    instant.getUTCFullYear() === Number(match[1]) &&
+    instant.getUTCMonth() + 1 === Number(match[2]) &&
+    instant.getUTCDate() === Number(match[3]) &&
+    instant.getUTCHours() === Number(match[4]) &&
+    instant.getUTCMinutes() === Number(match[5]) &&
+    instant.getUTCSeconds() === Number(match[6]);
+}
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -81,6 +95,8 @@ export function validateDualEngineEnvelope(value) {
   if (!Array.isArray(value.source_refs) || value.source_refs.length > 64 ||
       value.source_refs.some(ref => typeof ref !== 'string' || ref.length < 1 || ref.length > 512)) {
     errors.push('source_refs must be an array of at most 64 non-empty references');
+  } else if (new Set(value.source_refs).size !== value.source_refs.length) {
+    errors.push('source_refs must not contain duplicates');
   }
 
   if (value.authorization_ref !== null &&
@@ -93,10 +109,8 @@ export function validateDualEngineEnvelope(value) {
     errors.push('approved_internal data requires authorization_ref');
   }
 
-  if (typeof value.created_at !== 'string' ||
-      Number.isNaN(Date.parse(value.created_at)) ||
-      !/^\d{4}-\d{2}-\d{2}T/.test(value.created_at)) {
-    errors.push('created_at must be an ISO 8601 date-time');
+  if (!isStrictUtcDateTime(value.created_at)) {
+    errors.push('created_at must be a real UTC ISO 8601 date-time with trailing Z');
   }
 
   return { valid: errors.length === 0, errors };
