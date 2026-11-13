@@ -72,6 +72,7 @@
         "string",
         "null"
       ],
+      "minLength": 1,
       "maxLength": 256
     },
     "expected_output": {
@@ -97,6 +98,17 @@
       "description": "Strict UTC ISO 8601 timestamp ending in Z; impossible calendar dates are rejected by the runtime validator."
     }
   },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "data_classification": { "const": "approved_internal" } },
+        "required": ["data_classification"]
+      },
+      "then": {
+        "properties": { "authorization_ref": { "type": "string", "minLength": 1, "maxLength": 256 } }
+      }
+    }
+  ],
   "required": [
     "contract_version",
     "task_id",
