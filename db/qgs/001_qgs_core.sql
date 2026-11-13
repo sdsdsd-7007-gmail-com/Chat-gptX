@@ -438,16 +438,10 @@ CREATE TRIGGER capa_verification_guard BEFORE INSERT ON qgs.capa_verification
 DROP TRIGGER IF EXISTS capa_verification_no_update_delete ON qgs.capa_verification;
 CREATE TRIGGER capa_verification_no_update_delete BEFORE UPDATE OR DELETE ON qgs.capa_verification
   FOR EACH ROW EXECUTE FUNCTION qgs.block_immutable_mutation();
-DROP TRIGGER IF EXISTS capa_close_guard ON qgs.capa;
-CREATE TRIGGER capa_close_guard BEFORE UPDATE OF status ON qgs.capa
-  FOR EACH ROW EXECUTE FUNCTION qgs.guard_capa_close();
 DROP TRIGGER IF EXISTS capa_closed_no_update_delete ON qgs.capa;
 CREATE TRIGGER capa_closed_no_update_delete BEFORE UPDATE OR DELETE ON qgs.capa
   FOR EACH ROW WHEN (OLD.status = 'CLOSED')
   EXECUTE FUNCTION qgs.block_immutable_mutation();
-DROP TRIGGER IF EXISTS approval_record_guard ON qgs.approval_record;
-CREATE TRIGGER approval_record_guard BEFORE INSERT ON qgs.approval_record
-  FOR EACH ROW EXECUTE FUNCTION qgs.guard_approval_record();
 DROP TRIGGER IF EXISTS approval_record_status_update ON qgs.approval_record;
 CREATE TRIGGER approval_record_status_update AFTER INSERT ON qgs.approval_record
   FOR EACH ROW EXECUTE FUNCTION qgs.update_approval_request_status();
