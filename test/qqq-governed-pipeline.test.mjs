@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { runMandatoryGovernancePipeline, REQUIRED_STAGES } from '../src/qqq-governed-pipeline.mjs';
+
+const passingAdapters = Object.fromEntries(REQUIRED_STAGES.map((stage) => [stage, async () => ({
+  allowed: true, actor: stage === 'strict_approval' ? 'approver' : stage === 'independent_verification' ? 'reviewer' : 'system:' + stage,
+  evidenceRefs: ['evidence:' + stage],
+})]));
+
+test('blocks before execution when any mandatory gate is absent', async () => {
+  let executed = false;
+  const adapters = { ...passingAdapters };
+  delete adapters.strict_approval;
+  const result = await runMandatoryGovernancePipeline({
+    task: { id: 'task-1' }, adapters, execute: async () => { executed = true; },
+    rollback: async () => ({ success: true }), audit: async () => {},
+  });
+  assert.equal(result.state, 'BLOCKED');
+  assert.equal(result.blockedAt, 'strict_approval');
+  assert.equal(executed, false);
+});
+
+test('blocks if verifier and approver are the same actor', async () => {
+  const adapters = { ...passingAdapters,
+    strict_approval: async () => ({ allowed: true, actor: 'same', evidenceRefs: ['approval'] }),
+    independent_verification: async () => ({ allowed: true, actor: 'same', evidenceRefs: ['verification'] }),
+  };
+  let executed = false;
+  const result = await runMandatoryGovernancePipeline({
+    task: { id: 'task-2' }, adapters, execute: async () => { executed = true; },
+    rollback: async () => ({ success: true }), audit: async () => {},
+  });
+  assert.equal(result.state, 'BLOCKED');
+  assert.equal(executed, false);
+});
+
+test('runs only after all gates pass and records audit', async () => {
+  let audited = false;
+  const result = await runMandatoryGovernancePipeline({
+    task: { id: 'task-3' }, adapters: passingAdapters,
+    execute: async () => ({ changed: true }),
+    rollback: async () => ({ success: true }),
+    audit: async () => { audited = true; },
+  });
+  assert.equal(result.state, 'COMPLETED');
+  assert.equal(audited, true);
+  assert.equal(result.history.length, REQUIRED_STAGES.length);
+});
+
+test('attempts rollback after execution failure and audits the incident', async () => {
+  let rolledBack = false, audited = false;
+  const result = await runMandatoryGovernancePipeline({
+    task: { id: 'task-4' }, adapters: passingAdapters,
+    execute: async () => { throw new Error('simulated failure'); },
+    rollback: async () => { rolledBack = true; return { success: true }; },
+    audit: async () => { audited = true; },
+  });
+  assert.equal(result.state, 'ROLLED_BACK');
+  assert.equal(rolledBack, true);
+  assert.equal(audited, true);
+});
