@@ -1,0 +1,126 @@
+{
+  "documentId": "QQQ-LEARNABILITY-COMPETENCY-MAP",
+  "version": "1.0.0",
+  "status": "DRAFT_FOR_INDEPENDENT_REVIEW",
+  "parent": "QQQ-LEARNING",
+  "pilotTopic": "Evidence-based interpretation of software delivery and governance evidence",
+  "learningOutcome": "Interpret a pull request and its evidence accurately, separate technical validation from approval and deployment, and defend a release recommendation using current evidence.",
+  "assessmentMode": "criterion-referenced; not a personality or aptitude test",
+  "competencies": [
+    {
+      "id": "PR-LIFECYCLE-01",
+      "name": "Pull request lifecycle interpretation",
+      "description": "Distinguish open, draft, closed, merged and mergeable states.",
+      "prerequisites": [],
+      "successCriteria": [
+        "State the actual open/closed and draft/ready states separately.",
+        "Do not treat mergeability as evidence that a PR is merged."
+      ]
+    },
+    {
+      "id": "COMMIT-TRACE-02",
+      "name": "Version and commit traceability",
+      "description": "Link a proposed change to its exact head commit and the commit tested by CI.",
+      "prerequisites": [
+        "PR-LIFECYCLE-01"
+      ],
+      "successCriteria": [
+        "Identify the PR head SHA.",
+        "Compare the workflow-tested SHA to the current head SHA.",
+        "Treat changed head content as a new validation target."
+      ]
+    },
+    {
+      "id": "CI-EVIDENCE-03",
+      "name": "CI evidence interpretation",
+      "description": "Distinguish workflow run, jobs, steps, logs and test assertions.",
+      "prerequisites": [
+        "COMMIT-TRACE-02"
+      ],
+      "successCriteria": [
+        "Report job and step outcomes separately.",
+        "Label missing logs or missing steps as inconclusive.",
+        "Avoid claiming tests passed or failed without execution evidence."
+      ]
+    },
+    {
+      "id": "REVIEW-GOV-04",
+      "name": "Review and approval governance",
+      "description": "Distinguish automated comments, human review decisions and resolved inline threads.",
+      "prerequisites": [
+        "PR-LIFECYCLE-01",
+        "CI-EVIDENCE-03"
+      ],
+      "successCriteria": [
+        "Identify the reviewer type and review state.",
+        "Do not infer independent approval from a bot comment or resolved thread.",
+        "Check whether review refers to the exact artifact version and scope."
+      ]
+    },
+    {
+      "id": "RELEASE-GATE-05",
+      "name": "Release readiness reasoning",
+      "description": "Separate design, implementation, testing, staging, operational acceptance and production approval.",
+      "prerequisites": [
+        "CI-EVIDENCE-03",
+        "REVIEW-GOV-04"
+      ],
+      "successCriteria": [
+        "Use the correct lifecycle state.",
+        "List missing gates and stop conditions.",
+        "Recommend HOLD when critical evidence or approval is absent."
+      ]
+    },
+    {
+      "id": "METRIC-TRACE-06",
+      "name": "Evidence and KPI literacy",
+      "description": "Calculate and interpret indicators with denominators, time windows, sample size and limitations.",
+      "prerequisites": [
+        "CI-EVIDENCE-03"
+      ],
+      "successCriteria": [
+        "Show formula and numerator/denominator.",
+        "Report N/A for zero denominator.",
+        "Separate measured values from targets and assumptions."
+      ]
+    }
+  ],
+  "mindsetBehaviours": [
+    {
+      "id": "MIND-01",
+      "name": "Question framing",
+      "observable": "Defines what decision is needed and asks what evidence would change it."
+    },
+    {
+      "id": "MIND-02",
+      "name": "Evidence discipline",
+      "observable": "Checks source, date, exact version and counter-evidence before concluding."
+    },
+    {
+      "id": "MIND-03",
+      "name": "Assumption awareness",
+      "observable": "Labels unknowns and assumptions instead of turning them into facts."
+    },
+    {
+      "id": "MIND-04",
+      "name": "Confidence calibration",
+      "observable": "Records confidence before feedback and updates it after checking the result."
+    },
+    {
+      "id": "MIND-05",
+      "name": "Feedback uptake",
+      "observable": "Corrects a specific error and can explain why the correction is valid."
+    },
+    {
+      "id": "MIND-06",
+      "name": "Transfer and reflection",
+      "observable": "Applies the same reasoning to an unseen case and identifies the next learning need."
+    }
+  ],
+  "versioning": {
+    "semanticVersioning": "Use MAJOR for changed competency meaning or scoring semantics; MINOR for additive competencies or assessment scope; PATCH for wording/metadata corrections that do not change scoring.",
+    "backwardCompatibility": "Never compare scores across changed rubric or assessment versions without a documented equivalence study.",
+    "ownerRole": "Learning Architect",
+    "independentReviewerRole": "Independent Subject Reviewer"
+  }
+}
