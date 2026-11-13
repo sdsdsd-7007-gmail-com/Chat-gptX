@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { assessLearningCycle, calculateBrierScore, validateLearningCycle } from '../src/learnability-assessor.mjs';
 
 const fixtureText = readFileSync(new URL('./fixtures/learnability-demo-cycle.v1.json', import.meta.url), 'utf8');
-const fixtureEnvelope = JSON.parse(fixtureText);
-const demoCycle = () => structuredClone(fixtureEnvelope.cycle);
+const demoFixture = JSON.parse(fixtureText);
+const demoCycle = () => structuredClone(demoFixture);
 
 test('computes baseline, gain, mastery, delayed change, transfer and feedback KPIs', () => {
   const result = assessLearningCycle(demoCycle());
@@ -35,8 +35,10 @@ test('accepts a pseudonymous real-pilot record only as ready for independent rev
   const cycle = demoCycle();
   cycle.mode = 'REAL_PILOT';
   cycle.subjectRef = 'anon:pilot-001';
+  cycle.evidence.assessedClaims[2].evidenceReferences = ['fixture:assessment'];
   const result = assessLearningCycle(cycle);
   assert.equal(result.status, 'READY_FOR_INDEPENDENT_REVIEW');
+  assert.equal(result.completeness.m5EvidenceComplete, true);
   assert.equal(result.approvalStatus, 'NOT_GRANTED');
   assert.equal(result.promotionEligible, false);
 });
@@ -119,4 +121,24 @@ test('keeps all six artefact versions in every result for reproducibility', () =
   assert.deepEqual(Object.keys(result.versions).sort(), [
     'assessment', 'competencyMap', 'curriculum', 'engine', 'rubric', 'sourcePack'
   ]);
+});
+
+test('marks a real pilot partial when M5 transfer or evidence is missing', () => {
+  const cycle = demoCycle();
+  cycle.mode = 'REAL_PILOT';
+  cycle.subjectRef = 'anon:pilot-002';
+  cycle.evidence.assessedClaims[2].evidenceReferences = ['fixture:assessment'];
+  cycle.transferTasks = [];
+  const result = assessLearningCycle(cycle);
+  assert.equal(result.status, 'PARTIAL_NEEDS_EVIDENCE');
+  assert.equal(result.completeness.m5EvidenceComplete, false);
+  assert.equal(result.approvalStatus, 'NOT_GRANTED');
+});
+
+test('schema contract remains versioned and strict', () => {
+  const schema = JSON.parse(readFileSync(new URL('../schemas/qqq-learnability-cycle.v1.schema.json', import.meta.url), 'utf8'));
+  assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
+  assert.equal(schema.properties.schemaVersion.const, 'qqq.learnability-cycle.v1');
+  assert.equal(schema.additionalProperties, false);
+  assert.ok(schema.properties.delayed.oneOf[1].required.includes('intervalDays'));
 });
