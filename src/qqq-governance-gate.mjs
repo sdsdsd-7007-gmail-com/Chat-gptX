@@ -80,7 +80,7 @@ export async function evaluateGovernanceGate({ registry, requiredControlIds, ver
   const registryResult = evaluateControlRegistry(registry);
   const issues = [...registryResult.issues];
   if (!registryResult.valid) return { allowed: false, issues, registry: registryResult, requiredControls: [] };
-  if (!Array.isArray(requiredControlIds) || requiredControlIds.length === 0 || requiredControlIds.some((id) => typeof id !== 'string' || !id)) {
+  if (!Array.isArray(requiredControlIds) || requiredControlIds.length === 0 || Array.from(requiredControlIds).some((id) => typeof id !== 'string' || !id)) {
     issues.push('requiredControlIds must be a non-empty array of control IDs');
     return { allowed: false, issues, registry: registryResult, requiredControls: [] };
   }
@@ -96,10 +96,10 @@ export async function evaluateGovernanceGate({ registry, requiredControlIds, ver
     } else {
       if (control.lifecycle_status !== 'approved' || !['accept', 'accept_with_conditions'].includes(control.decision)) localIssues.push('required control has not passed approval gate');
       if (typeof control.owner !== 'string' || typeof control.reviewer !== 'string' || control.owner === control.reviewer) localIssues.push('required control needs distinct owner and reviewer');
-      if (!Array.isArray(control.evidence_refs) || control.evidence_refs.length === 0 || control.evidence_refs.some((ref) => typeof ref !== 'string' || !ref)) localIssues.push('required control has invalid or missing evidence references');
-      if (!Array.isArray(control.test_refs) || control.test_refs.length === 0 || control.test_refs.some((ref) => typeof ref !== 'string' || !ref)) localIssues.push('required control has invalid or missing test references');
-      const evidenceRefs = Array.isArray(control.evidence_refs) ? control.evidence_refs.filter((ref) => typeof ref === 'string' && ref) : [];
-      const testRefs = Array.isArray(control.test_refs) ? control.test_refs.filter((ref) => typeof ref === 'string' && ref) : [];
+      if (!Array.isArray(control.evidence_refs) || control.evidence_refs.length === 0 || Array.from(control.evidence_refs).some((ref) => typeof ref !== 'string' || !ref)) localIssues.push('required control has invalid or missing evidence references');
+      if (!Array.isArray(control.test_refs) || control.test_refs.length === 0 || Array.from(control.test_refs).some((ref) => typeof ref !== 'string' || !ref)) localIssues.push('required control has invalid or missing test references');
+      const evidenceRefs = Array.isArray(control.evidence_refs) ? Array.from(control.evidence_refs).filter((ref) => typeof ref === 'string' && ref) : [];
+      const testRefs = Array.isArray(control.test_refs) ? Array.from(control.test_refs).filter((ref) => typeof ref === 'string' && ref) : [];
       for (const ref of evidenceRefs) {
         let verified = false;
         try { verified = await evidenceCheck(ref, control); } catch { verified = false; }
@@ -171,8 +171,10 @@ export async function appendAuditRecord(store, record) {
   if (appended !== true) throw new Error('atomic audit append rejected: chain head changed');
   const after = await store.readAll();
   const afterVerification = verifyAuditChain(after);
-  if (!afterVerification.valid || after.length !== existing.length + 1 ||
-      after.at(-1).recordHash !== candidate.recordHash) {
+  const candidateIndex = existing.length;
+  if (!afterVerification.valid || after.length <= candidateIndex ||
+      after[candidateIndex]?.sequence !== candidate.sequence ||
+      after[candidateIndex]?.recordHash !== candidate.recordHash) {
     throw new Error('audit store failed append verification');
   }
   return afterVerification;
