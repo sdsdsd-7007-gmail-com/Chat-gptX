@@ -135,9 +135,9 @@ export function createAuditRecord({ sequence, previousHash, eventType, actor, su
   if (typeof subjectId !== 'string' || !subjectId.trim()) throw new TypeError('subjectId is required');
   if (typeof outcome !== 'string' || !outcome.trim()) throw new TypeError('outcome is required');
   if (typeof occurredAt !== 'string' || Number.isNaN(Date.parse(occurredAt))) throw new TypeError('occurredAt must be a timestamp');
-  if (!Array.isArray(evidenceRefs) || evidenceRefs.length === 0 ||
+  if (!Array.isArray(evidenceRefs) ||
       Array.from(evidenceRefs).some((ref) => typeof ref !== 'string' || !ref.trim())) {
-    throw new TypeError('evidenceRefs must be a non-empty dense array of non-empty strings');
+    throw new TypeError('evidenceRefs must be a dense array of non-empty strings');
   }
   const payload = { sequence, previousHash: previousHash || null, eventType, actor, subjectId, outcome, evidenceRefs: [...evidenceRefs], occurredAt };
   assertJsonCompatible(payload);
