@@ -32,9 +32,9 @@ export function evaluateReleasePolicy(candidate = {}) {
   }
 
   const requestedPolicyVersion = candidate.policyVersion;
-  const policy = typeof requestedPolicyVersion === 'string'
-    ? POLICIES[requestedPolicyVersion]
-    : undefined;
+  const hasSupportedPolicy = typeof requestedPolicyVersion === 'string' &&
+    Object.prototype.hasOwnProperty.call(POLICIES, requestedPolicyVersion);
+  const policy = hasSupportedPolicy ? POLICIES[requestedPolicyVersion] : undefined;
 
   if (!policy) {
     errors.push('policyVersion must identify a supported release policy');
