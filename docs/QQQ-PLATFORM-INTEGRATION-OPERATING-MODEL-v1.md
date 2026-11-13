@@ -1,6 +1,6 @@
-# QQQ Unified Platform Integration & Operating Model — v1.1.0
+# QQQ Unified Platform Integration & Operating Model — v1.2.0
 
-**Version:** 1.1.0-draft  
+**Version:** 1.2.0-draft  
 **Updated:** 2026-11-13  
 **Status:** architecture / integration specification  
 **Created:** 2026-11-13  
@@ -331,3 +331,36 @@ Use clear separation between durable workflow control, model reasoning, policy d
 For a first implementation, use one low-risk, read-only reconciliation workflow. Test deterministic replay, worker restart, duplicate delivery, timeout, cancellation, stale evidence, policy denial, approval replay and ambiguous writer outcomes before enabling any write adapter.
 
 No Temporal cluster, OPA service, OpenAI API runtime, telemetry collector, new credentials or daemon is connected by this specification. These remain architecture decisions / implementation candidates, not deployed components.
+
+## 16. Learnability implementation status — 2026-11-13
+
+The existing QQQ-LEARNING logical component now has a bounded deterministic assessor implementation and reviewable learning instruments. This is not an AI agent runtime or a deployed learning service.
+
+| Artifact | Version / location | State |
+|---|---|---|
+| Mindset and learnability architecture | docs/QQQ-MINDSET-LEARNABILITY-DEVELOPMENT-ENGINE-v1.md v1.1.0 | Spec updated |
+| Competency model | docs/QQQ-LEARNABILITY-COMPETENCY-MAP-v1.json v1.0.0 | Draft for independent subject review |
+| Curriculum | docs/QQQ-LEARNABILITY-CURRICULUM-v1.md v1.0.0 | Designed; source/context review pending |
+| Source pack | docs/QQQ-LEARNABILITY-SOURCE-PACK-v1.csv | Registered; full methodology/rights review pending |
+| Assessment rubric | docs/QQQ-LEARNABILITY-RUBRIC-v1.md v1.0.0 | Designed; independent scoring reliability review pending |
+| Baseline / transfer instrument | docs/QQQ-LEARNABILITY-BASELINE-ASSESSMENT-v1.md v1.0.0 | Designed; not administered |
+| Record schema | schemas/qqq-learnability-cycle.v1.schema.json | JSON Schema 2020-12 |
+| Deterministic assessor / CLI | src/learnability-assessor.mjs; src/assess-learning-cycle.mjs | Implemented |
+| Contract tests | test/learnability-assessor.test.mjs | 19 local tests pass on Node.js 22.16.0 |
+| Synthetic fixture | test/fixtures/learnability-demo-cycle.v1.json | DEMO ONLY; excluded from milestone completion |
+| M0–M6 acceptance register | docs/QQQ-LEARNABILITY-ACCEPTANCE-REGISTER-v1.csv | Reconciled; human-dependent stages remain open |
+| Change history | docs/QQQ-LEARNABILITY-CHANGELOG-v1.md | v1.1.0-draft recorded |
+
+### Current engineering evidence
+
+- Local test suite: **19/19 pass**, Node.js 22.16.0.
+- GitHub's CI target is Node.js 24. Latest known exact-head run #995 (43452591524) had two failed matrix jobs with no reported steps or runner evidence. Hosted CI is **UNVERIFIED / INCONCLUSIVE**; do not interpret it as an assertion failure or a pass.
+- The assessor validates submitted shapes and checks that evidence references are registered. It does not authenticate the original source, independently observe a learner, or verify the truth of submitted results.
+- Synthetic records always return DEMO_ONLY. Real records can at most become READY_FOR_INDEPENDENT_REVIEW after required M5 evidence structure is present; no approval or promotion is implied.
+- M0 owner/privacy acceptance, M1 independent subject review, M2 real baseline, M3 source/rights review, M4 independent scoring reliability review, M5 real learner pilot and M6 adoption decision remain open or blocked as recorded in the acceptance register.
+
+### Runtime and promotion boundary
+
+The assessor is a deterministic library and CLI invoked on a supplied JSON record. No learner database, agent session, scheduled learning job, model fine-tuning, telemetry collector or background process was activated. Do not claim self-learning from a code commit or synthetic result. Future persistent learner records require a separately reviewed data-protection design, learner consent/notice as appropriate, authenticated access, retention policy, deletion/correction process and isolated test/staging acceptance.
+
+The QQQ-LEARNING registry status is IMPLEMENTED_LOCAL_TESTED_CI_UNVERIFIED. The platform remains in **PRODUCTION HOLD**.
