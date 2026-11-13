@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { assessLearningCycle, calculateBrierScore, validateLearningCycle } from '../src/learnability-assessor.mjs';
 
 const fixtureText = readFileSync(new URL('./fixtures/learnability-demo-cycle.v1.json', import.meta.url), 'utf8');
@@ -141,4 +143,27 @@ test('schema contract remains versioned and strict', () => {
   assert.equal(schema.properties.schemaVersion.const, 'qqq.learnability-cycle.v1');
   assert.equal(schema.additionalProperties, false);
   assert.ok(schema.properties.delayed.oneOf[1].required.includes('intervalDays'));
+});
+
+test('CLI consumes the versioned synthetic fixture and emits DEMO_ONLY JSON', () => {
+  const cliPath = fileURLToPath(new URL('../src/assess-learning-cycle.mjs', import.meta.url));
+  const run = spawnSync(process.execPath, [cliPath], { input: fixtureText, encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  const result = JSON.parse(run.stdout);
+  assert.equal(result.status, 'DEMO_ONLY');
+  assert.equal(result.promotionEligible, false);
+});
+
+test('CLI rejects malformed JSON with a non-zero exit code', () => {
+  const cliPath = fileURLToPath(new URL('../src/assess-learning-cycle.mjs', import.meta.url));
+  const run = spawnSync(process.execPath, [cliPath], { input: '{not-json', encoding: 'utf8' });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /valid JSON/);
+});
+
+test('semantic version schema pattern accepts 1.0.0 and rejects incomplete versions', () => {
+  const schema = JSON.parse(readFileSync(new URL('../schemas/qqq-learnability-cycle.v1.schema.json', import.meta.url), 'utf8'));
+  const pattern = new RegExp(schema.properties.versions.properties.engine.pattern);
+  assert.equal(pattern.test('1.0.0'), true);
+  assert.equal(pattern.test('1.0'), false);
 });
