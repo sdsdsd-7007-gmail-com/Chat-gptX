@@ -1,0 +1,34 @@
+name: QQQ Spatio-Temporal v0.1 Gate
+
+on:
+  push:
+    branches: ['feature/qqq-spatiotemporal-engine-v0.1.0']
+  pull_request:
+    branches: [main, 'feature/qqq-governed-operations-v1']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qqq-spatiotemporal-v0.1-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  spatiotemporal-and-learning:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Validate event schema JSON
+        run: node -e "JSON.parse(require('node:fs').readFileSync('schemas/qqq-spatiotemporal-event.v0.1.schema.json', 'utf8'))"
+      - name: Run spatio-temporal and learning tests
+        run: node --test test/qqq-spatiotemporal-core.test.mjs test/qqq-learning-kpis.test.mjs
