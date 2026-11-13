@@ -102,3 +102,44 @@ test('concurrent audit appends cannot corrupt the hash chain', async () => {
   assert.equal(records.length, 1);
   assert.equal(verifyAuditChain(records).valid, true);
 });
+
+
+test('sparse required evidence and test references fail closed', async () => {
+  const sparseEvidence = control({ evidence_refs: new Array(1) });
+  const sparseTests = control({ test_refs: new Array(1) });
+  for (const item of [sparseEvidence, sparseTests]) {
+    const result = await evaluateGovernanceGate({
+      registry: registry([item]), requiredControlIds: ['QGS-001'],
+      verifyEvidence: async () => true, verifyTest: async () => true,
+    });
+    assert.equal(result.allowed, false);
+    assert.ok(result.issues.some((issue) => /invalid or missing/.test(issue)));
+  }
+});
+
+test('audit append verification permits a valid successor after the candidate', async () => {
+  const records = [];
+  const store = {
+    readAll: async () => structuredClone(records),
+    appendIfHead: async (candidate, expectedHead) => {
+      if ((records.at(-1)?.recordHash || null) !== expectedHead) return false;
+      records.push(structuredClone(candidate));
+      const successor = createAuditRecord({
+        sequence: candidate.sequence + 1,
+        previousHash: candidate.recordHash,
+        eventType: 'FOLLOW_UP', actor: 'writer-b', subjectId: 'PR-52',
+        outcome: 'PASS', occurredAt: '2026-11-13T17:00:02Z',
+      });
+      records.push(successor);
+      return true;
+    },
+  };
+  const candidate = createAuditRecord({
+    sequence: 1, eventType: 'CI', actor: 'writer-a', subjectId: 'PR-52',
+    outcome: 'PASS', occurredAt: '2026-11-13T17:00:01Z',
+  });
+  const result = await appendAuditRecord(store, candidate);
+  assert.equal(result.valid, true);
+  assert.equal(result.recordCount, 2);
+  assert.equal(records[0].recordHash, candidate.recordHash);
+});
