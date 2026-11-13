@@ -115,18 +115,19 @@ test('stale config versions are rejected', () => {
   }), /stale configuration version/);
 });
 
-test('approved, independently reviewed tuning update increments version and preserves audit evidence', () => {
+test('legacy caller-supplied approval objects fail closed', () => {
   const base = config();
   const result = runStudyCycle(study(), base);
-  const updated = applyApprovedEngineUpdate(base, result.updateProposal, {
-    status:'approved', proposalId:result.updateProposal.proposalId, reviewerId:'reviewer-2',
-    proposalFingerprint:result.updateProposal.fingerprint,
-    evidenceReference:'approval:123', approvedAtUtc:'2026-10-28T10:00:00Z', baseConfigVersion:1
-  });
-  assert.equal(updated.version, 2);
-  assert.equal(updated.routing.confidenceThreshold, 0.9);
-  assert.equal(updated.lastUpdate.approvedBy, 'reviewer-2');
-  assert.deepEqual(updated.lastUpdate.sourceReferences, ['evidence:study-001']);
+  const before = structuredClone(base);
+  assert.throws(
+    () => applyApprovedEngineUpdate(base, result.updateProposal, {
+      status:'approved', proposalId:result.updateProposal.proposalId, reviewerId:'reviewer-2',
+      proposalFingerprint:result.updateProposal.fingerprint,
+      evidenceReference:'approval:123', approvedAtUtc:'2026-10-28T10:00:00Z', baseConfigVersion:1
+    }),
+    /caller-supplied approval objects are untrusted/
+  );
+  assert.deepEqual(base, before);
 });
 
 test('cannot apply an update when the current value differs from the study baseline', () => {
