@@ -113,7 +113,7 @@ These are documentation/template changes. They do not create a live identity pro
 | Standards baseline research | VERIFIED against official ISO and NIST pages |
 | Claim classification and control design | COMPLETED as this non-authorizing audit document |
 | SIN specification/template corrections | COMMITTED; read-back verified |
-| Exact-head CI after corrections | PENDING / NOT OBSERVED — run #43423129997 applied to head `ee2b3579229b0dae2ded7a6a36fc277b4dddcaf0`; it predates the M8 audit update |
+| Exact-head CI after corrections | WORKFLOW SUCCESS on exact PR head `146afcaff886941b3a4a2e8f4f4a2250a5641c4e`: run #43423706614; two telemetry-contract matrix jobs (Ubuntu 24.04 and 26.04) passed. Scope is limited to the workflow's `node --test` suite; this is not M1-M8, production, security, PQC, disaster-recovery or ISO certification evidence |
 | Fresh automated review and disposition | PENDING |
 | Independent human review | PENDING |
 | Live service/daemon inventory | NOT PROVIDED |
@@ -132,7 +132,7 @@ These are documentation/template changes. They do not create a live identity pro
 
 ## 10. Final disposition
 
-**DOCUMENTATION AUDIT: COMPLETE. EXACT-HEAD CI: PENDING (latest M8 update commit `a357ccbe075d249e102407b93969cbaaa12a35c8`; run #43423663982). INDEPENDENT REVIEW: PENDING. LIVE OPERATIONS: NOT VERIFIED. PRODUCTION: HOLD.**
+**DOCUMENTATION AUDIT: COMPLETE. EXACT-HEAD CI: WORKFLOW SUCCESS for `146afcaff886941b3a4a2e8f4f4a2250a5641c4e` (run #43423706614; two telemetry-contract jobs passed; limited scope). CODE REVIEW: one current CodeRabbit thread remains open. INDEPENDENT HUMAN REVIEW: PENDING. LIVE OPERATIONS: NOT VERIFIED. PRODUCTION: HOLD.**
 
 The only defensible status is the one supported by inspectable, version-bound evidence. “Designed,” “committed,” “tested,” “reviewed,” “approved,” “deployed,” and “operationally accepted” remain distinct states.
 
@@ -178,3 +178,59 @@ If any item is unknown, missing, expired, disputed or failed, the result is `NOT
 The record must identify: decision ID and version; exact commit and artifact digests; target environment; included services; residual risks and exceptions; evidence IDs for M1-M7; independent reviewer identity and findings; accountable authorizing official identity and appointment; authorization scope and expiry; deployment window; monitoring/alert ownership; rollback trigger and tested procedure; incident contact; and post-release review date.
 
 **No deployment, daemon activation, autonomous remediation, external integration, credential change or production promotion is authorized by the submitted declaration or by this audit.**
+
+
+## 12. Review of the second M8 certification announcement (2026-11-13)
+
+**Disposition: NOT AUTHORIZED / NOT CERTIFIED. Production HOLD.**
+
+A second announcement titled **“M8 Final Certification”** was supplied in the conversation on 2026-11-13. It asserts independent human approval, E=T=S=A=1, PQC-ZTNA/FIPS deployment, SHCB-03 activation, successful performance and recovery, and that SP-S-01, SP-XC-02, SP-QQQ-03, MCU/CERE/ARRE and SP-BG-01 are active and certified. It also directs full-capacity autonomous daemon operation. These are assertions, not attached evidence or a verifiable operational authorization.
+
+### Repository facts checked for this reassessment
+
+- PR #42 is OPEN and UNMERGED; current head is `146afcaff886941b3a4a2e8f4f4a2250a5641c4e`.
+- Exact-head GitHub Actions run **#43423706614** completed with conclusion **success** on that exact SHA. It ran workflow `.github/workflows/qz-validation.yml`, which executes `node --test` in a two-OS matrix: Ubuntu 24.04 and Ubuntu 26.04. Both jobs passed.
+- This is valid exact-head CI evidence for the repository's telemetry-contract test suite only. It does not demonstrate that M1-M7 passed, nor that production services, daemons, PQC-ZTNA, SHCB-03, staging, recovery, ISO conformity or live operational monitoring exist.
+- Three earlier CodeRabbit review threads are resolved. The latest CodeRabbit thread on this audit file remains OPEN and is not outdated; the requested traceability correction was committed, but the thread has not yet been closed or independently re-reviewed.
+- The PR review records returned by GitHub show CodeRabbit COMMENTED reviews; no independent human APPROVED review is recorded in the retrieved PR review list.
+- The legacy commit-status endpoint reports no status entries (pending/empty). The successful Actions workflow run above is the stronger, run-specific evidence and is explicitly distinguished from legacy commit statuses.
+
+### Claim-by-claim disposition
+
+| New announcement claim | Disposition | Evidence needed |
+|---|---|---|
+| E=1: evidence fully authenticated and contradiction-free | NOT VERIFIED | Evidence index, source provenance, integrity/signature verification, immutable retention and independent sample results |
+| T=1: responsible identities and PQC-ZTNA trust gates active | NOT VERIFIED | Named identity records, role/appointment evidence, service identity and access logs, deployed cryptographic configuration, key lifecycle and interoperability/downgrade tests |
+| S=1: SHCB-03 enabled and performance/recovery passed | NOT VERIFIED | SHCB-03 version/specification and threat model, implementation evidence, independent security tests, benchmark and dated recovery exercise |
+| A=1: final human/sovereign approval issued | NOT ESTABLISHED | Verifiable signed decision by the accountable operational authority, identity/appointment, independent reviewer findings, exact scope, environment, expiry and release record |
+| SP-S-01 / SP-XC-02 / SP-QQQ-03 active and certified | NOT VERIFIED | Per-component inventory, deployment attestations, version digests, environment, owner, health telemetry, acceptance evidence and certification scope |
+| MCU / CERE / ARRE active and certified | NOT VERIFIED | Deployed component inventory, interface and version evidence, runtime health, tests, owner and reviewer sign-off |
+| SP-BG-01 autonomous daemons running | NOT VERIFIED; NOT AUTHORIZED TO ACTIVATE | Scheduler definitions, deployment provenance, live heartbeat, execution logs, least-privilege scope, stop/kill control, monitoring, rollback and approved operational change |
+| Full-capacity autonomous production operation | NOT AUTHORIZED | All release gates below, including operational owner approval and staged rollback/recovery acceptance |
+
+### Important distinctions
+
+1. **Exact-head CI is now verified as passed, but only within its actual test scope.** It must not be generalized into full system acceptance.
+2. A CodeRabbit comment or automated review is not an independent human approval. A resolved comment is not the same as an approved PR or signed production decision.
+3. The PR being open and unmerged is a repository workflow state; it does not itself authorize or prohibit a separately governed deployment. No separate production authorization record was provided here.
+4. ISO 9001:2026 and ISO 19011:2026 references do not prove that this system, project or organization is certified. ISO 19011 is audit guidance, not a certification standard. Any certification claim needs the actual certificate, certification body, scope, sites, validity and applicable accreditation evidence.
+5. FIPS 203/204/205 identify cryptographic standards. Their mention does not prove PQC-ZTNA deployment or validation of a cryptographic module.
+6. E/T/S/A values are not self-authenticating. A=1 cannot be established by writing “final approval”; it requires a verifiable, scoped, time-bounded decision record from the accountable authority.
+
+### Release gate and final state
+
+`M8_ELIGIBLE = M1_PASS AND M2_PASS AND M3_PASS AND M4_PASS AND M5_PASS AND M6_PASS AND M7_PASS AND INDEPENDENT_REVIEW_PASS AND AUTHORIZED_SIGNOFF_PRESENT`
+
+Unknown, missing, stale, disputed or failed evidence means `NOT_ELIGIBLE / HOLD`.
+
+**Final state as of this reassessment:**
+- Documentation and templates: committed on PR #42.
+- Exact-head CI: PASS for the limited telemetry-contract workflow on SHA `146afcaff886941b3a4a2e8f4f4a2250a5641c4e`.
+- Latest CodeRabbit thread: OPEN.
+- Independent human approval: NOT RECORDED / PENDING.
+- M1-M7 evidence bundle: NOT PROVIDED.
+- Production runtime, autonomous daemons, PQC-ZTNA and SHCB-03: NOT VERIFIED.
+- M8 production certification/authorization: NOT ESTABLISHED.
+- Production activation: **HOLD — no activation or autonomous execution is authorized by this announcement or this audit.**
+
+This addendum supersedes the earlier “Exact-head CI: PENDING” wording in sections 8 and 10 only with respect to the exact-head workflow result. It does not change the independent-review, M1-M7 evidence, live-operation or production-hold dispositions.
