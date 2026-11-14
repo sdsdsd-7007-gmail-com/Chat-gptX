@@ -74,12 +74,14 @@ def test_timestamp_expiring_during_body_read_is_rejected_before_nonce_consumptio
     body = b'{"slow":"body"}'
     nonce = uuid.uuid4().hex
     headers = signed_headers(body, nonce=nonce, ts=700)
-    with TestClient(app) as controlled_client:
-        # A custom ASGI receive path is required to advance the clock during streaming;
-        # this test validates the expired-request result using the shared clock.
+    def body_chunks():
+        yield body
+        # The first timestamp check occurs before streaming at t=1000.
+        # Advance after the body chunk, before the stream is fully consumed.
         clock_value[0] = 1001
-        response = controlled_client.post(PATH, content=body, headers=headers)
-    assert response.status_code == 400
+    with TestClient(app) as controlled_client:
+        response = controlled_client.post(PATH, content=body_chunks(), headers=headers)
+    assert response.status_code == 409
 
 def test_concurrent_nonce_replay_exactly_one_request_succeeds(client):
     body = b'{"concurrent":true}'
