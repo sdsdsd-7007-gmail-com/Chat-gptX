@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { isVerifiedAiAttestationResult } from './qqq-ai-attestation.mjs';
 
 function stableEvidenceId(recordId) {
   return 'EV-AI-' + createHash('sha256').update(recordId, 'utf8').digest('hex').slice(0, 32).toUpperCase();
@@ -10,9 +11,8 @@ function stableEvidenceId(recordId) {
  */
 export function toQqqAiEvidenceRecord({ record, attestationResult }) {
   if (!record || typeof record !== 'object' || Array.isArray(record)) throw new TypeError('attestation record is required');
-  if (!attestationResult || attestationResult.attestation_valid !== true ||
-      attestationResult.verification_status !== 'NOT_VERIFIED' ||
-      attestationResult.record_id !== record.record_id) {
+  if (!isVerifiedAiAttestationResult(attestationResult, record) ||
+      attestationResult.verification_status !== 'NOT_VERIFIED') {
     throw new Error('a matching successful gateway attestation result is required');
   }
   if (typeof record.run_id !== 'string' || !record.run_id ||
