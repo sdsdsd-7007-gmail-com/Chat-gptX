@@ -50,6 +50,12 @@ def create_app(*, testing: bool = False, test_secret: bytes | None = None,
         if not limiter.is_allowed(x_qqq_identity):
             raise HTTPException(429, "Rate limit exceeded")
 
+        # Recheck after potentially slow body streaming; an expired request must not
+        # reserve a nonce or reach the operation handler.
+        now = int(clock())
+        if abs(now - x_qqq_timestamp) > FRESHNESS_WINDOW_SECONDS:
+            raise HTTPException(409, "Request expired while reading the body")
+
         # Keep the nonce reserved for the full period in which its signed timestamp is fresh.
         if not store.consume(x_qqq_identity, x_qqq_nonce,
                              x_qqq_timestamp + FRESHNESS_WINDOW_SECONDS):
