@@ -1,3 +1,4 @@
+import asyncio
 import json
 import time
 import uuid
@@ -38,13 +39,42 @@ def test_stale_timestamp_rejected(client):
 
 def test_oversized_stream_rejected_without_reading_after_limit():
     body = b"x" * (MAX_BODY_BYTES + 1)
-    def body_chunks():
-        yield b"x" * MAX_BODY_BYTES
-        yield b"x"
-        raise AssertionError("handler attempted to read beyond the first over-limit byte")
-    with TestClient(create_app(testing=True, test_secret=TEST_SECRET)) as streaming_client:
-        response = streaming_client.post(PATH, content=body_chunks(), headers=signed_headers(body))
-    assert response.status_code == 413
+    app = create_app(testing=True, test_secret=TEST_SECRET)
+    request_headers = signed_headers(body)
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0", "spec_version": "2.3"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": PATH,
+        "raw_path": PATH.encode("ascii"),
+        "query_string": b"",
+        "root_path": "",
+        "headers": [(key.lower().encode("latin-1"), value.encode("latin-1"))
+                    for key, value in request_headers.items()],
+        "client": ("127.0.0.1", 12345),
+        "server": ("testserver", 80),
+    }
+    receive_count = 0
+    sent = []
+
+    async def receive():
+        nonlocal receive_count
+        receive_count += 1
+        if receive_count == 1:
+            return {"type": "http.request", "body": b"x" * MAX_BODY_BYTES, "more_body": True}
+        if receive_count == 2:
+            return {"type": "http.request", "body": b"x", "more_body": True}
+        raise AssertionError("application requested another body chunk after exceeding the limit")
+
+    async def send(message):
+        sent.append(message)
+
+    asyncio.run(app(scope, receive, send))
+    response_start = next(message for message in sent if message["type"] == "http.response.start")
+    assert response_start["status"] == 413
+    assert receive_count == 2
 
 def test_same_nonce_rejected_for_new_operation(client):
     body = b'{"x":1}'
