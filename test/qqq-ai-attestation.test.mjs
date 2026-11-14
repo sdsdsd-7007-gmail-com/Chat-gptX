@@ -61,7 +61,8 @@ test('rejects tampered prompt and response content', async () => {
 });
 
 test('rejects modified signed metadata', async () => {
-  const record = makeRecord({ model_version: 'tampered-version' });
+  const record = makeRecord();
+  record.model_version = 'tampered-version';
   await assert.rejects(() => verifyAiOutputAttestation({ record, prompt, response, ...dependencies(), now }), /signature verification failed/);
 });
 
@@ -72,10 +73,12 @@ test('rejects unknown, revoked, or inactive keys', async () => {
     record, prompt, response, now, replayStore: deps.replayStore,
     keyResolver: async () => ({ publicKey, status: 'revoked' })
   }), /inactive, or revoked/);
+  const unknown = makeRecord({ key_id: 'unknown-key' });
+  await assert.rejects(() => verifyAiOutputAttestation({ record: unknown, prompt, response, ...dependencies(), now }), /unknown, inactive, or revoked/);
 });
 
 test('rejects expired and overlong attestations', async () => {
-  const expired = makeRecord({ expires_at: new Date(now - 1000).toISOString() });
+  const expired = makeRecord({ issued_at: new Date(now - 10_000).toISOString(), expires_at: new Date(now - 1000).toISOString() });
   await assert.rejects(() => verifyAiOutputAttestation({ record: expired, prompt, response, ...dependencies(), now }), /expired/);
   const longLived = makeRecord({ expires_at: new Date(now + 60 * 60 * 1000).toISOString() });
   await assert.rejects(() => verifyAiOutputAttestation({ record: longLived, prompt, response, ...dependencies(), now }), /lifetime exceeds/);
