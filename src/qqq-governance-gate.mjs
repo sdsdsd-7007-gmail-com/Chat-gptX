@@ -149,15 +149,78 @@ export function verifyAuditChain(records) {
   if (!Array.isArray(records)) return { valid: false, issues: ['audit records must be an array'] };
   const issues = [];
   let previousHash = null;
-  records.forEach((record, index) => {
-    if (!isRecord(record)) { issues.push('record ' + index + ' is malformed'); return; }
+  const expectedKeys = new Set([
+    'sequence', 'previousHash', 'eventType', 'actor', 'subjectId',
+    'outcome', 'evidenceRefs', 'occurredAt', 'recordHash'
+  ]);
+
+  for (let index = 0; index < records.length; index += 1) {
+    if (!Object.prototype.hasOwnProperty.call(records, index)) {
+      issues.push('audit record array is sparse at index ' + index);
+      continue;
+    }
+
+    const record = records[index];
+    if (!isRecord(record)) {
+      issues.push('record ' + index + ' is malformed');
+      continue;
+    }
+
+    try {
+      assertJsonCompatible(record);
+    } catch (error) {
+      issues.push('record ' + index + ' is not JSON-compatible: ' + String(error?.message || error));
+      continue;
+    }
+
+    const keys = Object.keys(record);
+    if (keys.length !== expectedKeys.size || keys.some((key) => !expectedKeys.has(key))) {
+      issues.push('record ' + index + ' has an invalid audit-record shape');
+      continue;
+    }
+
     const { recordHash, ...payload } = record;
-    if (payload.sequence !== index + 1) issues.push('record sequence is not contiguous at index ' + index);
-    if ((payload.previousHash || null) !== previousHash) issues.push('previous hash mismatch at sequence ' + payload.sequence);
-    if (sha256(canonical(payload)) !== recordHash) issues.push('record hash mismatch at sequence ' + payload.sequence);
+    if (!Number.isSafeInteger(payload.sequence) || payload.sequence !== index + 1) {
+      issues.push('record sequence is not contiguous at index ' + index);
+    }
+    if (typeof payload.eventType !== 'string' || !payload.eventType.trim() ||
+        typeof payload.actor !== 'string' || !payload.actor.trim() ||
+        typeof payload.subjectId !== 'string' || !payload.subjectId.trim() ||
+        typeof payload.outcome !== 'string' || !payload.outcome.trim()) {
+      issues.push('record ' + index + ' is missing required audit identity or event fields');
+    }
+    if (payload.previousHash !== previousHash) {
+      issues.push('previous hash mismatch at sequence ' + payload.sequence);
+    }
+    if (!Array.isArray(payload.evidenceRefs) ||
+        Array.from(payload.evidenceRefs).some((ref) => typeof ref !== 'string' || !ref.trim())) {
+      issues.push('record ' + index + ' has invalid evidence references');
+    }
+    if (typeof payload.occurredAt !== 'string' || Number.isNaN(Date.parse(payload.occurredAt))) {
+      issues.push('record ' + index + ' has an invalid occurredAt timestamp');
+    }
+    if (typeof recordHash !== 'string' || !/^[a-f0-9]{64}$/.test(recordHash)) {
+      issues.push('record ' + index + ' has an invalid SHA-256 record hash');
+      continue;
+    }
+
+    try {
+      if (sha256(canonical(payload)) !== recordHash) {
+        issues.push('record hash mismatch at sequence ' + payload.sequence);
+      }
+    } catch (error) {
+      issues.push('record ' + index + ' cannot be canonicalized: ' + String(error?.message || error));
+      continue;
+    }
     previousHash = recordHash;
-  });
-  return { valid: issues.length === 0, issues, headHash: records.at(-1)?.recordHash || null, recordCount: records.length };
+  }
+
+  return {
+    valid: issues.length === 0,
+    issues,
+    headHash: records.at(-1)?.recordHash || null,
+    recordCount: records.length
+  };
 }
 
 export async function appendAuditRecord(store, record) {
