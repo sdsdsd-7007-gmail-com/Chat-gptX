@@ -105,3 +105,29 @@ Financial impact must be classified as forecast, estimated, attributed or realiz
 - Tamper-evident evidence ledger prototype: `src/qqq-evidence-ledger.mjs`
 - Fail-closed release policy evaluator: `src/qqq-release-policy.mjs`
 - Release policy configuration: `policies/qqq-release-policy.v1.json`
+
+
+## QQQ Spatio-Temporal Engine v0.1.0
+- [Spatio-Temporal Engine design, contracts and gates](docs/QQQ-SPATIOTEMPORAL-ENGINE-v0.1.0.md)
+- [Learnability Loop v0.1.0](docs/QQQ-LEARNABILITY-LOOP-v0.1.0.md)
+- Event validator and geo/time utilities: src/qqq-spatiotemporal-core.mjs
+- Learning KPI calculator: src/qqq-learning-kpis.mjs
+- Event contract: schemas/qqq-spatiotemporal-event.v0.1.schema.json
+- Local PostGIS option: infra/postgis/compose.yaml
+- CI gate: .github/workflows/qqq-spatiotemporal-v0.1.yml
+
+This is a local-first prototype. No external provider, Supabase project, live map, background worker or production database is connected. Production remains HOLD.
+
+
+## QQQ Strategic Intelligence Engine v0.1.0
+- [Strategic Engine design, decision gates and risk model](docs/QQQ-STRATEGIC-ENGINE-v0.1.0.md)
+- Decision scoring: src/qqq-strategic-engine.mjs
+- Strategy KPIs: src/qqq-strategy-kpis.mjs
+- Decision input contract: schemas/qqq-strategic-decision.v0.1.schema.json
+- Strategy tests: test/qqq-strategic-engine.test.mjs and test/qqq-strategy-kpis.test.mjs
+
+The strategic engine is recommendation-only. It never authorizes execution. Human approval, verified evidence, security controls and independent review remain required.
+
+
+## QQQ Integrated Intelligence Architecture v0.1.0
+- [Integrated engine architecture, authority boundaries and release gates](docs/QQQ-INTEGRATED-ENGINE-ARCHITECTURE-v0.1.0.md)
