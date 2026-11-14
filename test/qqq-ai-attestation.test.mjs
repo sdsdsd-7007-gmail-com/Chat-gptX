@@ -122,3 +122,33 @@ test('rejects accessor-backed records without executing getters', async () => {
     /accessors are not valid JCS input/
   );
 });
+
+test('rejects date-only and impossible calendar timestamps', async () => {
+  const dateOnly = makeRecord({ issued_at: '2026-11-14', expires_at: '2026-11-14T00:05:00Z' });
+  await assert.rejects(() => verifyAiOutputAttestation({
+    record: dateOnly, prompt, response, ...dependencies(), now: Date.parse('2026-11-14T00:01:00Z')
+  }), /complete ISO date-time/);
+  const impossibleDate = makeRecord({ issued_at: '2026-02-30T00:00:00Z' });
+  await assert.rejects(() => verifyAiOutputAttestation({
+    record: impossibleDate, prompt, response, ...dependencies(), now
+  }), /valid calendar date/);
+});
+
+test('snapshots the signed record before asynchronous key and replay dependencies', async () => {
+  const record = makeRecord();
+  let releaseKey;
+  const keyWait = new Promise(resolve => { releaseKey = resolve; });
+  const consumed = [];
+  const pending = verifyAiOutputAttestation({
+    record, prompt, response, now,
+    keyResolver: async () => { await keyWait; return { publicKey, status: 'active' }; },
+    replayStore: { consume: async (id, expiry) => { consumed.push([id, expiry]); return true; } }
+  });
+  record.record_id = 'AI-REC-TAMPERED';
+  record.response_sha256 = 'c'.repeat(64);
+  releaseKey();
+  const result = await pending;
+  assert.equal(result.record_id, 'AI-REC-00000001');
+  assert.equal(consumed[0][0], 'AI-REC-00000001');
+  assert.equal(result.attestation_record_sha256, sha256Hex(Buffer.from(canonicalizeAiAttestation(makeRecord()), 'utf8')));
+});
