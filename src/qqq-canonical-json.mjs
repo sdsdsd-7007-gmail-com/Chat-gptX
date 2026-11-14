@@ -23,6 +23,7 @@ export function assertJsonCompatible(value, seen = new Set()) {
   if (seen.has(value)) throw new TypeError('cyclic value is not valid JCS input');
   seen.add(value);
   if (Array.isArray(value)) {
+    if (value.length > 1_000_000) throw new TypeError('array exceeds canonicalization limit');
     const keys = Reflect.ownKeys(value);
     const isArrayIndex = (key) => {
       if (key === 'length') return true;
