@@ -37,3 +37,10 @@ A separate verifier evaluates content against task requirements, authoritative e
 - Implemented in this PR: closed schema, canonical payload helper, SHA-256 content binding, Ed25519 verification, key-status checks, expiry/lifetime checks, atomic replay-store interface, fail-closed unit tests.
 - Not implemented: production KMS/HSM signer, trusted key registry, durable replay database, independent semantic verifier, evidence-ledger adapter, operational monitoring, staging acceptance.
 - Tests are authored but must be run by exact-head CI; no execution result is implied by source presence.
+
+
+## Evidence Ledger mapping
+
+`src/qqq-ai-evidence-adapter.mjs` maps only a matching successful gateway-attestation result into the QQQ Evidence Record contract. It preserves run ID, environment ID, provider/model/version, gateway and key IDs, signature, prompt/response digests, and an attestation reference. The mapped record is always `verification_status: unverified` and omits `verified_at`; the adapter rejects a producer-supplied semantic `VERIFIED` result. This is provenance capture, not independent semantic verification.
+
+The EE-01 manifest adapter remains pending confirmation against the authoritative EE-01 schema and artifact contract. Do not infer field equivalence from similarly named fields; preserve exact artifact identity, run/environment context, provenance and digest references in a versioned adapter once that contract is available.
