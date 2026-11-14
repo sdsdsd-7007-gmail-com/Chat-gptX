@@ -1,0 +1,314 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/evidence-record.v1.schema.json",
+  "title": "Q Evidence Record v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "evidence_id",
+    "record_version",
+    "workstream",
+    "claim",
+    "status",
+    "evidence_type",
+    "source",
+    "created_at_utc",
+    "owner",
+    "limitations",
+    "component",
+    "reviewer",
+    "deviations",
+    "residual_risks",
+    "next_action"
+  ],
+  "properties": {
+    "evidence_id": {
+      "type": "string",
+      "pattern": "^[A-Z0-9][A-Z0-9._-]{2,63}$"
+    },
+    "record_version": {
+      "const": "1.0"
+    },
+    "workstream": {
+      "type": "string",
+      "minLength": 1
+    },
+    "component": {
+      "type": "string"
+    },
+    "claim": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "PROPOSED",
+        "IMPLEMENTED",
+        "TESTED",
+        "VERIFIED",
+        "REVIEW_PENDING",
+        "APPROVED",
+        "OPERATIONALLY_ACCEPTED",
+        "BLOCKED",
+        "NOT_RUN",
+        "REJECTED",
+        "SUPERSEDED"
+      ]
+    },
+    "repository": {
+      "type": "string"
+    },
+    "branch": {
+      "type": "string"
+    },
+    "commit_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "evidence_type": {
+      "enum": [
+        "source",
+        "commit",
+        "ci_run",
+        "test_report",
+        "log",
+        "artifact",
+        "review",
+        "approval",
+        "operational_record",
+        "external_reference"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reference",
+        "provenance"
+      ],
+      "properties": {
+        "reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provenance": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "captured_at_utc": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "test": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "test_id": {
+          "type": "string"
+        },
+        "environment": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "expected": {
+          "type": "string"
+        },
+        "actual": {
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "SKIPPED",
+            "CANCELLED",
+            "NOT_RUN"
+          ]
+        },
+        "started_at_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completed_at_utc": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reviewer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "identity": {
+          "type": "string"
+        },
+        "independent": {
+          "type": "boolean"
+        },
+        "decision": {
+          "enum": [
+            "APPROVE",
+            "REQUEST_CHANGES",
+            "COMMENT",
+            "PENDING",
+            "NOT_REQUIRED"
+          ]
+        },
+        "reviewed_at_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reference": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "identity",
+        "independent"
+      ]
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "approver_identity": {
+          "type": "string"
+        },
+        "authority_basis": {
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "APPROVED",
+            "REJECTED",
+            "PENDING",
+            "NOT_AUTHORIZED"
+          ]
+        },
+        "approved_commit_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "approved_scope": {
+          "type": "string"
+        },
+        "approved_at_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reference": {
+          "type": "string"
+        }
+      }
+    },
+    "created_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "deviations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "residual_risks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "next_action": {
+      "type": "string"
+    },
+    "supersedes_evidence_id": {
+      "type": "string"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "const": "TESTED"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "commit_sha",
+          "test"
+        ],
+        "properties": {
+          "test": {
+            "required": [
+              "test_id",
+              "environment",
+              "command",
+              "expected",
+              "actual",
+              "outcome",
+              "started_at_utc",
+              "completed_at_utc"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "const": "APPROVED"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "approval"
+        ],
+        "properties": {
+          "approval": {
+            "required": [
+              "approver_identity",
+              "authority_basis",
+              "decision",
+              "approved_commit_sha",
+              "approved_scope",
+              "approved_at_utc",
+              "reference"
+            ],
+            "properties": {
+              "decision": {
+                "const": "APPROVED"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
