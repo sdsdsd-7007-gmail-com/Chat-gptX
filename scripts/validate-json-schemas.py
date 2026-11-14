@@ -38,6 +38,7 @@ fixture_map = {
     "evidence-record.valid.json": "evidence-record.v1.schema.json",
     "approval-record.valid.json": "approval-record.v1.schema.json",
     "evaluation-result.valid.json": "evaluation-result.v1.schema.json",
+    "ai-output-attestation.valid.json": "ai-output-attestation.v1.schema.json",
 }
 for fixture_name, schema_name in fixture_map.items():
     validate_file(ROOT / "test" / "fixtures" / fixture_name, schema_name, "FIXTURE")
@@ -87,3 +88,18 @@ consumed_without_timestamp = json.loads(json.dumps(unsigned_approval))
 consumed_without_timestamp["signature"] = "fixture-only-not-cryptographically-valid"
 consumed_without_timestamp["consumption_status"] = "consumed"
 assert_invalid("approval-record.v1.schema.json", consumed_without_timestamp, "NEGATIVE CONSUMED APPROVAL")
+
+with (ROOT / "test" / "fixtures" / "ai-output-attestation.valid.json").open(encoding="utf-8") as handle:
+    invalid_attestation = json.load(handle)
+invalid_attestation["verification_status"] = "VERIFIED"
+assert_invalid("ai-output-attestation.v1.schema.json", invalid_attestation, "NEGATIVE PRODUCER VERIFICATION STATUS")
+
+with (ROOT / "test" / "fixtures" / "ai-output-attestation.valid.json").open(encoding="utf-8") as handle:
+    malformed_signature = json.load(handle)
+malformed_signature["signature"] = "not-a-valid-ed25519-signature"
+assert_invalid("ai-output-attestation.v1.schema.json", malformed_signature, "NEGATIVE MALFORMED AI ATTESTATION SIGNATURE")
+
+with (ROOT / "test" / "fixtures" / "ai-output-attestation.valid.json").open(encoding="utf-8") as handle:
+    invalid_lifetime = json.load(handle)
+invalid_lifetime["expires_at"] = "2026-11-14T09:59:00Z"
+assert_invalid("ai-output-attestation.v1.schema.json", invalid_lifetime, "NEGATIVE AI ATTESTATION LIFETIME")
