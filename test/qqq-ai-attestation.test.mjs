@@ -110,3 +110,15 @@ test('payload excludes only signature from signed data', () => {
   assert.equal(Object.hasOwn(payload, 'signature'), false);
   assert.equal(payload.record_id, record.record_id);
 });
+
+test('rejects accessor-backed records without executing getters', async () => {
+  const record = makeRecord();
+  Object.defineProperty(record, 'untrusted', {
+    enumerable: true,
+    get() { throw new Error('record getter must not execute'); }
+  });
+  await assert.rejects(
+    () => verifyAiOutputAttestation({ record, prompt, response, ...dependencies(), now }),
+    /accessors are not valid JCS input/
+  );
+});
