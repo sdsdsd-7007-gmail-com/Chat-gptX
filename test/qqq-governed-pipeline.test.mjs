@@ -108,3 +108,34 @@ test('rolls back successful execution when audit persistence fails and preserves
   assert.equal(result.rollbackResult.success, false);
   assert.match(result.reason, /audit store unavailable/);
 });
+
+
+test('reads getter-backed evidence references once and stores the validated snapshot', async () => {
+  let reads = 0;
+  const evidenceRefs = {};
+  Object.defineProperty(evidenceRefs, 'evidenceRefs', {
+    enumerable: true,
+    get() {
+      reads += 1;
+      return reads === 1 ? ['evidence:self_review'] : [];
+    },
+  });
+  const adapters = {
+    ...passingAdapters,
+    self_review: async () => ({
+      allowed: true,
+      actor: 'reviewer',
+      get evidenceRefs() { return evidenceRefs.evidenceRefs; },
+    }),
+  };
+  const result = await runMandatoryGovernancePipeline({
+    task: { id: 'task-evidence-snapshot' },
+    adapters,
+    execute: async () => ({ changed: true }),
+    rollback: async () => ({ success: true }),
+    audit: async () => {},
+  });
+  assert.equal(result.state, 'COMPLETED');
+  assert.equal(reads, 1);
+  assert.deepEqual(result.history[0].evidenceRefs, ['evidence:self_review']);
+});
