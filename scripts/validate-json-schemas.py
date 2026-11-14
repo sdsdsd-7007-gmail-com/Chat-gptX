@@ -102,8 +102,8 @@ assert_invalid("ai-output-attestation.v1.schema.json", malformed_signature, "NEG
 
 with (ROOT / "test" / "fixtures" / "ai-output-attestation.valid.json").open(encoding="utf-8") as handle:
     invalid_lifetime = json.load(handle)
-invalid_lifetime["expires_at"] = "2026-11-14T09:59:00Z"
-assert_invalid("ai-output-attestation.v1.schema.json", invalid_lifetime, "NEGATIVE AI ATTESTATION LIFETIME")
+invalid_lifetime["expires_at"] = None
+assert_invalid("ai-output-attestation.v1.schema.json", invalid_lifetime, "NEGATIVE AI ATTESTATION EXPIRY TYPE")
 
 with (ROOT / "test" / "fixtures" / "ai-output-evidence.valid.json").open(encoding="utf-8") as handle:
     incomplete_ai_evidence = json.load(handle)
