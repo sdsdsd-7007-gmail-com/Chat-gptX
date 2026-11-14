@@ -218,7 +218,7 @@ export function verifyAuditChain(records) {
   return {
     valid: issues.length === 0,
     issues,
-    headHash: records.at(-1)?.recordHash || null,
+    headHash: issues.length === 0 ? previousHash : null,
     recordCount: records.length
   };
 }
