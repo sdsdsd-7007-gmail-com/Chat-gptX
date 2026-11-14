@@ -4,6 +4,26 @@ import { assertJsonCompatible, canonicalizeJson } from './qqq-canonical-json.mjs
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const sha256 = (value) => createHash('sha256').update(Buffer.from(value, 'utf8')).digest('hex');
+
+function denseNonEmptyStringArray(value) {
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) return null;
+  const lengthDescriptor = Object.getOwnPropertyDescriptor(value, 'length');
+  if (!lengthDescriptor || !Number.isSafeInteger(lengthDescriptor.value) ||
+      lengthDescriptor.value < 1 || lengthDescriptor.value > 10000) return null;
+  const length = lengthDescriptor.value;
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== length + 1 || keys.some((key) =>
+    key !== 'length' && (typeof key !== 'string' || !/^(0|[1-9][0-9]*)$/.test(key) ||
+      Number(key) >= length || String(Number(key)) !== key))) return null;
+  const values = [];
+  for (let index = 0; index < length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || !descriptor.enumerable || !('value' in descriptor) ||
+        typeof descriptor.value !== 'string' || !descriptor.value.trim()) return null;
+    values.push(descriptor.value);
+  }
+  return values;
+}
 export function evaluateControlRegistry(registry) {
   const issues = [];
   if (!isRecord(registry) || registry.schema_version !== '1.0.0' || !Array.isArray(registry.controls)) {
@@ -25,7 +45,8 @@ export async function evaluateGovernanceGate({ registry, requiredControlIds, ver
   const registryResult = evaluateControlRegistry(registry);
   const issues = [...registryResult.issues];
   if (!registryResult.valid) return { allowed: false, issues, registry: registryResult, requiredControls: [] };
-  if (!Array.isArray(requiredControlIds) || requiredControlIds.length === 0 || Array.from(requiredControlIds).some((id) => typeof id !== 'string' || !id)) {
+  const requiredIds = denseNonEmptyStringArray(requiredControlIds);
+  if (!requiredIds) {
     issues.push('requiredControlIds must be a non-empty array of control IDs');
     return { allowed: false, issues, registry: registryResult, requiredControls: [] };
   }
@@ -33,7 +54,7 @@ export async function evaluateGovernanceGate({ registry, requiredControlIds, ver
   const evidenceCheck = typeof verifyEvidence === 'function' ? verifyEvidence : async () => false;
   const testCheck = typeof verifyTest === 'function' ? verifyTest : async () => false;
   const requiredResults = [];
-  for (const id of requiredControlIds || []) {
+  for (const id of requiredIds) {
     const control = byId.get(id);
     const localIssues = [];
     if (!control) {
@@ -41,16 +62,16 @@ export async function evaluateGovernanceGate({ registry, requiredControlIds, ver
     } else {
       if (control.lifecycle_status !== 'approved' || !['accept', 'accept_with_conditions'].includes(control.decision)) localIssues.push('required control has not passed approval gate');
       if (typeof control.owner !== 'string' || typeof control.reviewer !== 'string' || control.owner === control.reviewer) localIssues.push('required control needs distinct owner and reviewer');
-      if (!Array.isArray(control.evidence_refs) || control.evidence_refs.length === 0 || Array.from(control.evidence_refs).some((ref) => typeof ref !== 'string' || !ref)) localIssues.push('required control has invalid or missing evidence references');
-      if (!Array.isArray(control.test_refs) || control.test_refs.length === 0 || Array.from(control.test_refs).some((ref) => typeof ref !== 'string' || !ref)) localIssues.push('required control has invalid or missing test references');
-      const evidenceRefs = Array.isArray(control.evidence_refs) ? Array.from(control.evidence_refs).filter((ref) => typeof ref === 'string' && ref) : [];
-      const testRefs = Array.isArray(control.test_refs) ? Array.from(control.test_refs).filter((ref) => typeof ref === 'string' && ref) : [];
-      for (const ref of evidenceRefs) {
+      const evidenceRefs = denseNonEmptyStringArray(control.evidence_refs);
+      const testRefs = denseNonEmptyStringArray(control.test_refs);
+      if (!evidenceRefs) localIssues.push('required control has invalid or missing evidence references');
+      if (!testRefs) localIssues.push('required control has invalid or missing test references');
+      for (const ref of evidenceRefs || []) {
         let verified = false;
         try { verified = await evidenceCheck(ref, control); } catch { verified = false; }
         if (verified !== true) localIssues.push('evidence reference is not verified: ' + ref);
       }
-      for (const ref of testRefs) {
+      for (const ref of testRefs || []) {
         let passed = false;
         try { passed = await testCheck(ref, control); } catch { passed = false; }
         if (passed !== true) localIssues.push('test reference is not verified as passing: ' + ref);
