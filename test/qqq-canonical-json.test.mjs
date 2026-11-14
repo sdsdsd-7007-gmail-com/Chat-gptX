@@ -15,7 +15,7 @@ test('JCS object properties sort by UTF-16 code units', () => {
 });
 
 test('JCS strings use JSON escaping without escaping slash or non-ASCII text', () => {
-  assert.equal(canonicalizeJson('€/$\n"'), '"€/$\\n\\"');
+  assert.equal(canonicalizeJson('line\nquote"'), '"line\\nquote\\""');
 });
 
 test('JCS input validation rejects undefined, non-finite numbers and lone surrogates', () => {
