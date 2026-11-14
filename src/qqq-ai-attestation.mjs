@@ -1,5 +1,5 @@
 import { createHash, verify as verifySignature } from 'node:crypto';
-import { canonicalizeJson } from './qqq-canonical-json.mjs';
+import { assertJsonCompatible, canonicalizeJson } from './qqq-canonical-json.mjs';
 
 const REQUIRED = [
   'schema_version', 'record_id', 'provider', 'model_id', 'model_version',
@@ -26,15 +26,17 @@ function parseTime(value, label) {
 
 function validateRecord(record) {
   if (!record || typeof record !== 'object' || Array.isArray(record)) throw new TypeError('record must be an object');
+  assertJsonCompatible(record);
   const keys = Object.keys(record);
   for (const key of REQUIRED) if (!Object.prototype.hasOwnProperty.call(record, key)) throw new TypeError('missing required field: ' + key);
   for (const key of keys) if (![...REQUIRED, ...OPTIONAL].includes(key)) throw new TypeError('unexpected field: ' + key);
   if (record.schema_version !== '1.0.0') throw new TypeError('unsupported schema_version');
   if (!['openai', 'google', 'other'].includes(record.provider)) throw new TypeError('unsupported provider');
-  for (const field of ['record_id', 'model_id', 'model_version', 'gateway_id', 'run_id', 'environment_id', 'key_id']) {
-    if (typeof record[field] !== 'string' || !record[field].trim()) throw new TypeError(field + ' must be a non-empty string');
+  const limits = { record_id: 128, model_id: 256, model_version: 128, gateway_id: 128, run_id: 128, environment_id: 128, key_id: 128 };
+  for (const [field, maxLength] of Object.entries(limits)) {
+    if (typeof record[field] !== 'string' || !record[field].trim() || record[field].length > maxLength) throw new TypeError(field + ' must be a bounded non-empty string');
   }
-  if (record.record_id.length < 12 || record.record_id.length > 128 || !/^[A-Za-z0-9._:-]+$/.test(record.record_id)) {
+  if (record.record_id.length < 12 || !/^[A-Za-z0-9._:-]+$/.test(record.record_id)) {
     throw new TypeError('record_id has an invalid format');
   }
   if (record.signature_algorithm !== 'Ed25519') throw new TypeError('unsupported signature algorithm');
@@ -43,7 +45,7 @@ function validateRecord(record) {
   const issued = parseTime(record.issued_at, 'issued_at');
   const expires = parseTime(record.expires_at, 'expires_at');
   if (expires <= issued) throw new TypeError('expires_at must be later than issued_at');
-  if (record.provider_request_id !== undefined && typeof record.provider_request_id !== 'string') throw new TypeError('provider_request_id must be a string');
+  if (record.provider_request_id !== undefined && (typeof record.provider_request_id !== 'string' || record.provider_request_id.length > 256)) throw new TypeError('provider_request_id must be a string of at most 256 characters');
   return { issued, expires };
 }
 
@@ -68,6 +70,7 @@ export async function verifyAiOutputAttestation({
   now = Date.now(), maxTtlMs = 15 * 60 * 1000, clockSkewMs = 30 * 1000
 }) {
   const { issued, expires } = validateRecord(record);
+  if (!Number.isFinite(now) || !Number.isFinite(maxTtlMs) || maxTtlMs <= 0 || !Number.isFinite(clockSkewMs) || clockSkewMs < 0) throw new TypeError('clock and attestation policy limits must be finite and non-negative');
   if (typeof keyResolver !== 'function') throw new TypeError('keyResolver is required');
   if (!replayStore || typeof replayStore.consume !== 'function') throw new TypeError('atomic replayStore.consume is required');
   const promptBytes = bytes(prompt, 'prompt');
