@@ -7,13 +7,17 @@ from security.identity import IdentityRegistry, TEST_IDENTITIES
 from security.state import InMemoryStateStore
 from security.rate_limit import InMemoryRateLimiter
 
+MAX_BODY_BYTES = 1_048_576
+FRESHNESS_WINDOW_SECONDS = 300
+
+
 def create_app(*, testing: bool = False, test_secret: bytes | None = None,
                identities: IdentityRegistry = TEST_IDENTITIES,
                state_store=None, rate_limiter=None, clock=time.time) -> FastAPI:
     secret = load_secret(testing=testing, injected_secret=test_secret)
-    store = state_store or InMemoryStateStore()
-    limiter = rate_limiter or InMemoryRateLimiter()
-    app = FastAPI(title="QQQ Secure Gateway", version="1.2.2")
+    store = state_store if state_store is not None else InMemoryStateStore(clock=clock)
+    limiter = rate_limiter if rate_limiter is not None else InMemoryRateLimiter()
+    app = FastAPI(title="QQQ Secure Gateway", version="1.2.3")
     app.state.test_mode = testing
 
     @app.post("/api/v1/gateway/dispatch")
@@ -26,11 +30,19 @@ def create_app(*, testing: bool = False, test_secret: bytes | None = None,
         if not identities.validate(x_qqq_identity, "dispatch:webhook"):
             raise HTTPException(403, "Forbidden identity or scope")
         now = int(clock())
-        if abs(now - x_qqq_timestamp) > 300:
+        if abs(now - x_qqq_timestamp) > FRESHNESS_WINDOW_SECONDS:
             raise HTTPException(400, "Timestamp outside accepted window")
-        body = await request.body()
-        if len(body) > 1_048_576:
-            raise HTTPException(413, "Payload too large")
+
+        # Enforce the body limit while streaming; do not buffer an unbounded body.
+        chunks: list[bytes] = []
+        size = 0
+        async for chunk in request.stream():
+            size += len(chunk)
+            if size > MAX_BODY_BYTES:
+                raise HTTPException(413, "Payload too large")
+            chunks.append(chunk)
+        body = b"".join(chunks)
+
         canonical = build_canonical_request(request.method, request.url.path, x_qqq_identity,
             x_qqq_timestamp, x_qqq_nonce, str(x_idempotency_key), body)
         if not verify_signature(canonical, x_qqq_signature, secret):
@@ -38,12 +50,13 @@ def create_app(*, testing: bool = False, test_secret: bytes | None = None,
         if not limiter.is_allowed(x_qqq_identity):
             raise HTTPException(429, "Rate limit exceeded")
 
-        # Every accepted HTTP attempt consumes a unique nonce, including safe
-        # idempotent retries. A retry must use a fresh nonce and the same key/body.
-        if not store.consume(x_qqq_identity, x_qqq_nonce, now + 300):
+        # Keep the nonce reserved for the full period in which its signed timestamp is fresh.
+        if not store.consume(x_qqq_identity, x_qqq_nonce,
+                             x_qqq_timestamp + FRESHNESS_WINDOW_SECONDS):
             raise HTTPException(409, "Nonce already consumed")
 
-        idem_key = str(x_idempotency_key)
+        # Idempotency records are isolated by authenticated identity.
+        idem_key = f"{x_qqq_identity}:{x_idempotency_key}"
         status, cached = store.claim(idem_key, body)
         if status == "MISMATCH":
             raise HTTPException(409, "Idempotency key reused with different payload")
