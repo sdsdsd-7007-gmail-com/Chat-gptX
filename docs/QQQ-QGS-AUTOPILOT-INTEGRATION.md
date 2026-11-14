@@ -45,3 +45,18 @@ Any missing, failed or unknown gate yields `BLOCKED_BY_GOVERNANCE` and no propos
 The additional `src/qqq-governed-pipeline.mjs` module defines the required ordered gates: self-review, independent verification, strict approval, execution authorization, audit readiness, rollback readiness and continuous-improvement evaluation. Every adapter must return explicit PASS, actor identity and evidence references. Missing/failed/ambiguous gates block before execution. The independent verifier and approver must be different actors. Execution failure triggers rollback; audit persistence failure after execution is treated as a critical incident and also triggers rollback. See `docs/QQQ-MANDATORY-GOVERNANCE-PIPELINE.md` and `test/qqq-governed-pipeline.test.mjs`.
 
 This is a reference orchestration entrypoint, not yet proof of universal enforcement. Production routers must route every state-changing action through it and deny direct write-capable access to model agents. CI, protected-branch rules, signed approval, secret-manager adapters, WORM audit, staging and production rollback still require verified integration. Production remains HOLD.
+
+## AI output attestation integration (draft)
+
+The gateway attestation verifier in `src/qqq-ai-attestation.mjs` is a separate provenance gate. It binds the exact prompt and response bytes to SHA-256 digests and verifies an Ed25519 signature from a trusted gateway key. It rejects inactive/unknown keys, invalid time windows, content mismatches and replayed record IDs. The provider/model is not granted the gateway signing key.
+
+A successful gateway attestation is **not** a semantic evidence verification and never sets an AI output to `VERIFIED`. The verifier explicitly returns `NOT_VERIFIED`; a separate independent verifier must compare the output with authoritative evidence and task policy before any approval decision.
+
+Production integration remains blocked until the following adapters are implemented and tested:
+- KMS/HSM-backed gateway signing and trusted key-registry resolution with rotation/revocation.
+- Durable atomic replay consumption keyed by `record_id`.
+- Evidence-ledger adapter that preserves prompt/response digests, provider request ID, model/version, run ID and environment ID.
+- Independent semantic verifier and reviewer/approver separation.
+- Shared canonicalization test vectors for every language/runtime that signs or verifies this contract.
+
+The current in-memory replay store exists only in unit tests. The reference canonicalization profile is versioned as QQQ-CJ-1 and must not be described as RFC 8785/JCS interoperability until cross-language conformance vectors pass.
