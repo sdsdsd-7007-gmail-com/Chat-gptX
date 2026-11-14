@@ -11,8 +11,18 @@ for (const field of ['evidence_id','record_version','workstream','component','cl
 }
 assert.deepEqual(schema.properties.record_version, { const: '1.0' });
 assert.ok(['identity','independent'].every(field => schema.properties.reviewer.required.includes(field)), 'reviewer identity and independence must be required');
-assert.ok(schema.allOf.some(rule => rule.if?.properties?.status?.const === 'TESTED' && rule.then?.required?.includes('commit_sha') && rule.then?.required?.includes('test')), 'TESTED records must require exact commit and test metadata');
-assert.ok(schema.allOf.some(rule => rule.if?.properties?.status?.const === 'APPROVED' && rule.then?.required?.includes('approval')), 'APPROVED records must require approval metadata');
+
+const testedRule = schema.allOf.find(rule => rule.if?.properties?.status?.const === 'TESTED');
+assert.ok(testedRule?.then?.required?.includes('commit_sha') && testedRule.then.required.includes('test'), 'TESTED records must require exact commit and test metadata');
+const testedFields = ['test_id','environment','command','expected','actual','outcome','started_at_utc','completed_at_utc'];
+assert.ok(testedFields.every(field => testedRule.then.properties?.test?.required?.includes(field)), 'TESTED records must require every execution detail');
+
+const approvedRule = schema.allOf.find(rule => rule.if?.properties?.status?.const === 'APPROVED');
+assert.ok(approvedRule?.then?.required?.includes('approval'), 'APPROVED records must require approval metadata');
+const approvalFields = ['approver_identity','authority_basis','decision','approved_commit_sha','approved_scope','approved_at_utc','reference'];
+assert.ok(approvalFields.every(field => approvedRule.then.properties?.approval?.required?.includes(field)), 'APPROVED records must require every approval detail');
+assert.equal(approvedRule.then.properties?.approval?.properties?.decision?.const, 'APPROVED', 'APPROVED records must carry an APPROVED decision');
+
 assert.ok(schema.properties.status.enum.includes('NOT_RUN'));
 assert.ok(schema.properties.status.enum.includes('OPERATIONALLY_ACCEPTED'));
 assert.ok(schema.properties.commit_sha.pattern.includes('{40}'));
