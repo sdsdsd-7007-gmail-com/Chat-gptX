@@ -10,8 +10,8 @@ test('JCS number serialization follows ECMAScript shortest round-trip form', () 
 });
 
 test('JCS object properties sort by UTF-16 code units', () => {
-  const value = { '😀': 'emoji', '\\uE000': 'private-use', '€': 'euro', '1': 'one', 'ö': 'o-diaeresis' };
-  assert.equal(canonicalizeJson(value), '{"1":"one","ö":"o-diaeresis","€":"euro","😀":"emoji","\\uE000":"private-use"}');
+  const value = { '😀': 'emoji', '\uE000': 'private-use', '€': 'euro', '1': 'one', 'ö': 'o-diaeresis' };
+  assert.equal(canonicalizeJson(value), '{"1":"one","ö":"o-diaeresis","€":"euro","😀":"emoji","\uE000":"private-use"}');
 });
 
 test('JCS strings use JSON escaping without escaping slash or non-ASCII text', () => {
