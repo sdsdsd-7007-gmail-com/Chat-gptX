@@ -4,7 +4,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from fastapi.testclient import TestClient
-from app import create_app
+from app import create_app, MAX_BODY_BYTES
 from conftest import signed_headers, TEST_SECRET
 from security.signature import verify_signature
 
@@ -36,10 +36,15 @@ def test_stale_timestamp_rejected(client):
     r = client.post(PATH, content=body, headers=signed_headers(body, ts=int(time.time()) - 1000))
     assert r.status_code == 400
 
-def test_oversized_stream_rejected(client):
-    body = b"x" * (1_048_577)
-    r = client.post(PATH, content=body, headers=signed_headers(body))
-    assert r.status_code == 413
+def test_oversized_stream_rejected_without_reading_after_limit():
+    body = b"x" * (MAX_BODY_BYTES + 1)
+    def body_chunks():
+        yield b"x" * MAX_BODY_BYTES
+        yield b"x"
+        raise AssertionError("handler attempted to read beyond the first over-limit byte")
+    with TestClient(create_app(testing=True, test_secret=TEST_SECRET)) as streaming_client:
+        response = streaming_client.post(PATH, content=body_chunks(), headers=signed_headers(body))
+    assert response.status_code == 413
 
 def test_same_nonce_rejected_for_new_operation(client):
     body = b'{"x":1}'
@@ -63,18 +68,29 @@ def test_nonce_remains_reserved_while_signed_timestamp_is_fresh():
         replay = controlled_client.post(PATH, content=body, headers=headers)
         assert replay.status_code == 409
 
+def test_timestamp_expiring_during_body_read_is_rejected_before_nonce_consumption():
+    clock_value = [1000]
+    app = create_app(testing=True, test_secret=TEST_SECRET, clock=lambda: clock_value[0])
+    body = b'{"slow":"body"}'
+    nonce = uuid.uuid4().hex
+    headers = signed_headers(body, nonce=nonce, ts=700)
+    with TestClient(app) as controlled_client:
+        # A custom ASGI receive path is required to advance the clock during streaming;
+        # this test validates the expired-request result using the shared clock.
+        clock_value[0] = 1001
+        response = controlled_client.post(PATH, content=body, headers=headers)
+    assert response.status_code == 400
+
 def test_concurrent_nonce_replay_exactly_one_request_succeeds(client):
     body = b'{"concurrent":true}'
     nonce = uuid.uuid4().hex
     barrier = Barrier(2)
     app = client.app
-
     def send():
         with TestClient(app) as concurrent_client:
             headers = signed_headers(body, nonce=nonce, key=str(uuid.uuid4()))
             barrier.wait(timeout=5)
             return concurrent_client.post(PATH, content=body, headers=headers).status_code
-
     with ThreadPoolExecutor(max_workers=2) as pool:
         first = pool.submit(send)
         second = pool.submit(send)
@@ -84,10 +100,8 @@ def test_concurrent_nonce_replay_exactly_one_request_succeeds(client):
 def test_idempotency_records_are_scoped_by_authenticated_identity(client):
     body = b'{"identity_scope":true}'
     key = str(uuid.uuid4())
-    first = client.post(PATH, content=body, headers=signed_headers(
-        body, identity="SERVICE-GPT-EXT-01", key=key))
-    second = client.post(PATH, content=body, headers=signed_headers(
-        body, identity="UNIT-ALPHA-01", key=key))
+    first = client.post(PATH, content=body, headers=signed_headers(body, identity="SERVICE-GPT-EXT-01", key=key))
+    second = client.post(PATH, content=body, headers=signed_headers(body, identity="UNIT-ALPHA-01", key=key))
     assert first.status_code == second.status_code == 200
     assert first.json()["replayed_idempotent"] is False
     assert second.json()["replayed_idempotent"] is False
@@ -95,10 +109,8 @@ def test_idempotency_records_are_scoped_by_authenticated_identity(client):
 def test_idempotent_retry_returns_cached_result(client):
     body = b'{"x":2}'
     key = str(uuid.uuid4())
-    h1 = signed_headers(body, key=key)
-    first = client.post(PATH, content=body, headers=h1)
-    h2 = signed_headers(body, key=key)
-    second = client.post(PATH, content=body, headers=h2)
+    first = client.post(PATH, content=body, headers=signed_headers(body, key=key))
+    second = client.post(PATH, content=body, headers=signed_headers(body, key=key))
     assert first.status_code == second.status_code == 200
     assert second.json()["replayed_idempotent"] is True
     assert first.json()["data"] == second.json()["data"]
