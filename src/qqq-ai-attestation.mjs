@@ -1,4 +1,5 @@
 import { createHash, verify as verifySignature } from 'node:crypto';
+import { canonicalizeJson } from './qqq-canonical-json.mjs';
 
 const REQUIRED = [
   'schema_version', 'record_id', 'provider', 'model_id', 'model_version',
@@ -10,64 +11,7 @@ const OPTIONAL = ['provider_request_id'];
 const HEX_256 = /^[a-f0-9]{64}$/;
 const BASE64_ED25519 = /^[A-Za-z0-9+/]{86}==$/;
 
-function assertJsonValue(value, seen = new Set()) {
-  if (typeof value === 'string') {
-    for (let i = 0; i < value.length; i += 1) {
-      const code = value.charCodeAt(i);
-      if (code >= 0xD800 && code <= 0xDBFF) {
-        const next = value.charCodeAt(i + 1);
-        if (!(next >= 0xDC00 && next <= 0xDFFF)) throw new TypeError('lone surrogate is not canonical JSON');
-        i += 1;
-      } else if (code >= 0xDC00 && code <= 0xDFFF) {
-        throw new TypeError('lone surrogate is not canonical JSON');
-      }
-    }
-    return;
-  }
-  if (value === null || typeof value === 'boolean') return;
-  if (typeof value === 'number') {
-    if (!Number.isFinite(value)) throw new TypeError('non-finite number is not canonical JSON');
-    return;
-  }
-  if (typeof value !== 'object') throw new TypeError('unsupported canonical JSON value');
-  if (seen.has(value)) throw new TypeError('cyclic canonical JSON value');
-  seen.add(value);
-  if (Array.isArray(value)) {
-    const keys = Reflect.ownKeys(value);
-    if (keys.some((key) => typeof key !== 'string' || (key !== 'length' && !/^(0|[1-9][0-9]*)$/.test(key)))) {
-      throw new TypeError('array has non-JSON properties');
-    }
-    for (let i = 0; i < value.length; i += 1) {
-      const descriptor = Object.getOwnPropertyDescriptor(value, String(i));
-      if (!descriptor || !('value' in descriptor)) throw new TypeError('sparse arrays and accessors are not canonical JSON');
-      assertJsonValue(descriptor.value, seen);
-    }
-  } else {
-    const prototype = Object.getPrototypeOf(value);
-    if (prototype !== Object.prototype && prototype !== null) throw new TypeError('only plain objects are canonical JSON');
-    const keys = Reflect.ownKeys(value);
-    if (keys.some((key) => typeof key !== 'string') || keys.length !== Object.keys(value).length) {
-      throw new TypeError('symbol or non-enumerable properties are not canonical JSON');
-    }
-    for (const key of keys) {
-      const descriptor = Object.getOwnPropertyDescriptor(value, key);
-      if (!descriptor || !('value' in descriptor)) throw new TypeError('accessors are not canonical JSON');
-      assertJsonValue(descriptor.value, seen);
-    }
-  }
-  seen.delete(value);
-}
-
-// QQQ-CJ-1: restricted canonical JSON profile using ECMAScript JSON number/string
-// serialization and UTF-16 code-unit key ordering. Keep this profile versioned.
-export function canonicalizeAiAttestation(value) {
-  assertJsonValue(value);
-  if (value === null || typeof value !== 'object') return JSON.stringify(value);
-  if (Array.isArray(value)) return '[' + value.map(canonicalizeAiAttestation).join(',') + ']';
-  return '{' + Object.keys(value).sort().map((key) =>
-    JSON.stringify(key) + ':' + canonicalizeAiAttestation(value[key])
-  ).join(',') + '}';
-}
+export function canonicalizeAiAttestation(value) { return canonicalizeJson(value); }
 
 function bytes(value, label) {
   if (typeof value === 'string') return Buffer.from(value, 'utf8');
