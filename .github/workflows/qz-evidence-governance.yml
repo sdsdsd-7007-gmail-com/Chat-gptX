@@ -1,0 +1,40 @@
+name: QZ Evidence Governance Validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'schemas/evidence-record.v1.schema.json'
+      - 'docs/templates/evidence-register.csv'
+      - 'scripts/validate-evidence-governance.mjs'
+      - '.github/workflows/qz-evidence-governance.yml'
+      - 'docs/QZ-EVIDENCE-AND-VERIFICATION-GOVERNANCE-v1.md'
+      - 'README.md'
+  push:
+    branches: [feature/qz-evidence-governance-v1-20261114]
+    paths:
+      - 'schemas/evidence-record.v1.schema.json'
+      - 'docs/templates/evidence-register.csv'
+      - 'scripts/validate-evidence-governance.mjs'
+      - '.github/workflows/qz-evidence-governance.yml'
+      - 'docs/QZ-EVIDENCE-AND-VERIFICATION-GOVERNANCE-v1.md'
+      - 'README.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qz-evidence-governance-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate-evidence-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact commit without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Record Node runtime
+        run: node --version
+      - name: Validate evidence schema and CSV template
+        run: node scripts/validate-evidence-governance.mjs
