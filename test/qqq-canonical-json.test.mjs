@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { canonicalizeJson, assertJsonCompatible } from '../src/qqq-canonical-json.mjs';
+
+test('JCS number serialization follows ECMAScript shortest round-trip form', () => {
+  assert.equal(
+    canonicalizeJson([333333333.33333329, 1e30, 4.50, 2e-3, 1e-27]),
+    '[333333333.3333333,1e+30,4.5,0.002,1e-27]'
+  );
+});
+
+test('JCS object properties sort by UTF-16 code units', () => {
+  const value = { '😀': 'emoji', '€': 'euro', '1': 'one', 'ö': 'o-diaeresis' };
+  assert.equal(canonicalizeJson(value), '{"1":"one","ö":"o-diaeresis","€":"euro","😀":"emoji"}');
+});
+
+test('JCS strings use JSON escaping without escaping slash or non-ASCII text', () => {
+  assert.equal(canonicalizeJson('€/$\n"'), '"€/$\\n\\"');
+});
+
+test('JCS input validation rejects undefined, non-finite numbers and lone surrogates', () => {
+  assert.throws(() => canonicalizeJson({ value: undefined }), /JSON-compatible/);
+  assert.throws(() => canonicalizeJson([Number.NaN]), /non-finite/);
+  assert.throws(() => canonicalizeJson('\uD800'), /lone surrogate/);
+});
+
+test('JCS input validation rejects accessors, sparse arrays and cycles', () => {
+  const accessor = {};
+  Object.defineProperty(accessor, 'value', { enumerable: true, get() { throw new Error('must not execute'); } });
+  assert.throws(() => assertJsonCompatible(accessor), /accessors/);
+  const sparse = new Array(1);
+  assert.throws(() => canonicalizeJson(sparse), /sparse arrays/);
+  const cyclic = {}; cyclic.self = cyclic;
+  assert.throws(() => canonicalizeJson(cyclic), /cyclic/);
+});
