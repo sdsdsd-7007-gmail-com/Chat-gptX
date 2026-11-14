@@ -156,3 +156,21 @@ test('audit verification rejects accessor-backed recordHash without throwing', (
   assert.equal(result.headHash, null);
   assert.ok(result.issues.some((issue) => issue.includes('JSON-compatible')));
 });
+
+test('required reference arrays reject accessors and custom array prototypes', async () => {
+  const accessorRefs = [];
+  Object.defineProperty(accessorRefs, '0', { enumerable: true, get() { throw new Error('must not invoke getter'); } });
+  accessorRefs.length = 1;
+  class CustomRefs extends Array {}
+  const customRefs = new CustomRefs('evidence:1');
+  for (const evidence_refs of [accessorRefs, customRefs]) {
+    const result = await evaluateGovernanceGate({
+      registry: registry([control({ evidence_refs })]),
+      requiredControlIds: ['QGS-001'],
+      verifyEvidence: async () => true,
+      verifyTest: async () => true
+    });
+    assert.equal(result.allowed, false);
+    assert.ok(result.issues.some((issue) => issue.includes('invalid or missing evidence references')));
+  }
+});
