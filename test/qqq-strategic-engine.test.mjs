@@ -10,7 +10,7 @@ const base = {
   {id:'b',name:'Option B',scores:{impact:70,cost:40,readiness:90},riskScore:10,approvalStatus:'approved'}
  ]
 };
-test('ranks alternatives but never authorizes execution',()=>{const r=evaluateStrategicOptions(base);assert.equal(r.recommendationStatus,'review-required');assert.ok(r.recommendedOptionId);assert.equal(r.executionAuthorized,false);});
+test('ranks alternatives, calculates weighted and risk-adjusted scores, but never authorizes execution',()=>{const r=evaluateStrategicOptions(base);assert.equal(r.recommendationStatus,'review-required');assert.equal(r.recommendedOptionId,'b');assert.deepEqual(r.rankedOptions.map(x=>x.id),['b','a']);assert.deepEqual(r.rankedOptions.map(x=>x.weightedScore),[71,70]);assert.deepEqual(r.rankedOptions.map(x=>x.riskAdjustedScore),[67.45,63]);assert.equal(r.executionAuthorized,false);});
 test('blocks recommendation if evidence is provisional',()=>{const r=evaluateStrategicOptions({...base,evidence:[{id:'ev-1',source:'unverified',status:'provisional'}]});assert.equal(r.recommendedOptionId,null);assert.equal(r.recommendationStatus,'blocked-missing-verified-evidence');});
 test('rejects invalid weights and incomplete option scores',()=>{assert.throws(()=>evaluateStrategicOptions({...base,criteria:[{id:'x',weight:0,direction:'benefit'},base.criteria[1]]}));assert.throws(()=>evaluateStrategicOptions({...base,options:[{...base.options[0],scores:{impact:1}},base.options[1]]}));});
 test('scores risk with owner and mitigation',()=>{const r=scoreStrategicRisk({riskId:'r1',description:'Dependency outage',likelihood:4,impact:5,mitigationOwner:'platform-owner',mitigation:'Test recovery'});assert.equal(r.score,20);assert.equal(r.band,'critical');});
