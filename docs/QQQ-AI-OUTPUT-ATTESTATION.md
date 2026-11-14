@@ -14,7 +14,7 @@ A valid gateway signature proves that the gateway signed the stated metadata and
 
 The `ai-output-attestation.v1.schema.json` contract is closed to unknown properties. The signature covers every field except `signature`. Prompt and response digests are lowercase SHA-256 over the exact UTF-8 bytes (or supplied byte arrays) captured by the gateway.
 
-Canonical serialization profile `QQQ-CJ-1` sorts object keys by ECMAScript UTF-16 code-unit order, uses ECMAScript JSON string/number serialization, rejects non-finite numbers, accessors, sparse arrays, cycles, non-plain objects, symbols and non-enumerable properties. This is a deliberately restricted profile; cross-language implementations must pass shared canonicalization test vectors before interoperability is claimed. Do not label it RFC 8785/JCS certified without a conforming implementation and vectors.
+Canonical serialization uses the shared `src/qqq-canonical-json.mjs` implementation of RFC 8785 JSON Canonicalization Scheme (JCS): ECMAScript number/string serialization, UTF-16 code-unit property ordering, and rejection of non-finite numbers, lone surrogates, accessors, sparse arrays, cycles, non-plain objects, symbols and non-enumerable properties. Cross-language implementations must still pass shared canonicalization vectors before interoperability is claimed.
 
 ## Verification order
 
