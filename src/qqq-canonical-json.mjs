@@ -24,7 +24,13 @@ export function assertJsonCompatible(value, seen = new Set()) {
   seen.add(value);
   if (Array.isArray(value)) {
     const keys = Reflect.ownKeys(value);
-    if (keys.some((key) => typeof key !== 'string' || (key !== 'length' && !/^(0|[1-9][0-9]*)$/.test(key)))) {
+    const isArrayIndex = (key) => {
+      if (key === 'length') return true;
+      if (typeof key !== 'string' || !/^(0|[1-9][0-9]*)$/.test(key)) return false;
+      const index = Number(key);
+      return Number.isSafeInteger(index) && index >= 0 && index < 0xFFFFFFFF && String(index) === key;
+    };
+    if (keys.some((key) => !isArrayIndex(key))) {
       throw new TypeError('array has non-JSON properties');
     }
     for (let i = 0; i < value.length; i += 1) {
@@ -41,6 +47,7 @@ export function assertJsonCompatible(value, seen = new Set()) {
       throw new TypeError('symbol or non-enumerable properties are not valid JCS input');
     }
     for (const key of keys) {
+      assertJsonCompatible(key, seen);
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
       if (!descriptor || !('value' in descriptor)) throw new TypeError('accessors are not valid JCS input');
       assertJsonCompatible(descriptor.value, seen);
