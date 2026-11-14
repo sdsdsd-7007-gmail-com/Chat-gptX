@@ -50,3 +50,14 @@ test('JCS rejects oversized arrays before iterating their contents', () => {
   value.length = 1_000_001;
   assert.throws(() => canonicalizeJson(value), /array exceeds canonicalization limit/);
 });
+
+test('JCS serializes validated data-descriptor snapshots without invoking proxy get traps', () => {
+  const target = { value: 1 };
+  const proxy = new Proxy(target, {
+    get(object, key, receiver) {
+      if (key === 'value') return 999;
+      return Reflect.get(object, key, receiver);
+    }
+  });
+  assert.equal(canonicalizeJson(proxy), '{"value":1}');
+});
