@@ -4,22 +4,135 @@
   "title": "QQQ Approval Record v1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "approval_id", "proposal_id", "proposal_digest", "approver_id", "approver_role", "decision", "issued_at", "expires_at", "consumption_status"],
+  "required": [
+    "schema_version",
+    "approval_id",
+    "proposal_id",
+    "proposal_digest",
+    "approver_id",
+    "approver_role",
+    "decision",
+    "issued_at",
+    "expires_at",
+    "signature_algorithm",
+    "signature",
+    "key_id",
+    "consumption_status"
+  ],
   "properties": {
-    "schema_version": { "const": "1.0.0" },
-    "approval_id": { "type": "string", "minLength": 12, "maxLength": 128 },
-    "proposal_id": { "type": "string", "minLength": 8, "maxLength": 128 },
-    "proposal_digest": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
-    "approver_id": { "type": "string", "minLength": 2, "maxLength": 128 },
-    "approver_role": { "type": "string", "minLength": 2, "maxLength": 128 },
-    "decision": { "type": "string", "enum": ["approve", "reject"] },
-    "issued_at": { "type": "string", "format": "date-time" },
-    "expires_at": { "type": "string", "format": "date-time" },
-    "signature_algorithm": { "type": "string", "enum": ["Ed25519"] },
-    "signature": { "type": "string", "minLength": 1, "maxLength": 2048 },
-    "key_id": { "type": "string", "minLength": 1, "maxLength": 128 },
-    "consumption_status": { "type": "string", "enum": ["unused", "consumed", "revoked", "expired"] },
-    "consumed_at": { "type": "string", "format": "date-time" },
-    "audit_reference": { "type": "string", "maxLength": 2048 }
-  }
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "approval_id": {
+      "type": "string",
+      "minLength": 12,
+      "maxLength": 128
+    },
+    "proposal_id": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128
+    },
+    "proposal_digest": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "approver_id": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 128
+    },
+    "approver_role": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 128
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "approve",
+        "reject"
+      ]
+    },
+    "issued_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "signature_algorithm": {
+      "type": "string",
+      "const": "Ed25519"
+    },
+    "signature": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "description": "Opaque signature bytes encoding; must be cryptographically verified by a trusted verifier. Schema validation alone is not proof of authenticity."
+    },
+    "key_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "consumption_status": {
+      "type": "string",
+      "enum": [
+        "unused",
+        "consumed",
+        "revoked",
+        "expired"
+      ]
+    },
+    "consumed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "revoked_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "audit_reference": {
+      "type": "string",
+      "maxLength": 2048
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "consumption_status": {
+            "const": "consumed"
+          }
+        },
+        "required": [
+          "consumption_status"
+        ]
+      },
+      "then": {
+        "required": [
+          "consumed_at"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "consumption_status": {
+            "const": "revoked"
+          }
+        },
+        "required": [
+          "consumption_status"
+        ]
+      },
+      "then": {
+        "required": [
+          "revoked_at"
+        ]
+      }
+    }
+  ]
 }
