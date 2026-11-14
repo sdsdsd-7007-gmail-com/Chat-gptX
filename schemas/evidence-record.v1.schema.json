@@ -4,19 +4,107 @@
   "title": "QQQ Evidence Ledger Record v1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "evidence_id", "subject_id", "source_type", "source_reference", "captured_at", "verification_status", "reviewer"],
+  "required": [
+    "schema_version",
+    "evidence_id",
+    "subject_id",
+    "source_type",
+    "source_reference",
+    "captured_at",
+    "verification_status",
+    "reviewer"
+  ],
   "properties": {
-    "schema_version": { "const": "1.0.0" },
-    "evidence_id": { "type": "string", "pattern": "^EV-[A-Z0-9-]{6,80}$" },
-    "subject_id": { "type": "string", "minLength": 1, "maxLength": 128 },
-    "source_type": { "type": "string", "enum": ["official_documentation", "test_result", "commit", "workflow_run", "human_review", "system_log", "other"] },
-    "source_reference": { "type": "string", "format": "uri", "maxLength": 2048 },
-    "content_digest": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
-    "captured_at": { "type": "string", "format": "date-time" },
-    "verification_status": { "type": "string", "enum": ["unverified", "verified", "rejected", "stale"] },
-    "verified_at": { "type": "string", "format": "date-time" },
-    "reviewer": { "type": "string", "minLength": 2, "maxLength": 128 },
-    "limitations": { "type": "array", "items": { "type": "string", "maxLength": 1000 } },
-    "retention_class": { "type": "string", "enum": ["ephemeral", "standard", "long_term", "legal_hold"] }
-  }
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "evidence_id": {
+      "type": "string",
+      "pattern": "^EV-[A-Z0-9-]{6,80}$"
+    },
+    "subject_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "official_documentation",
+        "test_result",
+        "commit",
+        "workflow_run",
+        "human_review",
+        "system_log",
+        "other"
+      ]
+    },
+    "source_reference": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 2048
+    },
+    "content_digest": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "captured_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": [
+        "unverified",
+        "verified",
+        "rejected",
+        "stale"
+      ]
+    },
+    "verified_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reviewer": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 128
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 1000
+      }
+    },
+    "retention_class": {
+      "type": "string",
+      "enum": [
+        "ephemeral",
+        "standard",
+        "long_term",
+        "legal_hold"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "verification_status": {
+            "const": "verified"
+          }
+        },
+        "required": [
+          "verification_status"
+        ]
+      },
+      "then": {
+        "required": [
+          "content_digest",
+          "verified_at"
+        ]
+      }
+    }
+  ]
 }
