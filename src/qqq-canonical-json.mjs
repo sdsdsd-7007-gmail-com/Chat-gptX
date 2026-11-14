@@ -72,6 +72,9 @@ function serializeCanonical(value, active = new Set()) {
   active.add(value);
   try {
     if (Array.isArray(value)) {
+      if (Object.getPrototypeOf(value) !== Array.prototype) {
+        throw new TypeError('only standard JSON arrays are supported');
+      }
       const keys = Reflect.ownKeys(value);
       const lengthDescriptor = Object.getOwnPropertyDescriptor(value, 'length');
       if (!lengthDescriptor || !('value' in lengthDescriptor) ||
