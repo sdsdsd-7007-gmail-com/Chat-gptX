@@ -6,6 +6,7 @@ from threading import Barrier
 from fastapi.testclient import TestClient
 from app import create_app
 from conftest import signed_headers, TEST_SECRET
+from security.signature import verify_signature
 
 PATH = "/api/v1/gateway/dispatch"
 
@@ -24,6 +25,11 @@ def test_tampered_body_rejected(client):
     changed = b'{"status":"compromised"}'
     r = client.post(PATH, content=changed, headers=signed_headers(original))
     assert r.status_code == 401
+
+def test_malformed_non_hex_signature_is_rejected():
+    assert verify_signature(b"canonical", "é" * 64, TEST_SECRET) is False
+    assert verify_signature(b"canonical", "g" * 64, TEST_SECRET) is False
+    assert verify_signature(b"canonical", "a" * 63, TEST_SECRET) is False
 
 def test_stale_timestamp_rejected(client):
     body = b'{}'
