@@ -10,8 +10,8 @@ test('JCS number serialization follows ECMAScript shortest round-trip form', () 
 });
 
 test('JCS object properties sort by UTF-16 code units', () => {
-  const value = { '😀': 'emoji', '€': 'euro', '1': 'one', 'ö': 'o-diaeresis' };
-  assert.equal(canonicalizeJson(value), '{"1":"one","ö":"o-diaeresis","€":"euro","😀":"emoji"}');
+  const value = { '😀': 'emoji', '\\uE000': 'private-use', '€': 'euro', '1': 'one', 'ö': 'o-diaeresis' };
+  assert.equal(canonicalizeJson(value), '{"1":"one","ö":"o-diaeresis","€":"euro","😀":"emoji","\\uE000":"private-use"}');
 });
 
 test('JCS strings use JSON escaping without escaping slash or non-ASCII text', () => {
@@ -60,4 +60,12 @@ test('JCS serializes validated data-descriptor snapshots without invoking proxy 
     }
   });
   assert.equal(canonicalizeJson(proxy), '{"value":1}');
+});
+
+test('JCS rejects Array subclasses as non-JSON array objects', () => {
+  class ReorderedArray extends Array {
+    map(callback, thisArg) { return super.map(callback, thisArg).reverse(); }
+  }
+  const value = new ReorderedArray(1, 2);
+  assert.throws(() => canonicalizeJson(value), /standard JSON arrays/);
 });
