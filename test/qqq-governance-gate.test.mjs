@@ -56,23 +56,17 @@ test('audit append refuses a broken existing chain', async () => {
   const next = createAuditRecord({ sequence: 2, previousHash: 'not-a-real-hash', eventType: 'CI', actor: 'ci', subjectId: 'PR-52', outcome: 'PASS', occurredAt: '2026-11-13T17:01:00Z' });
   await assert.rejects(() => appendAuditRecord(store, next), /existing audit chain is invalid/);
 });
-
 test('invalid registry collections return a blocked result instead of throwing', async () => {
-  const result = await evaluateGovernanceGate({
-    registry: { schema_version: '1.0.0', controls: {} },
-    requiredControlIds: ['QGS-001'],
-  });
+  const result = await evaluateGovernanceGate({ registry: { schema_version: '1.0.0', controls: {} }, requiredControlIds: ['QGS-001'] });
   assert.equal(result.allowed, false);
   assert.ok(result.issues.length > 0);
 });
-
 test('audit canonicalization rejects non-JSON values and lone surrogates', () => {
   const base = { sequence: 1, eventType: 'CI', actor: 'ci', subjectId: 'PR-52', outcome: 'PASS', occurredAt: '2026-11-13T17:00:00Z' };
   assert.throws(() => createAuditRecord({ ...base, evidenceRefs: [undefined] }), /JSON-compatible/);
   assert.throws(() => createAuditRecord({ ...base, evidenceRefs: [Number.NaN] }), /non-finite/);
   assert.throws(() => createAuditRecord({ ...base, subjectId: '\uD800' }), /lone surrogate/);
 });
-
 test('audit append validates the candidate before persistence', async () => {
   const records = [];
   const store = { readAll: async () => structuredClone(records), appendIfHead: async (record, expectedHead) => {
@@ -84,7 +78,6 @@ test('audit append validates the candidate before persistence', async () => {
   await assert.rejects(() => appendAuditRecord(store, candidate), /candidate audit record is invalid/);
   assert.equal(records.length, 0);
 });
-
 test('concurrent audit appends cannot corrupt the hash chain', async () => {
   const records = [];
   const store = {
@@ -102,21 +95,15 @@ test('concurrent audit appends cannot corrupt the hash chain', async () => {
   assert.equal(records.length, 1);
   assert.equal(verifyAuditChain(records).valid, true);
 });
-
-
 test('sparse required evidence and test references fail closed', async () => {
   const sparseEvidence = control({ evidence_refs: new Array(1) });
   const sparseTests = control({ test_refs: new Array(1) });
   for (const item of [sparseEvidence, sparseTests]) {
-    const result = await evaluateGovernanceGate({
-      registry: registry([item]), requiredControlIds: ['QGS-001'],
-      verifyEvidence: async () => true, verifyTest: async () => true,
-    });
+    const result = await evaluateGovernanceGate({ registry: registry([item]), requiredControlIds: ['QGS-001'], verifyEvidence: async () => true, verifyTest: async () => true });
     assert.equal(result.allowed, false);
     assert.ok(result.issues.some((issue) => /invalid or missing/.test(issue)));
   }
 });
-
 test('audit append verification permits a valid successor after the candidate', async () => {
   const records = [];
   const store = {
@@ -125,8 +112,7 @@ test('audit append verification permits a valid successor after the candidate', 
       if ((records.at(-1)?.recordHash || null) !== expectedHead) return false;
       records.push(structuredClone(candidate));
       const successor = createAuditRecord({
-        sequence: candidate.sequence + 1,
-        previousHash: candidate.recordHash,
+        sequence: candidate.sequence + 1, previousHash: candidate.recordHash,
         eventType: 'FOLLOW_UP', actor: 'writer-b', subjectId: 'PR-52',
         outcome: 'PASS', occurredAt: '2026-11-13T17:00:02Z',
       });
@@ -134,45 +120,39 @@ test('audit append verification permits a valid successor after the candidate', 
       return true;
     },
   };
-  const candidate = createAuditRecord({
-    sequence: 1, eventType: 'CI', actor: 'writer-a', subjectId: 'PR-52',
-    outcome: 'PASS', occurredAt: '2026-11-13T17:00:01Z',
-  });
+  const candidate = createAuditRecord({ sequence: 1, eventType: 'CI', actor: 'writer-a', subjectId: 'PR-52', outcome: 'PASS', occurredAt: '2026-11-13T17:00:01Z' });
   const result = await appendAuditRecord(store, candidate);
   assert.equal(result.valid, true);
   assert.equal(result.recordCount, 2);
   assert.equal(records[0].recordHash, candidate.recordHash);
 });
-
-
 test('audit verification rejects sparse record arrays instead of skipping holes', () => {
-  const first = createAuditRecord({
-    sequence: 1, eventType: 'CI', actor: 'ci', subjectId: 'PR-52',
-    outcome: 'PASS', occurredAt: '2026-11-14T08:00:00Z'
-  });
-  const sparse = [first];
-  sparse.length = 2;
+  const first = createAuditRecord({ sequence: 1, eventType: 'CI', actor: 'ci', subjectId: 'PR-52', outcome: 'PASS', occurredAt: '2026-11-14T08:00:00Z' });
+  const sparse = [first]; sparse.length = 2;
   const result = verifyAuditChain(sparse);
   assert.equal(result.valid, false);
   assert.ok(result.issues.some((issue) => issue.includes('sparse')));
 });
-
 test('audit verification rejects malformed or accessor-backed records without throwing', () => {
-  const first = createAuditRecord({
-    sequence: 1, eventType: 'CI', actor: 'ci', subjectId: 'PR-52',
-    outcome: 'PASS', occurredAt: '2026-11-14T08:00:00Z'
-  });
-  const missingField = { ...first };
-  delete missingField.actor;
+  const first = createAuditRecord({ sequence: 1, eventType: 'CI', actor: 'ci', subjectId: 'PR-52', outcome: 'PASS', occurredAt: '2026-11-14T08:00:00Z' });
+  const missingField = { ...first }; delete missingField.actor;
   assert.equal(verifyAuditChain([missingField]).valid, false);
-
-  const accessorRecord = { ...first };
-  delete accessorRecord.actor;
-  Object.defineProperty(accessorRecord, 'actor', {
-    enumerable: true,
-    get() { throw new Error('getter must not execute'); }
-  });
+  const accessorRecord = { ...first }; delete accessorRecord.actor;
+  Object.defineProperty(accessorRecord, 'actor', { enumerable: true, get() { throw new Error('getter must not execute'); } });
   const accessorResult = verifyAuditChain([accessorRecord]);
   assert.equal(accessorResult.valid, false);
   assert.ok(accessorResult.issues.some((issue) => issue.includes('JSON-compatible')));
+});
+test('audit verification rejects accessor-backed recordHash without throwing', () => {
+  const first = createAuditRecord({ sequence: 1, eventType: 'CI', actor: 'ci', subjectId: 'PR-52', outcome: 'PASS', occurredAt: '2026-11-14T08:00:00Z' });
+  const accessorRecord = { ...first };
+  delete accessorRecord.recordHash;
+  Object.defineProperty(accessorRecord, 'recordHash', {
+    enumerable: true,
+    get() { throw new Error('recordHash getter must not execute'); }
+  });
+  const result = verifyAuditChain([accessorRecord]);
+  assert.equal(result.valid, false);
+  assert.equal(result.headHash, null);
+  assert.ok(result.issues.some((issue) => issue.includes('JSON-compatible')));
 });
