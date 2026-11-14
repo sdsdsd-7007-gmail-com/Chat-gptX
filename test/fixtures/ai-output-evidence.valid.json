@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0.0",
+  "evidence_id": "EV-AI-0123456789ABCDEF0123456789ABCDEF",
+  "subject_id": "RUN-0001",
+  "source_type": "ai_model_output",
+  "source_reference": "urn:qqq:ai-attestation:AI-REC-00000001",
+  "content_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "captured_at": "2026-11-14T10:00:00Z",
+  "verification_status": "unverified",
+  "reviewer": "pending-independent-review",
+  "limitations": [
+    "gateway_attestation_valid=true",
+    "semantic_verification=NOT_VERIFIED",
+    "signature_validity_does_not_establish_model_output_truth"
+  ],
+  "retention_class": "standard",
+  "run_id": "RUN-0001",
+  "environment_id": "test",
+  "provenance": {
+    "provider": "openai",
+    "model_id": "synthetic-model",
+    "model_version": "test-v1",
+    "gateway_id": "qqq-gateway",
+    "key_id": "key-test-v1",
+    "signature_algorithm": "Ed25519",
+    "attestation_record_id": "AI-REC-00000001",
+    "prompt_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "response_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  }
+}
