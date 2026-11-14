@@ -13,6 +13,9 @@ This repository contains a small, dependency-free foundation for validating tele
 - QGS control registry baseline: `data/control-registry.v1.json`
 - Fail-closed QGS autopilot gate and tamper-evident audit helper: `src/qqq-governance-gate.mjs`
 - QGS gate tests: `test/qqq-governance-gate.test.mjs`
+- AI output gateway attestation verifier: `src/qqq-ai-attestation.mjs`
+- AI output attestation contract: `schemas/ai-output-attestation.v1.schema.json`
+- AI attestation security tests: `test/qqq-ai-attestation.test.mjs`
 
 ## QQQ architecture & sub-project documentation
 - [QQQ Master Framework v53.0](docs/QQQ-MASTER-FRAMEWORK-v53.md)
@@ -27,6 +30,7 @@ This repository contains a small, dependency-free foundation for validating tele
 - [Intelligence + Recommendation Engine Contract](docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md)
 - [Multi-AI Governance Architecture: ChatGPT + Gemini](docs/QQQ-MULTI-AI-GOVERNANCE-ARCHITECTURE.md)
 - [QGS Governance Gate — Autopilot Integration](docs/QQQ-QGS-AUTOPILOT-INTEGRATION.md)
+- [QQQ AI Output Attestation Contract](docs/QQQ-AI-OUTPUT-ATTESTATION.md)
 
 ## Study & Knowledge Assimilation
 - [QQQ-Study & Knowledge Assimilation Core](docs/QQQ-STUDY-KNOWLEDGE-CORE.md)
