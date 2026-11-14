@@ -36,7 +36,8 @@
         "workflow_run",
         "human_review",
         "system_log",
-        "other"
+        "other",
+        "ai_model_output"
       ]
     },
     "source_reference": {
@@ -85,6 +86,82 @@
         "long_term",
         "legal_hold"
       ]
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "environment_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "model_id",
+        "model_version",
+        "gateway_id",
+        "key_id",
+        "signature_algorithm",
+        "attestation_record_id",
+        "prompt_sha256",
+        "response_sha256",
+        "signature"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": [
+            "openai",
+            "google",
+            "other"
+          ]
+        },
+        "model_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "model_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "gateway_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "key_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "signature_algorithm": {
+          "const": "Ed25519"
+        },
+        "attestation_record_id": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 128
+        },
+        "prompt_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "response_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]{86}==$"
+        }
+      }
     }
   },
   "allOf": [
@@ -103,6 +180,25 @@
         "required": [
           "content_digest",
           "verified_at"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "source_type": {
+            "const": "ai_model_output"
+          }
+        },
+        "required": [
+          "source_type"
+        ]
+      },
+      "then": {
+        "required": [
+          "run_id",
+          "environment_id",
+          "provenance"
         ]
       }
     }
