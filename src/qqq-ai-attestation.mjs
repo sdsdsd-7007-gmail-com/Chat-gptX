@@ -11,7 +11,20 @@ const HEX_256 = /^[a-f0-9]{64}$/;
 const BASE64_ED25519 = /^[A-Za-z0-9+/]{86}==$/;
 
 function assertJsonValue(value, seen = new Set()) {
-  if (value === null || typeof value === 'string' || typeof value === 'boolean') return;
+  if (typeof value === 'string') {
+    for (let i = 0; i < value.length; i += 1) {
+      const code = value.charCodeAt(i);
+      if (code >= 0xD800 && code <= 0xDBFF) {
+        const next = value.charCodeAt(i + 1);
+        if (!(next >= 0xDC00 && next <= 0xDFFF)) throw new TypeError('lone surrogate is not canonical JSON');
+        i += 1;
+      } else if (code >= 0xDC00 && code <= 0xDFFF) {
+        throw new TypeError('lone surrogate is not canonical JSON');
+      }
+    }
+    return;
+  }
+  if (value === null || typeof value === 'boolean') return;
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) throw new TypeError('non-finite number is not canonical JSON');
     return;
@@ -77,6 +90,9 @@ function validateRecord(record) {
   for (const field of ['record_id', 'model_id', 'model_version', 'gateway_id', 'run_id', 'environment_id', 'key_id']) {
     if (typeof record[field] !== 'string' || !record[field].trim()) throw new TypeError(field + ' must be a non-empty string');
   }
+  if (record.record_id.length < 12 || record.record_id.length > 128 || !/^[A-Za-z0-9._:-]+$/.test(record.record_id)) {
+    throw new TypeError('record_id has an invalid format');
+  }
   if (record.signature_algorithm !== 'Ed25519') throw new TypeError('unsupported signature algorithm');
   if (!HEX_256.test(record.prompt_sha256) || !HEX_256.test(record.response_sha256)) throw new TypeError('content digests must be lowercase SHA-256 hex');
   if (typeof record.signature !== 'string' || !BASE64_ED25519.test(record.signature)) throw new TypeError('signature must be a base64 Ed25519 signature');
@@ -121,7 +137,7 @@ export async function verifyAiOutputAttestation({
   const key = await keyResolver(record.key_id);
   if (!key || key.status !== 'active' || !key.publicKey) throw new Error('signing key is unknown, inactive, or revoked');
   if (key.notBefore && issued < parseTime(key.notBefore, 'key.notBefore')) throw new Error('attestation predates key validity');
-  if (key.notAfter && issued > parseTime(key.notAfter, 'key.notAfter')) throw new Error('attestation is outside key validity');
+  if (key.notAfter && expires > parseTime(key.notAfter, 'key.notAfter')) throw new Error('attestation expires outside key validity');
 
   const signature = Buffer.from(record.signature, 'base64');
   const payloadBytes = Buffer.from(canonicalizeAiAttestation(createAiAttestationPayload(record)), 'utf8');
