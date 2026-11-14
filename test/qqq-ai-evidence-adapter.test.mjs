@@ -66,3 +66,17 @@ test('rejects a valid attestation capability paired with a changed record', asyn
     attestationResult
   }), /matching successful gateway attestation/);
 });
+
+test('maps only the descriptor snapshot validated by the attestation capability', async () => {
+  const attestationResult = await validAttestation();
+  const proxiedRecord = new Proxy(record, {
+    get(target, key, receiver) {
+      if (key === 'response_sha256') return 'c'.repeat(64);
+      return Reflect.get(target, key, receiver);
+    }
+  });
+  const evidence = toQqqAiEvidenceRecord({ record: proxiedRecord, attestationResult });
+  assert.equal(evidence.content_digest, record.response_sha256);
+  assert.equal(evidence.provenance.response_sha256, record.response_sha256);
+  assert.notEqual(evidence.content_digest, 'c'.repeat(64));
+});
