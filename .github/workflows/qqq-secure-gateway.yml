@@ -1,0 +1,39 @@
+name: QQQ Secure Gateway Python Tests
+
+on:
+  push:
+    branches: [main, "feature/**", "fix/**"]
+    paths:
+      - "qqq-secure-gateway/**"
+      - ".github/workflows/qqq-secure-gateway.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "qqq-secure-gateway/**"
+      - ".github/workflows/qqq-secure-gateway.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qqq-secure-gateway-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install test dependencies
+        working-directory: qqq-secure-gateway
+        run: python -m pip install --disable-pip-version-check --no-input -r requirements-test.txt
+      - name: Run gateway and evidence tests
+        working-directory: qqq-secure-gateway
+        run: |
+          mkdir -p artifacts
+          python -m pytest -q --junitxml=artifacts/junit.xml
