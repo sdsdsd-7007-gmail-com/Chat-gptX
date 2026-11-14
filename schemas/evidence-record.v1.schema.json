@@ -14,7 +14,12 @@
     "source",
     "created_at_utc",
     "owner",
-    "limitations"
+    "limitations",
+    "component",
+    "reviewer",
+    "deviations",
+    "residual_risks",
+    "next_action"
   ],
   "properties": {
     "evidence_id": {
@@ -168,7 +173,11 @@
         "reference": {
           "type": "string"
         }
-      }
+      },
+      "required": [
+        "identity",
+        "independent"
+      ]
     },
     "approval": {
       "type": "object",
@@ -232,5 +241,74 @@
     "supersedes_evidence_id": {
       "type": "string"
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "const": "TESTED"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "commit_sha",
+          "test"
+        ],
+        "properties": {
+          "test": {
+            "required": [
+              "test_id",
+              "environment",
+              "command",
+              "expected",
+              "actual",
+              "outcome",
+              "started_at_utc",
+              "completed_at_utc"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "const": "APPROVED"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "approval"
+        ],
+        "properties": {
+          "approval": {
+            "required": [
+              "approver_identity",
+              "authority_basis",
+              "decision",
+              "approved_commit_sha",
+              "approved_scope",
+              "approved_at_utc",
+              "reference"
+            ],
+            "properties": {
+              "decision": {
+                "const": "APPROVED"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
