@@ -30,9 +30,12 @@ export function evaluateStrategicOptions(input) {
     evidenceIds.add(id);
   }
   const verified = input.evidence.every(e => e.status === 'verified');
+  const optionIds = new Set();
   const ranked = input.options.map((o, i) => {
     if (!plain(o)) throw new TypeError('option ' + i + ' must be an object');
     const id = textField(o.id, 'option.id', 128), name = textField(o.name, 'option.name', 256);
+    if (optionIds.has(id)) throw new TypeError('option ids must be unique');
+    optionIds.add(id);
     if (!plain(o.scores)) throw new TypeError('option.scores must be an object');
     const keys = Object.keys(o.scores);
     if (keys.length !== criteria.length || keys.some(k => !ids.has(k))) throw new TypeError('each option must score every criterion exactly once');
