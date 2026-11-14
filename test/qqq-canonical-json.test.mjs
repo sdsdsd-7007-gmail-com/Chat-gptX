@@ -33,3 +33,14 @@ test('JCS input validation rejects accessors, sparse arrays and cycles', () => {
   const cyclic = {}; cyclic.self = cyclic;
   assert.throws(() => canonicalizeJson(cyclic), /cyclic/);
 });
+
+test('JCS rejects lone-surrogate object property names', () => {
+  const value = { ['\\uD800']: 1 };
+  assert.throws(() => canonicalizeJson(value), /lone surrogate/);
+});
+
+test('JCS rejects non-index array properties that JSON serialization would omit', () => {
+  const value = [];
+  Object.defineProperty(value, '4294967295', { value: 'hidden', enumerable: true, configurable: true });
+  assert.throws(() => canonicalizeJson(value), /array has non-JSON properties/);
+});
