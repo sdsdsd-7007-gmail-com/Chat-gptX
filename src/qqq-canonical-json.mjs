@@ -57,12 +57,71 @@ export function assertJsonCompatible(value, seen = new Set()) {
   seen.delete(value);
 }
 
+function serializeCanonical(value, active = new Set()) {
+  if (typeof value === 'string') {
+    assertJsonCompatible(value);
+    return JSON.stringify(value);
+  }
+  if (value === null || typeof value === 'boolean') return JSON.stringify(value);
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new TypeError('non-finite number is not valid JCS input');
+    return JSON.stringify(value);
+  }
+  if (typeof value !== 'object' || value === undefined) throw new TypeError('value is not JSON-compatible');
+  if (active.has(value)) throw new TypeError('cyclic value is not valid JCS input');
+  active.add(value);
+  try {
+    if (Array.isArray(value)) {
+      const keys = Reflect.ownKeys(value);
+      const lengthDescriptor = Object.getOwnPropertyDescriptor(value, 'length');
+      if (!lengthDescriptor || !('value' in lengthDescriptor) ||
+          !Number.isSafeInteger(lengthDescriptor.value) || lengthDescriptor.value < 0) {
+        throw new TypeError('array length is invalid');
+      }
+      const length = lengthDescriptor.value;
+      if (length > 1_000_000) throw new TypeError('array exceeds canonicalization limit');
+      const isArrayIndex = (key) => {
+        if (key === 'length') return true;
+        if (typeof key !== 'string' || !/^(0|[1-9][0-9]*)$/.test(key)) return false;
+        const index = Number(key);
+        return Number.isSafeInteger(index) && index >= 0 && index < 0xFFFFFFFF && String(index) === key;
+      };
+      if (keys.length !== length + 1 || keys.some((key) => !isArrayIndex(key))) {
+        throw new TypeError('array has sparse or non-JSON properties');
+      }
+      const items = [];
+      for (let i = 0; i < length; i += 1) {
+        const descriptor = Object.getOwnPropertyDescriptor(value, String(i));
+        if (!descriptor || !('value' in descriptor) || !descriptor.enumerable) {
+          throw new TypeError('sparse arrays and accessors are not valid JCS input');
+        }
+        items.push(serializeCanonical(descriptor.value, active));
+      }
+      return '[' + items.join(',') + ']';
+    }
+
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) throw new TypeError('only plain JSON objects are supported');
+    const keys = Reflect.ownKeys(value);
+    if (keys.some((key) => typeof key !== 'string')) {
+      throw new TypeError('symbol properties are not valid JCS input');
+    }
+    const entries = [];
+    for (const key of keys) {
+      assertJsonCompatible(key);
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !('value' in descriptor) || !descriptor.enumerable) {
+        throw new TypeError('accessors and non-enumerable properties are not valid JCS input');
+      }
+      entries.push([key, serializeCanonical(descriptor.value, active)]);
+    }
+    entries.sort((left, right) => left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0);
+    return '{' + entries.map(([key, encoded]) => JSON.stringify(key) + ':' + encoded).join(',') + '}';
+  } finally {
+    active.delete(value);
+  }
+}
+
 export function canonicalizeJson(value) {
-  assertJsonCompatible(value);
-  if (value === null || typeof value !== 'object') return JSON.stringify(value);
-  if (Array.isArray(value)) return '[' + value.map(canonicalizeJson).join(',') + ']';
-  // ECMAScript string ordering is UTF-16 code-unit ordering, as required by JCS.
-  return '{' + Object.keys(value).sort().map((key) =>
-    JSON.stringify(key) + ':' + canonicalizeJson(value[key])
-  ).join(',') + '}';
+  return serializeCanonical(value);
 }
