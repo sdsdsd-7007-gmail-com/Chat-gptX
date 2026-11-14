@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qqq.example/schemas/ai-output-attestation.v1.schema.json",
+  "title": "QQQ AI Output Gateway Attestation v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "record_id", "provider", "model_id", "model_version", "gateway_id", "run_id", "environment_id", "prompt_sha256", "response_sha256", "issued_at", "expires_at", "signature_algorithm", "key_id", "signature"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "record_id": {"type": "string", "minLength": 12, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$"},
+    "provider": {"type": "string", "enum": ["openai", "google", "other"]},
+    "model_id": {"type": "string", "minLength": 1, "maxLength": 256},
+    "model_version": {"type": "string", "minLength": 1, "maxLength": 128},
+    "gateway_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "run_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "environment_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "prompt_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "response_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "provider_request_id": {"type": "string", "maxLength": 256},
+    "issued_at": {"type": "string", "format": "date-time"},
+    "expires_at": {"type": "string", "format": "date-time"},
+    "signature_algorithm": {"const": "Ed25519"},
+    "key_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "signature": {"type": "string", "pattern": "^[A-Za-z0-9+/]{86}==$", "description": "Base64-encoded 64-byte Ed25519 signature over every property except signature. This attestation proves gateway signing, not semantic correctness of model output."}
+  }
+}
