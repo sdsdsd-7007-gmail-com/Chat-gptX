@@ -143,3 +143,36 @@ test('audit append verification permits a valid successor after the candidate', 
   assert.equal(result.recordCount, 2);
   assert.equal(records[0].recordHash, candidate.recordHash);
 });
+
+
+test('audit verification rejects sparse record arrays instead of skipping holes', () => {
+  const first = createAuditRecord({
+    sequence: 1, eventType: 'CI', actor: 'ci', subjectId: 'PR-52',
+    outcome: 'PASS', occurredAt: '2026-11-14T08:00:00Z'
+  });
+  const sparse = [first];
+  sparse.length = 2;
+  const result = verifyAuditChain(sparse);
+  assert.equal(result.valid, false);
+  assert.ok(result.issues.some((issue) => issue.includes('sparse')));
+});
+
+test('audit verification rejects malformed or accessor-backed records without throwing', () => {
+  const first = createAuditRecord({
+    sequence: 1, eventType: 'CI', actor: 'ci', subjectId: 'PR-52',
+    outcome: 'PASS', occurredAt: '2026-11-14T08:00:00Z'
+  });
+  const missingField = { ...first };
+  delete missingField.actor;
+  assert.equal(verifyAuditChain([missingField]).valid, false);
+
+  const accessorRecord = { ...first };
+  delete accessorRecord.actor;
+  Object.defineProperty(accessorRecord, 'actor', {
+    enumerable: true,
+    get() { throw new Error('getter must not execute'); }
+  });
+  const accessorResult = verifyAuditChain([accessorRecord]);
+  assert.equal(accessorResult.valid, false);
+  assert.ok(accessorResult.issues.some((issue) => issue.includes('JSON-compatible')));
+});
