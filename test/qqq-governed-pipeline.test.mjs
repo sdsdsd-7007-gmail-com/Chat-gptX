@@ -90,3 +90,21 @@ test('preserves rollback outcome when incident audit also fails', async () => {
   assert.match(result.auditFailure, /audit unavailable/);
   assert.match(result.failure, /execution failed/);
 });
+
+test('rolls back successful execution when audit persistence fails and preserves recovery result', async () => {
+  let rollbackCalled = false;
+  const result = await runMandatoryGovernancePipeline({
+    task: { id: 'task-audit-persistence-failure' },
+    adapters: passingAdapters,
+    execute: async () => ({ changed: true }),
+    rollback: async () => {
+      rollbackCalled = true;
+      return { success: false, reason: 'rollback unavailable' };
+    },
+    audit: async () => { throw new Error('audit store unavailable'); }
+  });
+  assert.equal(rollbackCalled, true);
+  assert.equal(result.state, 'AUDIT_FAILURE');
+  assert.equal(result.rollbackResult.success, false);
+  assert.match(result.reason, /audit store unavailable/);
+});
