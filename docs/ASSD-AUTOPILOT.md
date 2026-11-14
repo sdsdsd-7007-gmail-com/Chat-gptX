@@ -82,7 +82,7 @@ A lockfile improves reproducibility; it does not prove that an action is safe. C
 
 ### Review disposition
 
-- Proposal tamper-detection regression tests: present; latest CI passed on the current feature-branch head.
+- Proposal tamper-detection regression tests: present in the feature branch; latest observed GitHub Actions attempts failed before any job steps were recorded (runner allocation unavailable in the run metadata). No current-head test pass is established.
 - Trusted reviewer authentication / signed approval: **NOT IMPLEMENTED**.
 - Evidence authenticity and provenance verification: **NOT IMPLEMENTED**.
 - Workflow dependency lockfile: **NOT IMPLEMENTED**.
@@ -90,3 +90,12 @@ A lockfile improves reproducibility; it does not prove that an action is safe. C
 - Production release: **HOLD / NOT APPROVED**.
 
 This review is a code-level assessment, not an independent security audit or a claim that the repository has been penetrated.
+
+
+## QGS execution gate integration (2026-11-13)
+
+The QQQ orchestration entry point for governed cycles is `runGovernedStudyCycle` in `src/qqq-governance-gate.mjs`. Each task must supply its required QGS control IDs plus evidence and test verifiers. Any missing/unknown/unapproved control, unverified evidence, failing or unavailable test result, or verifier exception blocks the study before proposal generation.
+
+The initial 20-control registry in `data/control-registry.v1.json` is a designed baseline, not an approved policy set. Populate evidence/test references, assign distinct accountable owners and reviewers, and record independent approvals before a task can pass. Do not bypass the wrapper by calling the lower-level study engine from an agent or external entry point.
+
+The current hash-chain audit helper is tamper-evident, not immutable; a separately administered WORM/Object Lock store and trusted approval service are still required. Production remains HOLD.

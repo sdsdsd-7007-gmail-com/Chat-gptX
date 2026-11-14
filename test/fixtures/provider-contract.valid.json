@@ -1,0 +1,13 @@
+{
+  "contract_version": "1.0.0",
+  "task_id": "task-qqq-0001",
+  "correlation_id": "corr-qqq-0001",
+  "provider": "openai",
+  "api_surface": "responses",
+  "model_id": "MODEL_ID_FROM_APPROVED_CATALOG",
+  "input": [{"type": "text", "content": "Summarize this public synthetic test record."}],
+  "data_classification": "public",
+  "permissions": {"tools_enabled": [], "external_side_effects": false, "human_approval_required": true},
+  "limits": {"timeout_ms": 30000, "max_output_tokens": 1000, "max_retries": 1, "max_cost_usd": 0.1},
+  "requested_at": "2026-11-13T17:00:00Z"
+}

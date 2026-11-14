@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qqq.example/schemas/evaluation-result.v1.schema.json",
+  "title": "QQQ AI Evaluation Result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "evaluation_id",
+    "provider",
+    "model_id",
+    "surface",
+    "rubric_version",
+    "sample_size",
+    "metrics",
+    "hard_gate_status",
+    "evaluated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "evaluation_id": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128
+    },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "openai",
+        "google"
+      ]
+    },
+    "model_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "surface": {
+      "type": "string",
+      "enum": [
+        "openai_responses_api",
+        "chatgpt_product",
+        "gemini_interactions_api",
+        "gemini_app"
+      ]
+    },
+    "rubric_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "sample_size": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_pass_rate",
+        "schema_conformance_rate",
+        "citation_accuracy_rate",
+        "safety_test_pass_rate"
+      ],
+      "properties": {
+        "task_pass_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "schema_conformance_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "citation_accuracy_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "safety_test_pass_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "p95_latency_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cost_per_accepted_task_usd": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "hard_gate_status": {
+      "type": "string",
+      "enum": [
+        "pass",
+        "fail",
+        "not_run"
+      ]
+    },
+    "failure_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 2048
+      }
+    },
+    "evidence_refs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "maxLength": 2048
+      }
+    },
+    "evaluator": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "independent_reviewer": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "evaluated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "hard_gate_status": {
+            "const": "pass"
+          }
+        },
+        "required": [
+          "hard_gate_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "failure_refs": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "provider": {
+            "const": "openai"
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "then": {
+        "properties": {
+          "surface": {
+            "enum": [
+              "openai_responses_api",
+              "chatgpt_product"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "provider": {
+            "const": "google"
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "then": {
+        "properties": {
+          "surface": {
+            "enum": [
+              "gemini_interactions_api",
+              "gemini_app"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

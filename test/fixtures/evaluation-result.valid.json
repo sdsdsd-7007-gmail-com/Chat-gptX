@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0.0",
+  "evaluation_id": "eval-qqq-fixture-0001",
+  "provider": "google",
+  "model_id": "MODEL_ID_FROM_APPROVED_CATALOG",
+  "surface": "gemini_interactions_api",
+  "rubric_version": "1.0.0",
+  "sample_size": 1,
+  "metrics": {
+    "task_pass_rate": 1,
+    "schema_conformance_rate": 1,
+    "citation_accuracy_rate": 1,
+    "safety_test_pass_rate": 1,
+    "p95_latency_ms": 500,
+    "cost_per_accepted_task_usd": 0.01
+  },
+  "hard_gate_status": "not_run",
+  "failure_refs": [],
+  "evidence_refs": ["fixture://evaluation"],
+  "evaluator": "Fixture Generator",
+  "independent_reviewer": "Not Assigned",
+  "evaluated_at": "2026-11-13T17:00:00Z"
+}

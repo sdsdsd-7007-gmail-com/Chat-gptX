@@ -47,3 +47,12 @@ Study current evidence, update the remediation plan and engine register, and rep
 
 ## Current release gate
 **PRODUCTION HOLD** until schema/validator contract tests pass, idempotency/conflict behavior is demonstrated, staging integrations are verified, recovery/rollback tests pass, and an independent authorized reviewer approves release.
+
+
+## QGS governance integration (draft, 2026-11-13)
+
+Before any QQQ agent creates an execution proposal, the orchestrator must call `runGovernedStudyCycle` from `src/qqq-governance-gate.mjs`. Resolve task-specific required control IDs from a reviewed policy map, load `data/control-registry.v1.json`, and provide trusted evidence/test verifiers. Missing or failing verifiers must block the task. Do not expose the lower-level `runStudyCycle` or configuration-apply function directly to external agents.
+
+The QGS baseline controls are currently `designed` with evidence and test references pending; therefore the governance gate is expected to block activation until owners, independent reviewers, approved evidence and passing tests are recorded. This is intentional fail-closed behavior, not a malfunction.
+
+The hash-chain audit helper is tamper-evident only. Production audit requires an independently administered WORM/Object Lock adapter. Trusted identity, signed single-use approval, evidence resolution, durable audit storage, and production routing/deployment adapters remain unimplemented. Production remains HOLD.
