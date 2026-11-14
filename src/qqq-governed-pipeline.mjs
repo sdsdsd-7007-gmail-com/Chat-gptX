@@ -14,9 +14,27 @@ const REQUIRED_STAGES = Object.freeze([
 ]);
 
 const record = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+function denseEvidenceRefs(value) {
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) return null;
+  const lengthDescriptor = Object.getOwnPropertyDescriptor(value, 'length');
+  if (!lengthDescriptor || !Number.isSafeInteger(lengthDescriptor.value) ||
+      lengthDescriptor.value < 1 || lengthDescriptor.value > 10000) return null;
+  const length = lengthDescriptor.value;
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== length + 1 || keys.some((key) =>
+    key !== 'length' && (typeof key !== 'string' || !/^(0|[1-9][0-9]*)$/.test(key) ||
+      Number(key) >= length || String(Number(key)) !== key))) return null;
+  const refs = [];
+  for (let index = 0; index < length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || !descriptor.enumerable || !('value' in descriptor) ||
+        typeof descriptor.value !== 'string' || !descriptor.value.trim()) return null;
+    refs.push(descriptor.value);
+  }
+  return refs;
+}
 const ok = (result) => record(result) && result.allowed === true &&
-  Array.isArray(result.evidenceRefs) && result.evidenceRefs.length > 0 &&
-  Array.from(result.evidenceRefs).every((ref) => typeof ref === 'string' && ref.trim().length > 0);
+  denseEvidenceRefs(result.evidenceRefs) !== null;
 
 function blocked(stage, reason, history) {
   return { pipeline: 'QQQ_MANDATORY_GOVERNANCE', state: 'BLOCKED', blockedAt: stage, reason, history };
@@ -46,7 +64,7 @@ export async function runMandatoryGovernancePipeline({
       if (typeof result.actor !== 'string' || !result.actor.trim()) {
         return { allowed: false, reason: 'gate actor identity is missing' };
       }
-      history.push({ stage, actor: result.actor, evidenceRefs: [...result.evidenceRefs], outcome: 'PASS' });
+      history.push({ stage, actor: result.actor, evidenceRefs: denseEvidenceRefs(result.evidenceRefs), outcome: 'PASS' });
       return { allowed: true, result };
     } catch (error) {
       return { allowed: false, reason: 'gate error: ' + String(error?.message || error) };
