@@ -15,8 +15,10 @@ This repository contains a small, dependency-free foundation for validating tele
 - QGS gate tests: `test/qqq-governance-gate.test.mjs`
 - Shared RFC 8785 JCS canonical JSON utility: `src/qqq-canonical-json.mjs`
 - AI output gateway attestation verifier: `src/qqq-ai-attestation.mjs`
+- AI attestation to Evidence Ledger adapter: `src/qqq-ai-evidence-adapter.mjs`
 - AI output attestation contract: `schemas/ai-output-attestation.v1.schema.json`
 - AI attestation security tests: `test/qqq-ai-attestation.test.mjs`
+- AI evidence adapter tests: `test/qqq-ai-evidence-adapter.test.mjs`
 - JCS regression tests: `test/qqq-canonical-json.test.mjs`
 
 ## QQQ architecture & sub-project documentation
