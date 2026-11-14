@@ -1,12 +1,35 @@
-import hashlib, json
+import hashlib
+import hmac
+import json
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 import xml.etree.ElementTree as ET
+import rfc8785
 
 ALLOWED = {"PASSED", "FAILED", "SKIPPED", "ERROR"}
 
+def _validate_json_value(value, path="$"):
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if not isinstance(key, str):
+                raise TypeError(f"JSON object key at {path} must be a string")
+            _validate_json_value(child, f"{path}.{key}")
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            _validate_json_value(child, f"{path}[{index}]")
+    elif value is None or isinstance(value, (str, bool, int)):
+        return
+    elif isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError(f"Non-finite number at {path}")
+    else:
+        raise TypeError(f"Unsupported JSON value at {path}: {type(value).__name__}")
+
 def canonical_json(data: dict) -> bytes:
-    return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    _validate_json_value(data)
+    # RFC 8785 JCS returns canonical UTF-8 bytes and rejects unsupported JSON values.
+    return rfc8785.dumps(data)
 
 def results_from_junit(xml_path: str) -> list[dict]:
     root = ET.parse(xml_path).getroot()
@@ -36,7 +59,7 @@ def generate_audit_bundle(suite_version: str, code_commit: str, results: list[di
     state = "FAILED" if failed else ("INCOMPLETE" if skipped else "PASSED_PENDING_VERIFICATION")
     report = {
         "suite_id": "QQQ-SECURE-GATEWAY-TEST-SUITE",
-        "version": suite_version, "target_gateway": "1.2.2",
+        "version": suite_version, "target_gateway": "1.2.3",
         "code_commit": code_commit.lower(),
         "executed_at_utc": datetime.now(timezone.utc).isoformat(),
         "test_count": len(results), "failed_count": failed, "skipped_count": skipped,
@@ -48,5 +71,11 @@ def generate_audit_bundle(suite_version: str, code_commit: str, results: list[di
 
 def verify_bundle(report: dict) -> bool:
     supplied = report.get("bundle_sha256")
+    if not isinstance(supplied, str) or len(supplied) != 64 or any(c not in "0123456789abcdef" for c in supplied):
+        return False
     unsigned = {k: v for k, v in report.items() if k != "bundle_sha256"}
-    return isinstance(supplied, str) and hashlib.sha256(canonical_json(unsigned)).hexdigest() == supplied
+    try:
+        expected = hashlib.sha256(canonical_json(unsigned)).hexdigest()
+    except (TypeError, ValueError):
+        return False
+    return hmac.compare_digest(expected, supplied)

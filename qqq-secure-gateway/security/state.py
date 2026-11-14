@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from threading import RLock
-from typing import Any
+from typing import Any, Callable
 import hashlib
 import time
 
@@ -22,13 +22,14 @@ class _IdemRecord:
 
 class InMemoryStateStore(ReplayStore, IdempotencyStore):
     """Single-process deterministic test adapter only; not safe for multi-worker production."""
-    def __init__(self):
+    def __init__(self, clock: Callable[[], float] = time.time):
         self._lock = RLock()
+        self._clock = clock
         self._nonces: dict[tuple[str, str], int] = {}
         self._idem: dict[str, _IdemRecord] = {}
 
     def consume(self, identity: str, nonce: str, expires_at: int) -> bool:
-        now = int(time.time())
+        now = int(self._clock())
         with self._lock:
             self._nonces = {k: exp for k, exp in self._nonces.items() if exp >= now}
             key = (identity, nonce)
