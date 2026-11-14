@@ -82,10 +82,10 @@ test('requires explicit offsets for both event-lag timestamps', () => {
   assert.throws(() => calculateEventLagMs('2026-02-30T00:00:00Z', '2026-03-01T00:00:00Z'), /explicit UTC offsets/);
 });
 
-test('returns finite distance for antipodal points despite floating-point rounding', () => {
+test('clamps a floating-point haversine value slightly above one for antipodal points', () => {
   const metres = distanceBetweenGeoPointsMetres(
-    { latitude: 0, longitude: 0 },
-    { latitude: 0, longitude: 180 }
+    { latitude: 80.4825925460571, longitude: -131.14517631148323 },
+    { latitude: -80.4825925460571, longitude: 48.85482368851677 }
   );
   assert.ok(Number.isFinite(metres));
   assert.ok(metres > 20000000 && metres < 20020000);
