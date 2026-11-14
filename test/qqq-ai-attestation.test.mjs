@@ -152,3 +152,13 @@ test('snapshots the signed record before asynchronous key and replay dependencie
   assert.equal(consumed[0][0], 'AI-REC-00000001');
   assert.equal(result.attestation_record_sha256, sha256Hex(Buffer.from(canonicalizeAiAttestation(makeRecord()), 'utf8')));
 });
+
+test('rejects expiry earlier than issue time at runtime', async () => {
+  const inverted = makeRecord({
+    issued_at: new Date(now).toISOString(),
+    expires_at: new Date(now - 1000).toISOString()
+  });
+  await assert.rejects(() => verifyAiOutputAttestation({
+    record: inverted, prompt, response, ...dependencies(), now
+  }), /expires_at must be later than issued_at/);
+});
