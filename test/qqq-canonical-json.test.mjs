@@ -69,3 +69,11 @@ test('JCS rejects Array subclasses as non-JSON array objects', () => {
   const value = new ReorderedArray(1, 2);
   assert.throws(() => canonicalizeJson(value), /standard JSON arrays/);
 });
+
+test('JCS rejects Array subclasses as non-JSON array objects', () => {
+  class ReorderedArray extends Array {
+    map(callback, thisArg) { return super.map(callback, thisArg).reverse(); }
+  }
+  const value = new ReorderedArray(1, 2);
+  assert.throws(() => canonicalizeJson(value), /standard JSON arrays/);
+});
