@@ -1,4 +1,9 @@
-import json, time, uuid
+import json
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+from fastapi.testclient import TestClient
 from conftest import signed_headers
 
 PATH = "/api/v1/gateway/dispatch"
@@ -21,8 +26,13 @@ def test_tampered_body_rejected(client):
 
 def test_stale_timestamp_rejected(client):
     body = b'{}'
-    r = client.post(PATH, content=body, headers=signed_headers(body, ts=int(time.time())-1000))
+    r = client.post(PATH, content=body, headers=signed_headers(body, ts=int(time.time()) - 1000))
     assert r.status_code == 400
+
+def test_oversized_stream_rejected(client):
+    body = b"x" * (1_048_577)
+    r = client.post(PATH, content=body, headers=signed_headers(body))
+    assert r.status_code == 413
 
 def test_same_nonce_rejected_for_new_operation(client):
     body = b'{"x":1}'
@@ -30,17 +40,33 @@ def test_same_nonce_rejected_for_new_operation(client):
     h1 = signed_headers(body, nonce=nonce)
     r1 = client.post(PATH, content=body, headers=h1)
     assert r1.status_code == 200
-    # Different idempotency key makes this a new operation; reuse nonce is forbidden.
     h2 = signed_headers(body, nonce=nonce)
     r2 = client.post(PATH, content=body, headers=h2)
     assert r2.status_code == 409
+
+def test_concurrent_nonce_replay_exactly_one_request_succeeds(client):
+    body = b'{"concurrent":true}'
+    nonce = uuid.uuid4().hex
+    barrier = Barrier(2)
+    app = client.app
+
+    def send(key):
+        with TestClient(app) as concurrent_client:
+            headers = signed_headers(body, nonce=nonce, key=str(uuid.uuid4()))
+            # Ensure both requests are ready before either is sent.
+            barrier.wait(timeout=5)
+            return concurrent_client.post(PATH, content=body, headers=headers).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        statuses = sorted([pool.submit(send, "unused-a").result(), pool.submit(send, "unused-b").result()])
+    assert statuses == [200, 409]
 
 def test_idempotent_retry_returns_cached_result(client):
     body = b'{"x":2}'
     key = str(uuid.uuid4())
     h1 = signed_headers(body, key=key)
     first = client.post(PATH, content=body, headers=h1)
-    h2 = signed_headers(body, key=key)  # fresh nonce, same body and key
+    h2 = signed_headers(body, key=key)
     second = client.post(PATH, content=body, headers=h2)
     assert first.status_code == second.status_code == 200
     assert second.json()["replayed_idempotent"] is True
