@@ -24,7 +24,7 @@ Every QQQ autonomous or semi-autonomous workflow must call `runGovernedStudyCycl
 Agents may discover, summarize, classify, draft and recommend within their task contract. They may not grant themselves permissions, approve their own proposals, alter QGS controls, modify evidence status, change required-control mappings, or execute external side effects. Model output and tool arguments are untrusted until validated against schema, policy and evidence. Tool access is allowlisted per task, provider, data classification and environment.
 
 ## Audit semantics
-The included helper creates and verifies a SHA-256 hash chain and checks persistence through an injected append/read adapter. This is tamper-evident, not intrinsically immutable. True write-once retention requires a separately administered WORM/Object Lock store, restrictive IAM, retention lock, key separation and periodic external verification. Git history or a mutable database alone is not an immutable audit ledger.
+The included helper creates and verifies a SHA-256 hash chain using the shared RFC 8785 JCS serializer in `src/qqq-canonical-json.mjs`, and checks persistence through an injected append/read adapter. This is tamper-evident, not intrinsically immutable. True write-once retention requires a separately administered WORM/Object Lock store, restrictive IAM, retention lock, key separation and periodic external verification. Git history or a mutable database alone is not an immutable audit ledger.
 
 ## Production adapters not yet implemented
 - Evidence resolver connected to approved authoritative source stores.
@@ -59,4 +59,4 @@ Production integration remains blocked until the following adapters are implemen
 - Independent semantic verifier and reviewer/approver separation.
 - Shared canonicalization test vectors for every language/runtime that signs or verifies this contract.
 
-The current in-memory replay store exists only in unit tests. The reference canonicalization profile is versioned as QQQ-CJ-1 and must not be described as RFC 8785/JCS interoperability until cross-language conformance vectors pass.
+The current in-memory replay store exists only in unit tests. Audit-chain and AI-attestation payloads now share the RFC 8785 JCS serializer. The committed regression vectors cover number serialization, UTF-16 key ordering, escaping and rejection of non-JSON inputs; cross-language interoperability still requires the same vectors to pass in every additional runtime.
