@@ -48,13 +48,13 @@ validate_file(ROOT / "config" / "ai-providers.example.json", "provider-config.v1
 def assert_invalid(schema_name, instance, label):
     validator = Draft202012Validator(schemas[schema_name], format_checker=FORMAT_CHECKER)
     if validator.is_valid(instance):
-        raise SystemExit(f"{label} ERROR: invalid provider/surface combination was accepted")
-    print(f"{label} OK: incompatible provider/surface rejected")
+        raise SystemExit(f"{label} ERROR: invalid record was accepted")
+    print(f"{label} OK: invalid record rejected")
 
 with (ROOT / "test" / "fixtures" / "evaluation-result.valid.json").open(encoding="utf-8") as handle:
     invalid_evaluation = json.load(handle)
 invalid_evaluation["surface"] = "openai_responses_api"
-assert_invalid("evaluation-result.v1.schema.json", invalid_evaluation, "NEGATIVE FIXTURE")
+assert_invalid("evaluation-result.v1.schema.json", invalid_evaluation, "NEGATIVE EVALUATION")
 
 with (ROOT / "config" / "ai-providers.example.json").open(encoding="utf-8") as handle:
     invalid_config = json.load(handle)
@@ -71,3 +71,19 @@ contract_without_surface.pop("api_surface")
 if not Draft202012Validator(schemas["provider-contract.v1.schema.json"], format_checker=FORMAT_CHECKER).is_valid(contract_without_surface):
     raise SystemExit("OPTIONAL SURFACE ERROR: contract without api_surface should remain valid")
 print("OPTIONAL SURFACE OK: provider contract without api_surface remains valid")
+
+with (ROOT / "test" / "fixtures" / "evidence-record.valid.json").open(encoding="utf-8") as handle:
+    unsigned_verified_evidence = json.load(handle)
+unsigned_verified_evidence["verification_status"] = "verified"
+unsigned_verified_evidence.pop("content_digest", None)
+assert_invalid("evidence-record.v1.schema.json", unsigned_verified_evidence, "NEGATIVE VERIFIED EVIDENCE")
+
+with (ROOT / "test" / "fixtures" / "approval-record.valid.json").open(encoding="utf-8") as handle:
+    unsigned_approval = json.load(handle)
+unsigned_approval.pop("signature", None)
+assert_invalid("approval-record.v1.schema.json", unsigned_approval, "NEGATIVE UNSIGNED APPROVAL")
+
+consumed_without_timestamp = json.loads(json.dumps(unsigned_approval))
+consumed_without_timestamp["signature"] = "fixture-only-not-cryptographically-valid"
+consumed_without_timestamp["consumption_status"] = "consumed"
+assert_invalid("approval-record.v1.schema.json", consumed_without_timestamp, "NEGATIVE CONSUMED APPROVAL")
