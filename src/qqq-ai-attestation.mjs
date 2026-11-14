@@ -10,6 +10,7 @@ const REQUIRED = [
 const OPTIONAL = ['provider_request_id'];
 const HEX_256 = /^[a-f0-9]{64}$/;
 const BASE64_ED25519 = /^[A-Za-z0-9+/]{86}==$/;
+const verifiedAttestationCapabilities = new WeakSet();
 
 export function canonicalizeAiAttestation(value) { return canonicalizeJson(value); }
 
@@ -53,6 +54,17 @@ export function sha256Hex(value) {
   return createHash('sha256').update(bytes(value, 'content')).digest('hex');
 }
 
+export function isVerifiedAiAttestationResult(result, record) {
+  if (!result || typeof result !== 'object' || !verifiedAttestationCapabilities.has(result)) return false;
+  if (!record || typeof record !== 'object') return false;
+  try {
+    const digest = sha256Hex(Buffer.from(canonicalizeAiAttestation(record), 'utf8'));
+    return result.attestation_record_sha256 === digest && result.record_id === record.record_id;
+  } catch {
+    return false;
+  }
+}
+
 export function createAiAttestationPayload(record) {
   validateRecord(record);
   const { signature, ...payload } = record;
@@ -93,12 +105,15 @@ export async function verifyAiOutputAttestation({
   const consumed = await replayStore.consume(record.record_id, record.expires_at);
   if (consumed !== true) throw new Error('attestation replay detected or durable consumption failed');
 
-  return {
+  const result = Object.freeze({
     attestation_valid: true,
     verification_status: 'NOT_VERIFIED',
     record_id: record.record_id,
     key_id: record.key_id,
+    attestation_record_sha256: sha256Hex(Buffer.from(canonicalizeAiAttestation(record), 'utf8')),
     content_digests_valid: true,
     replay_protected: true
-  };
+  });
+  verifiedAttestationCapabilities.add(result);
+  return result;
 }
