@@ -56,3 +56,8 @@ Production remains HOLD until all required gates are evidenced.
 
 ## 8. Not implemented by this document
 This document does not create API credentials, connect live services, select a permanent model ID, deploy a server, enable background agents, or authorize production actions.
+
+
+## 9. Gateway attestation and independent verification
+
+The reference verifier is documented in [QQQ AI Output Attestation Contract](QQQ-AI-OUTPUT-ATTESTATION.md). Provider output is hashed from captured bytes and attested by a trusted gateway; the provider/model is not trusted with the gateway signing key. A valid Ed25519 attestation establishes gateway provenance and content binding only. It does not establish semantic correctness, so the verifier always leaves the output at `NOT_VERIFIED` pending an independent content/evidence review. The current replay and key-resolver interfaces require durable production adapters before operational use.
