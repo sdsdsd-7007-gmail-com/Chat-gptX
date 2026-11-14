@@ -112,6 +112,10 @@ function validateRecord(record) {
   return { issued, expires };
 }
 
+export function snapshotAiAttestationRecord(record) {
+  return snapshotRecord(record);
+}
+
 export function sha256Hex(value) {
   return createHash('sha256').update(bytes(value, 'content')).digest('hex');
 }
