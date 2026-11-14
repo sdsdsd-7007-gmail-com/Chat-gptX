@@ -33,9 +33,6 @@ function denseEvidenceRefs(value) {
   }
   return refs;
 }
-const ok = (result) => record(result) && result.allowed === true &&
-  denseEvidenceRefs(result.evidenceRefs) !== null;
-
 function blocked(stage, reason, history) {
   return { pipeline: 'QQQ_MANDATORY_GOVERNANCE', state: 'BLOCKED', blockedAt: stage, reason, history };
 }
@@ -60,11 +57,19 @@ export async function runMandatoryGovernancePipeline({
     if (typeof gate !== 'function') return { allowed: false, reason: 'missing gate adapter' };
     try {
       const result = await gate({ task, history: structuredClone(history) });
-      if (!ok(result)) return { allowed: false, reason: result?.reason || 'gate did not return explicit approval with evidence' };
+      if (!record(result) || result.allowed !== true) {
+        return { allowed: false, reason: result?.reason || 'gate did not return explicit approval with evidence' };
+      }
+      // Read caller-controlled evidence exactly once, validate that snapshot,
+      // and persist only the validated copy used by the gate decision.
+      const evidenceRefs = denseEvidenceRefs(result.evidenceRefs);
+      if (evidenceRefs === null) {
+        return { allowed: false, reason: 'gate did not return explicit approval with evidence' };
+      }
       if (typeof result.actor !== 'string' || !result.actor.trim()) {
         return { allowed: false, reason: 'gate actor identity is missing' };
       }
-      history.push({ stage, actor: result.actor, evidenceRefs: denseEvidenceRefs(result.evidenceRefs), outcome: 'PASS' });
+      history.push({ stage, actor: result.actor, evidenceRefs, outcome: 'PASS' });
       return { allowed: true, result };
     } catch (error) {
       return { allowed: false, reason: 'gate error: ' + String(error?.message || error) };
