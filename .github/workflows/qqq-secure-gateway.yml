@@ -7,7 +7,7 @@ on:
       - "qqq-secure-gateway/**"
       - ".github/workflows/qqq-secure-gateway.yml"
   pull_request:
-    branches: [main]
+    branches: [main, "feature/**"]
     paths:
       - "qqq-secure-gateway/**"
       - ".github/workflows/qqq-secure-gateway.yml"
