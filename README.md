@@ -13,7 +13,7 @@ This repository contains a small, dependency-free foundation for validating tele
 - QGS control registry baseline: `data/control-registry.v1.json`
 - Fail-closed QGS autopilot gate and tamper-evident audit helper: `src/qqq-governance-gate.mjs`
 - QGS gate tests: `test/qqq-governance-gate.test.mjs`
-- Shared RFC 8785 JCS canonical JSON utility: `src/qqq-canonical-json.mjs`
+- Bounded JSON canonicalization utility using RFC 8785 JCS serialization rules: `src/qqq-canonical-json.mjs`
 - AI output gateway attestation verifier: `src/qqq-ai-attestation.mjs`
 - AI attestation to Evidence Ledger adapter: `src/qqq-ai-evidence-adapter.mjs`
 - AI output attestation contract: `schemas/ai-output-attestation.v1.schema.json`
