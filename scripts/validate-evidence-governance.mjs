@@ -5,11 +5,14 @@ const schema = JSON.parse(readFileSync('schemas/evidence-record.v1.schema.json',
 assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
 assert.equal(schema.type, 'object');
 assert.equal(schema.additionalProperties, false);
-for (const field of ['evidence_id','record_version','workstream','claim','status','evidence_type','source','created_at_utc','owner','limitations']) {
+for (const field of ['evidence_id','record_version','workstream','component','claim','status','evidence_type','source','created_at_utc','owner','reviewer','deviations','residual_risks','limitations','next_action']) {
   assert.ok(schema.required.includes(field), 'missing required field: ' + field);
   assert.ok(schema.properties[field], 'missing property definition: ' + field);
 }
 assert.deepEqual(schema.properties.record_version, { const: '1.0' });
+assert.ok(['identity','independent'].every(field => schema.properties.reviewer.required.includes(field)), 'reviewer identity and independence must be required');
+assert.ok(schema.allOf.some(rule => rule.if?.properties?.status?.const === 'TESTED' && rule.then?.required?.includes('commit_sha') && rule.then?.required?.includes('test')), 'TESTED records must require exact commit and test metadata');
+assert.ok(schema.allOf.some(rule => rule.if?.properties?.status?.const === 'APPROVED' && rule.then?.required?.includes('approval')), 'APPROVED records must require approval metadata');
 assert.ok(schema.properties.status.enum.includes('NOT_RUN'));
 assert.ok(schema.properties.status.enum.includes('OPERATIONALLY_ACCEPTED'));
 assert.ok(schema.properties.commit_sha.pattern.includes('{40}'));
@@ -19,7 +22,7 @@ const csv = readFileSync('docs/templates/evidence-register.csv', 'utf8').trimEnd
 assert.equal(csv.length, 1, 'starter register must contain only its header');
 const header = csv[0].split(',');
 assert.equal(new Set(header).size, header.length, 'duplicate CSV header');
-for (const field of ['evidence_id','record_version','claim','status','commit_sha','source_reference','test_outcome','owner','reviewer_identity','approval_decision','limitations','next_action']) {
+for (const field of ['evidence_id','record_version','claim','status','commit_sha','source_reference','test_outcome','owner','created_at_utc','reviewer_identity','reviewer_independent','approval_decision','limitations','next_action']) {
   assert.ok(header.includes(field), 'missing CSV column: ' + field);
 }
 console.log('PASS: evidence schema contract and CSV template structure');
