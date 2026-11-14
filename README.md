@@ -9,6 +9,11 @@ This repository contains a small, dependency-free foundation for validating tele
 - Automated tests: `test/validate-event.test.mjs`
 - CI test workflow: `.github/workflows/qz-validation.yml`
 
+## Evidence & verification governance
+- [Q / QZ Evidence & Verification Governance v1.0](docs/QZ-EVIDENCE-AND-VERIFICATION-GOVERNANCE-v1.md)
+- Evidence record contract: `schemas/evidence-record.v1.schema.json`
+- Evidence register starter: `docs/templates/evidence-register.csv`
+
 ## QQQ architecture & sub-project documentation
 - [QQQ Master Framework v53.0](docs/QQQ-MASTER-FRAMEWORK-v53.md)
 - [QQQ-Mega-Engine v53.2 Master Inventory](docs/QQQ-MEGA-ENGINE-v53.2-MASTER-INVENTORY.md)
