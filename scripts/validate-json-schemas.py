@@ -39,6 +39,7 @@ fixture_map = {
     "approval-record.valid.json": "approval-record.v1.schema.json",
     "evaluation-result.valid.json": "evaluation-result.v1.schema.json",
     "ai-output-attestation.valid.json": "ai-output-attestation.v1.schema.json",
+    "ai-output-evidence.valid.json": "evidence-record.v1.schema.json",
 }
 for fixture_name, schema_name in fixture_map.items():
     validate_file(ROOT / "test" / "fixtures" / fixture_name, schema_name, "FIXTURE")
@@ -103,3 +104,8 @@ with (ROOT / "test" / "fixtures" / "ai-output-attestation.valid.json").open(enco
     invalid_lifetime = json.load(handle)
 invalid_lifetime["expires_at"] = "2026-11-14T09:59:00Z"
 assert_invalid("ai-output-attestation.v1.schema.json", invalid_lifetime, "NEGATIVE AI ATTESTATION LIFETIME")
+
+with (ROOT / "test" / "fixtures" / "ai-output-evidence.valid.json").open(encoding="utf-8") as handle:
+    incomplete_ai_evidence = json.load(handle)
+incomplete_ai_evidence.pop("provenance", None)
+assert_invalid("evidence-record.v1.schema.json", incomplete_ai_evidence, "NEGATIVE AI EVIDENCE WITHOUT PROVENANCE")
