@@ -17,9 +17,9 @@ function assertNumber(value, name) {
 
 export function classifyNumber(value) {
   assertNumber(value, 'value');
-  const sign = Object.is(value, -0) || value < 0 ? 'negative' : 'positive';
+  if (Number.isNaN(value)) return { kind: 'nan', sign: null };
 
-  if (Number.isNaN(value)) return { kind: 'nan', sign };
+  const sign = Object.is(value, -0) || value < 0 ? 'negative' : 'positive';
   if (value === Infinity || value === -Infinity) return { kind: 'infinity', sign };
   if (Object.is(value, 0) || Object.is(value, -0)) return { kind: 'zero', sign };
   if (Math.abs(value) < MIN_NORMAL) return { kind: 'subnormal', sign };
@@ -27,9 +27,9 @@ export function classifyNumber(value) {
 }
 
 /**
- * Inspect the exact sign/exponent/fraction fields of a Number's binary64
- * encoding. The returned fraction is a hexadecimal string to avoid precision
- * loss while exposing the 52-bit field.
+ * Inspect the binary64 encoding produced when a JavaScript Number is written
+ * to DataView. For NaN this is an encoding observation, not a promise to retain
+ * arbitrary NaN payloads from external binary data.
  */
 export function inspectBinary64(value) {
   assertNumber(value, 'value');
@@ -93,7 +93,7 @@ export function divideIEEE754(numerator, denominator) {
       invalid,
       divideByZero,
       overflow,
-      roundingMode: 'ECMAScript Number arithmetic; implementation follows IEEE 754 binary64 semantics'
+      roundingMode: 'roundTiesToEven (ECMAScript binary64 default)'
     },
     verification: {
       finiteInputs,
