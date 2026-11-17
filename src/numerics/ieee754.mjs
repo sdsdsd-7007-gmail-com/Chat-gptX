@@ -73,11 +73,12 @@ export function divideIEEE754(numerator, denominator) {
   const finiteInputs = numeratorFinite && denominatorFinite;
 
   const value = numerator / denominator;
+  const numeratorIsInfinite = numerator === Infinity || numerator === -Infinity;
+  const denominatorIsInfinite = denominator === Infinity || denominator === -Infinity;
   const invalid = (numeratorIsZero && denominatorIsZero) ||
-    (numerator === Infinity || numerator === -Infinity || Number.isNaN(numerator)) &&
-    (denominator === Infinity || denominator === -Infinity);
+    (numeratorIsInfinite && denominatorIsInfinite);
   const divideByZero = finiteInputs && !numeratorIsZero && denominatorIsZero;
-  const overflow = finiteInputs && denominator !== 0 && Number.isInfinite(value);
+  const overflow = finiteInputs && denominator !== 0 && (value === Infinity || value === -Infinity);
 
   let mathematicalStatus = 'defined';
   if (denominatorIsZero && finiteInputs) mathematicalStatus = 'undefined';
@@ -97,7 +98,8 @@ export function divideIEEE754(numerator, denominator) {
     verification: {
       finiteInputs,
       denominatorIsZero,
-      signedZeroPreserved: Object.is(value, -0) || Object.is(value, 0),
+      resultIsZero: Object.is(value, -0) || Object.is(value, 0),
+      resultZeroSign: Object.is(value, -0) ? 'negative' : Object.is(value, 0) ? 'positive' : null,
       underflowAndInexactFlags: 'not-exposed-by-ECMAScript'
     }
   };
