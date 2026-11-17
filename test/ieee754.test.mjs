@@ -86,3 +86,10 @@ test('rejects non-number inputs instead of coercing them', () => {
   assert.throws(() => inspectBinary64(null), TypeError);
   assert.throws(() => divideIEEE754('6', 0), TypeError);
 });
+
+test('quiet NaN propagation is not mislabeled as a new invalid operation', () => {
+  const result = divideIEEE754(NaN, Infinity);
+  assert.ok(Number.isNaN(result.value));
+  assert.equal(result.ieee754.invalid, false);
+  assert.equal(result.mathematicalStatus, 'not-applicable-non-finite-input');
+});
