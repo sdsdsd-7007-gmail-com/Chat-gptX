@@ -11,7 +11,7 @@ test('classifies normal, subnormal, infinity and NaN', () => {
   assert.equal(classifyNumber(1).kind, 'normal');
   assert.equal(classifyNumber(Number.MIN_VALUE).kind, 'subnormal');
   assert.equal(classifyNumber(Infinity).kind, 'infinity');
-  assert.equal(classifyNumber(NaN).kind, 'nan');
+  assert.deepEqual(classifyNumber(NaN), { kind: 'nan', sign: null });
 });
 
 test('inspects the binary64 encoding of 1.0', () => {
@@ -23,6 +23,24 @@ test('inspects the binary64 encoding of 1.0', () => {
     fractionHex: '0x0000000000000',
     kind: 'normal',
     hex: '0x3ff0000000000000'
+  });
+});
+
+test('inspects nonzero high and low fraction fields and the minimum subnormal', () => {
+  assert.deepEqual(inspectBinary64(1.5), {
+    format: 'binary64', signBit: 0, exponentBits: 1023,
+    exponentHex: '0x3ff', fractionHex: '0x8000000000000',
+    kind: 'normal', hex: '0x3ff8000000000000'
+  });
+  assert.deepEqual(inspectBinary64(1 + 2 ** -52), {
+    format: 'binary64', signBit: 0, exponentBits: 1023,
+    exponentHex: '0x3ff', fractionHex: '0x0000000000001',
+    kind: 'normal', hex: '0x3ff0000000000001'
+  });
+  assert.deepEqual(inspectBinary64(Number.MIN_VALUE), {
+    format: 'binary64', signBit: 0, exponentBits: 0,
+    exponentHex: '0x000', fractionHex: '0x0000000000001',
+    kind: 'subnormal', hex: '0x0000000000000001'
   });
 });
 
