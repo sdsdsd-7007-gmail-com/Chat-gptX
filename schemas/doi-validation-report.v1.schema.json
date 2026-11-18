@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/doi-validation-report.v1.schema.json",
+  "title": "QQQ DOI Validation Report v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "validator", "run_id", "requested_doi", "normalized_doi", "status", "retrieved_at_utc", "limitations"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "validator": { "const": "QQQ-DOI-Validator" },
+    "run_id": { "type": "string", "minLength": 1 },
+    "requested_doi": { "type": ["string", "null"] },
+    "normalized_doi": { "type": ["string", "null"] },
+    "registration_agency": { "type": ["string", "null"] },
+    "status": { "enum": ["INVALID_INPUT", "REGISTRY_RECORD_NOT_FOUND", "NOT_FOUND_IN_SUPPORTED_REGISTRIES", "UNSUPPORTED_REGISTRATION_AGENCY", "METADATA_MISMATCH", "METADATA_RECORD_FOUND", "REGISTRY_API_ERROR"] },
+    "retrieved_at_utc": { "type": "string", "format": "date-time" },
+    "error": { "type": "string" },
+    "metadata": {
+      "type": "object", "additionalProperties": false,
+      "required": ["doi", "title", "authors", "publisher", "container_title", "publication_year", "resource_type", "url"],
+      "properties": {
+        "doi": { "type": ["string", "null"] }, "title": { "type": ["string", "null"] },
+        "authors": { "type": "array", "items": { "type": "string" } },
+        "publisher": { "type": ["string", "null"] }, "container_title": { "type": ["string", "null"] },
+        "publication_year": { "type": ["integer", "null"] }, "resource_type": { "type": ["string", "null"] },
+        "url": { "type": ["string", "null"] }
+      }
+    },
+    "expected_metadata_checks": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "title": { "enum": ["MATCH", "MISMATCH", "NOT_PROVIDED"] },
+        "author": { "enum": ["MATCH", "MISMATCH", "NOT_PROVIDED"] },
+        "year": { "enum": ["MATCH", "MISMATCH", "NOT_PROVIDED"] }
+      }
+    },
+    "post_publication_updates": {
+      "type": "object", "additionalProperties": false, "required": ["status", "records", "limitation"],
+      "properties": {
+        "status": { "enum": ["RETRACTION_RECORDED", "UPDATE_RECORDED", "NO_UPDATE_RECORDED_IN_CROSSREF", "NOT_COMPREHENSIVELY_CHECKED"] },
+        "records": { "type": "array" }, "limitation": { "type": "string" }
+      }
+    },
+    "evidence": { "type": "object", "additionalProperties": true },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "METADATA_RECORD_FOUND" } }, "required": ["status"] },
+      "then": { "required": ["metadata", "expected_metadata_checks", "post_publication_updates", "evidence"] }
+    },
+    {
+      "if": { "properties": { "status": { "const": "METADATA_MISMATCH" } }, "required": ["status"] },
+      "then": { "required": ["metadata", "expected_metadata_checks", "evidence"] }
+    }
+  ]
+}
