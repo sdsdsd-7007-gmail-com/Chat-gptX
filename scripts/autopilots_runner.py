@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from proactive_scenarios import generate_scenarios
 
 def now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
@@ -71,6 +73,7 @@ def run_cycle(config_path, queue_path, outdir):
     ledger = outdir / "evidence-ledger.jsonl"
     started = now()
     results = []
+    registry_reports = []
     for item in queue:
         if not isinstance(item, dict) or not isinstance(item.get("doi"), str):
             raise ValueError("Every DOI queue item must be an object with a DOI string")
@@ -89,6 +92,7 @@ def run_cycle(config_path, queue_path, outdir):
                 report = {"status": "INVALID_VALIDATOR_OUTPUT", "stderr_tail": proc.stderr[-1500:]}
         except subprocess.TimeoutExpired:
             report = {"status": "PROCESS_TIMEOUT"}
+        registry_reports.append(report)
         record = {
             "record_version": "1.0", "protocol": config["protocol"],
             "recorded_at_utc": now(), "node": "NODE_01_SOURCE",
@@ -103,6 +107,7 @@ def run_cycle(config_path, queue_path, outdir):
         "system": config["system"], "engine": config["engine"], "protocol": config["protocol"],
         "mode": config["mode"], "started_at_utc": started, "finished_at_utc": now(),
         "run_status": "COMPLETED", "dois_processed": len(results), "results": results,
+        "proactive_scenarios": generate_scenarios(registry_reports),
         "nodes": {
             "NODE_01_SOURCE": "EXECUTED_BOUNDED_REGISTRY_LOOKUPS",
             "NODE_02_GEMINI": "MANUAL_REVIEW_REQUIRED_NOT_CONNECTED",
