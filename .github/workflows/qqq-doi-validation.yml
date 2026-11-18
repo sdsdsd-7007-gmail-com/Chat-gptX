@@ -1,0 +1,54 @@
+name: QQQ DOI Validator Tests
+
+on:
+  pull_request:
+    branches:
+      - main
+      - feature/qz-evidence-governance-v1-20261114
+    paths:
+      - 'src/doi-validator.mjs'
+      - 'test/doi-validator.test.mjs'
+      - 'schemas/doi-validation-report.v1.schema.json'
+      - 'docs/QQQ-SOP-01-ANTI-HALLUCINATION-AND-RESEARCH-VERIFICATION.md'
+      - '.github/workflows/qqq-doi-validation.yml'
+      - 'README.md'
+  push:
+    branches:
+      - feature/qqq-doi-validator-sop-v1
+    paths:
+      - 'src/doi-validator.mjs'
+      - 'test/doi-validator.test.mjs'
+      - 'schemas/doi-validation-report.v1.schema.json'
+      - 'docs/QQQ-SOP-01-ANTI-HALLUCINATION-AND-RESEARCH-VERIFICATION.md'
+      - '.github/workflows/qqq-doi-validation.yml'
+      - 'README.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qqq-doi-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  doi-validator-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact candidate commit without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Set up Node.js 24 LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Record runtime
+        run: node --version
+      - name: Run DOI validator contract tests
+        run: node --test test/doi-validator.test.mjs
+      - name: Validate DOI report schema structure
+        run: node --input-type=module -e "import fs from 'node:fs'; const s=JSON.parse(fs.readFileSync('schemas/doi-validation-report.v1.schema.json','utf8')); if(s.$schema!=='https://json-schema.org/draft/2020-12/schema'||s.type!=='object'||!s.required.includes('status')) process.exit(1); console.log('PASS: DOI report schema structure')"
