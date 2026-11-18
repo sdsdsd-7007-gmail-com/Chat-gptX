@@ -9,6 +9,17 @@ This repository contains a small, dependency-free foundation for validating tele
 - Automated tests: `test/validate-event.test.mjs`
 - CI test workflow: `.github/workflows/qz-validation.yml`
 
+## AUTOPILOTS.0.02 and proactive scenarios
+- [AUTOPILOTS.0.02 Operations Guide](docs/AUTOPILOTS-0.02-OPERATIONS.md)
+- Bounded runner: `scripts/autopilots_runner.py`
+- Proactive scenario generator: `scripts/proactive_scenarios.py`
+- Example configuration: `config/autopilots.0.02.example.json`
+- Example DOI queue: `config/research-doi-queue.example.json` (empty by design)
+- Unit tests: `test/test_autopilots_runner.py`, `test/test_proactive_scenarios.py`
+- Workflow: `.github/workflows/qqq-autopilots.yml`
+
+This is a bounded, trigger-based job, not a perpetual daemon. Gemini and ChatGPT remain manual-review nodes until credentials, privacy review, and provider adapters are configured and tested.
+
 ## QQQ-SOP-01 research verification
 - [QQQ-SOP-01 Anti-Hallucination & Research Verification](docs/QQQ-SOP-01-ANTI-HALLUCINATION-AND-RESEARCH-VERIFICATION.md)
 - DOI metadata validator: `src/doi-validator.mjs`
