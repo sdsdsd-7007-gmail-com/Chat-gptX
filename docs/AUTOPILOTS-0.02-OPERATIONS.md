@@ -41,6 +41,8 @@ node src/doi-validator.mjs 10.1000/example-doi --title "Expected title" --author
 
 The example DOI queue is empty by design. No papers are processed until an operator adds real DOI records and optional expected metadata to the example queue configuration.
 
+Run outcomes distinguish an empty cycle (COMPLETED_NO_INPUT), a cycle containing any non-matching or unavailable record (COMPLETED_WITH_BLOCKED_RECORDS), and a cycle where every DOI produced a registry metadata record (COMPLETED_WITH_METADATA_RECORDS). These labels describe registry processing only; none means a scientific claim was verified. An empty queue explicitly reports that no registry lookup or evidence-ledger entry occurred.
+
 ## Scheduled execution
 
 The workflow includes manual dispatch and a daily schedule at 04:17 UTC. GitHub scheduled workflows run only from the repository's default branch, using the latest commit there. This branch is a draft pull request and is not the default branch; therefore its schedule is not active yet. A schedule is a periodic finite job, not continuous/perpetual execution. GitHub may delay scheduled jobs during high load.
