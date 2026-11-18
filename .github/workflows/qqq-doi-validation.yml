@@ -51,4 +51,18 @@ jobs:
       - name: Run DOI validator contract tests
         run: node --test test/doi-validator.test.mjs
       - name: Validate DOI report schema structure
-        run: node --input-type=module -e "import fs from 'node:fs'; const s=JSON.parse(fs.readFileSync('schemas/doi-validation-report.v1.schema.json','utf8')); if(s["$schema"]!=='https://json-schema.org/draft/2020-12/schema'||s.type!=='object'||!s.required.includes('status')) process.exit(1); console.log('PASS: DOI report schema structure')"
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const schema = JSON.parse(fs.readFileSync('schemas/doi-validation-report.v1.schema.json', 'utf8'));
+          if (
+            schema["$schema"] !== 'https://json-schema.org/draft/2020-12/schema' ||
+            schema.type !== 'object' ||
+            !Array.isArray(schema.required) ||
+            !schema.required.includes('status')
+          ) {
+            console.error('FAIL: DOI report schema structure');
+            process.exit(1);
+          }
+          console.log('PASS: DOI report schema structure');
+          NODE
