@@ -40,6 +40,19 @@ class AutopilotsRunnerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "hash-chain verification failed"):
                 runner.append_ledger(path, {"claim": "record two"})
 
+    def test_ledger_detects_tampered_earlier_record_even_when_last_record_is_intact(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ledger.jsonl"
+            runner.append_ledger(path, {"claim": "record one"})
+            runner.append_ledger(path, {"claim": "record two"})
+            lines = path.read_text(encoding="utf-8").splitlines()
+            first = json.loads(lines[0])
+            first["claim"] = "tampered earlier record"
+            lines[0] = json.dumps(first)
+            path.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "hash-chain verification failed at line 1"):
+                runner.append_ledger(path, {"claim": "record three"})
+
     def test_empty_queue_completes_one_cycle_without_claiming_provider_connections(self):
         with tempfile.TemporaryDirectory() as directory:
             config_path = Path(directory) / "config.json"
