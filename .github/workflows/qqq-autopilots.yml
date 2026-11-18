@@ -9,6 +9,9 @@ on:
       - feature/qqq-doi-validator-sop-v1
     paths:
       - 'scripts/autopilots_runner.py'
+      - 'scripts/proactive_scenarios.py'
+      - 'test/test_autopilots_runner.py'
+      - 'test/test_proactive_scenarios.py'
       - 'config/autopilots.0.02.example.json'
       - 'config/research-doi-queue.example.json'
       - '.github/workflows/qqq-autopilots.yml'
@@ -37,6 +40,8 @@ jobs:
           package-manager-cache: false
       - name: Show Python runtime
         run: python3 --version
+      - name: Run AUTOPILOTS and proactive-scenario unit tests
+        run: python3 -m unittest test/test_autopilots_runner.py test/test_proactive_scenarios.py -v
       - name: Execute one bounded AUTOPILOTS.0.02 cycle
         run: python3 scripts/autopilots_runner.py
       - name: Upload run report and evidence ledger
