@@ -34,9 +34,13 @@ def validate_config(config):
     if not isinstance(limits.get("per_doi_timeout_seconds"), int) or not 5 <= limits["per_doi_timeout_seconds"] <= 60:
         raise ValueError("per_doi_timeout_seconds must be between 5 and 60")
     expected = {"NODE_01_SOURCE", "NODE_02_GEMINI", "NODE_03_CHATGPT", "NODE_04_GOVERNANCE", "NODE_PLUS_1_META"}
-    actual = {item.get("id") for item in config.get("nodes", []) if isinstance(item, dict)}
-    if actual != expected:
-        raise ValueError("Required QQQ node register is incomplete or contains unexpected nodes")
+    nodes = config.get("nodes")
+    if not isinstance(nodes, list):
+        raise ValueError("nodes must be a list")
+    node_ids = [item.get("id") for item in nodes if isinstance(item, dict)]
+    actual = set(node_ids)
+    if len(node_ids) != len(nodes) or len(node_ids) != len(actual) or actual != expected:
+        raise ValueError("Required QQQ node register must contain each expected node exactly once")
     for provider in ("gemini", "chatgpt"):
         if config.get("providers", {}).get(provider, {}).get("state") != "MANUAL_REVIEW_ONLY":
             raise ValueError(provider + " must remain manual until a separately reviewed API adapter exists")
@@ -86,6 +90,8 @@ def run_cycle(config_path, queue_path, outdir):
             raise ValueError("Every DOI queue item must be an object with a DOI string")
         command = ["node", str(validator), item["doi"]]
         expected = item.get("expected", {})
+        if not isinstance(expected, dict):
+            raise ValueError("Every DOI queue expected metadata field must be an object")
         for key, flag in (("title", "--title"), ("author", "--author"), ("year", "--year")):
             if expected.get(key) is not None:
                 command += [flag, str(expected[key])]
@@ -110,17 +116,27 @@ def run_cycle(config_path, queue_path, outdir):
         }
         entry_hash = append_ledger(ledger, record)
         results.append({"doi": item["doi"], "status": report.get("status", "UNKNOWN"), "evidence_hash": entry_hash})
+    statuses = [str(item.get("status", "UNKNOWN")) for item in results]
+    blocked_count = sum(status != "METADATA_RECORD_FOUND" for status in statuses)
+    if not results:
+        run_status = "COMPLETED_NO_INPUT"
+    elif blocked_count:
+        run_status = "COMPLETED_WITH_BLOCKED_RECORDS"
+    else:
+        run_status = "COMPLETED_WITH_METADATA_RECORDS"
+
     summary = {
         "system": config["system"], "engine": config["engine"], "protocol": config["protocol"],
         "mode": config["mode"], "started_at_utc": started, "finished_at_utc": now(),
-        "run_status": "COMPLETED", "dois_processed": len(results), "results": results,
+        "run_status": run_status, "dois_processed": len(results),
+        "blocked_records": blocked_count, "evidence_ledger_entries": len(results), "results": results,
         "proactive_scenarios": generate_scenarios(registry_reports),
         "nodes": {
-            "NODE_01_SOURCE": "EXECUTED_BOUNDED_REGISTRY_LOOKUPS",
+            "NODE_01_SOURCE": "NO_INPUT_NO_LOOKUP_EXECUTED" if not results else "BOUNDED_REGISTRY_LOOKUPS_EXECUTED",
             "NODE_02_GEMINI": "MANUAL_REVIEW_REQUIRED_NOT_CONNECTED",
             "NODE_03_CHATGPT": "MANUAL_REVIEW_REQUIRED_NOT_CONNECTED",
-            "NODE_04_GOVERNANCE": "LOCAL_LEDGER_WRITTEN_NO_APPROVAL",
-            "NODE_PLUS_1_META": "REPORT_AND_HASH_CHAIN_WRITTEN"
+            "NODE_04_GOVERNANCE": "NO_LEDGER_RECORDS_NO_APPROVAL" if not results else "LOCAL_LEDGER_RECORDS_WRITTEN_NO_APPROVAL",
+            "NODE_PLUS_1_META": "REPORT_WRITTEN_NO_LEDGER_ENTRIES" if not results else "REPORT_AND_HASH_CHAIN_WRITTEN"
         },
         "production": "HOLD",
         "limitations": [
