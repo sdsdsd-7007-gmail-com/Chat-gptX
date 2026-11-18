@@ -1,0 +1,60 @@
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("autopilots_runner", ROOT / "scripts" / "autopilots_runner.py")
+runner = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(runner)
+
+
+def config():
+    return json.loads((ROOT / "config" / "autopilots.0.02.example.json").read_text(encoding="utf-8"))
+
+
+class AutopilotsRunnerTests(unittest.TestCase):
+    def test_bounded_profile_is_accepted(self):
+        runner.validate_config(config())
+
+    def test_unbounded_perpetual_mode_is_rejected(self):
+        value = config()
+        value["mode"] = "CONTINUOUS_BACKGROUND_AUTOPILOT"
+        with self.assertRaisesRegex(ValueError, "Only bounded scheduled cycles"):
+            runner.validate_config(value)
+
+    def test_incomplete_node_register_is_rejected(self):
+        value = config()
+        value["nodes"] = value["nodes"][:-1]
+        with self.assertRaisesRegex(ValueError, "node register"):
+            runner.validate_config(value)
+
+    def test_ledger_detects_tampered_last_record(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ledger.jsonl"
+            runner.append_ledger(path, {"claim": "record one"})
+            stored = json.loads(path.read_text(encoding="utf-8"))
+            stored["claim"] = "tampered"
+            path.write_text(json.dumps(stored) + "\\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "hash-chain verification failed"):
+                runner.append_ledger(path, {"claim": "record two"})
+
+    def test_empty_queue_completes_one_cycle_without_claiming_provider_connections(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config_path = Path(directory) / "config.json"
+            queue_path = Path(directory) / "queue.json"
+            output_path = Path(directory) / "out"
+            config_path.write_text(json.dumps(config()), encoding="utf-8")
+            queue_path.write_text("[]", encoding="utf-8")
+            summary, report, ledger = runner.run_cycle(config_path, queue_path, output_path)
+            self.assertEqual(summary["run_status"], "COMPLETED")
+            self.assertEqual(summary["dois_processed"], 0)
+            self.assertEqual(summary["nodes"]["NODE_02_GEMINI"], "MANUAL_REVIEW_REQUIRED_NOT_CONNECTED")
+            self.assertEqual(summary["production"], "HOLD")
+            self.assertTrue(report.is_file())
+            self.assertFalse(ledger.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
