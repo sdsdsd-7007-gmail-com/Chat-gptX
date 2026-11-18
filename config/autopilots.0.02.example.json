@@ -1,0 +1,49 @@
+{
+  "system": "QQQ_RESEARCH_INTELLIGENCE",
+  "engine": "AUTOPILOTS.0.02",
+  "protocol": "QQQ-SOP-2026-11-18-V1.1",
+  "mode": "BOUNDED_SCHEDULED_CYCLE",
+  "limits": {
+    "max_dois_per_cycle": 25,
+    "per_doi_timeout_seconds": 20
+  },
+  "nodes": [
+    {
+      "id": "NODE_01_SOURCE",
+      "mode": "CROSSREF_DATACITE_METADATA_LOOKUP"
+    },
+    {
+      "id": "NODE_02_GEMINI",
+      "mode": "MANUAL_REVIEW_ONLY"
+    },
+    {
+      "id": "NODE_03_CHATGPT",
+      "mode": "MANUAL_REVIEW_ONLY"
+    },
+    {
+      "id": "NODE_04_GOVERNANCE",
+      "mode": "APPEND_ONLY_LOCAL_LEDGER"
+    },
+    {
+      "id": "NODE_PLUS_1_META",
+      "mode": "HASH_CHAIN_AND_RUN_REPORT"
+    }
+  ],
+  "providers": {
+    "gemini": {
+      "state": "MANUAL_REVIEW_ONLY",
+      "credentials": "NOT_CONFIGURED"
+    },
+    "chatgpt": {
+      "state": "MANUAL_REVIEW_ONLY",
+      "credentials": "NOT_CONFIGURED"
+    }
+  },
+  "enforced_rules": [
+    "NO_CLAIM_WITHOUT_EVIDENCE",
+    "ANTI_FALSE_CONSENSUS",
+    "NO_AUTO_APPROVAL",
+    "FAIL_CLOSED_ON_MISSING_EVIDENCE"
+  ],
+  "production": "HOLD"
+}
