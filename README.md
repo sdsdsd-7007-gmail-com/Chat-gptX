@@ -9,6 +9,16 @@ This repository contains a small, dependency-free foundation for validating tele
 - Automated tests: `test/validate-event.test.mjs`
 - CI test workflow: `.github/workflows/qz-validation.yml`
 
+## QQQ-SOP-01 research verification
+- [QQQ-SOP-01 Anti-Hallucination & Research Verification](docs/QQQ-SOP-01-ANTI-HALLUCINATION-AND-RESEARCH-VERIFICATION.md)
+- DOI metadata validator: `src/doi-validator.mjs`
+- DOI report schema: `schemas/doi-validation-report.v1.schema.json`
+- Research claim register: `docs/templates/research-claim-register.csv`
+- Deterministic validator tests: `test/doi-validator.test.mjs`
+- CI workflow: `.github/workflows/qqq-doi-validation.yml`
+
+The DOI validator checks Crossref and DataCite metadata and optional expected title/author/year fields. It does not validate scientific claim support, study quality or truth. Live provider integration and continuous background execution are not implemented by this repository change.
+
 ## Evidence & verification governance
 - [Q / QZ Evidence & Verification Governance v1.0](docs/QZ-EVIDENCE-AND-VERIFICATION-GOVERNANCE-v1.md)
 - Evidence record contract: `schemas/evidence-record.v1.schema.json`
