@@ -196,10 +196,26 @@ Cycle:
 
 A cycle ends with an after-action review. Continuous improvement means new bounded cycles, not unbounded execution or implied background monitoring.
 
-## 12. Current implementation status
+## 12. Proactive scenario generator and cycle controls
+
+The bounded runner uses scripts/proactive_scenarios.py to emit four standing preventative hypotheses:
+
+- A: false consensus across multi-agent systems;
+- B: multimodal extraction errors;
+- C: cryptographic provenance agility;
+- D: meta-bridge synchronization drift.
+
+These are labelled PROACTIVE_HYPOTHESIS and observed_in_cycle=false. They are not risk forecasts and must not be described as observed incidents. Evidence-triggered scenarios are emitted only when the cycle result meets a defined condition, such as a metadata mismatch, registry API failure, or publisher-update metadata.
+
+The runner executes one bounded cycle and exits. The scheduled GitHub Actions workflow is periodic, not perpetual, and becomes eligible only when the workflow is present on the repository's default branch. The current branch remains a draft PR, so its daily schedule is not active. The example DOI queue is intentionally empty until a reviewed source list is supplied.
+
+## 13. Current implementation status
+
 
 - SOP document: added on a feature branch; review pending.
-- DOI validator: code and deterministic mocked tests added; live API checks and CI execution pending.
-- Gemini and ChatGPT: analysis workflow defined; no live provider API connection or automatic cross-platform orchestration is claimed.
+- DOI validator: code and deterministic mocked tests added; live API checks pending; GitHub Actions exact-head execution is currently unverified because recent jobs failed before any steps/logs were returned.
+- Bounded Python runner and proactive scenario generator: added with unit tests; exact-head CI execution pending.
+- Gemini and ChatGPT: manual-review nodes only; no live provider API connection or automatic cross-platform orchestration is claimed.
 - ResearchGate: discovery source only; no private account access, bulk scraping or direct platform integration is claimed.
+- Example DOI queue: empty; no scientific records have been processed by the runner.
 - Production: **HOLD / NOT APPROVED**.
