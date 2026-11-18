@@ -36,7 +36,7 @@ class AutopilotsRunnerTests(unittest.TestCase):
             runner.append_ledger(path, {"claim": "record one"})
             stored = json.loads(path.read_text(encoding="utf-8"))
             stored["claim"] = "tampered"
-            path.write_text(json.dumps(stored) + "\\n", encoding="utf-8")
+            path.write_text(json.dumps(stored) + "\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "hash-chain verification failed"):
                 runner.append_ledger(path, {"claim": "record two"})
 
