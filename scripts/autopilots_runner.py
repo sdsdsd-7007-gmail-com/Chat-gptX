@@ -45,17 +45,24 @@ def append_ledger(path, record):
     previous = "GENESIS"
     if path.exists():
         lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-        if lines:
-            prior = json.loads(lines[-1])
-            previous = prior.get("entry_hash", "")
-            payload = {k: v for k, v in prior.items() if k != "entry_hash"}
-            if digest(canonical(payload)) != previous:
-                raise ValueError("Ledger integrity check failed; refusing to append")
-    payload = dict(record, previous_hash=previous)
+        # Verify the entire chain, not only the final record.
+        for line_number, line in enumerate(lines, start=1):
+            try:
+                stored = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"Ledger JSON invalid at line {line_number}") from exc
+            entry_hash = stored.get("entry_hash")
+            payload = {k: v for k, v in stored.items() if k != "entry_hash"}
+            if payload.get("previous_hash") != previous:
+                raise ValueError(f"Ledger link mismatch at line {line_number}")
+            if digest(canonical(payload)) != entry_hash:
+                raise ValueError(f"Ledger hash-chain verification failed at line {line_number}")
+            previous = entry_hash
+    payload = dict(record, previous_hash=previous, hash_algorithm="SHA-256")
     entry_hash = digest(canonical(payload))
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
-        handle.write(canonical(dict(payload, entry_hash=entry_hash)) + "\n")
+        handle.write(canonical(dict(payload, entry_hash=entry_hash)) + "\\n")
     return entry_hash
 
 def run_cycle(config_path, queue_path, outdir):
