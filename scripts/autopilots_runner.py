@@ -62,7 +62,7 @@ def append_ledger(path, record):
     entry_hash = digest(canonical(payload))
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
-        handle.write(canonical(dict(payload, entry_hash=entry_hash)) + "\\n")
+        handle.write(canonical(dict(payload, entry_hash=entry_hash)) + "\n")
     return entry_hash
 
 def run_cycle(config_path, queue_path, outdir):
