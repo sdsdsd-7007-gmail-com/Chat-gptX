@@ -1,0 +1,53 @@
+name: QQQ AUTOPILOTS.0.02 — bounded research cycle
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * *'
+  push:
+    branches:
+      - feature/qqq-doi-validator-sop-v1
+    paths:
+      - 'scripts/autopilots_runner.py'
+      - 'scripts/proactive_scenarios.py'
+      - 'test/test_autopilots_runner.py'
+      - 'test/test_proactive_scenarios.py'
+      - 'config/autopilots.0.02.example.json'
+      - 'config/research-doi-queue.example.json'
+      - '.github/workflows/qqq-autopilots.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qqq-autopilots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bounded-research-cycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact commit without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up Node.js 24 LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Show Python runtime
+        run: python3 --version
+      - name: Run AUTOPILOTS and proactive-scenario unit tests
+        run: python3 -m unittest test/test_autopilots_runner.py test/test_proactive_scenarios.py -v
+      - name: Execute one bounded AUTOPILOTS.0.02 cycle
+        run: python3 scripts/autopilots_runner.py
+      - name: Upload run report and evidence ledger
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: qqq-autopilots-evidence-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 30
