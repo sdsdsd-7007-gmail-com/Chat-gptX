@@ -52,8 +52,17 @@ The 15-unit catalogue is preserved in `UNIT-REGISTRY.csv`. Supporting specialist
 - Every coordinate record must carry a CRS identifier, axis order, units, coordinate epoch when relevant, accuracy/uncertainty and source.
 - Use **UTC** as the civil-time interchange baseline; represent TAI and UT1 only with explicit scale labels and conversion provenance.
 - Use **IANA Time Zone Database** identifiers (for example, `Africa/Kampala`) for jurisdictional civil time. A longitude alone cannot determine a legal local time or daylight-saving rule.
+- The validator uses the pinned IANA tzdb 2026f backward-link registry to compare zone identity. Exact-case IANA aliases are accepted only when their link chain resolves to the same identity as the runtime ICU zone; runtime recognition is still required.
 - Distinguish the geographic Equator (0° latitude), Greenwich meridian (0° longitude), and International Date Line. They are not the same reference.
 - Store instants in a normalized timestamp plus original zone identifier and local representation when relevant. Preserve leap-second handling policy explicitly.
+
+
+## Transformation controls
+
+- Every coordinate operation and longitude normalization must resolve to an approved, versioned definition in `TRANSFORMATION-REGISTRY.json`.
+- `transformation_id` references a `COORDINATE_TRANSFORMATION`; `normalization_transformation_id` references a `LONGITUDE_NORMALIZATION`.
+- Unresolved IDs, wrong operation types, duplicate registry IDs and non-approved definitions are rejected.
+- The current registry is intentionally empty. The design scaffold does not yet authorize a live coordinate transformation or longitude-normalization operation.
 
 ## Data lifecycle
 
