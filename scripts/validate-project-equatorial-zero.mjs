@@ -131,9 +131,9 @@ function validateSourceScaleReading(scale, reading) {
 function validateTransformationRegistry(registry) {
   assert.equal(registry.registry_id, 'PEZ-TRANSFORMATION-REGISTRY-001',
     'Unexpected transformation registry ID');
-  assert.match(registry.schema_version || '', /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/,
+  assert.match(registry.schema_version || '', /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/,
     'Transformation registry schema_version must be SemVer');
-  assert.match(registry.registry_version || '', /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/,
+  assert.match(registry.registry_version || '', /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/,
     'Transformation registry registry_version must be SemVer');
   assert.ok(Array.isArray(registry.definitions), 'Transformation definitions must be an array');
   const expectedStatus = registry.definitions.length === 0
@@ -147,7 +147,7 @@ function validateTransformationRegistry(registry) {
     requireNonEmptyString(definition, 'transformation_id', 'Transformation ID');
     assert.ok(!definitions.has(definition.transformation_id),
       `Duplicate transformation_id: ${definition.transformation_id}`);
-    assert.match(definition.version || '', /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/,
+    assert.match(definition.version || '', /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/,
       `Transformation ${definition.transformation_id} must have a SemVer version`);
     assert.equal(definition.status, 'APPROVED',
       `Transformation ${definition.transformation_id} is not approved`);
