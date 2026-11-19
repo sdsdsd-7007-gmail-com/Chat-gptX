@@ -108,7 +108,7 @@ function hasValidUtcInstant(value) {
 /** Identify RFC 3339 timestamps carrying an explicit UTC offset designator. */
 function hasOffsetBearingTimestamp(value) {
   return typeof value === 'string' &&
-    /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$/i.test(value);
+    /^\\s*[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt ][0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]+)?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})\\s*$/.test(value);
 }
 
 /** Validate that non-UTC source readings remain distinct from UTC wire instants. */
@@ -328,15 +328,23 @@ assert.equal(hasValidUtcInstant('2026-11-05T06:42:00Z'), true, 'Valid UTC instan
 for (const scale of ['TAI','UT1']) {
   for (const offsetReading of [
     '2026-11-05T06:42:00Z',
+    '2026-11-05t06:42:00z',
+    '2026-11-05 06:42:00Z',
+    ' 2026-11-05T06:42:00Z',
+    '2026-11-05T06:42:00Z ',
+    ' 2026-11-05 06:42:00z ',
     '2026-11-05T06:42:00+00:00',
-    '2026-11-05T06:42:00+03:00'
+    '2026-11-05T06:42:00+03:00',
+    '2026-11-05 06:42:00+00:00'
   ]) {
     assert.throws(() => validateSourceScaleReading(scale, offsetReading),
       /must not carry a UTC offset designator/,
       `${scale} source readings must reject offset-bearing timestamps: ${offsetReading}`);
   }
-  assert.doesNotThrow(() => validateSourceScaleReading(scale, '2026-11-05T06:42:00'),
-    `${scale} source readings may use an explicitly labelled scale without UTC offset`);
+  for (const localReading of ['2026-11-05T06:42:00','2026-11-05 06:42:00']) {
+    assert.doesNotThrow(() => validateSourceScaleReading(scale, localReading),
+      `${scale} source readings may use an explicitly labelled scale without UTC offset`);
+  }
 }
 assert.throws(() => validateSourceScaleReading('UT1', ''),
   /must be retained as a non-empty string/);
