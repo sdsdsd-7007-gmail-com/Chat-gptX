@@ -22,4 +22,5 @@
 - Hardened TAI/UT1 source-reading validation: reject RFC 3339 `Z` and numeric-offset encodings while retaining explicitly scale-labelled offset-free source readings; added regression cases for both scales.
 - Hardened the TAI/UT1 offset detector for upper/lowercase `T`/`Z`, space separators and surrounding whitespace; added regression cases for both source scales.
 - Local targeted Node.js 22.16.0 regression harness executed 30 assertions successfully. This is targeted helper-level verification; the complete repository validator and GitHub Actions jobs remain NOT VERIFIED.
+- Corrected the whitespace-regex escaping in the validator source so the leading/trailing whitespace detector executes as intended; reran the targeted Node.js 22.16.0 harness after this correction (30/30 assertions passed).
 - No live data integration, production deployment, external storage mutation or independent approval is claimed.
