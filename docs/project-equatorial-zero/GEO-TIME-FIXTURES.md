@@ -7,7 +7,7 @@
 
 - Kampala, Greenwich and Quito illustrative geographic reference points.
 - PEZ-GEO-1 geographic CRS profile (EPSG:4326, degrees) and explicit axis order.
-- UTC wire instants rendered with IANA zones: Etc/UTC, Africa/Kampala, Europe/London and America/Guayaquil.
+- UTC wire instants rendered with IANA zones: Etc/UTC, Africa/Kampala, Europe/London, America/Guayaquil and Asia/Kolkata. The Asia/Kolkata fixture checks identity resolution when ICU exposes the backward-compatible Asia/Calcutta link.
 - All three spatial records use `validity_model: UNBOUNDED`: both validity endpoints are null, meaning each synthetic point is timeless test data with no asserted temporal validity window.
 - Temporal records include explicit source time scale, leap-second policy, nullable local-time presentation and uncertainty fields.
 
@@ -16,6 +16,10 @@
 ```bash
 node scripts/validate-project-equatorial-zero.mjs
 ```
+
+## IANA identity fixture
+
+The validator uses the pinned IANA tzdb 2026f `backward` link data. It follows exact-case alias links and compares their resolved identity with ICU's runtime zone identity. Runtime recognition is still required; the alias map is not a replacement for installed time-zone rules.
 
 ## Limitations
 
