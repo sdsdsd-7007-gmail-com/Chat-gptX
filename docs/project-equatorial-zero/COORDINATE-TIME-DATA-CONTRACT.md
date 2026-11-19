@@ -11,7 +11,7 @@
 | longitude | decimal | Canonical longitude in the declared domain |
 | longitude_domain_id | enum | Required: `LON_NEG180_POS180` or `LON_0_360` |
 | original_longitude | decimal/null | Unnormalized source value, if normalization was required |
-| normalization_transformation_id | string/null | Required iff original_longitude is populated and differs from canonical longitude |
+| normalization_transformation_id | string/null | Required iff original_longitude differs from longitude; must resolve to an APPROVED LONGITUDE_NORMALIZATION definition |
 | crs_id | string | PEZ-GEO-1 accepts geographic CRS EPSG:4326 only; coordinate units are degrees |
 | axis_order | enum | Explicitly `latitude-longitude` or `longitude-latitude`; stored fields remain named, never positional |
 | coordinate_epoch | date/decimal/null | Required for time-dependent high-precision coordinates |
@@ -27,8 +27,8 @@
 | observed_at_source_reading | string/null | Original TAI/UT1 reading, retained verbatim when source scale is non-UTC |
 | valid_from_utc / valid_to_utc | RFC3339 string/null | UTC wire instants; explicit `Z` required |
 | validity_model | enum | `BOUNDED`, `OPEN_START`, `OPEN_END`, or `UNBOUNDED` |
-| is_transformed | boolean | Required explicit transformation status; true requires transformation_id |
-| transformation_id | string/null | Required for any coordinate transformation; stable versioned definition |
+| is_transformed | boolean | Required explicit status for a coordinate operation beyond longitude-domain normalization; true requires transformation_id |
+| transformation_id | string/null | Required iff is_transformed is true; must resolve to an APPROVED COORDINATE_TRANSFORMATION definition |
 
 ### Longitude domains
 
@@ -48,6 +48,17 @@
 
 - Ellipsoidal and orthometric heights are positive up; depth is positive down.
 - A vertical value without a compatible vertical CRS, type and sign direction is invalid. Do not infer a geoid model or vertical datum from EPSG:4326.
+
+### Transformation identity and approval
+
+- `TRANSFORMATION-REGISTRY.json` is the authoritative, versioned lookup for all transformation references.
+- A populated ID is not sufficient: the ID must resolve to exactly one registry entry whose status is `APPROVED` and whose `operation_type` matches the field that references it.
+- `transformation_id` resolves to `COORDINATE_TRANSFORMATION` and is required when `is_transformed=true`. An untransformed record must have `transformation_id=null`.
+- `normalization_transformation_id` resolves to `LONGITUDE_NORMALIZATION` and is required only when `original_longitude` differs from canonical `longitude`. It must be null otherwise.
+- `is_transformed` records a coordinate operation beyond longitude-domain canonicalization; longitude normalization is tracked separately so the two operations are not conflated.
+- Each `transformation_id` identifies one immutable semantic version. A new version receives a new ID; historical approved definitions are retained, never overwritten.
+- The current registry is intentionally empty. Therefore no coordinate-operation or longitude-normalization reference is currently authorized. Test-only definitions may be constructed in memory for regression tests but are not project approvals.
+
 
 ## Temporal record
 
@@ -82,7 +93,7 @@
 - Reject vertical values without compatible type, sign and vertical CRS.
 - Reject invalid calendar dates, non-UTC wire instants, missing source scale and incomplete TAI/UT1 provenance.
 - Reject invalid validity_model/null-endpoint combinations and reversed intervals.
-- Reject transformed coordinates without a resolvable, versioned transformation definition.
+- Reject transformed coordinates or longitude normalization references unless they resolve to an approved, versioned definition of the expected operation type.
 - Reject non-canonical or unknown IANA zone identifiers; never infer legal time from longitude.
 - Preserve original source values and transformation lineage.
 
