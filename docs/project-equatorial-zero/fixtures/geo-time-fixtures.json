@@ -137,6 +137,20 @@
       "leap_second_policy": "UTC input; preserve leap-second provenance; no TAI/UT1 conversion in this fixture",
       "local_time": null,
       "uncertainty": null
+    },
+    {
+      "temporal_record_id": "PEZ-TIME-KOL-001",
+      "time_scale": "UTC",
+      "zone_id": "Asia/Kolkata",
+      "calendar": "gregory",
+      "precision": "minute",
+      "source_id": "SYNTHETIC-FIXTURE",
+      "instant_utc": "2026-11-05T06:42:00Z",
+      "source_time_scale": "UTC",
+      "source_scale_reading": null,
+      "leap_second_policy": "UTC input; preserve leap-second provenance; no TAI/UT1 conversion in this fixture",
+      "local_time": null,
+      "uncertainty": null
     }
   ]
 }
