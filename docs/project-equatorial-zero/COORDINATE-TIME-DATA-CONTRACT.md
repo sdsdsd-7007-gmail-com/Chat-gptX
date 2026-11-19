@@ -94,7 +94,7 @@
 - Reject invalid calendar dates, non-UTC wire instants, missing source scale and incomplete TAI/UT1 provenance.
 - Reject invalid validity_model/null-endpoint combinations and reversed intervals.
 - Reject transformed coordinates or longitude normalization references unless they resolve to an approved, versioned definition of the expected operation type.
-- Reject non-canonical or unknown IANA zone identifiers; never infer legal time from longitude.
+- Accept exact-case IANA backward-compatible aliases only when the pinned tzdb 2026f link chain resolves them to the same runtime-supported zone identity; reject case variants, invalid/unknown zones and numeric offsets. Never infer legal time from longitude.
 - Preserve original source values and transformation lineage.
 
 ## Reference standards
