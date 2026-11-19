@@ -38,6 +38,20 @@ The validator rejects duplicate IDs, malformed versions, missing required fields
 
 Test-only definitions used by unit tests exist only in memory. They do not populate or approve this registry.
 
+
+## Validator enforcement
+
+The validator loads and validates this JSON registry before it checks fixtures. It rejects:
+
+- Duplicate IDs or malformed semantic versions.
+- Missing CRS, method, parameters, dependency, accuracy or provenance fields.
+- Definitions whose status is not `APPROVED`.
+- A `transformation_id` that does not resolve to an approved `COORDINATE_TRANSFORMATION`.
+- A `normalization_transformation_id` that does not resolve to an approved `LONGITUDE_NORMALIZATION`.
+- A reference to a valid ID of the wrong operation type.
+
+Each ID is immutable and maps to exactly one semantic version. A revised operation receives a new ID, preserving the prior entry for reproducibility. The registry's top-level status must be `EMPTY_NO_APPROVED_TRANSFORMATIONS` when empty, or `ACTIVE_WITH_APPROVED_TRANSFORMATIONS` when one or more approved definitions exist.
+
 ## Current limitation
 
 The registry is deliberately empty. The coordinate/time design scaffold does not yet authorize live coordinate transformations, geodetic grid operations, or production data conversion.
