@@ -1,0 +1,54 @@
+project:
+  id: PEZ-001
+  name: PROJECT EQUATORIAL ZERO
+  parent: QQQ
+  linked_systems:
+    - Project Q
+    - Project Z
+    - QZ
+    - Market X
+  aliases:
+    - Q&Z
+  version: "1.0.0-draft"
+  lifecycle: DESIGN_CANDIDATE
+  release_status: HOLD
+  canonical_branch: feature/project-equatorial-zero-foundation-v1
+  source_baseline:
+    - file: الاستوائي.pdf
+      repository_path: null
+      source_revision: "NOT_AVAILABLE — original source is an earlier conversation attachment, not tracked in this repository"
+      source_digest: "sha256:b9df4ac31dfe3ca033a1ba9042ec876dad4814d87f75b70ca6f001f54be97f2f"
+      source_size_bytes: 1297575
+      source_file_version: "conversation attachment file_00000000d8d88208b170729fb7bee7a4; source content version 1"
+      reproducibility_status: "SOURCE_BYTES_HASHED; ORIGINAL_ATTACHMENT_NOT_TRACKED_IN_REPOSITORY"
+      interpretation: "Four master domains, integrated Earth framing, original 15 strategic units"
+      completeness: "Does not define a complete geospatial/time implementation model"
+  compatibility:
+    qqq: "PROPOSED_READ_ONLY_CONTRACT"
+    project_q: "EVIDENCE_AND_KNOWLEDGE_OWNERSHIP"
+    project_z: "EXISTING_SECURITY_AND_CONTINUITY_BOUNDARIES"
+    qz: "SHARED_ASSURANCE_AND_SYNCHRONIZATION"
+    market_x: "APPROVED_VERSIONED_OUTPUTS_ONLY"
+  release_gates:
+    scope_approved: false
+    source_rights_reviewed: false
+    spatial_time_schema_validated: false
+    independent_review_complete: false
+    owner_signoff: false
+    production_authorized: false
+  change_control:
+    scheme: "SemVer"
+    breaking_change: "major"
+    backward_compatible_feature: "minor"
+    correction: "patch"
+    require_changelog: true
+    require_evidence_record: true
+    require_tests: true
+    require_independent_review_for_release: true
+  security:
+    data_classification_required: true
+    least_privilege: true
+    append_only_evidence: "REQUIRED_FOR_PRODUCTION"
+    human_approval: true
+    privacy_by_design: true
+  note: "Design scaffold only; no live integrations or production approval are implied."
