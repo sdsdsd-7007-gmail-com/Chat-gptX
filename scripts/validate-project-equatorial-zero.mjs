@@ -618,6 +618,19 @@ const testTransformationDefinitions = validateTransformationRegistry({
     }
   ]
 });
+assert.throws(() => validateTransformationRegistry({
+  registry_id:'PEZ-TRANSFORMATION-REGISTRY-001',schema_version:'1.0.0',
+  registry_version:'1.0.0',status:'ACTIVE_WITH_APPROVED_TRANSFORMATIONS',
+  definitions:[{...testTransformationDefinitions.get('TEST-COORDINATE-OP-V1'),version:'01.0.0'}]
+}), /must have a valid SemVer/);
+assert.throws(() => validateTransformationRegistry({
+  registry_id:'PEZ-TRANSFORMATION-REGISTRY-001',schema_version:'1.0.0',
+  registry_version:'1.0.0',status:'ACTIVE_WITH_APPROVED_TRANSFORMATIONS',
+  definitions:[{
+    ...testTransformationDefinitions.get('TEST-COORDINATE-OP-V1'),
+    method:{name:'Synthetic identity',version:'1.0.0-alpha..1'}
+  }]
+}), /method version must be valid SemVer/);
 assert.doesNotThrow(() => resolveTransformation(testTransformationDefinitions,
   'TEST-COORDINATE-OP-V1','COORDINATE_TRANSFORMATION'));
 assert.doesNotThrow(() => resolveTransformation(testTransformationDefinitions,
