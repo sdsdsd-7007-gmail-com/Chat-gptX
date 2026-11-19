@@ -105,7 +105,6 @@ function hasValidUtcInstant(value) {
     check.getUTCMinutes() === minute && check.getUTCSeconds() === second;
 }
 
-/** Validate spatial fields, CRS, provenance, vertical semantics and validity intervals. */
 /** Identify RFC 3339 timestamps carrying an explicit UTC offset designator. */
 function hasOffsetBearingTimestamp(value) {
   return typeof value === 'string' &&
