@@ -137,6 +137,9 @@ function validateSpatialRecord(record) {
     if (record.original_longitude !== record.longitude) {
       assert.ok(record.normalization_transformation_id,
         'A differing original longitude requires named normalization transformation lineage');
+    } else {
+      assert.ok(record.normalization_transformation_id == null,
+        'Normalization transformation must be null when original_longitude equals longitude');
     }
   } else {
     assert.ok(record.normalization_transformation_id == null,
@@ -379,6 +382,26 @@ assert.throws(() => validateSpatialRecord({
   observed_at_source_scale:null, observed_at_source_reading:null,
   valid_from_utc:null, valid_to_utc:null
 }), /transformation_id/);
+
+
+assert.throws(() => validateSpatialRecord({
+  spatial_record_id:'EQUAL-LONGITUDE-WITH-TRANSFORM-TEST', latitude:0, longitude:0,
+  original_longitude:0, normalization_transformation_id:'UNNEEDED-TRANSFORM',
+  longitude_domain_id:'LON_NEG180_POS180', crs_id:'EPSG:4326',
+  axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic negative test',
+  validity_model:'UNBOUNDED', is_transformed:false, observed_at_utc:null,
+  observed_at_source_scale:null, observed_at_source_reading:null,
+  valid_from_utc:null, valid_to_utc:null
+}), /must be null when original_longitude equals longitude/);
+assert.doesNotThrow(() => validateSpatialRecord({
+  spatial_record_id:'EQUAL-LONGITUDE-WITHOUT-TRANSFORM-TEST', latitude:0, longitude:0,
+  original_longitude:0, normalization_transformation_id:null,
+  longitude_domain_id:'LON_NEG180_POS180', crs_id:'EPSG:4326',
+  axis_order:'latitude-longitude', source_id:'TEST', accuracy_note:'Synthetic positive test',
+  validity_model:'UNBOUNDED', is_transformed:false, observed_at_utc:null,
+  observed_at_source_scale:null, observed_at_source_reading:null,
+  valid_from_utc:null, valid_to_utc:null
+}), 'Equal source and canonical longitude should not require a transformation');
 
 console.log('PROJECT EQUATORIAL ZERO foundation validation: PASS');
 console.log('CSV structure and all 15 baseline identities: PASS');
