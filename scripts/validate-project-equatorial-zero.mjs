@@ -106,6 +106,12 @@ function hasValidUtcInstant(value) {
 }
 
 /** Validate spatial fields, CRS, provenance, vertical semantics and validity intervals. */
+/** Identify RFC 3339 timestamps carrying an explicit UTC offset designator. */
+function hasOffsetBearingTimestamp(value) {
+  return typeof value === 'string' &&
+    /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/i.test(value);
+}
+
 /** Validate that non-UTC source readings remain distinct from UTC wire instants. */
 function validateSourceScaleReading(scale, reading) {
   if (scale === 'UTC') {
@@ -115,8 +121,8 @@ function validateSourceScaleReading(scale, reading) {
   assert.ok(['TAI','UT1'].includes(scale), 'Source time scale must be UTC, TAI or UT1');
   assert.ok(typeof reading === 'string' && reading.trim(),
     'TAI/UT1 source reading must be retained as a non-empty string');
-  assert.ok(!hasValidUtcInstant(reading),
-    'TAI/UT1 source reading must not be encoded as a UTC instant');
+  assert.ok(!hasOffsetBearingTimestamp(reading),
+    'TAI/UT1 source reading must not carry a UTC offset designator');
 }
 
 function validateSpatialRecord(record) {
@@ -320,8 +326,19 @@ assert.equal(validLongitude(180, 'UNKNOWN_DOMAIN'), false, 'Unknown longitude do
 assert.equal(hasValidUtcInstant('2026-02-30T00:00:00Z'), false, 'Calendar-invalid date must be rejected');
 assert.equal(hasValidUtcInstant('2026-11-05T06:42:00+00:00'), false, 'Canonical wire instant requires Z');
 assert.equal(hasValidUtcInstant('2026-11-05T06:42:00Z'), true, 'Valid UTC instant must be accepted');
-assert.throws(() => validateSourceScaleReading('TAI', '2026-11-05T06:42:00Z'),
-  /must not be encoded as a UTC instant/);
+for (const scale of ['TAI','UT1']) {
+  for (const offsetReading of [
+    '2026-11-05T06:42:00Z',
+    '2026-11-05T06:42:00+00:00',
+    '2026-11-05T06:42:00+03:00'
+  ]) {
+    assert.throws(() => validateSourceScaleReading(scale, offsetReading),
+      /must not carry a UTC offset designator/,
+      `${scale} source readings must reject offset-bearing timestamps: ${offsetReading}`);
+  }
+  assert.doesNotThrow(() => validateSourceScaleReading(scale, '2026-11-05T06:42:00'),
+    `${scale} source readings may use an explicitly labelled scale without UTC offset`);
+}
 assert.throws(() => validateSourceScaleReading('UT1', ''),
   /must be retained as a non-empty string/);
 assert.doesNotThrow(() => validateSourceScaleReading('UTC', null));
