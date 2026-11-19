@@ -108,7 +108,7 @@ function hasValidUtcInstant(value) {
 /** Identify RFC 3339 timestamps carrying an explicit UTC offset designator. */
 function hasOffsetBearingTimestamp(value) {
   return typeof value === 'string' &&
-    /^\\s*[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt ][0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]+)?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})\\s*$/.test(value);
+    /^\s*[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt ][0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]+)?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})\s*$/.test(value);
 }
 
 /** Validate that non-UTC source readings remain distinct from UTC wire instants. */
