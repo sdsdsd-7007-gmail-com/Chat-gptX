@@ -18,4 +18,5 @@
 - Strengthened CSV parsing, baseline identity checks, manifest field validation and semantic fixtures.
 - Added reproducible QQQ expansion-register source identity and version.
 - Clarified full lifecycle stages and release gates in the integration data flow.
+- Repaired the coordinate-contract Markdown table and enforced normalization lineage exactly when the original longitude differs from the canonical longitude; added positive and negative regression assertions.
 - No live data integration, production deployment, external storage mutation or independent approval is claimed.
