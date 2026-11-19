@@ -326,7 +326,7 @@ function validateSpatialRecord(record, transformationDefinitions = new Map()) {
       'Validity interval must be non-empty and ordered [from, to) at full fractional precision');
   }
   if (record.is_transformed) {
-    requireNonEmptyString(record, 'transformation_id', 'Transformed coordinates');
+    requireNonEmptyString(record, 'transformation_id', 'Transformed coordinates transformation_id');
     resolveTransformation(transformationDefinitions, record.transformation_id,
       'COORDINATE_TRANSFORMATION');
   } else {
