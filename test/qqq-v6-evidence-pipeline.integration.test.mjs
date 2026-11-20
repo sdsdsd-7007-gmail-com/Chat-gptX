@@ -17,7 +17,7 @@ function driftRecord(check_id) {
   };
 }
 
-function kpiRecord() {
+function kpiRecord(overrides = {}) {
   return {
     schema_version: '1.0', kpi_id: 'OPS_THROUGHPUT', kpi_version: '1.0.0',
     name: 'Operations throughput', definition: 'Completed / planned units',
@@ -29,7 +29,7 @@ function kpiRecord() {
     source_reference: 'system://ops/weekly',
     owner_id: 'owner-01', reviewer_id: 'reviewer-02',
     commit_sha: candidateSha, evidence_reference: 'evidence://ops/weekly/001',
-    status: 'VERIFIED'
+    status: 'VERIFIED', ...overrides
   };
 }
 
@@ -38,11 +38,10 @@ test('integrates exact-head drift evidence with a KPI record on the same candida
     expectedCommitSha: candidateSha,
     nowUtc: now
   });
-  const kpi = validateKpiRecord(kpiRecord());
+  const kpi = validateKpiRecord(kpiRecord(), { expectedCommitSha: candidateSha });
   assert.equal(drift.decision, 'READY_FOR_INDEPENDENT_REVIEW');
   assert.equal(drift.releaseAuthorized, false);
   assert.equal(kpi.valid, true);
-  assert.equal(kpiRecord().commit_sha, candidateSha);
 });
 
 test('fails closed when KPI evidence is attached to a different candidate SHA', () => {
@@ -50,8 +49,10 @@ test('fails closed when KPI evidence is attached to a different candidate SHA', 
     expectedCommitSha: candidateSha,
     nowUtc: now
   });
-  const kpi = validateKpiRecord(kpiRecord().commit_sha = 'd'.repeat(40));
+  const kpi = validateKpiRecord(kpiRecord({ commit_sha: 'd'.repeat(40) }), {
+    expectedCommitSha: candidateSha
+  });
   assert.equal(drift.decision, 'READY_FOR_INDEPENDENT_REVIEW');
   assert.equal(kpi.valid, false);
-  assert.ok(kpi.errors.includes('commit_sha must be a 40-character hexadecimal SHA') === false);
+  assert.ok(kpi.errors.includes('commit_sha does not match expectedCommitSha'));
 });
