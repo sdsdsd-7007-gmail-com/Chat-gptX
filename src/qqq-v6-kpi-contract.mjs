@@ -29,6 +29,7 @@ function strictUtcMillis(value) {
 export function validateKpiRecord(record, { ratioTolerance = 1e-9, expectedCommitSha } = {}) {
   const errors = [];
   if (!isRecord(record)) return { valid: false, errors: ['record must be an object'] };
+  if (!finiteNumber(ratioTolerance) || ratioTolerance < 0) errors.push('ratioTolerance must be a non-negative finite number');
 
   if (record.schema_version !== '1.0') errors.push('schema_version must be 1.0');
   if (typeof record.kpi_id !== 'string' || !/^[A-Z][A-Z0-9_-]{2,63}$/.test(record.kpi_id)) errors.push('kpi_id is invalid');
@@ -66,11 +67,13 @@ export function validateKpiRecord(record, { ratioTolerance = 1e-9, expectedCommi
   }
 
   if (record.status === 'MEASURED' || record.status === 'VERIFIED') {
+    if (expectedCommitSha === undefined) errors.push('expectedCommitSha is required for measured KPI records');
     if (!finiteNumber(record.numerator)) errors.push('numerator must be finite for measured records');
     if (!finiteNumber(record.denominator) || record.denominator <= 0) errors.push('denominator must be finite and greater than zero for measured records');
     if (!finiteNumber(record.actual)) errors.push('actual must be finite for measured records');
     if (!Number.isInteger(record.sample_size) || record.sample_size < 1) errors.push('sample_size must be at least one for measured records');
-    if (finiteNumber(record.numerator) && finiteNumber(record.denominator) && record.denominator > 0 && finiteNumber(record.actual)) {
+    if (finiteNumber(record.numerator) && finiteNumber(record.denominator) && record.denominator > 0 && finiteNumber(record.actual) &&
+        finiteNumber(ratioTolerance) && ratioTolerance >= 0) {
       const expected = record.numerator / record.denominator;
       const scale = Math.max(1, Math.abs(expected), Math.abs(record.actual));
       if (Math.abs(record.actual - expected) > ratioTolerance * scale) {
