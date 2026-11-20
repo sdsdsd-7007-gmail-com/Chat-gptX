@@ -2,14 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DRIFT_CHECK_IDS, evaluateDriftSet, validateDriftResult } from '../src/qqq-v6-drift-contract.mjs';
 
+const EXPECTED_SHA = 'a'.repeat(40);
+const FIXTURE_NOW = new Date('2026-11-21T00:00:00.000Z');
+const FIXTURE_TIMESTAMP = FIXTURE_NOW.toISOString();
 const resultFor = (check_id, overrides = {}) => ({
   schema_version: '1.0', check_id, check_version: '1.0.0', status: 'PASS', severity: 'HIGH',
-  run_id: 'fixture-run-001', timestamp_utc: '2026-11-20T12:00:00Z',
-  commit_sha: 'a'.repeat(40), owner: 'engine-owner', reviewer: 'reviewer-pending',
+  run_id: 'fixture-run-001', timestamp_utc: FIXTURE_TIMESTAMP,
+  commit_sha: EXPECTED_SHA, owner: 'engine-owner', reviewer: 'reviewer-pending',
   notes: 'Deterministic fixture result', evidence_reference: 'fixture://evidence/001',
   observed_value: 0, threshold: 1, ...overrides
 });
-const completePassSet = () => DRIFT_CHECK_IDS.map((id) => resultFor(id));
+const completePassSet = (overrides = {}) => DRIFT_CHECK_IDS.map((id) => resultFor(id, overrides));
+const evaluate = (results, options = {}) => evaluateDriftSet(results, {
+  expectedCommitSha: EXPECTED_SHA, nowUtc: FIXTURE_NOW, ...options
+});
 
 test('registers exactly 48 unique drift checks across eight domains', () => {
   assert.equal(DRIFT_CHECK_IDS.length, 48);
@@ -36,7 +42,7 @@ test('rejects impossible UTC calendar dates', () => {
 });
 
 test('holds when any registered check is missing', () => {
-  const result = evaluateDriftSet(completePassSet().slice(0, 47));
+  const result = evaluate(completePassSet().slice(0, 47));
   assert.equal(result.decision, 'HOLD');
   assert.deepEqual(result.missing, ['T06']);
 });
@@ -44,7 +50,7 @@ test('holds when any registered check is missing', () => {
 test('holds on duplicate check IDs', () => {
   const results = completePassSet();
   results[1] = resultFor('D01');
-  const decision = evaluateDriftSet(results);
+  const decision = evaluate(results);
   assert.equal(decision.decision, 'HOLD');
   assert.deepEqual(decision.duplicates, ['D01']);
 });
@@ -54,22 +60,53 @@ test('holds on FAIL and NOT_RUN results', () => {
   failed[0] = resultFor('D01', { status: 'FAIL' });
   const notRun = completePassSet();
   notRun[1] = resultFor('D02', { status: 'NOT_RUN', evidence_reference: '', notes: 'Fixture deliberately not executed' });
-  assert.equal(evaluateDriftSet(failed).decision, 'HOLD');
-  assert.equal(evaluateDriftSet(notRun).decision, 'HOLD');
+  assert.equal(evaluate(failed).decision, 'HOLD');
+  assert.equal(evaluate(notRun).decision, 'HOLD');
 });
 
 test('routes WARN results to review rather than release', () => {
   const results = completePassSet();
   results[0] = resultFor('D01', { status: 'WARN' });
-  const decision = evaluateDriftSet(results);
+  const decision = evaluate(results);
   assert.equal(decision.decision, 'REVIEW_REQUIRED');
   assert.equal(decision.releaseAuthorized, false);
 });
 
-test('all PASS results become eligible only for independent review', () => {
-  const decision = evaluateDriftSet(completePassSet());
+test('all coherent PASS results become eligible only for independent review', () => {
+  const decision = evaluate(completePassSet());
   assert.equal(decision.decision, 'READY_FOR_INDEPENDENT_REVIEW');
   assert.equal(decision.releaseAuthorized, false);
+  assert.deepEqual(decision.evidence_summary.run_ids, ['fixture-run-001']);
+  assert.deepEqual(decision.evidence_summary.commit_shas, [EXPECTED_SHA]);
+});
+
+test('holds when records mix run IDs', () => {
+  const results = completePassSet();
+  results[7] = resultFor('M02', { run_id: 'different-run' });
+  assert.ok(evaluate(results).coherence_errors.includes('all 48 checks must share exactly one run_id'));
+});
+
+test('holds when records mix commit SHAs or do not match the expected candidate', () => {
+  const mixed = completePassSet();
+  mixed[0] = resultFor('D01', { commit_sha: 'b'.repeat(40) });
+  assert.ok(evaluate(mixed).coherence_errors.includes('all 48 checks must share exactly one commit_sha'));
+  assert.ok(evaluate(completePassSet(), { expectedCommitSha: 'b'.repeat(40) }).coherence_errors.includes('evidence commit_sha does not match expectedCommitSha'));
+});
+
+test('holds when the exact expected commit SHA is omitted', () => {
+  const decision = evaluateDriftSet(completePassSet(), { nowUtc: FIXTURE_NOW });
+  assert.equal(decision.decision, 'HOLD');
+  assert.ok(decision.coherence_errors.some((error) => error.includes('expectedCommitSha')));
+});
+
+test('holds on stale, future-dated, or time-dispersed evidence', () => {
+  const stale = completePassSet({ timestamp_utc: '2026-11-19T00:00:00Z' });
+  assert.ok(evaluate(stale).coherence_errors.includes('evidence set is stale'));
+  const future = completePassSet({ timestamp_utc: '2026-11-21T01:00:00Z' });
+  assert.ok(evaluate(future).coherence_errors.includes('evidence set timestamp is too far in the future'));
+  const dispersed = completePassSet();
+  dispersed[0] = resultFor('D01', { timestamp_utc: '2026-11-20T23:00:00Z' });
+  assert.ok(evaluate(dispersed).coherence_errors.includes('check timestamps exceed the permitted run window'));
 });
 
 test('rejects unknown check IDs and malformed result collections', () => {
