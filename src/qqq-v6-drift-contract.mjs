@@ -49,6 +49,10 @@ export function validateDriftResult(result) {
   if (result.status !== 'NOT_RUN' && !nonEmpty(result.evidence_reference)) {
     errors.push('evidence_reference is required unless status is NOT_RUN');
   }
+  if (nonEmpty(result.owner) && nonEmpty(result.reviewer) &&
+      result.owner.trim().toLowerCase() === result.reviewer.trim().toLowerCase()) {
+    errors.push('owner and reviewer must identify different people');
+  }
   return { valid: errors.length === 0, errors };
 }
 
@@ -99,8 +103,8 @@ export function evaluateDriftSet(results, options = {}) {
       if (seen.has(result.check_id)) duplicates.push(result.check_id);
       seen.add(result.check_id);
       statuses.push(result.status);
-      if (result.status === 'FAIL' || result.status === 'NOT_RUN') {
-        blocking.push({ check_id: result.check_id, status: result.status });
+      if (result.status === 'FAIL' || result.status === 'NOT_RUN' || result.severity === 'CRITICAL') {
+        blocking.push({ check_id: result.check_id, status: result.status, severity: result.severity });
       }
     }
   });
