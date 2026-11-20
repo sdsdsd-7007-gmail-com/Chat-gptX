@@ -17,12 +17,14 @@ This slice implements the shared result contract and fail-closed aggregation gat
 ## Drift evidence coherence gate
 A set can become `READY_FOR_INDEPENDENT_REVIEW` only when all 48 checks:
 - are unique, valid and complete;
+- have distinct owner and reviewer identities;
+- contain no CRITICAL-severity result, even if its status is PASS;
 - share exactly one `run_id`;
 - share exactly one `commit_sha`, matching the caller-supplied `expectedCommitSha`;
 - have valid timestamps within a 15-minute collection window;
 - are no older than 24 hours and no more than 5 minutes in the future.
 
-The expected candidate SHA is mandatory. Missing or mixed provenance, stale evidence, malformed records, duplicates, missing checks, FAIL or NOT_RUN all result in `HOLD`. WARN results route to `REVIEW_REQUIRED`. The evaluator always returns `releaseAuthorized: false`.
+The expected candidate SHA is mandatory. Missing or mixed provenance, stale evidence, malformed records, duplicates, missing checks, shared owner/reviewer identities, CRITICAL severity, FAIL or NOT_RUN all result in `HOLD`. WARN results route to `REVIEW_REQUIRED`. The evaluator always returns `releaseAuthorized: false`.
 
 The 15-minute spread, 24-hour age and 5-minute future-skew defaults are policy defaults, not universal truths. Callers may override them explicitly for a documented test or operating context.
 
@@ -32,7 +34,7 @@ JSON Schema validates structure; `validateKpiRecord` adds semantic checks for re
 Evidence/source strings are references, not cryptographic proof. The validator does not fetch, authenticate, or independently verify those artifacts or user identities.
 
 ## Decision semantics
-- Missing, duplicate, malformed, incoherent, stale, FAIL or NOT_RUN checks => `HOLD`.
+- Missing, duplicate, malformed, incoherent, stale, shared owner/reviewer identities, CRITICAL severity, FAIL or NOT_RUN checks => `HOLD`.
 - Any WARN with otherwise complete coherent results => `REVIEW_REQUIRED`.
 - 48 valid PASS results => `READY_FOR_INDEPENDENT_REVIEW` only.
 - Software validation never grants release authority or production approval.
