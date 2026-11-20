@@ -1,0 +1,38 @@
+name: QQQ Runner Provisioning Diagnostic
+
+on:
+  push:
+    branches: ['feature/**']
+  pull_request:
+    branches: ['feature/**']
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: qqq-runner-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  minimal-hosted-runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Report runner provisioning and host basics
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "diagnostic=qqq-runner-provisioning-v1"
+          echo "event=${GITHUB_EVENT_NAME}"
+          echo "ref=${GITHUB_REF}"
+          echo "sha=${GITHUB_SHA}"
+          echo "runner_os=${RUNNER_OS}"
+          echo "runner_arch=${RUNNER_ARCH}"
+          echo "runner_name=${RUNNER_NAME}"
+          date -u
+          uname -a
+          df -h
+          command -v node || true
+          node --version || true
+          echo "diagnostic_step=completed"
