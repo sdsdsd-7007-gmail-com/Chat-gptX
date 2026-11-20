@@ -13,12 +13,12 @@ Defensive reference implementation for local validation. **Not production-ready.
 ## Local setup
 Python 3.11+ recommended.
 
-\`\`\`bash
+```bash
 python -m venv .venv
 . .venv/bin/activate
 pip install -r requirements-test.txt
 pytest -q --junitxml=artifacts/junit.xml
-\`\`\`
+```
 
 The test app injects a test-only secret through its factory. Production startup must provide QQQ_GATEWAY_SECRET through a secret manager/environment injection; no default secret exists.
 
