@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://qqq.invalid/schemas/qqq-v6-drift-result.v1.schema.json",
+  "$id": "urn:qqq:v6:drift-result:1.0",
   "title": "QQQ V6 Drift Check Result v1",
   "type": "object",
   "additionalProperties": false,
