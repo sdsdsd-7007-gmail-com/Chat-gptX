@@ -32,6 +32,11 @@ test('accepts a semantically consistent verified KPI record bound to expected SH
   assert.deepEqual(validateKpiRecord(validRecord(), { expectedCommitSha: EXPECTED_SHA }), { valid: true, errors: [] });
 });
 
+test('rejects measured KPI records without an expected candidate SHA', () => {
+  const result = validateKpiRecord(validRecord());
+  assert.ok(result.errors.includes('expectedCommitSha is required for measured KPI records'));
+});
+
 test('rejects a measured KPI whose actual does not match numerator / denominator', () => {
   const result = validateKpiRecord(validRecord({ actual: 0.9 }), { expectedCommitSha: EXPECTED_SHA });
   assert.ok(result.errors.some((error) => error.includes('actual must equal')));
@@ -71,10 +76,17 @@ test('rejects non-finite values and invalid sample sizes', () => {
   assert.ok(result.errors.some((error) => error.includes('sample_size')));
 });
 
+test('rejects invalid ratio tolerance rather than disabling arithmetic checks', () => {
+  for (const ratioTolerance of [-1, Number.NaN, Infinity]) {
+    const result = validateKpiRecord(validRecord(), { expectedCommitSha: EXPECTED_SHA, ratioTolerance });
+    assert.ok(result.errors.includes('ratioTolerance must be a non-negative finite number'));
+  }
+});
+
 test('allows a draft KPI to remain unmeasured', () => {
   const result = validateKpiRecord(validRecord({
     status: 'DRAFT', numerator: null, denominator: null, actual: null, sample_size: 0
-  }), { expectedCommitSha: EXPECTED_SHA });
+  }));
   assert.deepEqual(result, { valid: true, errors: [] });
 });
 
