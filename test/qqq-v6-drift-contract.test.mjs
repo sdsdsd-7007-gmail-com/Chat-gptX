@@ -29,6 +29,12 @@ test('accepts a well-formed PASS result', () => {
   assert.deepEqual(validateDriftResult(resultFor('D01')), { valid: true, errors: [] });
 });
 
+test('rejects a result whose owner and reviewer are the same identity', () => {
+  const result = validateDriftResult(resultFor('D01', { owner: 'Ops-Owner', reviewer: ' ops-owner ' }));
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some((error) => error.includes('different people')));
+});
+
 test('rejects PASS when evidence is missing', () => {
   const result = validateDriftResult(resultFor('D01', { evidence_reference: '' }));
   assert.equal(result.valid, false);
@@ -62,6 +68,14 @@ test('holds on FAIL and NOT_RUN results', () => {
   notRun[1] = resultFor('D02', { status: 'NOT_RUN', evidence_reference: '', notes: 'Fixture deliberately not executed' });
   assert.equal(evaluate(failed).decision, 'HOLD');
   assert.equal(evaluate(notRun).decision, 'HOLD');
+});
+
+test('holds a CRITICAL-severity result even if its status is PASS', () => {
+  const results = completePassSet();
+  results[0] = resultFor('D01', { status: 'PASS', severity: 'CRITICAL' });
+  const decision = evaluate(results);
+  assert.equal(decision.decision, 'HOLD');
+  assert.ok(decision.blocking.some((item) => item.check_id === 'D01' && item.severity === 'CRITICAL'));
 });
 
 test('routes WARN results to review rather than release', () => {
