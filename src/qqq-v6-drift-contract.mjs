@@ -19,7 +19,7 @@ const isRecord = (value) => value !== null && typeof value === 'object' && !Arra
 const nonEmpty = (value) => typeof value === 'string' && value.trim().length > 0;
 
 function isStrictUtcTimestamp(value) {
-  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$/.test(value)) return false;
+  if (typeof value !== 'string' || /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(value) === false) return false;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return false;
   const [datePart, timePart] = value.split('T');
@@ -59,7 +59,6 @@ export function validateDriftResult(result) {
  * are checked fail-closed; none of these checks grants release authority.
  */
 export function evaluateDriftSet(results, options = {}) {
-  const hold = (error) => error;
   if (!Array.isArray(results)) {
     return {
       decision: 'HOLD', releaseAuthorized: false, missing: [...DRIFT_CHECK_IDS],
