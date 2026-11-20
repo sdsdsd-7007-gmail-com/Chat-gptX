@@ -27,7 +27,7 @@ The expected candidate SHA is mandatory. Missing or mixed provenance, stale evid
 The 15-minute spread, 24-hour age and 5-minute future-skew defaults are policy defaults, not universal truths. Callers may override them explicitly for a documented test or operating context.
 
 ## KPI semantic validation
-JSON Schema validates structure; `validateKpiRecord` adds semantic checks for real UTC period boundaries, period ordering, distinct owner/reviewer identities, positive denominator, sample size and the arithmetic relationship `actual = numerator / denominator` for MEASURED/VERIFIED records. It can also bind the record to a caller-supplied `expectedCommitSha`. Signed numerators remain allowed because some KPI definitions legitimately measure deltas; the versioned KPI definition registry must specify metric meaning.
+JSON Schema validates structure; `validateKpiRecord` adds semantic checks for real UTC period boundaries, period ordering, distinct owner/reviewer identities, positive denominator, sample size and the arithmetic relationship `actual = numerator / denominator` for MEASURED/VERIFIED records. A measured/verified record must also supply `expectedCommitSha`, and its SHA must match. The arithmetic tolerance must be a finite, non-negative number. Signed numerators remain allowed because some KPI definitions legitimately measure deltas; the versioned KPI definition registry must specify metric meaning.
 
 Evidence/source strings are references, not cryptographic proof. The validator does not fetch, authenticate, or independently verify those artifacts or user identities.
 
