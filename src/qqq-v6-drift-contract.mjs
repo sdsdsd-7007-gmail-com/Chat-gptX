@@ -6,12 +6,17 @@ export const DRIFT_CHECK_IDS = Object.freeze(DOMAINS.flatMap((prefix) =>
 const CHECK_ID_SET = new Set(DRIFT_CHECK_IDS);
 const STATUSES = new Set(['PASS', 'WARN', 'FAIL', 'NOT_RUN']);
 const SEVERITIES = new Set(['INFO', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL']);
+const ALLOWED_FIELDS = new Set([
+  'schema_version', 'check_id', 'check_version', 'status', 'severity', 'run_id',
+  'timestamp_utc', 'commit_sha', 'owner', 'reviewer', 'notes', 'evidence_reference',
+  'observed_value', 'threshold'
+]);
 const SHA_RE = /^[a-f0-9]{40}$/i;
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const nonEmpty = (value) => typeof value === 'string' && value.trim().length > 0;
 
 function isStrictUtcTimestamp(value) {
-  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$/.test(value)) return false;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(value)) return false;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return false;
   const [datePart, timePart] = value.split('T');
@@ -25,6 +30,9 @@ function isStrictUtcTimestamp(value) {
 export function validateDriftResult(result) {
   const errors = [];
   if (!isRecord(result)) return { valid: false, errors: ['result must be an object'] };
+  for (const key of Object.keys(result)) {
+    if (!ALLOWED_FIELDS.has(key)) errors.push('unsupported field: ' + key);
+  }
   if (result.schema_version !== '1.0') errors.push('schema_version must be 1.0');
   if (!CHECK_ID_SET.has(result.check_id)) errors.push('check_id is not in the V6 registry');
   if (!STATUSES.has(result.status)) errors.push('status must be PASS, WARN, FAIL, or NOT_RUN');
@@ -34,11 +42,9 @@ export function validateDriftResult(result) {
   }
   if (!isStrictUtcTimestamp(result.timestamp_utc)) errors.push('timestamp_utc must be a real UTC ISO timestamp with seconds and trailing Z');
   if (!nonEmpty(result.commit_sha) || !SHA_RE.test(result.commit_sha)) errors.push('commit_sha must be a 40-character hexadecimal SHA');
+  if (typeof result.evidence_reference !== 'string') errors.push('evidence_reference must be a string');
   if (result.status !== 'NOT_RUN' && !nonEmpty(result.evidence_reference)) {
     errors.push('evidence_reference is required unless status is NOT_RUN');
-  }
-  if (result.status === 'NOT_RUN' && !nonEmpty(result.notes)) {
-    errors.push('NOT_RUN requires a reason in notes');
   }
   return { valid: errors.length === 0, errors };
 }
