@@ -5,7 +5,7 @@ const nonEmpty = (value) => typeof value === 'string' && value.trim().length > 0
 const finiteNumber = (value) => typeof value === 'number' && Number.isFinite(value);
 
 function strictUtcMillis(value) {
-  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$/.test(value)) return null;
+  if (typeof value !== 'string' || /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(value) === false) return null;
   const millis = Date.parse(value);
   if (!Number.isFinite(millis)) return null;
   const date = new Date(millis);
@@ -32,7 +32,7 @@ export function validateKpiRecord(record, { ratioTolerance = 1e-9, expectedCommi
 
   if (record.schema_version !== '1.0') errors.push('schema_version must be 1.0');
   if (typeof record.kpi_id !== 'string' || !/^[A-Z][A-Z0-9_-]{2,63}$/.test(record.kpi_id)) errors.push('kpi_id is invalid');
-  if (typeof record.kpi_version !== 'string' || !/^\\d+\\.\\d+\\.\\d+$/.test(record.kpi_version)) errors.push('kpi_version must be semantic version');
+  if (typeof record.kpi_version !== 'string' || /^\d+\.\d+\.\d+$/.test(record.kpi_version) === false) errors.push('kpi_version must be semantic version');
   for (const key of ['name', 'definition', 'unit', 'source_reference', 'owner_id', 'reviewer_id', 'evidence_reference']) {
     if (!nonEmpty(record[key])) errors.push(key + ' must be a non-empty string');
   }
