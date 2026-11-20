@@ -26,7 +26,7 @@ function strictUtcMillis(value) {
  * that explicitly measure signed deltas; metric meaning belongs in the
  * versioned KPI definition registry.
  */
-export function validateKpiRecord(record, { ratioTolerance = 1e-9 } = {}) {
+export function validateKpiRecord(record, { ratioTolerance = 1e-9, expectedCommitSha } = {}) {
   const errors = [];
   if (!isRecord(record)) return { valid: false, errors: ['record must be an object'] };
 
@@ -38,7 +38,12 @@ export function validateKpiRecord(record, { ratioTolerance = 1e-9 } = {}) {
   }
   if (!STATUSES.has(record.status)) errors.push('status is invalid');
   if (!['higher_is_better', 'lower_is_better', 'target_range', 'informational'].includes(record.direction)) errors.push('direction is invalid');
-  if (!nonEmpty(record.commit_sha) || !SHA_RE.test(record.commit_sha)) errors.push('commit_sha must be a 40-character hexadecimal SHA');
+  if (!nonEmpty(record.commit_sha) || !SHA_RE.test(record.commit_sha)) {
+    errors.push('commit_sha must be a 40-character hexadecimal SHA');
+  } else if (expectedCommitSha !== undefined) {
+    if (!nonEmpty(expectedCommitSha) || !SHA_RE.test(expectedCommitSha)) errors.push('expectedCommitSha must be a 40-character hexadecimal SHA');
+    else if (record.commit_sha.toLowerCase() !== expectedCommitSha.toLowerCase()) errors.push('commit_sha does not match expectedCommitSha');
+  }
 
   const start = strictUtcMillis(record.period_start_utc);
   const end = strictUtcMillis(record.period_end_utc);
