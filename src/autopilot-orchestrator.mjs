@@ -192,20 +192,36 @@ function withTimeout(task, timeoutMs, parentSignal) {
       return;
     }
     const controller = new AbortController();
-    const abortFromParent = () => { controller.abort(parentSignal.reason); reject(new Error('operation cancelled')); };
+    let settled = false;
+    let timer;
+
+    const cleanup = () => {
+      if (timer) clearTimeout(timer);
+      parentSignal?.removeEventListener('abort', abortFromParent);
+    };
+    const finish = (callback, value) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      callback(value);
+    };
+    const abortFromParent = () => {
+      controller.abort(parentSignal.reason);
+      finish(reject, new Error('operation cancelled'));
+    };
+
     parentSignal?.addEventListener('abort', abortFromParent, { once: true });
-    const timer = setTimeout(() => {
+    timer = setTimeout(() => {
       controller.abort(new Error('operation timed out'));
-      reject(new Error('operation timed out'));
+      finish(reject, new Error('operation timed out'));
     }, timeoutMs);
 
     Promise.resolve()
       .then(() => task(controller.signal))
-      .then(resolve, reject)
-      .finally(() => {
-        clearTimeout(timer);
-        parentSignal?.removeEventListener('abort', abortFromParent);
-      });
+      .then(
+        (value) => finish(resolve, value),
+        (error) => finish(reject, error)
+      );
   });
 }
 
