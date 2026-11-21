@@ -178,6 +178,41 @@ test('requires resolved conflicts to cite registered sources and document resolu
   assert.ok(result.issues.some((issue) => issue.includes('documented resolutions')));
 });
 
+test('rejects malformed and future-dated source dates', async () => {
+  const malformed = await runAutopilotFamily(blueprint(), {
+    verifyEvidence: async ({ evidenceReferences }) => {
+      const evidenceItems = evidenceReferences.map((reference) =>
+        makeEvidenceItem(reference, { sourceDate: '2026-02-31' })
+      );
+      return {
+        status: 'PASS',
+        evidenceItems,
+        sourceDigests: Object.fromEntries(evidenceItems.map((item) => [item.reference, item.contentDigest])),
+        conflictAssessment: { status: 'CLEAR', conflicts: [] }
+      };
+    },
+    executeSpecialist
+  }, { nowUtc: '2026-11-22T00:00:00Z' });
+  assert.equal(malformed.status, 'BLOCKED');
+  assert.ok(malformed.issues.some((issue) => issue.includes('real YYYY-MM-DD')));
+  const future = await runAutopilotFamily(blueprint(), {
+    verifyEvidence: async ({ evidenceReferences }) => {
+      const evidenceItems = evidenceReferences.map((reference) =>
+        makeEvidenceItem(reference, { sourceDate: '2026-11-23' })
+      );
+      return {
+        status: 'PASS',
+        evidenceItems,
+        sourceDigests: Object.fromEntries(evidenceItems.map((item) => [item.reference, item.contentDigest])),
+        conflictAssessment: { status: 'CLEAR', conflicts: [] }
+      };
+    },
+    executeSpecialist
+  }, { nowUtc: '2026-11-22T00:00:00Z' });
+  assert.equal(future.status, 'BLOCKED');
+  assert.ok(future.issues.some((issue) => issue.includes('later than the allowed')));
+});
+
 test('does not execute any specialist until every registered source is verified', async () => {
   let specialistCalls = 0;
   const result = await runAutopilotFamily(blueprint(), {
