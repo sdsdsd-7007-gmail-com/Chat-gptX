@@ -326,3 +326,47 @@ test('CLI rejects a config with an incompatible factory version', () => {
     rmSync(temporaryDirectory, { recursive: true, force: true });
   }
 });
+
+
+test('malformed intake text is blocked but still yields a schema-shaped blueprint', () => {
+  const result = createAutopilotBlueprint(issue({
+    issueId: 'x'.repeat(200),
+    title: 't'.repeat(200),
+    description: 'd'.repeat(5000),
+    requestedBy: 'r'.repeat(200)
+  }));
+  assert.equal(result.status, 'BLOCKED');
+  assert.equal(result.issue.issueId.length, 128);
+  assert.equal(result.issue.title.length, 160);
+  assert.equal(result.issue.description.length, 4000);
+  assert.equal(result.issue.requestedBy.length, 128);
+  assert.equal(result.issue.timeHorizon, 'cross-temporal');
+  assert.equal(result.issue.futurePlanningHorizonDays, 90);
+  const schema = JSON.parse(readFileSync(schemaPath, 'utf8'));
+  for (const key of schema.required) assert.ok(Object.hasOwn(result, key));
+  for (const key of schema.properties.issue.required) assert.ok(Object.hasOwn(result.issue, key));
+});
+
+test('duplicate and overlong evidence references are blocked and normalized safely', () => {
+  const result = createAutopilotBlueprint(issue({
+    evidenceReferences: ['evidence:duplicate', 'evidence:duplicate', 'z'.repeat(3000)]
+  }));
+  assert.equal(result.status, 'BLOCKED');
+  assert.equal(result.issue.evidenceReferences.length, 2);
+  assert.ok(result.issue.evidenceReferences.every((reference) => reference.length <= 2048));
+  assert.ok(result.issues.some((item) => item.includes('must be unique')));
+  assert.ok(result.issues.some((item) => item.includes('exceeds 2048')));
+});
+
+test('future planning horizon outside the allowed range is blocked and normalized', () => {
+  const result = createAutopilotBlueprint(issue({ futurePlanningHorizonDays: 9000 }));
+  assert.equal(result.status, 'BLOCKED');
+  assert.equal(result.issue.futurePlanningHorizonDays, null);
+  assert.ok(result.issues.some((item) => item.includes('futurePlanningHorizonDays')));
+});
+
+test('non-array evidence input is blocked without emitting malformed child references', () => {
+  const result = createAutopilotBlueprint(issue({ evidenceReferences: 'not-an-array' }));
+  assert.equal(result.status, 'BLOCKED');
+  assert.deepEqual(result.issue.evidenceReferences, []);
+});
