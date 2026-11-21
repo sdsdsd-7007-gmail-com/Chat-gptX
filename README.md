@@ -66,6 +66,7 @@ This branch introduces a small, dependency-free foundation for validating teleme
 - Blueprint generator CLI: scripts/create-autopilot-blueprint.mjs
 - Exact-head Node 24 verifier: scripts/verify-qqq-autopilot-factory.sh
 - Cross-temporal intake example: examples/autopilot-issue.cross-temporal.json
+- Example local evidence payload (placeholder data only): examples/autopilot-evidence.local.example.json
 - Example factory policy: config/qqq-autopilot-factory.example.json
 
 This is a starter implementation, not a deployed telemetry service. It does not connect to production systems, write to a master register, route to a backup channel, or execute autonomous actions.
@@ -95,6 +96,24 @@ The autopilot does not rewrite its own source code or bypass safety/compliance g
 ## Validate one JSON event
 Run: node src/validate-event.mjs < event.json
  main
+
+## Optional read-only specialist runtime
+
+The model adapter is optional and is not needed for the dependency-free core tests. Follow [the orchestrator guide](docs/QQQ-SMART-AUTOPILOT-ORCHESTRATOR.md) to install the pinned SDK in an isolated Node.js 24 environment.
+
+Generate a blueprint:
+
+```sh
+node scripts/create-autopilot-blueprint.mjs --config config/qqq-autopilot-factory.example.json < examples/autopilot-issue.cross-temporal.json
+```
+
+Then run the read-only specialist family with a matching evidence JSON array:
+
+```sh
+node scripts/run-autopilot-family.mjs --blueprint blueprint.json --evidence evidence.json
+```
+
+The included evidence file contains placeholders, not genuine business records. The local adapter checks reference completeness and SHA-256 content integrity; it does not authenticate publishers or source origins. Evidence content is sent to the configured model provider. Use only approved, minimized/redacted material. The specialist agents have no tools, MCP servers, handoffs, or external-write capability.
 
 ## Evidence and production gate
 This is a starter implementation and documentation/prototype workspace, not a deployed telemetry or autonomous service. Repository documents and a local dashboard do not themselves connect to cloud storage, Dropbox, Odoo, Gemini, ChatGPT, disaster feeds or production systems. A scheduled review is not a 24/7 live agent.
