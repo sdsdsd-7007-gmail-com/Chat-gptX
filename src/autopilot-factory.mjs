@@ -166,15 +166,15 @@ function validUtc(value) {
     date.getUTCSeconds() === Number(match[6]);
 }
 
-function cleanText(value) {
-  return typeof value === 'string' ? value.trim() : '';
+function cleanText(value, maxLength) {
+  return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
 }
 
 function cleanReferences(value, maximum = HARD_LIMITS.maxEvidenceReferences) {
   if (!Array.isArray(value)) return [];
   return [...new Set(value
     .filter((item) => typeof item === 'string')
-    .map((item) => item.trim())
+    .map((item) => item.trim().slice(0, 2048))
     .filter(Boolean))]
     .slice(0, maximum);
 }
@@ -332,17 +332,18 @@ export function createAutopilotBlueprint(issue, options = {}) {
   }
 
   const normalizedIssue = {
-    issueId: issueId || 'invalid-issue',
-    title,
-    description,
+    issueId: issueId.slice(0, 128) || 'invalid-issue',
+    title: title.slice(0, 160) || '[BLOCKED: invalid title]',
+    description: description.slice(0, 4000) || '[BLOCKED: invalid description]',
     timeHorizon: HORIZONS.has(horizon) ? horizon : 'cross-temporal',
-    futurePlanningHorizonDays: Number.isInteger(issue.futurePlanningHorizonDays)
+    futurePlanningHorizonDays: Number.isInteger(issue.futurePlanningHorizonDays) &&
+      issue.futurePlanningHorizonDays >= 1 && issue.futurePlanningHorizonDays <= 3650
       ? issue.futurePlanningHorizonDays
       : null,
     domain: DOMAINS.has(domain) ? domain : 'unknown',
     severity: SEVERITIES.has(severity) ? severity : 'critical',
     createdAtUtc,
-    requestedBy,
+    requestedBy: requestedBy.slice(0, 128) || 'unknown-requester',
     evidenceReferences
   };
 
