@@ -235,3 +235,18 @@ test('the orchestrator refuses blocked blueprints and incomplete adapter contrac
   await assert.rejects(() => runAutopilotFamily(blocked, adapters()), /only PROPOSED or PARTIAL/);
   await assert.rejects(() => runAutopilotFamily(blueprint(), { verifyEvidence }), /adapters are required/);
 });
+
+
+test('an active run propagates cancellation to its adapters', async () => {
+  const controller = new AbortController();
+  const running = runAutopilotFamily(blueprint(), {
+    verifyEvidence,
+    executeSpecialist: async (specialist, context, meta) => new Promise((resolve, reject) => {
+      meta.signal.addEventListener('abort', () => reject(new Error('adapter cancelled')), { once: true });
+    })
+  }, { signal: controller.signal, timeoutMs: 10_000, maxRetries: 0 });
+  setTimeout(() => controller.abort(new Error('cancelled by caller')), 30);
+  const result = await running;
+  assert.equal(result.status, 'CANCELLED');
+  assert.equal(result.stateHistory.at(-1).state, 'CANCELLED');
+});
