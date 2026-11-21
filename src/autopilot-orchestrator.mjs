@@ -256,7 +256,7 @@ function normalizeVerification(result, expectedReferences, policy = {}) {
   if (!isRecord(result) || result.status !== 'PASS') {
     return { ok: false, reason: 'trusted evidence verification did not return PASS' };
   }
-  const nowUtc = policy.nowUtc ?? new Date().toISOString();
+  const nowUtc = new Date().toISOString();
   const maxRetrievalAgeSeconds = policy.maxRetrievalAgeSeconds ?? 172800;
   const maxFutureSkewSeconds = policy.maxFutureSkewSeconds ?? 300;
   const maxSourceAgeSeconds = policy.maxSourceAgeSeconds ?? null;
@@ -601,10 +601,7 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
       };
     }
 
-    const verification = normalizeVerification(rawVerification, references, {
-      ...evidencePolicy,
-      ...(options.nowUtc ? { nowUtc: options.nowUtc } : {})
-    });
+    const verification = normalizeVerification(rawVerification, references, evidencePolicy);
     if (!verification.ok) {
       issues.push(verification.reason);
       addState(history, 'BLOCKED', verification.reason);
