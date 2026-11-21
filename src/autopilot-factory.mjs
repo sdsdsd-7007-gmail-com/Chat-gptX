@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-export const AUTOPILOT_FACTORY_VERSION = '1.0.0';
+export const AUTOPILOT_FACTORY_VERSION = '1.0.1';
 
 const HARD_LIMITS = Object.freeze({
   maxChildren: 5,
@@ -170,13 +170,13 @@ function cleanText(value, maxLength) {
   return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
 }
 
-function cleanReferences(value) {
+function cleanReferences(value, maximum = HARD_LIMITS.maxEvidenceReferences) {
   if (!Array.isArray(value)) return [];
   return [...new Set(value
     .filter((item) => typeof item === 'string')
     .map((item) => item.trim())
     .filter(Boolean))]
-    .slice(0, HARD_LIMITS.maxEvidenceReferences);
+    .slice(0, maximum);
 }
 
 function digest(value) {
@@ -184,10 +184,12 @@ function digest(value) {
 }
 
 function normalizedLimits(options) {
+  if (!isRecord(options)) throw new TypeError('options must be an object');
   const requested = isRecord(options.limits) ? options.limits : {};
   const maxChildren = requested.maxChildren ?? HARD_LIMITS.maxChildren;
   const maxIterations = requested.maxIterations ?? 3;
   const maxToolCalls = requested.maxToolCalls ?? 12;
+  const maxEvidenceReferences = requested.maxEvidenceReferences ?? HARD_LIMITS.maxEvidenceReferences;
   if (!Number.isInteger(maxChildren) || maxChildren < 1 || maxChildren > HARD_LIMITS.maxChildren) {
     throw new RangeError('limits.maxChildren must be an integer from 1 to ' + HARD_LIMITS.maxChildren);
   }
@@ -197,7 +199,10 @@ function normalizedLimits(options) {
   if (!Number.isInteger(maxToolCalls) || maxToolCalls < 0 || maxToolCalls > HARD_LIMITS.maxToolCalls) {
     throw new RangeError('limits.maxToolCalls must be an integer from 0 to ' + HARD_LIMITS.maxToolCalls);
   }
-  return { maxChildren, maxIterations, maxToolCalls };
+  if (!Number.isInteger(maxEvidenceReferences) || maxEvidenceReferences < 1 || maxEvidenceReferences > HARD_LIMITS.maxEvidenceReferences) {
+    throw new RangeError('limits.maxEvidenceReferences must be an integer from 1 to ' + HARD_LIMITS.maxEvidenceReferences);
+  }
+  return { maxChildren, maxIterations, maxToolCalls, maxEvidenceReferences };
 }
 
 function selectedTemplates(horizon, domain) {
@@ -226,7 +231,7 @@ function buildChild(template, root, limits, evidenceReferences, blocked) {
     version: 1,
     parentFactoryId: root.factoryId,
     issueId: root.issue.issueId,
-    timeHorizon: template.horizon,
+    timeHorizon: template.horizon || root.issue.timeHorizon,
     domain: root.issue.domain,
     mandate: template.mandate,
     workPlan: [...template.work],
@@ -282,7 +287,7 @@ export function createAutopilotBlueprint(issue, options = {}) {
   const horizon = issue.timeHorizon;
   const domain = issue.domain;
   const severity = issue.severity;
-  const evidenceReferences = cleanReferences(issue.evidenceReferences);
+  const evidenceReferences = cleanReferences(issue.evidenceReferences, limits.maxEvidenceReferences);
   const issues = [];
 
   if (!issueId) issues.push('issueId is required');
@@ -291,11 +296,15 @@ export function createAutopilotBlueprint(issue, options = {}) {
   if (!requestedBy) issues.push('requestedBy is required for accountability');
   if (!validUtc(createdAtUtc)) issues.push('createdAtUtc must be a real UTC ISO timestamp');
   if (!HORIZONS.has(horizon)) issues.push('timeHorizon must be past, now, future, or cross-temporal');
+  if ((horizon === 'future' || horizon === 'cross-temporal') &&
+      (!Number.isInteger(issue.futurePlanningHorizonDays) || issue.futurePlanningHorizonDays < 1 || issue.futurePlanningHorizonDays > 3650)) {
+    issues.push('futurePlanningHorizonDays must be an integer from 1 to 3650 for future-oriented issues');
+  }
   if (!DOMAINS.has(domain)) issues.push('domain is not supported');
   if (!SEVERITIES.has(severity)) issues.push('severity must be low, medium, high, or critical');
   if (evidenceReferences.length === 0) issues.push('at least one evidence reference is required; missing evidence cannot be treated as a pass');
-  if (Array.isArray(issue.evidenceReferences) && issue.evidenceReferences.length > HARD_LIMITS.maxEvidenceReferences) {
-    issues.push('evidenceReferences exceeds the configured hard limit');
+  if (Array.isArray(issue.evidenceReferences) && issue.evidenceReferences.length > limits.maxEvidenceReferences) {
+    issues.push('evidenceReferences exceeds the configured limit');
   }
 
   if (!validUtc(createdAtUtc)) {
@@ -307,6 +316,9 @@ export function createAutopilotBlueprint(issue, options = {}) {
     title,
     description,
     timeHorizon: HORIZONS.has(horizon) ? horizon : 'cross-temporal',
+    ...((horizon === 'future' || horizon === 'cross-temporal') && Number.isInteger(issue.futurePlanningHorizonDays)
+      ? { futurePlanningHorizonDays: issue.futurePlanningHorizonDays }
+      : {}),
     domain: DOMAINS.has(domain) ? domain : 'unknown',
     severity: SEVERITIES.has(severity) ? severity : 'critical',
     createdAtUtc,
@@ -344,6 +356,7 @@ export function createAutopilotBlueprint(issue, options = {}) {
     status: blocked ? 'BLOCKED' : (selected.length < templates.length ? 'PARTIAL' : 'PROPOSED'),
     issue: normalizedIssue,
     specialistCount: children.length,
+    limits,
     children,
     issues,
     governance: {
@@ -366,14 +379,25 @@ export function createAutopilotBlueprint(issue, options = {}) {
  * Scores a measured outcome and returns a learning proposal.
  * A proposal is not a promotion: no child spec or runtime policy is modified.
  */
-export function assessAutopilotOutcome(spec, evaluation) {
+export function assessAutopilotOutcome(spec, evaluation, policy = {}) {
   if (!isRecord(spec) || typeof spec.autopilotId !== 'string' || typeof spec.specFingerprint !== 'string') {
     throw new TypeError('spec must be a generated autopilot specification');
   }
   if (!isRecord(evaluation)) throw new TypeError('evaluation must be an object');
 
+  if (!isRecord(policy)) throw new TypeError('policy must be an object');
+  const minimumSampleSize = policy.minimumSampleSizeForImprovementCandidate ?? 5;
+  const approvedMetrics = policy.approvedMetrics ?? Object.keys(METRICS);
+  if (!Number.isInteger(minimumSampleSize) || minimumSampleSize < 5 || minimumSampleSize > 10000) {
+    throw new RangeError('minimumSampleSizeForImprovementCandidate must be an integer from 5 to 10000');
+  }
+  if (!Array.isArray(approvedMetrics) || approvedMetrics.length === 0 ||
+      approvedMetrics.some((name) => !Object.hasOwn(METRICS, name))) {
+    throw new TypeError('approvedMetrics must contain only metrics in the built-in catalogue');
+  }
+
   const metricName = evaluation.metric;
-  const metric = METRICS[metricName];
+  const metric = approvedMetrics.includes(metricName) ? METRICS[metricName] : undefined;
   const baseline = evaluation.baselineValue;
   const observed = evaluation.observedValue;
   const sampleSize = evaluation.sampleSize;
@@ -385,7 +409,11 @@ export function assessAutopilotOutcome(spec, evaluation) {
   if (!metric) issues.push('metric is not in the approved evaluation catalogue');
   if (typeof baseline !== 'number' || !Number.isFinite(baseline) || baseline < 0) issues.push('baselineValue must be a non-negative finite number');
   if (typeof observed !== 'number' || !Number.isFinite(observed) || observed < 0) issues.push('observedValue must be a non-negative finite number');
-  if (!Number.isInteger(sampleSize) || sampleSize < 5) issues.push('sampleSize must be at least 5 for an improvement candidate');
+  if (metric?.unit === 'ratio' &&
+      ((typeof baseline === 'number' && baseline > 1) || (typeof observed === 'number' && observed > 1))) {
+    issues.push('ratio metrics must be between 0 and 1');
+  }
+  if (!Number.isInteger(sampleSize) || sampleSize < minimumSampleSize) issues.push('sampleSize must be at least ' + minimumSampleSize + ' for an improvement candidate');
   if (!benchmarkId) issues.push('benchmarkId is required');
   if (!validUtc(measuredAtUtc)) issues.push('measuredAtUtc must be a real UTC ISO timestamp');
   if (evidenceReferences.length === 0) issues.push('evaluation evidence references are required');
