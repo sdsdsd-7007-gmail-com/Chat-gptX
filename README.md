@@ -18,6 +18,7 @@ This repository contains a small, dependency-free foundation for validating tele
 - [Online Operations Matrix](docs/ONLINE-OPERATIONS-MATRIX.md)
 - [Validation Hardening Plan](docs/VALIDATION-HARDENING-PLAN.md)
 - [Autopilot Engine Protocol](docs/AUTOPILOT-ENGINE-PROTOCOL.md)
+- [QQQ Smart Autopilot Factory — Temporal Specialist System](docs/QQQ-SMART-AUTOPILOT-FACTORY.md)
 - [QQQ Next-Cycle Steering Charter](docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md)
 - [Intelligence + Recommendation Engine Contract](docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md)
 
@@ -53,6 +54,10 @@ This branch introduces a small, dependency-free foundation for validating teleme
 - MCU, CERE, ARRE and IPSU evaluators: src/engines/subengines.mjs
 - Example tuning config: config/assd-engine-config.example.json
 - Engine governance: docs/ASSD-AUTOPILOT.md
+- Specialist autopilot factory: src/autopilot-factory.mjs
+- Specialist blueprint contract: schemas/qqq-autopilot-blueprint.v1.schema.json
+- Specialist factory tests: test/autopilot-factory.test.mjs
+- Example factory policy: config/qqq-autopilot-factory.example.json
 
 This is a starter implementation, not a deployed telemetry service. It does not connect to production systems, write to a master register, route to a backup channel, or execute autonomous actions.
 
