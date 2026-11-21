@@ -92,7 +92,11 @@ function validateBlueprint(blueprint) {
       blueprint.governance.autoPromotionEnabled !== false ||
       blueprint.governance.recursiveChildCreationEnabled !== false ||
       blueprint.governance.policySelfModificationEnabled !== false ||
-      blueprint.governance.maxDepth !== 1) {
+      blueprint.governance.maxDepth !== 1 ||
+      blueprint.governance.evidenceRequired !== true ||
+      blueprint.governance.independentReviewRequired !== true ||
+      blueprint.governance.immutableAuditReferenceRequired !== true ||
+      blueprint.governance.unknownOrConflictingEvidenceFailsClosed !== true) {
     throw new Error('blueprint governance does not satisfy the read-only factory policy');
   }
   if (!Array.isArray(blueprint.children) || blueprint.children.length < 1 || blueprint.children.length > MAX_CHILDREN) {
@@ -171,36 +175,66 @@ function validateBlueprint(blueprint) {
       throw new Error('each specialist must have a unique autopilotId');
     }
     ids.add(child.autopilotId);
+    const expectedChildHorizon = {
+      'evidence-integrity': 'all',
+      'historical-review': 'past',
+      'current-triage': 'now',
+      'future-foresight': 'future'
+    }[child.templateId] || blueprint.issue.timeHorizon;
     if (!/^ap-[a-f0-9]{16}$/.test(child.autopilotId) ||
         !SUPPORTED_TEMPLATES.has(child.templateId) ||
+        child.schemaVersion !== '1.0' || child.version !== 1 ||
+        child.parentFactoryId !== blueprint.factoryId ||
+        typeof child.name !== 'string' || !child.name.trim() ||
+        typeof child.mandate !== 'string' || !child.mandate.trim() ||
         typeof child.issueId !== 'string' || child.issueId !== blueprint.issue.issueId ||
-        !SUPPORTED_DOMAINS.has(child.domain) ||
-        !['past', 'now', 'future', 'cross-temporal', 'all'].includes(child.timeHorizon)) {
+        child.domain !== blueprint.issue.domain ||
+        child.timeHorizon !== expectedChildHorizon ||
+        !Array.isArray(child.workPlan) || child.workPlan.length === 0 ||
+        !Array.isArray(child.deliverables) || child.deliverables.length === 0 ||
+        !Array.isArray(child.evaluationMetrics) || child.evaluationMetrics.length === 0) {
       throw new Error('specialist identity or template metadata is invalid');
     }
     const { specFingerprint, ...specCore } = child;
     if (typeof specFingerprint !== 'string' || hash(JSON.stringify(specCore)) !== specFingerprint) {
       throw new Error('specialist fingerprint mismatch for ' + child.autopilotId);
     }
-    if (!Array.isArray(child.capabilities) || child.capabilities.some((capability) => !ALLOWED_CAPABILITIES.has(capability))) {
-      throw new Error('specialist contains a capability outside the built-in allowlist');
+    if (!Array.isArray(child.capabilities) ||
+        uniqueStrings(child.capabilities).length !== child.capabilities.length ||
+        child.capabilities.some((capability) => !ALLOWED_CAPABILITIES.has(capability))) {
+      throw new Error('specialist contains duplicate or out-of-allowlist capabilities');
     }
-    if (!Number.isInteger(child.runtime?.maxToolCalls) || child.runtime.maxToolCalls < 0 || child.runtime.maxToolCalls > 20 ||
-        !Number.isInteger(child.runtime?.maxIterations) || child.runtime.maxIterations < 1 || child.runtime.maxIterations > 5 ||
-        !Number.isInteger(child.runtime?.timeoutSeconds) || child.runtime.timeoutSeconds < 1 || child.runtime.timeoutSeconds > 300) {
+    if (!Number.isInteger(child.runtime?.maxToolCalls) || child.runtime.maxToolCalls < 0 ||
+        child.runtime.maxToolCalls > blueprint.limits.maxToolCalls || child.runtime.maxToolCalls > 20 ||
+        !Number.isInteger(child.runtime?.maxIterations) || child.runtime.maxIterations < 1 ||
+        child.runtime.maxIterations > blueprint.limits.maxIterations || child.runtime.maxIterations > 5 ||
+        !Number.isInteger(child.runtime?.timeoutSeconds) || child.runtime.timeoutSeconds < 1 ||
+        child.runtime.timeoutSeconds > 300 || child.runtime.idempotencyRequired !== true ||
+        child.runtime.cancellationSupported !== true) {
       throw new Error('specialist runtime limits are invalid');
     }
     if (child.status !== 'PROPOSED' || child.runtime?.mode !== 'ANALYSIS_ONLY' ||
         child.runtime?.maxChildAutopilots !== 0 || child.runtime?.maxDepth !== 1) {
       throw new Error('specialist runtime is outside the analysis-only policy');
     }
-    if (child.permissions?.readOnly !== true ||
-        child.permissions?.externalWritesAllowed !== false ||
-        child.permissions?.productionAccessAllowed !== false ||
-        child.permissions?.credentialAccessAllowed !== false ||
-        child.permissions?.policyChangesAllowed !== false ||
-        child.permissions?.selfModificationAllowed !== false) {
+    if (!isRecord(child.permissions) ||
+        child.permissions.readOnly !== true ||
+        child.permissions.externalWritesAllowed !== false ||
+        child.permissions.productionAccessAllowed !== false ||
+        child.permissions.credentialAccessAllowed !== false ||
+        child.permissions.policyChangesAllowed !== false ||
+        child.permissions.selfModificationAllowed !== false) {
       throw new Error('specialist permissions are not read-only');
+    }
+    const approvalPolicy = child.approvalPolicy;
+    if (!isRecord(approvalPolicy) ||
+        approvalPolicy.approvalRequiredBeforeAnySideEffect !== true ||
+        approvalPolicy.approvalRequiredBeforeHighOrCriticalRecommendationsAreActioned !== true ||
+        approvalPolicy.reviewerMustBeIndependentFromRequester !== true ||
+        approvalPolicy.approvalMustBindExactProposalFingerprint !== true ||
+        approvalPolicy.approvalMustBeAuthenticatedByTrustedService !== true ||
+        approvalPolicy.failClosedOnMissingOrExpiredApproval !== true) {
+      throw new Error('specialist approval policy must require trusted independent authorization');
     }
     const forbidden = new Set(uniqueStrings(child.forbiddenCapabilities));
     if (REQUIRED_FORBIDDEN.some((capability) => !forbidden.has(capability))) {
