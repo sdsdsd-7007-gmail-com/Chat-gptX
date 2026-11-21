@@ -106,7 +106,7 @@ npm install --save-exact @openai/agents@0.22.0 zod@4.6.6
 
 Keep `OPENAI_API_KEY` in a runtime secret manager or environment variable; never commit it. The local CLI sends the evidence content to the configured model provider. Only send information that is approved for that provider and has been minimized/redacted. The adapter disables the SDK's separate trace export, but that does not prevent model-request processing by the provider.
 
-Run a local analysis after creating a blueprint and preparing an evidence JSON array:
+The local-file CLI is intentionally a fail-closed demonstration: it validates local digests, marks conflicts UNASSESSED, and exits BLOCKED before loading the SDK or sending any evidence to a model. It cannot run model specialists until a trusted evidence resolver is connected. The intended command shape for a future trusted-resolver-backed runtime is:
 
 ```sh
 node scripts/run-autopilot-family.mjs --blueprint blueprint.json --evidence evidence.json
