@@ -3,7 +3,7 @@
 **Status:** Proposed implementation; dry-run and live release not yet verified.
 **Release branch:** `main`
 **Runtime:** Node.js 24
-**CLI:** `semantic-release@24.2.9` (pinned)
+**CLI:** `semantic-release@25.0.9` (pinned)
 
 ## Design
 
