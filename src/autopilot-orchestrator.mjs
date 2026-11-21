@@ -257,12 +257,16 @@ function normalizeVerification(result, expectedReferences, policy = {}) {
   const nowUtc = policy.nowUtc ?? new Date().toISOString();
   const maxRetrievalAgeSeconds = policy.maxRetrievalAgeSeconds ?? 172800;
   const maxFutureSkewSeconds = policy.maxFutureSkewSeconds ?? 300;
+  const maxSourceAgeSeconds = policy.maxSourceAgeSeconds ?? null;
   if (!validUtc(nowUtc)) return { ok: false, reason: 'evidence policy nowUtc must be a valid UTC timestamp' };
   if (!Number.isInteger(maxRetrievalAgeSeconds) || maxRetrievalAgeSeconds < 1 || maxRetrievalAgeSeconds > 31_536_000) {
     return { ok: false, reason: 'maxRetrievalAgeSeconds must be an integer from 1 to 31536000' };
   }
   if (!Number.isInteger(maxFutureSkewSeconds) || maxFutureSkewSeconds < 0 || maxFutureSkewSeconds > 3600) {
     return { ok: false, reason: 'maxFutureSkewSeconds must be an integer from 0 to 3600' };
+  }
+  if (maxSourceAgeSeconds !== null && (!Number.isInteger(maxSourceAgeSeconds) || maxSourceAgeSeconds < 1 || maxSourceAgeSeconds > 31_536_000)) {
+    return { ok: false, reason: 'maxSourceAgeSeconds must be null or an integer from 1 to 31536000' };
   }
   const nowMillis = Date.parse(nowUtc);
   const evidenceItems = Array.isArray(result.evidenceItems) ? result.evidenceItems : [];
@@ -316,6 +320,12 @@ function normalizeVerification(result, expectedReferences, policy = {}) {
       }
       if (sourceDateMillis > nowMillis + maxFutureSkewSeconds * 1000) {
         return { ok: false, reason: 'evidence sourceDate is later than the allowed current-time clock skew' };
+      }
+      if (sourceDateMillis > retrievedMillis + maxFutureSkewSeconds * 1000) {
+        return { ok: false, reason: 'evidence sourceDate is later than its retrieval timestamp' };
+      }
+      if (maxSourceAgeSeconds !== null && (nowMillis - sourceDateMillis) / 1000 > maxSourceAgeSeconds) {
+        return { ok: false, reason: 'evidence sourceDate exceeds the configured maximum source age' };
       }
     }
     if (item.url !== null && item.url !== undefined) {
@@ -411,7 +421,7 @@ function normalizeVerification(result, expectedReferences, policy = {}) {
         resolution: conflict.resolution
       }))
     },
-    freshnessPolicy: { nowUtc, maxRetrievalAgeSeconds, maxFutureSkewSeconds }
+    freshnessPolicy: { nowUtc, maxRetrievalAgeSeconds, maxFutureSkewSeconds, maxSourceAgeSeconds }
   };
 }
 
