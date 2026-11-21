@@ -370,9 +370,12 @@ function normalizeVerification(result, expectedReferences, policy = {}) {
 
   const conflictAssessment = result.conflictAssessment;
   if (!isRecord(conflictAssessment) ||
-      !['CLEAR', 'RESOLVED', 'UNRESOLVED'].includes(conflictAssessment.status) ||
+      !['CLEAR', 'RESOLVED', 'UNRESOLVED', 'UNASSESSED'].includes(conflictAssessment.status) ||
       !Array.isArray(conflictAssessment.conflicts)) {
     return { ok: false, reason: 'trusted evidence verifier must provide an explicit conflictAssessment' };
+  }
+  if (conflictAssessment.status === 'UNASSESSED') {
+    return { ok: false, reason: 'evidence conflict assessment is unavailable; fail closed' };
   }
   if (conflictAssessment.status === 'UNRESOLVED') {
     return { ok: false, reason: 'evidence contains unresolved contradictions; fail closed' };
@@ -381,13 +384,16 @@ function normalizeVerification(result, expectedReferences, policy = {}) {
     return { ok: false, reason: 'CLEAR conflictAssessment must contain an empty conflicts array' };
   }
   if (conflictAssessment.status === 'RESOLVED') {
-    if (conflictAssessment.conflicts.length === 0 ||
+    const conflictIds = conflictAssessment.conflicts.map((conflict) => isRecord(conflict) ? conflict.id : null);
+    if (conflictAssessment.conflicts.length === 0 || conflictAssessment.conflicts.length > 50 ||
+        new Set(conflictIds).size !== conflictIds.length ||
         conflictAssessment.conflicts.some((conflict) =>
           !isRecord(conflict) ||
-          typeof conflict.id !== 'string' || !conflict.id.trim() ||
-          !Array.isArray(conflict.references) || conflict.references.length < 2 ||
+          typeof conflict.id !== 'string' || !conflict.id.trim() || conflict.id.length > 128 ||
+          !Array.isArray(conflict.references) || conflict.references.length < 2 || conflict.references.length > expectedReferences.length ||
+          new Set(conflict.references).size !== conflict.references.length ||
           conflict.references.some((reference) => !expectedReferences.includes(reference)) ||
-          typeof conflict.resolution !== 'string' || !conflict.resolution.trim()
+          typeof conflict.resolution !== 'string' || !conflict.resolution.trim() || conflict.resolution.length > 2000
         )) {
       return { ok: false, reason: 'RESOLVED conflictAssessment requires bounded conflicts with registered references and documented resolutions' };
     }
