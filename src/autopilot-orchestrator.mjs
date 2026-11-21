@@ -4,6 +4,8 @@ const MAX_CHILDREN = 5;
 const MAX_CONCURRENCY = 3;
 const MAX_TIMEOUT_MS = 300_000;
 const MAX_RETRIES = 1;
+const MAX_EVIDENCE_ITEM_CHARS = 20_000;
+const MAX_EVIDENCE_TOTAL_CHARS = 80_000;
 const ALLOWED_CAPABILITIES = new Set([
   'evidence.read', 'evidence.compare', 'analysis.summarize', 'recommendation.draft', 'kpi.evaluate',
   'process.map', 'data.contract_review', 'data.provenance_review',
@@ -35,6 +37,19 @@ function uniqueStrings(value) {
   return Array.isArray(value)
     ? [...new Set(value.filter((item) => typeof item === 'string').map((item) => item.trim()).filter(Boolean))]
     : [];
+}
+
+function validUtc(value) {
+  if (typeof value !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?Z$/.test(value)) return false;
+  const match = value.match(/^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})/);
+  const instant = new Date(value);
+  return !Number.isNaN(instant.getTime()) &&
+    instant.getUTCFullYear() === Number(match[1]) &&
+    instant.getUTCMonth() + 1 === Number(match[2]) &&
+    instant.getUTCDate() === Number(match[3]) &&
+    instant.getUTCHours() === Number(match[4]) &&
+    instant.getUTCMinutes() === Number(match[5]) &&
+    instant.getUTCSeconds() === Number(match[6]);
 }
 
 function hash(value) {
@@ -128,27 +143,81 @@ function normalizeVerification(result, expectedReferences) {
   if (!isRecord(result) || result.status !== 'PASS') {
     return { ok: false, reason: 'trusted evidence verification did not return PASS' };
   }
-  const verifiedReferences = uniqueStrings(result.verifiedReferences);
-  const digests = isRecord(result.sourceDigests) ? result.sourceDigests : {};
-  const verifiedSet = new Set(verifiedReferences);
-  const missing = expectedReferences.filter((reference) => !verifiedSet.has(reference));
-  const invalidDigests = expectedReferences.filter((reference) =>
-    typeof digests[reference] !== 'string' || !/^[a-f0-9]{64}$/i.test(digests[reference])
-  );
-  const extra = verifiedReferences.filter((reference) => !expectedReferences.includes(reference));
-  if (missing.length || invalidDigests.length || extra.length) {
+  const evidenceItems = Array.isArray(result.evidenceItems) ? result.evidenceItems : [];
+  const itemsByReference = new Map();
+  let totalCharacters = 0;
+
+  for (const item of evidenceItems) {
+    if (!isRecord(item) || typeof item.reference !== 'string' || itemsByReference.has(item.reference)) {
+      return { ok: false, reason: 'evidence verifier returned an invalid or duplicate evidence item' };
+    }
+    const title = typeof item.title === 'string' ? item.title.trim() : '';
+    const publisher = typeof item.publisher === 'string' ? item.publisher.trim() : '';
+    const content = typeof item.content === 'string' ? item.content : '';
+    const retrievedAtUtc = item.retrievedAtUtc;
+    if (!title || title.length > 512 || !publisher || publisher.length > 256) {
+      return { ok: false, reason: 'each evidence item requires a bounded title and publisher' };
+    }
+    if (!validUtc(retrievedAtUtc)) {
+      return { ok: false, reason: 'each evidence item requires a valid UTC retrieval timestamp' };
+    }
+    if (!content.trim() || content.length > MAX_EVIDENCE_ITEM_CHARS) {
+      return { ok: false, reason: 'evidence content is empty or exceeds the per-source limit' };
+    }
+    totalCharacters += content.length;
+    if (totalCharacters > MAX_EVIDENCE_TOTAL_CHARS) {
+      return { ok: false, reason: 'combined evidence content exceeds the run input limit' };
+    }
+    const contentDigest = hash(content);
+    if (typeof item.contentDigest !== 'string' || item.contentDigest.toLowerCase() !== contentDigest) {
+      return { ok: false, reason: 'evidence content digest does not match its content' };
+    }
+    const sourceDate = item.sourceDate === null || item.sourceDate === undefined
+      ? null
+      : (typeof item.sourceDate === 'string' && item.sourceDate.trim() ? item.sourceDate.trim().slice(0, 128) : null);
+    const url = item.url === null || item.url === undefined
+      ? null
+      : (typeof item.url === 'string' && item.url.length <= 2048 ? item.url : null);
+    itemsByReference.set(item.reference, {
+      reference: item.reference,
+      title,
+      publisher,
+      sourceDate,
+      retrievedAtUtc,
+      url,
+      content,
+      contentDigest
+    });
+  }
+
+  const receivedReferences = [...itemsByReference.keys()];
+  const missing = expectedReferences.filter((reference) => !itemsByReference.has(reference));
+  const extra = receivedReferences.filter((reference) => !expectedReferences.includes(reference));
+  if (missing.length || extra.length || evidenceItems.length !== expectedReferences.length) {
     return {
       ok: false,
-      reason: 'evidence verifier output is incomplete or inconsistent',
+      reason: 'evidence verifier output does not exactly match the registered source set',
       missingReferences: missing,
-      invalidDigestReferences: invalidDigests,
       unexpectedReferences: extra
     };
   }
+
+  const evidence = expectedReferences.map((reference) => itemsByReference.get(reference));
+  const digests = Object.fromEntries(evidence.map((item) => [item.reference, item.contentDigest]));
+  if (!isRecord(result.sourceDigests)) {
+    return { ok: false, reason: 'evidence verifier must return a sourceDigests map' };
+  }
+  const digestKeys = Object.keys(result.sourceDigests);
+  if (digestKeys.length !== expectedReferences.length ||
+      expectedReferences.some((reference) => result.sourceDigests[reference] !== digests[reference])) {
+    return { ok: false, reason: 'evidence verifier digest map does not exactly match the fetched content' };
+  }
+
   return {
     ok: true,
-    verifiedReferences,
-    sourceDigests: Object.fromEntries(expectedReferences.map((reference) => [reference, digests[reference].toLowerCase()]))
+    verifiedReferences: expectedReferences,
+    sourceDigests: digests,
+    evidenceItems: evidence
   };
 }
 
@@ -340,6 +409,7 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
             (signal) => adapters.executeSpecialist(specialist, {
               issue: blueprint.issue,
               verifiedEvidence: verification.verifiedReferences,
+              evidenceItems: verification.evidenceItems,
               sourceDigests: verification.sourceDigests
             }, {
               signal,
@@ -422,7 +492,10 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
       evidenceVerification: {
         status: 'PASS',
         verifiedReferences: verification.verifiedReferences,
-        sourceDigests: verification.sourceDigests
+        sourceDigests: verification.sourceDigests,
+        evidenceMetadata: verification.evidenceItems.map(({ reference, title, publisher, sourceDate, retrievedAtUtc, url, contentDigest }) => ({
+          reference, title, publisher, sourceDate, retrievedAtUtc, url, contentDigest
+        }))
       },
       reports,
       issues,
