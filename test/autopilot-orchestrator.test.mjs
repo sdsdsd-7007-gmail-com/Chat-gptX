@@ -470,3 +470,45 @@ test('a legitimately capped partial family remains PARTIAL after successful anal
   assert.equal(result.reports.length, 2);
   assert.equal(result.evidenceIntegrityGate.status, 'PASS');
 });
+
+
+test('a child cannot raise runtime limits above its parent factory policy', async () => {
+  const candidate = blueprint();
+  candidate.children[1].runtime.maxToolCalls = 20;
+  rehashBlueprint(candidate);
+  await assert.rejects(
+    () => runAutopilotFamily(candidate, adapters()),
+    /specialist runtime limits are invalid/
+  );
+});
+
+test('a child cannot remove independent approval and expiry requirements', async () => {
+  const candidate = blueprint();
+  candidate.children[1].approvalPolicy.reviewerMustBeIndependentFromRequester = false;
+  candidate.children[1].approvalPolicy.failClosedOnMissingOrExpiredApproval = false;
+  rehashBlueprint(candidate);
+  await assert.rejects(
+    () => runAutopilotFamily(candidate, adapters()),
+    /specialist approval policy must require/
+  );
+});
+
+test('a child must remain bound to the parent factory identity and issue', async () => {
+  const candidate = blueprint();
+  candidate.children[1].parentFactoryId = 'factory-00000000000000000000';
+  rehashBlueprint(candidate);
+  await assert.rejects(
+    () => runAutopilotFamily(candidate, adapters()),
+    /specialist identity or template metadata is invalid/
+  );
+});
+
+test('the orchestrator refuses unsupported factory versions', async () => {
+  const candidate = blueprint();
+  candidate.factoryVersion = '1.0.0';
+  rehashBlueprint(candidate);
+  await assert.rejects(
+    () => runAutopilotFamily(candidate, adapters()),
+    /unsupported factory or blueprint schema version/
+  );
+});
