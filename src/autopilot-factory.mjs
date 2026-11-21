@@ -166,8 +166,8 @@ function validUtc(value) {
     date.getUTCSeconds() === Number(match[6]);
 }
 
-function cleanText(value, maxLength) {
-  return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
+function cleanText(value) {
+  return typeof value === 'string' ? value.trim() : '';
 }
 
 function cleanReferences(value, maximum = HARD_LIMITS.maxEvidenceReferences) {
@@ -291,9 +291,13 @@ export function createAutopilotBlueprint(issue, options = {}) {
   const issues = [];
 
   if (!issueId) issues.push('issueId is required');
+  else if (issueId.length > 128) issues.push('issueId exceeds 128 characters');
   if (!title) issues.push('title is required');
+  else if (title.length > 160) issues.push('title exceeds 160 characters');
   if (!description) issues.push('description is required');
+  else if (description.length > 4000) issues.push('description exceeds 4000 characters');
   if (!requestedBy) issues.push('requestedBy is required for accountability');
+  else if (requestedBy.length > 128) issues.push('requestedBy exceeds 128 characters');
   if (!validUtc(createdAtUtc)) issues.push('createdAtUtc must be a real UTC ISO timestamp');
   if (!HORIZONS.has(horizon)) issues.push('timeHorizon must be past, now, future, or cross-temporal');
   if ((horizon === 'future' || horizon === 'cross-temporal') &&
@@ -302,10 +306,26 @@ export function createAutopilotBlueprint(issue, options = {}) {
   }
   if (!DOMAINS.has(domain)) issues.push('domain is not supported');
   if (!SEVERITIES.has(severity)) issues.push('severity must be low, medium, high, or critical');
-  if (evidenceReferences.length === 0) issues.push('at least one evidence reference is required; missing evidence cannot be treated as a pass');
-  if (Array.isArray(issue.evidenceReferences) && issue.evidenceReferences.length > limits.maxEvidenceReferences) {
-    issues.push('evidenceReferences exceeds the configured limit');
+  if (!Array.isArray(issue.evidenceReferences)) {
+    issues.push('evidenceReferences must be an array');
+  } else {
+    const rawReferences = issue.evidenceReferences;
+    if (rawReferences.length === 0) issues.push('at least one evidence reference is required; missing evidence cannot be treated as a pass');
+    if (rawReferences.some((reference) => typeof reference !== 'string' || reference.trim() === '')) {
+      issues.push('every evidence reference must be a non-empty string');
+    }
+    const normalizedReferences = rawReferences.filter((reference) => typeof reference === 'string').map((reference) => reference.trim());
+    if (normalizedReferences.some((reference) => reference.length > 2048)) {
+      issues.push('an evidence reference exceeds 2048 characters');
+    }
+    if (new Set(normalizedReferences).size !== normalizedReferences.length) {
+      issues.push('evidenceReferences must be unique');
+    }
+    if (rawReferences.length > limits.maxEvidenceReferences) {
+      issues.push('evidenceReferences exceeds the configured limit');
+    }
   }
+  if (evidenceReferences.length === 0) issues.push('at least one usable evidence reference is required');
 
   if (!validUtc(createdAtUtc)) {
     throw new TypeError(issues.join('; '));
