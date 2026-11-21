@@ -572,7 +572,7 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
     if (externalSignal?.aborted) {
       addState(history, 'CANCELLED', 'Cancelled before evidence verification.');
       return {
-        runId, factoryId: blueprint.factoryId, blueprintFingerprint: blueprint.blueprintFingerprint,
+        runId, orchestratorVersion: AUTOPILOT_ORCHESTRATOR_VERSION, factoryId: blueprint.factoryId, blueprintFingerprint: blueprint.blueprintFingerprint,
         status: 'CANCELLED', createdAtUtc, completedAtUtc: new Date().toISOString(),
         evidenceVerification: null, reports, issues: ['run cancelled before start'], stateHistory: history
       };
@@ -594,7 +594,7 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
       issues.push(reason);
       addState(history, controller.signal.aborted ? 'CANCELLED' : 'BLOCKED', reason);
       return {
-        runId, factoryId: blueprint.factoryId, blueprintFingerprint: blueprint.blueprintFingerprint,
+        runId, orchestratorVersion: AUTOPILOT_ORCHESTRATOR_VERSION, factoryId: blueprint.factoryId, blueprintFingerprint: blueprint.blueprintFingerprint,
         status: controller.signal.aborted ? 'CANCELLED' : 'BLOCKED',
         createdAtUtc, completedAtUtc: new Date().toISOString(),
         evidenceVerification: null, reports, issues, stateHistory: history
@@ -609,7 +609,7 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
       issues.push(verification.reason);
       addState(history, 'BLOCKED', verification.reason);
       return {
-        runId, factoryId: blueprint.factoryId, blueprintFingerprint: blueprint.blueprintFingerprint,
+        runId, orchestratorVersion: AUTOPILOT_ORCHESTRATOR_VERSION, factoryId: blueprint.factoryId, blueprintFingerprint: blueprint.blueprintFingerprint,
         status: 'BLOCKED', createdAtUtc, completedAtUtc: new Date().toISOString(),
         evidenceVerification: verification, reports, issues, stateHistory: history
       };
@@ -696,7 +696,7 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
       addState(history, 'CANCELLED', 'Run cancelled during the Evidence Integrity specialist review; downstream specialists were not started.');
       return {
         runId,
-        factoryId: blueprint.factoryId,
+        orchestratorVersion: AUTOPILOT_ORCHESTRATOR_VERSION, factoryId: blueprint.factoryId,
         blueprintFingerprint: blueprint.blueprintFingerprint,
         status: 'CANCELLED',
         createdAtUtc,
@@ -732,7 +732,7 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
       addState(history, 'BLOCKED', 'Evidence Integrity specialist did not return PASS; no downstream specialist was executed.');
       return {
         runId,
-        factoryId: blueprint.factoryId,
+        orchestratorVersion: AUTOPILOT_ORCHESTRATOR_VERSION, factoryId: blueprint.factoryId,
         blueprintFingerprint: blueprint.blueprintFingerprint,
         status: 'BLOCKED',
         createdAtUtc,
@@ -801,7 +801,7 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
     addState(history, status, 'Specialist reporting completed; this coordinator did not approve or initiate external side effects. Adapter enforcement is not independently verified.');
     return {
       runId,
-      factoryId: blueprint.factoryId,
+      orchestratorVersion: AUTOPILOT_ORCHESTRATOR_VERSION, factoryId: blueprint.factoryId,
       blueprintFingerprint: blueprint.blueprintFingerprint,
       status,
       createdAtUtc,
