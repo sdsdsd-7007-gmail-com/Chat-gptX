@@ -21,7 +21,7 @@ The commit-analyzer, release-notes-generator and GitHub plugins are supplied thr
 
 - Push to `main`: calculate the next version, create the Git tag, and publish the GitHub Release.
 - Manual dispatch on `main`: run semantic-release in dry-run mode only. Dispatches on other branches are skipped. It does not create tags or publish releases.
-- Push to `main`: publish only when the repository variable `QQQ_RELEASE_ENABLED` is exactly `true`; otherwise the release job is skipped.
+- There is no push-triggered publication path. A manual dispatch on `main` with `publish=false` runs a dry-run only. A live release requires `publish=true`, `confirm_release=PUBLISH`, and repository variable `QQQ_RELEASE_ENABLED=true`.
 - The workflow fetches full Git history and tags; shallow history can produce incorrect release calculations.
 - The GitHub plugin's success/failure comments are disabled to avoid granting `issues: write` and `pull-requests: write`.
 - The release job receives only `contents: write`; the dry-run job receives `contents: read`. GitHub Actions used by the workflow are pinned to reviewed commit SHAs rather than mutable version tags. A 15-minute job timeout bounds both paths.
@@ -40,17 +40,18 @@ The conventionalcommits preset and parser behavior must be confirmed by the dry-
 
 ## Branch protection and token behavior
 
-This workflow does not push a changelog commit to `main`; it creates a Git tag and GitHub Release through the GitHub API. It does not disable, bypass, or modify branch protection. Live publication is explicitly disabled unless `QQQ_RELEASE_ENABLED=true`; do not set this variable until the dry-run and independent review are complete. If organization policy blocks tag/release creation with the repository token, an administrator must explicitly decide the approved token and policy. Do not silently switch to a personal access token or relax protection.
+This workflow does not push a changelog commit to `main`; it creates a Git tag and GitHub Release through the GitHub API. It does not disable, bypass, or modify branch protection. Live publication has no push-triggered path. It requires a manual dispatch on `main`, `publish=true`, `confirm_release=PUBLISH`, and `QQQ_RELEASE_ENABLED=true`; do not set this variable until the dry-run and independent review are complete. If organization policy blocks tag/release creation with the repository token, an administrator must explicitly decide the approved token and policy. Do not silently switch to a personal access token or relax protection.
 
 ## First-use checklist
 
-1. Merge this configuration through the repository's normal review process while `QQQ_RELEASE_ENABLED` is unset or not `true`; the merge must not publish a release.
+1. Merge this configuration through the repository's normal review process; merging alone cannot publish a release because the workflow has no push trigger.
 2. Confirm the intended release branch is `main` and that its commit history follows Conventional Commits.
-3. Manually dispatch this workflow on `main`; confirm the dry-run identifies the expected next version and release notes.
-4. Obtain the required independent review and release-owner decision for the exact dry-run output.
+3. Manually dispatch this workflow on `main` with `publish=false`; confirm the dry-run identifies the expected next version and release notes.
+4. Obtain independent review and an explicit release-owner decision for the exact dry-run output.
 5. Only then set the repository variable `QQQ_RELEASE_ENABLED=true` through repository settings. This settings action is not performed by this workflow.
-6. Confirm the next approved push to `main` is intended to trigger publication; then verify the tag points to the intended commit SHA and the GitHub Release contains the expected notes.
-7. Preserve workflow run URL, tag SHA, release URL, and operator/reviewer decision as evidence.
+6. Configure required reviewers on the `qqq-release` environment if the repository's policy requires an additional approval gate.
+7. Manually dispatch on `main` with `publish=true` and `confirm_release=PUBLISH`; verify the tag points to the intended commit SHA and the GitHub Release contains the expected notes.
+8. Preserve workflow run URL, tag SHA, release URL, and operator/reviewer decision as evidence.
 
 ## Important limitations
 
