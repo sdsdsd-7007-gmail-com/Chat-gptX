@@ -85,6 +85,10 @@ function validateBlueprint(blueprint) {
   if (!Array.isArray(blueprint.children) || blueprint.children.length < 1 || blueprint.children.length > MAX_CHILDREN) {
     throw new Error('blueprint must contain between 1 and ' + MAX_CHILDREN + ' specialist children');
   }
+  const evidenceSpecialists = blueprint.children.filter((child) => child?.templateId === 'evidence-integrity');
+  if (evidenceSpecialists.length !== 1 || blueprint.children[0]?.templateId !== 'evidence-integrity') {
+    throw new Error('exactly one Evidence Integrity specialist must be first in the family');
+  }
   if (!isRecord(blueprint.issue) || !Array.isArray(blueprint.issue.evidenceReferences) ||
       blueprint.issue.evidenceReferences.length === 0) {
     throw new Error('blueprint issue must contain registered evidence references');
@@ -420,11 +424,9 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
       };
     }
 
-    addState(history, 'EXECUTING_SPECIALISTS', 'Evidence verified; run read-only specialists with bounded concurrency.');
+    addState(history, 'EVIDENCE_REVIEW', 'All registered source content and digests passed the pre-model integrity gate. The Evidence Integrity specialist is the first model reviewer.');
     const verifiedSet = new Set(verification.verifiedReferences);
     const children = blueprint.children;
-    const outcomes = new Array(children.length);
-    let nextIndex = 0;
 
     const executeOne = async (specialist) => {
       const idempotencyKey = hash(runId + ':' + blueprint.blueprintFingerprint + ':' + specialist.autopilotId);
@@ -453,6 +455,7 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
           if (!checked.ok) {
             return {
               autopilotId: specialist.autopilotId,
+              templateId: specialist.templateId,
               status: 'BLOCKED',
               issues: [checked.reason],
               report: null
@@ -460,6 +463,7 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
           }
           return {
             autopilotId: specialist.autopilotId,
+            templateId: specialist.templateId,
             status: checked.report.status,
             issues: [],
             report: checked.report
@@ -471,27 +475,105 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
       }
       return {
         autopilotId: specialist.autopilotId,
+        templateId: specialist.templateId,
         status: 'BLOCKED',
         issues: [lastError || 'specialist execution failed'],
         report: null
       };
     };
 
+    const evidenceGate = await executeOne(children[0]);
+    reports.push(evidenceGate);
+    issues.push(...evidenceGate.issues);
+
+    if (controller.signal.aborted) {
+      addState(history, 'CANCELLED', 'Run cancelled during the Evidence Integrity specialist review; downstream specialists were not started.');
+      return {
+        runId,
+        factoryId: blueprint.factoryId,
+        blueprintFingerprint: blueprint.blueprintFingerprint,
+        status: 'CANCELLED',
+        createdAtUtc,
+        completedAtUtc: new Date().toISOString(),
+        evidenceVerification: {
+          status: 'PASS',
+          verifiedReferences: verification.verifiedReferences,
+          sourceDigests: verification.sourceDigests,
+          evidenceMetadata: verification.evidenceItems.map(({ reference, title, publisher, sourceDate, retrievedAtUtc, url, contentDigest }) => ({
+            reference, title, publisher, sourceDate, retrievedAtUtc, url, contentDigest
+          }))
+        },
+        evidenceIntegrityGate: evidenceGate,
+        reports,
+        issues,
+        stateHistory: history,
+        declaredExecutionPolicy: {
+          requestedMode: 'ANALYSIS_ONLY',
+          externalWritesAllowed: false,
+          productionAccessAllowed: false,
+          credentialAccessAllowed: false,
+          promotionAllowed: false,
+          independentEnforcementVerified: false,
+          enforcementBoundary: 'trusted executor adapter and tool server; outside this in-memory orchestrator'
+        }
+      };
+    }
+
+    if (evidenceGate.status !== 'PASS') {
+      addState(history, 'BLOCKED', 'Evidence Integrity specialist did not return PASS; no downstream specialist was executed.');
+      return {
+        runId,
+        factoryId: blueprint.factoryId,
+        blueprintFingerprint: blueprint.blueprintFingerprint,
+        status: 'BLOCKED',
+        createdAtUtc,
+        completedAtUtc: new Date().toISOString(),
+        evidenceVerification: {
+          status: 'PASS',
+          verifiedReferences: verification.verifiedReferences,
+          sourceDigests: verification.sourceDigests,
+          evidenceMetadata: verification.evidenceItems.map(({ reference, title, publisher, sourceDate, retrievedAtUtc, url, contentDigest }) => ({
+            reference, title, publisher, sourceDate, retrievedAtUtc, url, contentDigest
+          }))
+        },
+        evidenceIntegrityGate: evidenceGate,
+        reports,
+        issues,
+        stateHistory: history,
+        declaredExecutionPolicy: {
+          requestedMode: 'ANALYSIS_ONLY',
+          externalWritesAllowed: false,
+          productionAccessAllowed: false,
+          credentialAccessAllowed: false,
+          promotionAllowed: false,
+          independentEnforcementVerified: false,
+          enforcementBoundary: 'trusted executor adapter and tool server; outside this in-memory orchestrator'
+        }
+      };
+    }
+
+    addState(history, 'EVIDENCE_INTEGRITY_PASSED', 'Evidence Integrity specialist returned a schema-valid PASS report. Downstream analysis may begin.');
+    addState(history, 'EXECUTING_SPECIALISTS', 'Run temporal and domain specialists with bounded concurrency.');
+    const remainingChildren = children.slice(1);
+    const outcomes = new Array(remainingChildren.length);
+    let nextIndex = 0;
+
     const worker = async () => {
       while (!controller.signal.aborted) {
         const index = nextIndex;
         nextIndex += 1;
-        if (index >= children.length) return;
-        outcomes[index] = await executeOne(children[index]);
+        if (index >= remainingChildren.length) return;
+        outcomes[index] = await executeOne(remainingChildren[index]);
       }
     };
 
-    const workers = Array.from({ length: Math.min(maxConcurrency, children.length) }, () => worker());
+    const workers = Array.from({ length: Math.min(maxConcurrency, remainingChildren.length) }, () => worker());
     await Promise.all(workers);
 
-    for (let index = 0; index < children.length; index += 1) {
+    for (let index = 0; index < remainingChildren.length; index += 1) {
       outcomes[index] ||= {
-        autopilotId: children[index].autopilotId,
+        autopilotId: remainingChildren[index].autopilotId,
+        templateId: remainingChildren[index].templateId,
         status: 'BLOCKED',
         issues: ['specialist not executed because the run was cancelled'],
         report: null
@@ -523,6 +605,7 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
           reference, title, publisher, sourceDate, retrievedAtUtc, url, contentDigest
         }))
       },
+      evidenceIntegrityGate: evidenceGate,
       reports,
       issues,
       stateHistory: history,
