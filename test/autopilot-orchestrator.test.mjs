@@ -20,11 +20,29 @@ const blueprint = () => createAutopilotBlueprint({
   evidenceReferences: [...sourceRefs]
 });
 
-const verifyEvidence = async ({ evidenceReferences }) => ({
-  status: 'PASS',
-  verifiedReferences: [...evidenceReferences],
-  sourceDigests: Object.fromEntries(evidenceReferences.map((ref) => [ref, digest(ref)]))
-});
+const makeEvidenceItem = (reference, overrides = {}) => {
+  const content = 'Verified source content for ' + reference + '.';
+  return {
+    reference,
+    title: 'Test source ' + reference,
+    publisher: 'QQQ test publisher',
+    sourceDate: '2026-11-20',
+    retrievedAtUtc: '2026-11-21T08:00:00Z',
+    url: null,
+    content,
+    contentDigest: digest(content),
+    ...overrides
+  };
+};
+
+const verifyEvidence = async ({ evidenceReferences }) => {
+  const evidenceItems = evidenceReferences.map((reference) => makeEvidenceItem(reference));
+  return {
+    status: 'PASS',
+    evidenceItems,
+    sourceDigests: Object.fromEntries(evidenceItems.map((item) => [item.reference, item.contentDigest]))
+  };
+};
 
 const executeSpecialist = async (specialist, context) => ({
   status: 'PASS',
@@ -61,11 +79,14 @@ test('runs the verified specialist family and returns an auditable completion re
 test('does not execute any specialist until every registered source is verified', async () => {
   let specialistCalls = 0;
   const result = await runAutopilotFamily(blueprint(), {
-    verifyEvidence: async () => ({
-      status: 'PASS',
-      verifiedReferences: [sourceRefs[0]],
-      sourceDigests: { [sourceRefs[0]]: digest(sourceRefs[0]) }
-    }),
+    verifyEvidence: async () => {
+      const item = makeEvidenceItem(sourceRefs[0]);
+      return {
+        status: 'PASS',
+        evidenceItems: [item],
+        sourceDigests: { [sourceRefs[0]]: item.contentDigest }
+      };
+    },
     executeSpecialist: async () => { specialistCalls += 1; return {}; }
   });
   assert.equal(result.status, 'BLOCKED');
@@ -73,17 +94,24 @@ test('does not execute any specialist until every registered source is verified'
   assert.ok(result.evidenceVerification.missingReferences.includes(sourceRefs[1]));
 });
 
-test('evidence verification requires a SHA-256 digest for every registered source', async () => {
+test('evidence verification requires a matching SHA-256 content digest for every source', async () => {
   const result = await runAutopilotFamily(blueprint(), {
-    verifyEvidence: async () => ({
-      status: 'PASS',
-      verifiedReferences: [...sourceRefs],
-      sourceDigests: { [sourceRefs[0]]: digest(sourceRefs[0]) }
-    }),
+    verifyEvidence: async () => {
+      const first = makeEvidenceItem(sourceRefs[0]);
+      const second = makeEvidenceItem(sourceRefs[1], { contentDigest: '0'.repeat(64) });
+      return {
+        status: 'PASS',
+        evidenceItems: [first, second],
+        sourceDigests: {
+          [sourceRefs[0]]: first.contentDigest,
+          [sourceRefs[1]]: second.contentDigest
+        }
+      };
+    },
     executeSpecialist
   });
   assert.equal(result.status, 'BLOCKED');
-  assert.ok(result.evidenceVerification.invalidDigestReferences.includes(sourceRefs[1]));
+  assert.ok(result.issues.some((issue) => issue.includes('content digest does not match')));
 });
 
 test('a verified finding without evidence references is blocked', async () => {
@@ -270,4 +298,67 @@ test('a forged specialist count is rejected even when the fingerprint is recompu
     () => runAutopilotFamily(candidate, adapters()),
     /specialistCount must match/
   );
+});
+
+
+test('model context receives bounded verified source content, while run output exposes metadata only', async () => {
+  let capturedContext;
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence,
+    executeSpecialist: async (specialist, context) => {
+      capturedContext = context;
+      return {
+        status: 'PASS',
+        summary: 'Read the source material.',
+        findings: [{
+          claim: 'One test finding.',
+          classification: 'VERIFIED',
+          evidenceReferences: [context.verifiedEvidence[0]]
+        }]
+      };
+    }
+  }, { maxConcurrency: 1 });
+  assert.equal(result.status, 'COMPLETE');
+  assert.equal(capturedContext.evidenceItems.length, 2);
+  assert.ok(capturedContext.evidenceItems[0].content.includes(sourceRefs[0]));
+  assert.equal(result.evidenceVerification.evidenceMetadata.length, 2);
+  assert.equal(Object.hasOwn(result.evidenceVerification.evidenceMetadata[0], 'content'), false);
+});
+
+test('malformed evidence retrieval timestamps are rejected before specialists run', async () => {
+  let specialistCalls = 0;
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence: async ({ evidenceReferences }) => {
+      const evidenceItems = evidenceReferences.map((reference) =>
+        makeEvidenceItem(reference, { retrievedAtUtc: 'not-a-date' })
+      );
+      return {
+        status: 'PASS',
+        evidenceItems,
+        sourceDigests: Object.fromEntries(evidenceItems.map((item) => [item.reference, item.contentDigest]))
+      };
+    },
+    executeSpecialist: async () => { specialistCalls += 1; return {}; }
+  });
+  assert.equal(result.status, 'BLOCKED');
+  assert.equal(specialistCalls, 0);
+});
+
+test('evidence content above the source size cap fails closed', async () => {
+  let specialistCalls = 0;
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence: async ({ evidenceReferences }) => {
+      const evidenceItems = evidenceReferences.map((reference) =>
+        makeEvidenceItem(reference, { content: 'x'.repeat(20_001) })
+      );
+      return {
+        status: 'PASS',
+        evidenceItems,
+        sourceDigests: Object.fromEntries(evidenceItems.map((item) => [item.reference, item.contentDigest]))
+      };
+    },
+    executeSpecialist: async () => { specialistCalls += 1; return {}; }
+  });
+  assert.equal(result.status, 'BLOCKED');
+  assert.equal(specialistCalls, 0);
 });
