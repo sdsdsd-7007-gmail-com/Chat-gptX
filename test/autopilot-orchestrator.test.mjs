@@ -71,8 +71,9 @@ test('runs the verified specialist family and returns an auditable completion re
   assert.equal(result.status, 'COMPLETE');
   assert.equal(result.reports.length, 5);
   assert.equal(result.evidenceVerification.status, 'PASS');
-  assert.equal(result.executionPolicy.externalWritesPerformed, false);
-  assert.equal(result.executionPolicy.productionAccessGranted, false);
+  assert.equal(result.declaredExecutionPolicy.externalWritesAllowed, false);
+  assert.equal(result.declaredExecutionPolicy.productionAccessAllowed, false);
+  assert.equal(result.declaredExecutionPolicy.independentEnforcementVerified, false);
   assert.equal(result.stateHistory.at(-1).state, 'COMPLETE');
 });
 
