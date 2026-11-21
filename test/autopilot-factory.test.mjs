@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   assessAutopilotOutcome,
@@ -308,10 +310,19 @@ test('CLI reads the versioned example configuration', () => {
 });
 
 test('CLI rejects a config with an incompatible factory version', () => {
-  const result = spawnSync(process.execPath, [cliPath, '--config', configPath + '.missing'], {
-    input: JSON.stringify(issue()),
-    encoding: 'utf8'
-  });
-  assert.equal(result.status, 1);
-  assert.equal(JSON.parse(result.stdout).status, 'INVALID_INPUT');
+  const temporaryDirectory = mkdtempSync(join(tmpdir(), 'qqq-autopilot-config-'));
+  const invalidConfigPath = join(temporaryDirectory, 'invalid-config.json');
+  const invalidConfig = JSON.parse(readFileSync(configPath, 'utf8'));
+  invalidConfig.factoryVersion = '0.0.0';
+  writeFileSync(invalidConfigPath, JSON.stringify(invalidConfig), 'utf8');
+  try {
+    const result = spawnSync(process.execPath, [cliPath, '--config', invalidConfigPath], {
+      input: JSON.stringify(issue()),
+      encoding: 'utf8'
+    });
+    assert.equal(result.status, 1);
+    assert.match(JSON.parse(result.stdout).error, /factoryVersion must match/);
+  } finally {
+    rmSync(temporaryDirectory, { recursive: true, force: true });
+  }
 });
