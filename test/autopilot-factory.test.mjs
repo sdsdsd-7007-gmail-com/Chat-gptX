@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   assessAutopilotOutcome,
@@ -8,6 +9,8 @@ import {
 } from '../src/autopilot-factory.mjs';
 
 const cliPath = fileURLToPath(new URL('../scripts/create-autopilot-blueprint.mjs', import.meta.url));
+const configPath = fileURLToPath(new URL('../config/qqq-autopilot-factory.example.json', import.meta.url));
+const schemaPath = fileURLToPath(new URL('../schemas/qqq-autopilot-blueprint.v1.schema.json', import.meta.url));
 
 const issue = (overrides = {}) => ({
   issueId: 'incident-2026-001',
@@ -17,6 +20,7 @@ const issue = (overrides = {}) => ({
   domain: 'operations',
   severity: 'high',
   createdAtUtc: '2026-11-21T08:00:00Z',
+  futurePlanningHorizonDays: 90,
   requestedBy: 'process-owner-1',
   evidenceReferences: ['evidence:incident-log-001', 'evidence:service-metric-001'],
   ...overrides
@@ -205,6 +209,107 @@ test('CLI returns a blocked blueprint when evidence is missing', () => {
 test('CLI rejects malformed JSON without crashing', () => {
   const result = spawnSync(process.execPath, [cliPath], {
     input: '{"not-json":',
+    encoding: 'utf8'
+  });
+  assert.equal(result.status, 1);
+  assert.equal(JSON.parse(result.stdout).status, 'INVALID_INPUT');
+});
+
+
+test('every generated specialist satisfies the versioned schema required-field contract', () => {
+  const schema = JSON.parse(readFileSync(schemaPath, 'utf8'));
+  const result = createAutopilotBlueprint(issue());
+  for (const key of schema.required) assert.ok(Object.hasOwn(result, key), 'missing root field: ' + key);
+  for (const key of Object.keys(result)) assert.ok(Object.hasOwn(schema.properties, key), 'unexpected root field: ' + key);
+  assert.equal(result.specialistCount, result.children.length);
+  assert.deepEqual(result.limits, {
+    maxChildren: 5,
+    maxIterations: 3,
+    maxToolCalls: 12,
+    maxEvidenceReferences: 20
+  });
+  const childSchema = schema.properties.children.items;
+  for (const child of result.children) {
+    for (const key of childSchema.required) assert.ok(Object.hasOwn(child, key), 'missing child field: ' + key);
+    for (const key of Object.keys(child)) assert.ok(Object.hasOwn(childSchema.properties, key), 'unexpected child field: ' + key);
+    assert.ok(childSchema.properties.timeHorizon.enum.includes(child.timeHorizon));
+    assert.equal(child.specFingerprint.length, 64);
+  }
+  const domainChild = result.children.find((item) => item.templateId === 'operations-optimization');
+  assert.equal(domainChild.timeHorizon, 'cross-temporal');
+});
+
+test('future-oriented issues require an explicit bounded planning horizon', () => {
+  const result = createAutopilotBlueprint(issue({ futurePlanningHorizonDays: undefined }));
+  assert.equal(result.status, 'BLOCKED');
+  assert.equal(result.issue.futurePlanningHorizonDays, null);
+  assert.ok(result.issues.some((item) => item.includes('futurePlanningHorizonDays')));
+});
+
+test('configured evidence reference limit is enforced and returned in the blueprint', () => {
+  const result = createAutopilotBlueprint(issue(), {
+    limits: { maxEvidenceReferences: 1 }
+  });
+  assert.equal(result.limits.maxEvidenceReferences, 1);
+  assert.equal(result.status, 'BLOCKED');
+  assert.ok(result.issues.some((item) => item.includes('evidenceReferences exceeds')));
+  assert.throws(
+    () => createAutopilotBlueprint(issue(), { limits: { maxEvidenceReferences: 21 } }),
+    /maxEvidenceReferences/
+  );
+});
+
+test('evaluation policy can raise the sample threshold and restrict approved metrics', () => {
+  const spec = createAutopilotBlueprint(issue()).children[0];
+  const evaluation = {
+    metric: 'evidence_coverage',
+    baselineValue: 0.78,
+    observedValue: 0.91,
+    sampleSize: 8,
+    benchmarkId: 'benchmark-qz-policy-001',
+    measuredAtUtc: '2026-11-21T09:00:00Z',
+    evidenceReferences: ['evaluation:run-policy-001']
+  };
+  const sampleBlocked = assessAutopilotOutcome(spec, evaluation, {
+    minimumSampleSizeForImprovementCandidate: 10
+  });
+  assert.equal(sampleBlocked.decision, 'NEEDS_EVIDENCE');
+  const metricBlocked = assessAutopilotOutcome(spec, evaluation, {
+    approvedMetrics: ['acceptance_rate']
+  });
+  assert.equal(metricBlocked.decision, 'NEEDS_EVIDENCE');
+  assert.ok(metricBlocked.issues.some((item) => item.includes('approved evaluation catalogue')));
+});
+
+test('ratio metrics reject values outside the defined zero-to-one scale', () => {
+  const spec = createAutopilotBlueprint(issue()).children[0];
+  const result = assessAutopilotOutcome(spec, {
+    metric: 'evidence_coverage',
+    baselineValue: 0.8,
+    observedValue: 1.2,
+    sampleSize: 10,
+    benchmarkId: 'benchmark-qz-ratio-001',
+    measuredAtUtc: '2026-11-21T09:00:00Z',
+    evidenceReferences: ['evaluation:run-ratio-001']
+  });
+  assert.equal(result.decision, 'NEEDS_EVIDENCE');
+  assert.ok(result.issues.some((item) => item.includes('between 0 and 1')));
+});
+
+test('CLI reads the versioned example configuration', () => {
+  const result = spawnSync(process.execPath, [cliPath, '--config', configPath], {
+    input: JSON.stringify(issue()),
+    encoding: 'utf8'
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const blueprint = JSON.parse(result.stdout);
+  assert.equal(blueprint.factoryVersion, '1.0.1');
+  assert.equal(blueprint.limits.maxEvidenceReferences, 20);
+});
+
+test('CLI rejects a config with an incompatible factory version', () => {
+  const result = spawnSync(process.execPath, [cliPath, '--config', configPath + '.missing'], {
+    input: JSON.stringify(issue()),
     encoding: 'utf8'
   });
   assert.equal(result.status, 1);
