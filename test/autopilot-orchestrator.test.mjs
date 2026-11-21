@@ -6,6 +6,7 @@ import { runAutopilotFamily } from '../src/autopilot-orchestrator.mjs';
 
 const digest = (value) => createHash('sha256').update(value).digest('hex');
 const sourceRefs = ['evidence:source-001', 'evidence:source-002'];
+const utcOffset = (seconds) => new Date(Date.now() + seconds * 1000).toISOString();
 
 const blueprint = () => createAutopilotBlueprint({
   issueId: 'orchestration-test-001',
@@ -26,8 +27,8 @@ const makeEvidenceItem = (reference, overrides = {}) => {
     reference,
     title: 'Test source ' + reference,
     publisher: 'QQQ test publisher',
-    sourceDate: '2026-11-20',
-    retrievedAtUtc: '2026-11-21T08:00:00Z',
+    sourceDate: new Date().toISOString().slice(0, 10),
+    retrievedAtUtc: new Date().toISOString(),
     url: null,
     content,
     contentDigest: digest(content),
@@ -86,7 +87,7 @@ test('blocks stale evidence before any specialist executes', async () => {
   const result = await runAutopilotFamily(blueprint(), {
     verifyEvidence: async ({ evidenceReferences }) => {
       const evidenceItems = evidenceReferences.map((reference) =>
-        makeEvidenceItem(reference, { retrievedAtUtc: '2026-11-20T00:00:00Z' })
+        makeEvidenceItem(reference, { retrievedAtUtc: utcOffset(-7200) })
       );
       return {
         status: 'PASS',
@@ -96,7 +97,7 @@ test('blocks stale evidence before any specialist executes', async () => {
       };
     },
     executeSpecialist: async () => { specialistCalls += 1; return {}; }
-  }, { nowUtc: '2026-11-22T00:00:00Z', evidencePolicy: { maxRetrievalAgeSeconds: 3600 } });
+  }, { evidencePolicy: { maxRetrievalAgeSeconds: 3600 } });
   assert.equal(result.status, 'BLOCKED');
   assert.equal(specialistCalls, 0);
   assert.ok(result.issues.some((issue) => issue.includes('maximum age')));
@@ -106,7 +107,7 @@ test('blocks evidence timestamps outside the permitted future clock skew', async
   const result = await runAutopilotFamily(blueprint(), {
     verifyEvidence: async ({ evidenceReferences }) => {
       const evidenceItems = evidenceReferences.map((reference) =>
-        makeEvidenceItem(reference, { retrievedAtUtc: '2026-11-22T00:10:00Z' })
+        makeEvidenceItem(reference, { retrievedAtUtc: utcOffset(600) })
       );
       return {
         status: 'PASS',
@@ -116,7 +117,7 @@ test('blocks evidence timestamps outside the permitted future clock skew', async
       };
     },
     executeSpecialist
-  }, { nowUtc: '2026-11-22T00:00:00Z', evidencePolicy: { maxFutureSkewSeconds: 300 } });
+  }, { evidencePolicy: { maxFutureSkewSeconds: 300 } });
   assert.equal(result.status, 'BLOCKED');
   assert.ok(result.issues.some((issue) => issue.includes('future clock skew')));
 });
@@ -195,13 +196,13 @@ test('rejects malformed and future-dated source dates', async () => {
       };
     },
     executeSpecialist
-  }, { nowUtc: '2026-11-22T00:00:00Z' });
+  });
   assert.equal(malformed.status, 'BLOCKED');
   assert.ok(malformed.issues.some((issue) => issue.includes('real YYYY-MM-DD')));
   const future = await runAutopilotFamily(blueprint(), {
     verifyEvidence: async ({ evidenceReferences }) => {
       const evidenceItems = evidenceReferences.map((reference) =>
-        makeEvidenceItem(reference, { sourceDate: '2026-11-23' })
+        makeEvidenceItem(reference, { sourceDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10) })
       );
       return {
         status: 'PASS',
@@ -211,7 +212,7 @@ test('rejects malformed and future-dated source dates', async () => {
       };
     },
     executeSpecialist
-  }, { nowUtc: '2026-11-22T00:00:00Z' });
+  });
   assert.equal(future.status, 'BLOCKED');
   assert.ok(future.issues.some((issue) => issue.includes('later than the allowed')));
 });
@@ -220,7 +221,7 @@ test('enforces source-date ordering and an optional maximum source age', async (
   const laterThanRetrieval = await runAutopilotFamily(blueprint(), {
     verifyEvidence: async ({ evidenceReferences }) => {
       const evidenceItems = evidenceReferences.map((reference) =>
-        makeEvidenceItem(reference, { sourceDate: '2026-11-22' })
+        makeEvidenceItem(reference, { sourceDate: new Date().toISOString().slice(0, 10), retrievedAtUtc: utcOffset(-86400) })
       );
       return {
         status: 'PASS', evidenceItems,
@@ -245,7 +246,7 @@ test('enforces source-date ordering and an optional maximum source age', async (
       };
     },
     executeSpecialist
-  }, { nowUtc: '2026-11-22T00:00:00Z', evidencePolicy: { maxSourceAgeSeconds: 86400 } });
+  }, { evidencePolicy: { maxSourceAgeSeconds: 86400 } });
   assert.equal(tooOld.status, 'BLOCKED');
   assert.ok(tooOld.issues.some((issue) => issue.includes('maximum source age')));
 });
