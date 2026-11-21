@@ -29,9 +29,9 @@ test('creates evidence-first past, now and future specialists plus a domain spec
   assert.equal(result.governance.executionMode, 'PLAN_ONLY');
 });
 
-test('past-only issues create historical and evidence specialists', () => {
+test('past-only issues include historical review and the matching domain specialist', () => {
   const result = createAutopilotBlueprint(issue({ timeHorizon: 'past' }));
-  assert.deepEqual(result.children.map((item) => item.templateId), ['evidence-integrity', 'historical-review']);
+  assert.deepEqual(result.children.map((item) => item.templateId), ['evidence-integrity', 'historical-review', 'operations-optimization']);
 });
 
 test('now-only issues create current triage rather than a future prediction', () => {
