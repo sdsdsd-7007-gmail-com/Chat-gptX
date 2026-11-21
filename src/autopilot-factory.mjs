@@ -237,7 +237,7 @@ function buildChild(template, root, limits, evidenceReferences, blocked) {
     workPlan: [...template.work],
     deliverables: [...template.deliverables],
     evaluationMetrics: [...(template.metrics || ['reviewer_acceptance_rate'])],
-    evidenceReferences,
+    evidenceReferences: [...evidenceReferences],
     runtime: {
       mode: 'ANALYSIS_ONLY',
       maxIterations: limits.maxIterations,
@@ -344,7 +344,7 @@ export function createAutopilotBlueprint(issue, options = {}) {
     severity: SEVERITIES.has(severity) ? severity : 'critical',
     createdAtUtc,
     requestedBy: requestedBy.slice(0, 128) || 'unknown-requester',
-    evidenceReferences
+    evidenceReferences: [...evidenceReferences]
   };
 
   const factoryId = 'factory-' + digest({
