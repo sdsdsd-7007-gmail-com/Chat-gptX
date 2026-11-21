@@ -1,6 +1,6 @@
 # QQQ Smart Autopilot Orchestrator — Evidence-Gated Runtime Core
 
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Status:** in-memory orchestration core and optional read-only OpenAI Agents SDK adapter added; live model execution and trusted source resolution remain unverified.
 
 ## 1. Purpose
@@ -83,7 +83,14 @@ This module is a coordination and contract-validation layer, not a security boun
 
 The adapter uses `Runner` with `tracingDisabled: true` and `traceIncludeSensitiveData: false`. SDK tracing can be disabled through Runner configuration; this adapter turns it off because source excerpts are passed in the model request. This controls the separate SDK trace pipeline; it does not prevent the model provider from receiving the prompt content.
 
-The SDK package is an optional runtime dependency, not required by the dependency-free base tests. The current reviewed installation target is `@openai/agents@0.22.0` with `zod@4.6.6`. Install those exact versions in an isolated Node.js 24 environment before running the model CLI. Keep `OPENAI_API_KEY` in a runtime secret manager or environment variable; never commit it.
+The SDK package is an optional runtime dependency, not required by the dependency-free base tests. The reviewed package release is `@openai/agents@0.22.0` and its release notes list Zod 4.6.6. Install those exact versions in an isolated Node.js 24 environment before running the model CLI:
+
+```sh
+npm init -y
+npm install --save-exact @openai/agents@0.22.0 zod@4.6.6
+```
+
+Keep `OPENAI_API_KEY` in a runtime secret manager or environment variable; never commit it. The local CLI sends the evidence content to the configured model provider. Only send information that is approved for that provider and has been minimized/redacted. The adapter disables the SDK's separate trace export, but that does not prevent model-request processing by the provider.
 
 Run a local analysis after creating a blueprint and preparing an evidence JSON array:
 
@@ -91,7 +98,15 @@ Run a local analysis after creating a blueprint and preparing an evidence JSON a
 node scripts/run-autopilot-family.mjs --blueprint blueprint.json --evidence evidence.json
 ```
 
-Optional flags: `--model <model>`, `--max-concurrency 1..3`, `--timeout-ms 100..300000`. The local evidence adapter recomputes each content digest and requires the references to match the blueprint exactly. It cannot independently authenticate publishers or external source origins. A future trusted source-resolver service must do that before any real deployment.
+The repository includes illustrative placeholder files:
+
+```sh
+node scripts/run-autopilot-family.mjs \
+  --blueprint examples/autopilot-issue.cross-temporal.json \
+  --evidence examples/autopilot-evidence.local.example.json
+```
+
+The sample content and publisher are placeholders, not genuine business evidence. Replace them with authorized, verified source records before any meaningful analysis. Optional flags: `--model <model>`, `--max-concurrency 1..3`, `--timeout-ms 100..300000`. The local evidence adapter recomputes each content digest and requires the references to match the blueprint exactly. It cannot independently authenticate publishers or external source origins. A future trusted source-resolver service must do that before any real deployment.
 
 OpenAI documents two common orchestration styles: manager-controlled agents-as-tools when one coordinator owns the final synthesis, and handoffs when a specialist should take over the conversation. This QQQ design uses code-owned bounded orchestration and a single manager/synthesizer. The SDK also supports approval interruptions for sensitive tool calls; this version has no side-effect tools to approve. No sensitive action is enabled by simply installing the SDK.
 
@@ -116,5 +131,14 @@ node --test
 ```
 
 The adapter tests inject a fake SDK and do not call the OpenAI API. Tests are added to the repository test discovery, but no pass is claimed until a successful Node.js 24 run on the exact PR head is recorded.
+
+## 8. Reference documentation
+
+- OpenAI Agents SDK for JavaScript/TypeScript: https://openai.github.io/openai-agents-js/
+- Agents SDK orchestration patterns: https://openai.github.io/openai-agents-js/guides/multi-agent/
+- Agents SDK execution and Runner configuration: https://openai.github.io/openai-agents-js/guides/running-agents/
+- Agents SDK human approval interruptions: https://openai.github.io/openai-agents-js/guides/human-in-the-loop/
+- Agents SDK release history: https://github.com/openai/openai-agents-js/releases
+- NIST NCCoE software and AI agent identity/authorization concept paper: https://www.nist.gov/news-events/news/2026/02/new-concept-paper-identity-and-authority-software-agents
 
 **Current disposition: IN-MEMORY ORCHESTRATION + OPTIONAL READ-ONLY SDK ADAPTER IMPLEMENTED / TRUSTED LIVE SOURCE RESOLVER NOT CONNECTED / MODEL EXECUTION NOT YET VERIFIED / DURABLE STATE NOT IMPLEMENTED / PRODUCTION HOLD.**
