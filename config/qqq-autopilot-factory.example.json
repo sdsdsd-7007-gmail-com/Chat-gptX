@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "factoryVersion": "1.0.0",
+  "factoryVersion": "1.0.1",
   "limits": {
     "maxChildren": 5,
     "maxIterations": 3,
