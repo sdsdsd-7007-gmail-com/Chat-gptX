@@ -144,7 +144,7 @@ node --test test/openai-agents-sdk-adapter.test.mjs
 node --test
 ```
 
-The adapter tests inject a fake SDK and do not call the OpenAI API. Current test inventory: 30 factory tests, 37 orchestrator tests, and 6 SDK adapter tests (73 total). They are added to the repository test discovery, but no pass is claimed until a successful Node.js 24 run on the exact PR head is recorded.
+The adapter tests inject a fake SDK and do not call the OpenAI API. Current test inventory: 30 factory tests, 38 orchestrator tests, and 6 SDK adapter tests (74 total). They are added to the repository test discovery, but no pass is claimed until a successful Node.js 24 run on the exact PR head is recorded.
 
 ## 8. Reference documentation
 
