@@ -1,7 +1,7 @@
 # QQQ Smart Autopilot Orchestrator — Evidence-Gated Runtime Core
 
-**Version:** 0.3.0  
-**Status:** in-memory orchestration v0.3.0 and optional read-only OpenAI Agents SDK adapter added; live model execution and trusted source resolution remain unverified.
+**Version:** 0.4.0  
+**Status:** in-memory orchestration v0.4.0 and optional read-only OpenAI Agents SDK adapter added; live model execution and trusted source resolution remain unverified.
 
 ## 1. Purpose
 
@@ -50,7 +50,7 @@ The evidence adapter must return:
 
 If a source is missing, extra, unresolved, has no content, has invalid provenance metadata, exceeds a size limit or fails its digest check, specialist execution does not begin. The orchestrator passes content to the specialist adapter but returns metadata and digests—not source bodies—in its result.
 
-**Freshness/conflict limitation in v0.3.0:** `normalizeVerification` validates that `retrievedAtUtc` is a syntactically valid UTC timestamp and that content digests match. It now enforces a configurable maximum retrieval age (default 48 hours), a future-clock-skew bound (default 5 minutes), real `sourceDate` syntax and rejection of future source dates. It also requires an explicit resolver-supplied conflict assessment (`CLEAR` or `RESOLVED`); missing/unassessed or unresolved conflicts fail closed, and resolved conflicts must cite registered sources and document bounded resolutions. The resolver's assessment is still a trust assertion: the in-memory coordinator cannot independently prove publisher authenticity or semantic correctness. Therefore a model-based Evidence Integrity `PASS` must not be treated as proof that evidence is current or non-conflicting. This gate must be implemented and tested before relying on NOW or cross-temporal conclusions.
+**Evidence freshness and conflict gate in v0.4.0:** `normalizeVerification` validates retrieval timestamps and content digests, enforces a configurable maximum retrieval age (default 48 hours), applies a future-clock-skew bound (default 5 minutes), validates real `sourceDate` values, rejects source dates later than retrieval, and optionally enforces a maximum source age. It requires an explicit resolver-supplied conflict assessment (`CLEAR` or `RESOLVED`); missing/UNASSESSED or unresolved conflicts fail closed, and resolved conflicts must cite registered sources and document bounded resolutions. The resolver's assessment remains a trust assertion: the in-memory coordinator cannot independently prove publisher authenticity or semantic correctness. A model-based Evidence Integrity `PASS` is not proof of source authenticity or semantic correctness.
 
 The specialist adapter must return:
 - `status: PASS | PARTIAL | BLOCKED`;
@@ -84,7 +84,7 @@ This module is a coordination and contract-validation layer, not a security boun
 
 - A SHA-256 fingerprint detects accidental or unapproved content changes when the digest is trusted; it is not a digital signature or authenticated identity.
 - The evidence adapter is a trusted component. It must resolve references against approved sources, enforce access controls, calculate digests from fetched content, record retrieval time, apply deterministic freshness and conflict policies, and protect against prompt injection in source content.
-- The current in-memory orchestrator does not itself enforce freshness thresholds or deterministic contradiction handling. Its Evidence Integrity specialist is a model-based review step, not a substitute for those deterministic checks.
+- The in-memory orchestrator enforces the declared retrieval-freshness, source-date and conflict-assessment contract. It still does not authenticate publishers or independently prove that the resolver's conflict classification is correct. Its Evidence Integrity specialist is a model-based review step, not a substitute for trusted source resolution.
 - The specialist adapter must enforce allowed tools server-side and expose only read-only operations. Do not rely on model instructions or blueprint text to enforce permissions.
 - Adapters must not expose secrets or unnecessary personal data to model context.
 - The optional OpenAI adapter disables SDK trace export for these source-bearing runs. This does not prevent the model provider from receiving the supplied evidence as request input; only send evidence that is authorized for that provider and appropriately minimized/redacted.
@@ -144,7 +144,7 @@ node --test test/openai-agents-sdk-adapter.test.mjs
 node --test
 ```
 
-The adapter tests inject a fake SDK and do not call the OpenAI API. Current test inventory: 30 factory tests, 29 orchestrator tests, and 6 SDK adapter tests (65 total). They are added to the repository test discovery, but no pass is claimed until a successful Node.js 24 run on the exact PR head is recorded.
+The adapter tests inject a fake SDK and do not call the OpenAI API. Current test inventory: 30 factory tests, 36 orchestrator tests, and 6 SDK adapter tests (72 total). They are added to the repository test discovery, but no pass is claimed until a successful Node.js 24 run on the exact PR head is recorded.
 
 ## 8. Reference documentation
 
