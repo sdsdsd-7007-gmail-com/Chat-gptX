@@ -138,7 +138,7 @@ Hard controls:
 - No policy, permission, approval-gate or source-registry self-modification.
 - Bounded iterations, tool-call budget, timeout, cancellation and idempotency requirements.
 - The factory cannot remove forbidden capabilities through caller-supplied options.
-- Missing, extra, malformed or digest-mismatched evidence fails closed. **Freshness and contradiction handling are not yet fully machine-enforced:** the current orchestrator validates retrieval timestamp syntax and content digests, but does not enforce a maximum evidence age, future clock-skew bound, source-date consistency rule, or deterministic contradiction policy. A model-based Evidence Integrity PASS is not proof that the evidence is fresh or non-conflicting. A trusted source resolver and explicit, tested freshness/conflict policy are required before relying on NOW or cross-temporal conclusions.
+- Missing, extra, malformed or digest-mismatched evidence fails closed. The orchestrator now enforces a configurable maximum retrieval age (default 48 hours), future clock-skew bound (default 5 minutes), valid source dates, source-date/retrieval chronology and an optional per-run maximum source age. It requires an explicit resolver-supplied conflict assessment: missing/unassessed or unresolved conflicts fail closed; resolved conflicts must cite registered sources and include bounded documented resolutions. The resolver's conflict classification remains a trusted assertion, not independent proof of publisher authenticity or semantic correctness. Domain-specific source-age thresholds must be configured for the issue and evidence types.
 - A consequential side effect requires a separate trusted approval service, authenticated reviewer, exact proposal/version binding, expiry and replay protection.
 - Reviewer identity fields or caller-created approval objects are not proof of authentication.
 - Every proposed change needs owner, independent reviewer, evidence, version, decision and rollback plan.
@@ -176,7 +176,7 @@ A better model, longer prompt or larger swarm is not automatically a smarter sys
 | Read-only OpenAI Agents SDK adapter | `src/openai-agents-sdk-adapter.mjs` | Implemented; live model call not verified |
 | Model runtime CLI | `scripts/run-autopilot-family.mjs` | Added; local evidence digest mode only |
 | SDK adapter tests | `test/openai-agents-sdk-adapter.test.mjs` | 6 tests added; execution pending CI |
-| Orchestrator contract tests | `test/autopilot-orchestrator.test.mjs` | 29 tests added; execution pending CI |
+| Orchestrator contract tests | `test/autopilot-orchestrator.test.mjs` | 35 tests added; execution pending exact-head CI |
 | Orchestrator design and trust boundaries | `docs/QQQ-SMART-AUTOPILOT-ORCHESTRATOR.md` | Added |
 | Isolated Node 24 validation workflow | `.github/workflows/qqq-autopilot-node24.yml` | Added; runner failed before steps |
 | Operating design and controls | `docs/QQQ-SMART-AUTOPILOT-FACTORY.md` | Added |
@@ -185,7 +185,7 @@ A better model, longer prompt or larger swarm is not automatically a smarter sys
 
 1. **Blueprint foundation (this PR):** deterministic factory, temporal and domain specialists, schema, limits, tests and documentation.
 2. **Model runtime:** optional read-only OpenAI Agents SDK adapter and local CLI are implemented. Next, verify the first model invocation in an approved isolated Node.js 24 environment, using approved evidence only. Durable state, trusted source provenance and authenticated approvals remain separate requirements.
-3. **Evidence adapters:** connect approved read-only sources with provenance, retrieval timestamps, content digests, deterministic freshness thresholds, future clock-skew checks and conflict classification.
+3. **Evidence adapters:** connect approved read-only sources with authenticated provenance, per-source freshness policies and independently auditable conflict classification. The current orchestrator enforces the returned policy contract but does not itself authenticate publishers.
 4. **Durable orchestration:** persist state, support resume/cancel, bounded retries, idempotency and explicit failure states.
 5. **Human authorization:** integrate trusted identity, reviewer separation, signed/verified approval, expiry and one-time use.
 6. **Evaluation flywheel:** maintain versioned historical/current/future benchmarks, trace runs, regression suites and cost/quality comparisons.
