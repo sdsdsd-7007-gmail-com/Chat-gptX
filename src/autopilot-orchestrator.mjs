@@ -307,7 +307,7 @@ function normalizeVerification(result, expectedReferences, policy = {}) {
         return { ok: false, reason: 'evidence sourceDate must be a bounded string or null' };
       }
       const sourceDate = item.sourceDate.trim();
-      const sourceDateMillis = /^\\d{4}-\\d{2}-\\d{2}$/.test(sourceDate)
+      const sourceDateMillis = /^\d{4}-\d{2}-\d{2}$/.test(sourceDate)
         ? Date.parse(sourceDate + 'T00:00:00Z')
         : (validUtc(sourceDate) ? Date.parse(sourceDate) : Number.NaN);
       if (!Number.isFinite(sourceDateMillis) ||
