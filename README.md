@@ -19,6 +19,7 @@ This repository contains a small, dependency-free foundation for validating tele
 - [Validation Hardening Plan](docs/VALIDATION-HARDENING-PLAN.md)
 - [Autopilot Engine Protocol](docs/AUTOPILOT-ENGINE-PROTOCOL.md)
 - [QQQ Smart Autopilot Factory — Temporal Specialist System](docs/QQQ-SMART-AUTOPILOT-FACTORY.md)
+- [QQQ Smart Autopilot Orchestrator — Evidence-Gated Runtime Core](docs/QQQ-SMART-AUTOPILOT-ORCHESTRATOR.md)
 - [QQQ Next-Cycle Steering Charter](docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md)
 - [Intelligence + Recommendation Engine Contract](docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md)
 
@@ -55,6 +56,8 @@ This branch introduces a small, dependency-free foundation for validating teleme
 - Example tuning config: config/assd-engine-config.example.json
 - Engine governance: docs/ASSD-AUTOPILOT.md
 - Specialist autopilot factory: src/autopilot-factory.mjs
+- Evidence-gated specialist orchestrator: src/autopilot-orchestrator.mjs
+- Orchestrator contract tests: test/autopilot-orchestrator.test.mjs
 - Specialist blueprint contract: schemas/qqq-autopilot-blueprint.v1.schema.json
 - Specialist factory tests: test/autopilot-factory.test.mjs
 - Blueprint generator CLI: scripts/create-autopilot-blueprint.mjs
