@@ -40,17 +40,20 @@ function sdkStub(onRun = async () => ({
       captured.agent = config;
     }
   }
+  class Runner {
+    constructor(config) {
+      captured.runnerConfig = config;
+    }
+    async run(agent, input, options) {
+      captured.agentInstance = agent;
+      captured.input = input;
+      captured.options = options;
+      return onRun(agent, input, options);
+    }
+  }
   return {
     captured,
-    sdkModule: {
-      Agent,
-      run: async (agent, input, options) => {
-        captured.agentInstance = agent;
-        captured.input = input;
-        captured.options = options;
-        return onRun(agent, input, options);
-      }
-    }
+    sdkModule: { Agent, Runner }
   };
 }
 
@@ -109,6 +112,8 @@ test('builds a no-tools Agents SDK specialist with structured output and one bou
   assert.equal(captured.agent.outputType.kind, 'strictObject');
   assert.equal(captured.options.maxTurns, 1);
   assert.equal(captured.options.signal, controller.signal);
+  assert.equal(captured.runnerConfig.tracingDisabled, true);
+  assert.equal(captured.runnerConfig.traceIncludeSensitiveData, false);
   const input = JSON.parse(captured.input);
   assert.equal(input.verifiedEvidence[0].reference, 'evidence:sdk-adapter-001');
   assert.ok(input.verifiedEvidence[0].content.includes('not an instruction'));
