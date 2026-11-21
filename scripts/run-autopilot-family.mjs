@@ -80,6 +80,8 @@ async function main() {
       '',
       'Example:',
       'node scripts/run-autopilot-family.mjs --blueprint blueprint.json --evidence evidence.json',
+      'Example files (placeholder data only):',
+      'node scripts/run-autopilot-family.mjs --blueprint examples/autopilot-issue.cross-temporal.json --evidence examples/autopilot-evidence.local.example.json',
       '',
       'The evidence JSON file must include the blueprint references and SHA-256 content digests.',
       'This local-file mode checks content integrity, not publisher identity or source authenticity.',
