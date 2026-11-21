@@ -176,7 +176,7 @@ A better model, longer prompt or larger swarm is not automatically a smarter sys
 | Read-only OpenAI Agents SDK adapter | `src/openai-agents-sdk-adapter.mjs` | Implemented; live model call not verified |
 | Model runtime CLI | `scripts/run-autopilot-family.mjs` | Added; local evidence digest mode only |
 | SDK adapter tests | `test/openai-agents-sdk-adapter.test.mjs` | 6 tests added; execution pending CI |
-| Orchestrator contract tests | `test/autopilot-orchestrator.test.mjs` | 37 tests added; execution pending exact-head CI |
+| Orchestrator contract tests | `test/autopilot-orchestrator.test.mjs` | 38 tests added; execution pending exact-head CI |
 | Orchestrator design and trust boundaries | `docs/QQQ-SMART-AUTOPILOT-ORCHESTRATOR.md` | Added |
 | Isolated Node 24 validation workflow | `.github/workflows/qqq-autopilot-node24.yml` | Added; runner failed before steps |
 | Operating design and controls | `docs/QQQ-SMART-AUTOPILOT-FACTORY.md` | Added |
