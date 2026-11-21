@@ -1,0 +1,52 @@
+name: QQQ V6 Slim Runner Validation
+
+on:
+  pull_request:
+    branches:
+      - feature/qqq-v6-operating-system-v6.0.1
+    paths:
+      - 'src/qqq-v6-*.mjs'
+      - 'test/qqq-v6-*.test.mjs'
+      - '.github/workflows/qqq-v6-slim-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qqq-v6-slim-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qqq-v6-contract-tests:
+    name: Node 24 contract and integration tests (ubuntu-slim)
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Record exact source and runtime
+        shell: bash
+        run: |
+          echo "GITHUB_SHA=${GITHUB_SHA}"
+          echo "CHECKED_OUT_SHA=$(git rev-parse HEAD)"
+          node --version
+          npm --version
+
+      - name: Run QQQ V6 drift, KPI and integration tests
+        run: |
+          node --test \
+            test/qqq-v6-drift-contract.test.mjs \
+            test/qqq-v6-kpi-contract.test.mjs \
+            test/qqq-v6-evidence-pipeline.integration.test.mjs
+
+# Trigger PR validation after the base-branch fallback workflow was installed.
