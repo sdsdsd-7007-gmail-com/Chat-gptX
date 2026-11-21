@@ -43,7 +43,9 @@ set +e
   printf '\nfull_suite_exit_code=%s\n' "$full_status"
 
   if [[ "$specialist_status" -ne 0 || "$full_status" -ne 0 ]]; then
-    exit 1
+    false
+  else
+    true
   fi
 } >"$LOG_PATH" 2>&1
 RUN_STATUS=$?
