@@ -178,6 +178,7 @@ A better model, longer prompt or larger swarm is not automatically a smarter sys
 | SDK adapter tests | `test/openai-agents-sdk-adapter.test.mjs` | 6 tests added; execution pending CI |
 | Orchestrator contract tests | `test/autopilot-orchestrator.test.mjs` | 29 tests added; execution pending CI |
 | Orchestrator design and trust boundaries | `docs/QQQ-SMART-AUTOPILOT-ORCHESTRATOR.md` | Added |
+| Isolated Node 24 validation workflow | `.github/workflows/qqq-autopilot-node24.yml` | Added; runner failed before steps |
 | Operating design and controls | `docs/QQQ-SMART-AUTOPILOT-FACTORY.md` | Added |
 
 ## 9. Roadmap and acceptance gates
