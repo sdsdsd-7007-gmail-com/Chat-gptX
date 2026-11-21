@@ -179,9 +179,18 @@ function normalizeVerification(result, expectedReferences) {
         (typeof item.sourceDate !== 'string' || item.sourceDate.length > 128)) {
       return { ok: false, reason: 'evidence sourceDate must be a bounded string or null' };
     }
-    if (item.url !== null && item.url !== undefined &&
-        (typeof item.url !== 'string' || item.url.length > 2048)) {
-      return { ok: false, reason: 'evidence url must be a bounded string or null' };
+    if (item.url !== null && item.url !== undefined) {
+      if (typeof item.url !== 'string' || item.url.length > 2048) {
+        return { ok: false, reason: 'evidence url must be a bounded string or null' };
+      }
+      try {
+        const parsedUrl = new URL(item.url);
+        if (!['https:', 'http:'].includes(parsedUrl.protocol) || parsedUrl.username || parsedUrl.password) {
+          return { ok: false, reason: 'evidence url must use http(s) and contain no embedded credentials' };
+        }
+      } catch {
+        return { ok: false, reason: 'evidence url must be a valid absolute URL' };
+      }
     }
     const sourceDate = typeof item.sourceDate === 'string' && item.sourceDate.trim() ? item.sourceDate.trim() : null;
     const url = typeof item.url === 'string' ? item.url : null;
@@ -229,14 +238,18 @@ function normalizeVerification(result, expectedReferences) {
 }
 
 function validateReport(report, specialist, verifiedSet) {
-  if (!isRecord(report) || !REPORT_STATUSES.has(report.status) ||
+  if (!isRecord(report) ||
+      Object.keys(report).some((key) => !['status', 'summary', 'findings'].includes(key)) ||
+      !REPORT_STATUSES.has(report.status) ||
       typeof report.summary !== 'string' || report.summary.trim() === '' || report.summary.length > 4000 ||
       !Array.isArray(report.findings) || report.findings.length > 50) {
     return { ok: false, reason: 'specialist report does not satisfy the required output contract' };
   }
   const findings = [];
   for (const [index, finding] of report.findings.entries()) {
-    if (!isRecord(finding) || typeof finding.claim !== 'string' || finding.claim.trim() === '' ||
+    if (!isRecord(finding) ||
+        Object.keys(finding).some((key) => !['claim', 'classification', 'evidenceReferences'].includes(key)) ||
+        typeof finding.claim !== 'string' || finding.claim.trim() === '' ||
         !FINDING_CLASSES.has(finding.classification)) {
       return { ok: false, reason: 'finding ' + index + ' has invalid claim or classification fields' };
     }
