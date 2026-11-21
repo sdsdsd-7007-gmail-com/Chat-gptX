@@ -316,9 +316,9 @@ export function createAutopilotBlueprint(issue, options = {}) {
     title,
     description,
     timeHorizon: HORIZONS.has(horizon) ? horizon : 'cross-temporal',
-    ...((horizon === 'future' || horizon === 'cross-temporal') && Number.isInteger(issue.futurePlanningHorizonDays)
-      ? { futurePlanningHorizonDays: issue.futurePlanningHorizonDays }
-      : {}),
+    futurePlanningHorizonDays: Number.isInteger(issue.futurePlanningHorizonDays)
+      ? issue.futurePlanningHorizonDays
+      : null,
     domain: DOMAINS.has(domain) ? domain : 'unknown',
     severity: SEVERITIES.has(severity) ? severity : 'critical',
     createdAtUtc,
