@@ -1,0 +1,32 @@
+[
+  {
+    "reference": "example:evidence:purchase-order-log",
+    "title": "Example only — Purchase Order Log",
+    "publisher": "Example placeholder publisher",
+    "sourceDate": "2026-11-20",
+    "retrievedAtUtc": "2026-11-21T08:00:00Z",
+    "url": null,
+    "content": "Illustrative purchase order event record. Replace this content with an approved, verified source before use.",
+    "contentDigest": "b7bd9441b9378e4e5b8c668f8d3578470d7dbdc8bf4ce35145cbf6e3e5e0236d"
+  },
+  {
+    "reference": "example:evidence:receipt-timestamp-report",
+    "title": "Example only — Receipt Timestamp Report",
+    "publisher": "Example placeholder publisher",
+    "sourceDate": "2026-11-20",
+    "retrievedAtUtc": "2026-11-21T08:00:00Z",
+    "url": null,
+    "content": "Illustrative goods receipt timestamp sample. Replace this content with an approved, verified source before use.",
+    "contentDigest": "0760366e95a14fe46ab8668071f943e034829d7281822ce599676f06b45c9611"
+  },
+  {
+    "reference": "example:evidence:exception-register",
+    "title": "Example only — Exception Register",
+    "publisher": "Example placeholder publisher",
+    "sourceDate": "2026-11-20",
+    "retrievedAtUtc": "2026-11-21T08:00:00Z",
+    "url": null,
+    "content": "Illustrative exception register sample. Replace this content with an approved, verified source before use.",
+    "contentDigest": "7d9af1e7f28be689c0480a2c5077d08482391a3fa534619f94cf480f8d6ef4b6"
+  }
+]
