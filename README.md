@@ -57,7 +57,10 @@ This branch introduces a small, dependency-free foundation for validating teleme
 - Engine governance: docs/ASSD-AUTOPILOT.md
 - Specialist autopilot factory: src/autopilot-factory.mjs
 - Evidence-gated specialist orchestrator: src/autopilot-orchestrator.mjs
+- Optional OpenAI Agents SDK adapter (read-only): src/openai-agents-sdk-adapter.mjs
+- Optional SDK family runner: scripts/run-autopilot-family.mjs
 - Orchestrator contract tests: test/autopilot-orchestrator.test.mjs
+- SDK adapter contract tests: test/openai-agents-sdk-adapter.test.mjs
 - Specialist blueprint contract: schemas/qqq-autopilot-blueprint.v1.schema.json
 - Specialist factory tests: test/autopilot-factory.test.mjs
 - Blueprint generator CLI: scripts/create-autopilot-blueprint.mjs
