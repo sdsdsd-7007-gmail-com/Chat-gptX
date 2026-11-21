@@ -1,6 +1,6 @@
 # QQQ Smart Autopilot Factory — Temporal Specialist System
 
-**Version:** 1.0.0  
+**Version:** 1.0.1  
 **Implementation branch:** `feature/qqq-smart-autopilot-factory-v1`  
 **Status:** bounded blueprint factory implemented; model runtime, external tools and production deployment are not implemented.
 
@@ -87,13 +87,13 @@ Every blueprint contains a clear mandate, work plan, output contract, evaluation
 | Service Quality | User impact, service journeys, reliability and feedback |
 | Resource Sustainability | Resource flows, lifecycle assumptions, waste and resilience |
 
-The factory generates the temporal specialists plus the matching domain specialist and evidence specialist. A hard cap limits the family to five children in v1.0.0. A capped result is marked `PARTIAL`, never silently represented as complete.
+The factory generates the temporal specialists plus the matching domain specialist and evidence specialist. A hard cap limits the family to five children in v1.0.1. Effective limits, including the evidence-reference cap, are copied into the output blueprint so the applied policy is inspectable. A capped result is marked `PARTIAL`, never silently represented as complete.
 
 ## 5. How the factory creates smarter specialists
 
 ### Stage A — Intake
 
-Required: issue ID, title, description, requester, UTC creation time, time horizon, domain, severity and evidence references. Missing evidence blocks the generated child blueprints.
+Required: issue ID, title, description, requester, UTC creation time, time horizon, domain, severity and evidence references. Future and cross-temporal issues must also provide `futurePlanningHorizonDays` (1–3650). This prevents open-ended forecasting. Missing evidence or a missing future planning horizon blocks the generated child blueprints.
 
 ### Stage B — Specialization
 
@@ -109,18 +109,18 @@ The intelligence layer reports what is known, how it is known, what is uncertain
 
 ### Stage E — Measurement and learning
 
-`assessAutopilotOutcome(spec, evaluation)` compares a defined baseline to an observed result. It only accepts a small, explicit metric catalogue, a benchmark ID, at least five observations, a measurement timestamp and evidence references.
+`assessAutopilotOutcome(spec, evaluation, policy)` compares a defined baseline to an observed result. It only accepts an approved metric catalogue, a benchmark ID, a configurable minimum of at least five observations, a measurement timestamp and evidence references. Ratio metrics are constrained to the 0–1 range. The example `config.evaluation` object can be passed as the policy argument; unapproved metric names are rejected.
 
 Possible decisions:
 - `IMPROVEMENT_CANDIDATE`: the measured metric improved; create a review candidate.
 - `NO_PROMOTION`: the metric did not improve.
 - `NEEDS_EVIDENCE`: the benchmark, sample or evidence is insufficient.
 
-A learning candidate never edits code, changes permissions, changes policy, or promotes itself. A new version requires regression tests, safety evaluation, independent review and a separate release decision.
+A learning candidate never edits code, changes permissions, changes policy, or promotes itself. A new version requires regression tests, safety evaluation, independent review and a separate release decision. SHA-256 fingerprints provide deterministic integrity identifiers; they are not digital signatures, reviewer authentication, or proof of evidence authenticity.
 
 ## 6. Autonomy and security boundaries
 
-V1.0 is **PLAN_ONLY / ANALYSIS_ONLY**. It creates specifications; it does not instantiate model agents or execute external tools.
+V1.0.1 is **PLAN_ONLY / ANALYSIS_ONLY**. It creates specifications; it does not instantiate model agents or execute external tools.
 
 Hard controls:
 - Children cannot create children: `maxChildAutopilots = 0`, `maxDepth = 1`.
@@ -159,7 +159,7 @@ A better model, longer prompt or larger swarm is not automatically a smarter sys
 
 | Component | Path | State |
 |---|---|---|
-| Factory and temporal/domain template selection | `src/autopilot-factory.mjs` | Implemented |
+| Factory and temporal/domain template selection | `src/autopilot-factory.mjs` | Implemented; v1.0.1 |
 | Versioned output contract | `schemas/qqq-autopilot-blueprint.v1.schema.json` | Added |
 | Example bounded policy | `config/qqq-autopilot-factory.example.json` | Added |
 | Factory regression tests | `test/autopilot-factory.test.mjs` | Added; execution pending CI |
@@ -179,13 +179,13 @@ No roadmap stage is considered complete because its design is documented. Each n
 
 ## 10. Using the blueprint generator and running tests
 
-Generate a cross-temporal specialist family from the sample issue:
+Generate a cross-temporal specialist family from the sample issue using the versioned example configuration:
 
 ```sh
-node scripts/create-autopilot-blueprint.mjs < examples/autopilot-issue.cross-temporal.json
+node scripts/create-autopilot-blueprint.mjs --config config/qqq-autopilot-factory.example.json < examples/autopilot-issue.cross-temporal.json
 ```
 
-The CLI writes a JSON blueprint to stdout. Exit codes are: `0` = PROPOSED, `1` = invalid input, `2` = BLOCKED, and `3` = PARTIAL due to the child cap. Replace example evidence IDs with authorized, resolvable evidence references before relying on any output. The CLI does not validate that a reference resolves to an authentic source.
+The CLI checks the configuration schema and factory version before applying it, then writes a JSON blueprint to stdout. Exit codes are: `0` = PROPOSED, `1` = invalid input, `2` = BLOCKED, and `3` = PARTIAL due to the child cap. Replace example evidence IDs with authorized, resolvable evidence references before relying on any output. The CLI does not validate that a reference resolves to an authentic source.
 
 Run the focused tests and full suite:
 
