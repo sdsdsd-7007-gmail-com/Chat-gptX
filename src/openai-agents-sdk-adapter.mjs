@@ -76,7 +76,10 @@ export async function createOpenAIAgentsSdkExecutor(options = {}) {
   let zod = options.zodModule;
   try {
     sdk ||= await import('@openai/agents');
-    zod ||= await import('zod');
+    if (!zod) {
+      const zodModule = await import('zod');
+      zod = zodModule.z || zodModule;
+    }
   } catch (error) {
     const detail = error instanceof Error ? error.message : 'module loading failed';
     throw new Error('Install the pinned optional runtime dependencies @openai/agents and zod before enabling the model adapter: ' + detail);
