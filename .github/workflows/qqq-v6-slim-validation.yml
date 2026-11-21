@@ -48,3 +48,5 @@ jobs:
             test/qqq-v6-drift-contract.test.mjs \
             test/qqq-v6-kpi-contract.test.mjs \
             test/qqq-v6-evidence-pipeline.integration.test.mjs
+
+# Trigger PR validation after the base-branch fallback workflow was installed.
