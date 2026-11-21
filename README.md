@@ -57,6 +57,9 @@ This branch introduces a small, dependency-free foundation for validating teleme
 - Specialist autopilot factory: src/autopilot-factory.mjs
 - Specialist blueprint contract: schemas/qqq-autopilot-blueprint.v1.schema.json
 - Specialist factory tests: test/autopilot-factory.test.mjs
+- Blueprint generator CLI: scripts/create-autopilot-blueprint.mjs
+- Exact-head Node 24 verifier: scripts/verify-qqq-autopilot-factory.sh
+- Cross-temporal intake example: examples/autopilot-issue.cross-temporal.json
 - Example factory policy: config/qqq-autopilot-factory.example.json
 
 This is a starter implementation, not a deployed telemetry service. It does not connect to production systems, write to a master register, route to a backup channel, or execute autonomous actions.
