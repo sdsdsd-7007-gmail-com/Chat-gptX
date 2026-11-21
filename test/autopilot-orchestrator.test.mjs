@@ -76,6 +76,7 @@ test('runs the verified specialist family and returns an auditable completion re
   assert.equal(result.evidenceVerification.status, 'PASS');
   assert.equal(result.evidenceVerification.conflictAssessment.status, 'CLEAR');
   assert.equal(result.evidenceVerification.freshnessPolicy.maxRetrievalAgeSeconds, 172800);
+  assert.equal(result.evidenceVerification.freshnessPolicy.clockSource, 'runtime_system_clock');
   assert.equal(result.declaredExecutionPolicy.externalWritesAllowed, false);
   assert.equal(result.declaredExecutionPolicy.productionAccessAllowed, false);
   assert.equal(result.declaredExecutionPolicy.independentEnforcementVerified, false);
@@ -120,6 +121,32 @@ test('blocks evidence timestamps outside the permitted future clock skew', async
   }, { evidencePolicy: { maxFutureSkewSeconds: 300 } });
   assert.equal(result.status, 'BLOCKED');
   assert.ok(result.issues.some((issue) => issue.includes('future clock skew')));
+});
+
+test('does not allow callers to backdate the freshness clock', async () => {
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence: async ({ evidenceReferences }) => {
+      const evidenceItems = evidenceReferences.map((reference) =>
+        makeEvidenceItem(reference, {
+          sourceDate: new Date(Date.now() - 86400000).toISOString().slice(0, 10),
+          retrievedAtUtc: utcOffset(-7200)
+        })
+      );
+      return {
+        status: 'PASS',
+        evidenceItems,
+        sourceDigests: Object.fromEntries(evidenceItems.map((item) => [item.reference, item.contentDigest])),
+        conflictAssessment: { status: 'CLEAR', conflicts: [] }
+      };
+    },
+    executeSpecialist
+  }, {
+    nowUtc: '2026-11-20T00:00:00Z',
+    evidencePolicy: { maxRetrievalAgeSeconds: 3600 }
+  });
+  assert.equal(result.status, 'BLOCKED');
+  assert.ok(result.issues.some((issue) => issue.includes('maximum age')));
+  assert.equal(result.evidenceVerification, null);
 });
 
 test('requires an explicit deterministic conflict assessment before specialist execution', async () => {
