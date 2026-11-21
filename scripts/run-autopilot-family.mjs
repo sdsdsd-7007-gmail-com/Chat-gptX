@@ -65,7 +65,8 @@ function verifyLocalEvidence(blueprint, sourceDocument) {
   return {
     status: 'PASS',
     evidenceItems,
-    sourceDigests: Object.fromEntries(evidenceItems.map((item) => [item.reference, item.contentDigest]))
+    sourceDigests: Object.fromEntries(evidenceItems.map((item) => [item.reference, item.contentDigest])),
+    conflictAssessment: { status: 'UNASSESSED', conflicts: [] }
   };
 }
 
@@ -85,6 +86,7 @@ async function main() {
       '',
       'The evidence JSON file must include the blueprint references and SHA-256 content digests.',
       'This local-file mode checks content integrity, not publisher identity or source authenticity.',
+      'It cannot perform trusted conflict classification and therefore fails closed before model execution.',
       'The specialist agents have no tools and cannot perform external actions.'
     ].join('\n') + '\n');
     return;
