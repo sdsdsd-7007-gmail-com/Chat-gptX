@@ -15,13 +15,14 @@
 - Do not install or use `@semantic-release/changelog` or `@semantic-release/git`.
 - Do not include `[skip ci]` because this workflow does not create a changelog commit. Avoid suppressing required checks on ordinary commits.
 
-The commit-analyzer, release-notes-generator and GitHub plugins are supplied through semantic-release's default plugin installation. The workflow invokes a pinned semantic-release CLI through npx, so this repository does not need a package.json solely for release automation.
+The commit-analyzer, release-notes-generator and GitHub plugins are supplied through semantic-release's default plugin installation. The `conventional-changelog-conventionalcommits` preset is an additional package and is explicitly installed at pinned version 8.0.0 alongside semantic-release 24.2.9 through npx. The GitHub plugin's automatic success/failure issue comments are disabled, so the release job needs only `contents: write`. This repository does not need a package.json solely for release automation.
 
 ## Workflow behavior
 
 - Push to `main`: calculate the next version, create the Git tag, and publish the GitHub Release.
 - Manual dispatch on any selected branch: run semantic-release in dry-run mode only. It does not create tags or publish releases.
 - The workflow fetches full Git history and tags; shallow history can produce incorrect release calculations.
+- The GitHub plugin's success/failure comments are disabled to avoid granting `issues: write` and `pull-requests: write`.
 - The release job receives only `contents: write`; the dry-run job receives `contents: read`.
 - GitHub's `GITHUB_TOKEN` is exposed as `GH_TOKEN`. No personal access token or bypass of branch protection is configured.
 
@@ -34,7 +35,7 @@ Examples:
 - `feat!: change evidence contract` — major release.
 - A footer `BREAKING CHANGE: ...` also marks a breaking change.
 
-The conventionalcommits preset and parser behavior must be confirmed by the dry-run against actual repository history before the first live release.
+The conventionalcommits preset and parser behavior must be confirmed by the dry-run against actual repository history before the first live release. Both plugins explicitly receive an empty `presetConfig` object, as required for the conventionalcommits preset.
 
 ## Branch protection and token behavior
 
