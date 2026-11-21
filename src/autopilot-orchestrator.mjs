@@ -141,6 +141,30 @@ function validateBlueprint(blueprint) {
     throw new Error('blueprint evidence references must be trimmed and no longer than 2048 characters');
   }
   const rootReferenceSet = new Set(rootReferences);
+  const expectedTemplates = ['evidence-integrity'];
+  if (blueprint.issue.timeHorizon === 'past' || blueprint.issue.timeHorizon === 'cross-temporal') expectedTemplates.push('historical-review');
+  if (blueprint.issue.timeHorizon === 'now' || blueprint.issue.timeHorizon === 'cross-temporal') expectedTemplates.push('current-triage');
+  if (blueprint.issue.timeHorizon === 'future' || blueprint.issue.timeHorizon === 'cross-temporal') expectedTemplates.push('future-foresight');
+  const domainTemplate = {
+    operations: 'operations-optimization',
+    data: 'data-integrity',
+    security: 'security-governance',
+    software: 'software-reliability',
+    strategy: 'strategy-alignment',
+    service: 'service-quality',
+    sustainability: 'resource-sustainability'
+  }[blueprint.issue.domain];
+  if (domainTemplate) expectedTemplates.push(domainTemplate);
+
+  const actualTemplates = blueprint.children.map((child) => child?.templateId);
+  if (actualTemplates.length > expectedTemplates.length ||
+      actualTemplates.some((templateId, index) => templateId !== expectedTemplates[index]) ||
+      (actualTemplates.length < expectedTemplates.length && blueprint.status !== 'PARTIAL') ||
+      (actualTemplates.length === expectedTemplates.length && blueprint.status !== 'PROPOSED') ||
+      blueprint.limits.maxChildren < actualTemplates.length) {
+    throw new Error('specialist template family does not match the declared issue scope and completeness status');
+  }
+
   const ids = new Set();
   for (const child of blueprint.children) {
     if (!isRecord(child) || typeof child.autopilotId !== 'string' || ids.has(child.autopilotId)) {
@@ -633,7 +657,7 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
       ? 'CANCELLED'
       : outcomes.some((item) => item.status === 'BLOCKED')
         ? 'BLOCKED'
-        : outcomes.some((item) => item.status === 'PARTIAL')
+        : (blueprint.status === 'PARTIAL' || outcomes.some((item) => item.status === 'PARTIAL'))
           ? 'PARTIAL'
           : 'COMPLETE';
     addState(history, status, 'Specialist reporting completed; this coordinator did not approve or initiate external side effects. Adapter enforcement is not independently verified.');
