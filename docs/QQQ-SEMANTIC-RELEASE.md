@@ -15,7 +15,7 @@
 - Do not install or use `@semantic-release/changelog` or `@semantic-release/git`.
 - Do not include `[skip ci]` because this workflow does not create a changelog commit. Avoid suppressing required checks on ordinary commits.
 
-The commit-analyzer, release-notes-generator and GitHub plugins are supplied through semantic-release's default plugin installation. The `conventional-changelog-conventionalcommits` preset is an additional package and is explicitly installed at pinned version 8.0.0 alongside semantic-release 24.2.9 through npx. The GitHub plugin's automatic success/failure issue comments are disabled, so the release job needs only `contents: write`. This repository does not need a package.json solely for release automation.
+The commit-analyzer, release-notes-generator and GitHub plugins are supplied through semantic-release's default plugin installation. The `conventional-changelog-conventionalcommits` preset is an additional package and is explicitly installed at pinned version 8.0.0 alongside semantic-release 25.0.9 through npx. The GitHub plugin's automatic success/failure issue comments are disabled, so the release job needs only `contents: write`. This repository does not need a package.json solely for release automation.
 
 ## Workflow behavior
 
