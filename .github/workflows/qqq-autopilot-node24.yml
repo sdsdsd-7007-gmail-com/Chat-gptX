@@ -15,7 +15,11 @@ concurrency:
 jobs:
   exact-head-node24:
     name: Exact-head Node 24 test suite
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - name: Checkout exact pushed commit
@@ -39,7 +43,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: qqq-autopilot-node24-${{ github.sha }}
+          name: qqq-autopilot-node24-${{ matrix.os }}-${{ github.sha }}
           path: artifacts/autopilot-factory/
           if-no-files-found: warn
           retention-days: 30
