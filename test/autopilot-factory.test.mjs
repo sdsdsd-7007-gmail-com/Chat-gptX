@@ -1,9 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import {
   assessAutopilotOutcome,
   createAutopilotBlueprint
 } from '../src/autopilot-factory.mjs';
+
+const cliPath = fileURLToPath(new URL('../scripts/create-autopilot-blueprint.mjs', import.meta.url));
 
 const issue = (overrides = {}) => ({
   issueId: 'incident-2026-001',
@@ -175,4 +179,34 @@ test('unknown metrics are rejected as insufficient evaluation evidence', () => {
   });
   assert.equal(result.decision, 'NEEDS_EVIDENCE');
   assert.ok(result.issues.some((item) => item.includes('approved evaluation catalogue')));
+});
+
+
+test('CLI emits a valid cross-temporal blueprint from issue JSON', () => {
+  const result = spawnSync(process.execPath, [cliPath], {
+    input: JSON.stringify(issue()),
+    encoding: 'utf8'
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const blueprint = JSON.parse(result.stdout);
+  assert.equal(blueprint.status, 'PROPOSED');
+  assert.equal(blueprint.specialistCount, 5);
+});
+
+test('CLI returns a blocked blueprint when evidence is missing', () => {
+  const result = spawnSync(process.execPath, [cliPath], {
+    input: JSON.stringify(issue({ evidenceReferences: [] })),
+    encoding: 'utf8'
+  });
+  assert.equal(result.status, 2);
+  assert.equal(JSON.parse(result.stdout).status, 'BLOCKED');
+});
+
+test('CLI rejects malformed JSON without crashing', () => {
+  const result = spawnSync(process.execPath, [cliPath], {
+    input: '{"not-json":',
+    encoding: 'utf8'
+  });
+  assert.equal(result.status, 1);
+  assert.equal(JSON.parse(result.stdout).status, 'INVALID_INPUT');
 });
