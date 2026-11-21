@@ -438,3 +438,35 @@ test('the orchestrator rejects a family that puts Evidence Integrity after anoth
     /exactly one Evidence Integrity specialist must be first/
   );
 });
+
+
+test('a family missing a required specialist cannot masquerade as a complete blueprint', async () => {
+  const candidate = blueprint();
+  candidate.children.pop();
+  candidate.specialistCount = candidate.children.length;
+  rehashBlueprint(candidate);
+  await assert.rejects(
+    () => runAutopilotFamily(candidate, adapters()),
+    /specialist template family does not match/
+  );
+});
+
+test('a legitimately capped partial family remains PARTIAL after successful analysis', async () => {
+  const candidate = createAutopilotBlueprint({
+    issueId: 'partial-family-001',
+    title: 'Bounded partial specialist family',
+    description: 'Demonstrate that a deliberately limited specialist family remains marked partial.',
+    timeHorizon: 'cross-temporal',
+    futurePlanningHorizonDays: 90,
+    domain: 'operations',
+    severity: 'medium',
+    createdAtUtc: '2026-11-21T08:00:00Z',
+    requestedBy: 'owner-001',
+    evidenceReferences: [...sourceRefs]
+  }, { limits: { maxChildren: 2 } });
+  assert.equal(candidate.status, 'PARTIAL');
+  const result = await runAutopilotFamily(candidate, adapters());
+  assert.equal(result.status, 'PARTIAL');
+  assert.equal(result.reports.length, 2);
+  assert.equal(result.evidenceIntegrityGate.status, 'PASS');
+});
