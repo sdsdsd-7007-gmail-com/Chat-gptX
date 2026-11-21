@@ -47,6 +47,7 @@ jobs:
   release:
     name: Publish Git tag and GitHub Release
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish == true && inputs.confirm_release == 'PUBLISH' && vars.QQQ_RELEASE_ENABLED == 'true'
+    environment: qqq-release
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
