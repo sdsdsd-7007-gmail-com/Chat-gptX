@@ -520,6 +520,7 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
     }
 
     if (evidenceGate.status !== 'PASS') {
+      if (evidenceGate.issues.length === 0) issues.push('Evidence Integrity specialist returned ' + evidenceGate.status + '; downstream specialists are blocked.');
       addState(history, 'BLOCKED', 'Evidence Integrity specialist did not return PASS; no downstream specialist was executed.');
       return {
         runId,
