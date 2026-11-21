@@ -1,0 +1,15 @@
+{
+  "issueId": "example-issue-001",
+  "title": "Recurring order-to-receipt reconciliation delays",
+  "description": "Illustrative issue for testing a cross-temporal operations improvement workflow. Replace these sample evidence identifiers with real, authorized references before use.",
+  "timeHorizon": "cross-temporal",
+  "domain": "operations",
+  "severity": "medium",
+  "createdAtUtc": "2026-11-21T08:00:00Z",
+  "requestedBy": "example-process-owner",
+  "evidenceReferences": [
+    "example:evidence:purchase-order-log",
+    "example:evidence:receipt-timestamp-report",
+    "example:evidence:exception-register"
+  ]
+}
