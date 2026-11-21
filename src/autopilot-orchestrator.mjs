@@ -243,6 +243,7 @@ function withTimeout(task, timeoutMs, parentSignal) {
  * This module does not provide authentication, durable storage, or a sandbox.
  */
 export async function runAutopilotFamily(blueprint, adapters, options = {}) {
+  if (!isRecord(options)) throw new TypeError('options must be an object');
   validateBlueprint(blueprint);
   if (!isRecord(adapters) || typeof adapters.verifyEvidence !== 'function' ||
       typeof adapters.executeSpecialist !== 'function') {
@@ -410,7 +411,7 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
         : outcomes.some((item) => item.status === 'PARTIAL')
           ? 'PARTIAL'
           : 'COMPLETE';
-    addState(history, status, 'Specialist execution completed; no external action was authorized or performed.');
+    addState(history, status, 'Specialist reporting completed; this coordinator did not approve or initiate external side effects. Adapter enforcement is not independently verified.');
     return {
       runId,
       factoryId: blueprint.factoryId,
