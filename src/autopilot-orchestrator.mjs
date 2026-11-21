@@ -396,12 +396,14 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
       reports,
       issues,
       stateHistory: history,
-      executionPolicy: {
-        readOnly: true,
-        externalWritesPerformed: false,
-        productionAccessGranted: false,
-        credentialsExposed: false,
-        promotionPerformed: false
+      declaredExecutionPolicy: {
+        requestedMode: 'ANALYSIS_ONLY',
+        externalWritesAllowed: false,
+        productionAccessAllowed: false,
+        credentialAccessAllowed: false,
+        promotionAllowed: false,
+        independentEnforcementVerified: false,
+        enforcementBoundary: 'trusted executor adapter and tool server; outside this in-memory orchestrator'
       }
     };
   } finally {
