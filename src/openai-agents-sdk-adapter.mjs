@@ -43,8 +43,8 @@ function buildOutputSchema(zod) {
 }
 
 function validateDependencies(sdk, zod) {
-  if (!isRecord(sdk) || typeof sdk.Agent !== 'function' || typeof sdk.run !== 'function') {
-    throw new TypeError('Agents SDK module must export Agent and run');
+  if (!isRecord(sdk) || typeof sdk.Agent !== 'function' || typeof sdk.Runner !== 'function') {
+    throw new TypeError('Agents SDK module must export Agent and Runner');
   }
   if (!isRecord(zod) || typeof zod.string !== 'function' ||
       typeof zod.enum !== 'function' || typeof zod.array !== 'function' ||
@@ -87,6 +87,12 @@ export async function createOpenAIAgentsSdkExecutor(options = {}) {
   const model = typeof options.model === 'string' && options.model.trim()
     ? options.model.trim()
     : (process.env.QQQ_AUTOPILOT_MODEL || undefined);
+  // Evidence content is sent to the model provider, but not exported again
+  // through the SDK's separate trace pipeline by this adapter.
+  const runner = new sdk.Runner({
+    tracingDisabled: true,
+    traceIncludeSensitiveData: false
+  });
   const maxTurns = options.maxTurns ?? 1;
   if (!Number.isInteger(maxTurns) || maxTurns < 1 || maxTurns > 3) {
     throw new RangeError('maxTurns must be an integer from 1 to 3');
@@ -172,7 +178,7 @@ export async function createOpenAIAgentsSdkExecutor(options = {}) {
       }
     });
 
-    const result = await sdk.run(agent, input, {
+    const result = await runner.run(agent, input, {
       maxTurns,
       signal: metadata.signal
     });
