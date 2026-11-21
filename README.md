@@ -65,7 +65,7 @@ This branch introduces a small, dependency-free foundation for validating teleme
 - Specialist factory tests: test/autopilot-factory.test.mjs
 - Blueprint generator CLI: scripts/create-autopilot-blueprint.mjs
 - Exact-head Node 24 verifier: scripts/verify-qqq-autopilot-factory.sh
-- Isolated ubuntu-latest Node 24 workflow: .github/workflows/qqq-autopilot-node24.yml
+- Exact-head Node 24 workflow matrix (Ubuntu 22.04/24.04, Windows 2022/2025): .github/workflows/qqq-autopilot-node24.yml
 - Cross-temporal intake example: examples/autopilot-issue.cross-temporal.json
 - Example local evidence payload (placeholder data only): examples/autopilot-evidence.local.example.json
 - Example factory policy: config/qqq-autopilot-factory.example.json
@@ -108,13 +108,13 @@ Generate a blueprint:
 node scripts/create-autopilot-blueprint.mjs --config config/qqq-autopilot-factory.example.json < examples/autopilot-issue.cross-temporal.json
 ```
 
-Then run the read-only specialist family with a matching evidence JSON array:
+The local example is a guard demonstration and will return BLOCKED until a trusted resolver is connected. Do not expect the placeholder evidence file to run model specialists. The intended invocation shape after trusted resolver integration is:
 
 ```sh
 node scripts/run-autopilot-family.mjs --blueprint blueprint.json --evidence evidence.json
 ```
 
-The included evidence file contains placeholders, not genuine business records. The local adapter checks reference completeness and SHA-256 content integrity; it does not authenticate publishers or source origins. Evidence content is sent to the configured model provider. Use only approved, minimized/redacted material. The specialist agents have no tools, MCP servers, handoffs, or external-write capability.
+The included evidence file contains placeholders, not genuine business records. Local-file mode checks reference completeness and SHA-256 content integrity but cannot authenticate publishers or classify conflicts; it now fails closed before loading the model SDK or calling a model. A trusted evidence resolver is required before model execution. Evidence content sent to a model provider must be approved and minimized/redacted. The specialist agents have no tools, MCP servers, handoffs, or external-write capability.
 
 ## Evidence and production gate
 This is a starter implementation and documentation/prototype workspace, not a deployed telemetry or autonomous service. Repository documents and a local dashboard do not themselves connect to cloud storage, Dropbox, Odoo, Gemini, ChatGPT, disaster feeds or production systems. A scheduled review is not a 24/7 live agent.
