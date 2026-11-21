@@ -97,6 +97,9 @@ function validateBlueprint(blueprint) {
     throw new Error('specialistCount must match the generated child count');
   }
 
+  if (rootReferences.some((reference) => reference.length > 2048 || reference.trim() !== reference)) {
+    throw new Error('blueprint evidence references must be trimmed and no longer than 2048 characters');
+  }
   const rootReferenceSet = new Set(rootReferences);
   const ids = new Set();
   for (const child of blueprint.children) {
@@ -172,12 +175,16 @@ function normalizeVerification(result, expectedReferences) {
     if (typeof item.contentDigest !== 'string' || item.contentDigest.toLowerCase() !== contentDigest) {
       return { ok: false, reason: 'evidence content digest does not match its content' };
     }
-    const sourceDate = item.sourceDate === null || item.sourceDate === undefined
-      ? null
-      : (typeof item.sourceDate === 'string' && item.sourceDate.trim() ? item.sourceDate.trim().slice(0, 128) : null);
-    const url = item.url === null || item.url === undefined
-      ? null
-      : (typeof item.url === 'string' && item.url.length <= 2048 ? item.url : null);
+    if (item.sourceDate !== null && item.sourceDate !== undefined &&
+        (typeof item.sourceDate !== 'string' || item.sourceDate.length > 128)) {
+      return { ok: false, reason: 'evidence sourceDate must be a bounded string or null' };
+    }
+    if (item.url !== null && item.url !== undefined &&
+        (typeof item.url !== 'string' || item.url.length > 2048)) {
+      return { ok: false, reason: 'evidence url must be a bounded string or null' };
+    }
+    const sourceDate = typeof item.sourceDate === 'string' && item.sourceDate.trim() ? item.sourceDate.trim() : null;
+    const url = typeof item.url === 'string' ? item.url : null;
     itemsByReference.set(item.reference, {
       reference: item.reference,
       title,
@@ -223,8 +230,8 @@ function normalizeVerification(result, expectedReferences) {
 
 function validateReport(report, specialist, verifiedSet) {
   if (!isRecord(report) || !REPORT_STATUSES.has(report.status) ||
-      typeof report.summary !== 'string' || report.summary.trim() === '' ||
-      !Array.isArray(report.findings)) {
+      typeof report.summary !== 'string' || report.summary.trim() === '' || report.summary.length > 4000 ||
+      !Array.isArray(report.findings) || report.findings.length > 50) {
     return { ok: false, reason: 'specialist report does not satisfy the required output contract' };
   }
   const findings = [];
@@ -234,6 +241,12 @@ function validateReport(report, specialist, verifiedSet) {
       return { ok: false, reason: 'finding ' + index + ' has invalid claim or classification fields' };
     }
     const references = uniqueStrings(finding.evidenceReferences);
+    if (finding.claim.length > 4000 ||
+        !Array.isArray(finding.evidenceReferences) ||
+        finding.evidenceReferences.length > 20 ||
+        references.length !== finding.evidenceReferences.length) {
+      return { ok: false, reason: 'finding ' + index + ' exceeds text/reference bounds or contains duplicate references' };
+    }
     const unknownReferences = references.filter((reference) => !verifiedSet.has(reference));
     if (unknownReferences.length) {
       return {
