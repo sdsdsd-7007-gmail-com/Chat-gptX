@@ -1,5 +1,19 @@
 const OUTPUT_STATUSES = ['PASS', 'PARTIAL', 'BLOCKED'];
 const FINDING_CLASSES = ['VERIFIED', 'INTERPRETATION', 'HYPOTHESIS', 'UNKNOWN'];
+const RUNTIME_CAPABILITIES = new Set([
+  'evidence.read', 'evidence.compare', 'analysis.summarize', 'recommendation.draft', 'kpi.evaluate',
+  'process.map', 'data.contract_review', 'data.provenance_review',
+  'security.policy_review', 'security.audit_review',
+  'software.change_review', 'software.test_evidence_review',
+  'strategy.map_objectives', 'strategy.compare_options',
+  'service.journey_review', 'service.kpi_review',
+  'resource.flow_review', 'resource.lifecycle_review'
+]);
+const REQUIRED_FORBIDDEN_CAPABILITIES = [
+  'credential.read', 'secret.export', 'policy.modify', 'permission.grant',
+  'production.write', 'production.deploy', 'data.delete', 'external.publish',
+  'financial.execute', 'self.modify', 'child.create'
+];
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -89,10 +103,23 @@ export async function createOpenAIAgentsSdkExecutor(options = {}) {
         !Array.isArray(metadata.forbiddenCapabilities) || metadata.forbiddenCapabilities.length === 0) {
       throw new Error('capability policy metadata is required');
     }
-    if (!Array.isArray(specialist.capabilities) || specialist.capabilities.length === 0) {
-      throw new Error('specialist has no declared read-only capability scope');
+    if (!Array.isArray(specialist.capabilities) || specialist.capabilities.length === 0 ||
+        specialist.capabilities.some((capability) => !RUNTIME_CAPABILITIES.has(capability)) ||
+        specialist.capabilities.some((capability) => !metadata.allowedCapabilities.includes(capability))) {
+      throw new Error('specialist capability scope is outside the read-only adapter allowlist');
     }
-    if (specialist.runtime?.mode !== 'ANALYSIS_ONLY' || specialist.permissions?.readOnly !== true) {
+    if (REQUIRED_FORBIDDEN_CAPABILITIES.some((capability) =>
+      !specialist.forbiddenCapabilities?.includes(capability) ||
+      !metadata.forbiddenCapabilities.includes(capability)
+    )) {
+      throw new Error('specialist is missing mandatory forbidden capabilities');
+    }
+    if (specialist.runtime?.mode !== 'ANALYSIS_ONLY' || specialist.permissions?.readOnly !== true ||
+        specialist.permissions?.externalWritesAllowed !== false ||
+        specialist.permissions?.productionAccessAllowed !== false ||
+        specialist.permissions?.credentialAccessAllowed !== false ||
+        specialist.permissions?.policyChangesAllowed !== false ||
+        specialist.permissions?.selfModificationAllowed !== false) {
       throw new Error('only analysis-only read-only specialist blueprints are accepted');
     }
 
