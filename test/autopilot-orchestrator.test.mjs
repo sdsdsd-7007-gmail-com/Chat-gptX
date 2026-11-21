@@ -50,7 +50,7 @@ const executeSpecialist = async (specialist, context) => ({
   findings: [{
     claim: 'A test finding supported by the registered evidence.',
     classification: 'VERIFIED',
-    evidenceReferences: [context.verifiedEvidence[0]]
+    evidenceReferences: [...context.verifiedEvidence]
   }]
 });
 
@@ -150,7 +150,7 @@ test('partial specialist reports produce a PARTIAL family result', async () => {
       findings: [{
         claim: 'A supported test finding.',
         classification: 'VERIFIED',
-        evidenceReferences: [context.verifiedEvidence[0]]
+        evidenceReferences: [...context.verifiedEvidence]
       }]
     })
   });
@@ -173,7 +173,7 @@ test('concurrent specialist execution respects the configured worker limit', asy
         findings: [{
           claim: 'Supported finding.',
           classification: 'VERIFIED',
-          evidenceReferences: [context.verifiedEvidence[0]]
+          evidenceReferences: [...context.verifiedEvidence]
         }]
       };
     }
@@ -200,7 +200,7 @@ test('transient executor failures are retried once with a stable idempotency key
         findings: [{
           claim: 'Supported finding.',
           classification: 'VERIFIED',
-          evidenceReferences: [context.verifiedEvidence[0]]
+          evidenceReferences: [...context.verifiedEvidence]
         }]
       };
     }
@@ -314,7 +314,7 @@ test('model context receives bounded verified source content, while run output e
         findings: [{
           claim: 'One test finding.',
           classification: 'VERIFIED',
-          evidenceReferences: [context.verifiedEvidence[0]]
+          evidenceReferences: [...context.verifiedEvidence]
         }]
       };
     }
@@ -394,7 +394,7 @@ test('specialist reports with undeclared output fields are rejected', async () =
       findings: [{
         claim: 'Supported claim.',
         classification: 'VERIFIED',
-        evidenceReferences: [context.verifiedEvidence[0]],
+        evidenceReferences: [...context.verifiedEvidence],
         rawPrompt: 'attempted extra output field'
       }]
     })
@@ -418,7 +418,7 @@ test('a non-PASS Evidence Integrity review blocks all downstream specialists', a
         findings: [{
           claim: 'A review finding.',
           classification: 'INTERPRETATION',
-          evidenceReferences: [context.verifiedEvidence[0]]
+          evidenceReferences: [...context.verifiedEvidence]
         }]
       };
     }
