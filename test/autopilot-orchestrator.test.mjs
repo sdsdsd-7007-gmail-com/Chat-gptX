@@ -404,3 +404,37 @@ test('specialist reports with undeclared output fields are rejected', async () =
     item.issues.some((issue) => issue.includes('invalid claim or classification fields'))
   ));
 });
+
+
+test('a non-PASS Evidence Integrity review blocks all downstream specialists', async () => {
+  const calls = [];
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence,
+    executeSpecialist: async (specialist, context) => {
+      calls.push(specialist.templateId);
+      return {
+        status: specialist.templateId === 'evidence-integrity' ? 'PARTIAL' : 'PASS',
+        summary: 'Evidence review is incomplete.',
+        findings: [{
+          claim: 'A review finding.',
+          classification: 'INTERPRETATION',
+          evidenceReferences: [context.verifiedEvidence[0]]
+        }]
+      };
+    }
+  });
+  assert.equal(result.status, 'BLOCKED');
+  assert.deepEqual(calls, ['evidence-integrity']);
+  assert.equal(result.evidenceIntegrityGate.status, 'PARTIAL');
+  assert.ok(result.issues.some((item) => item.includes('Evidence Integrity specialist returned PARTIAL')));
+});
+
+test('the orchestrator rejects a family that puts Evidence Integrity after another specialist', async () => {
+  const candidate = blueprint();
+  [candidate.children[0], candidate.children[1]] = [candidate.children[1], candidate.children[0]];
+  rehashBlueprint(candidate);
+  await assert.rejects(
+    () => runAutopilotFamily(candidate, adapters()),
+    /exactly one Evidence Integrity specialist must be first/
+  );
+});
