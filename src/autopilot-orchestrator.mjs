@@ -261,8 +261,8 @@ function normalizeVerification(result, expectedReferences, policy = {}) {
   const maxFutureSkewSeconds = policy.maxFutureSkewSeconds ?? 300;
   const maxSourceAgeSeconds = policy.maxSourceAgeSeconds ?? null;
   if (!validUtc(nowUtc)) return { ok: false, reason: 'evidence policy nowUtc must be a valid UTC timestamp' };
-  if (!Number.isInteger(maxRetrievalAgeSeconds) || maxRetrievalAgeSeconds < 1 || maxRetrievalAgeSeconds > 31_536_000) {
-    return { ok: false, reason: 'maxRetrievalAgeSeconds must be an integer from 1 to 31536000' };
+  if (!Number.isInteger(maxRetrievalAgeSeconds) || maxRetrievalAgeSeconds < 1 || maxRetrievalAgeSeconds > 2_592_000) {
+    return { ok: false, reason: 'maxRetrievalAgeSeconds must be an integer from 1 to 2592000' };
   }
   if (!Number.isInteger(maxFutureSkewSeconds) || maxFutureSkewSeconds < 0 || maxFutureSkewSeconds > 3600) {
     return { ok: false, reason: 'maxFutureSkewSeconds must be an integer from 0 to 3600' };
@@ -423,7 +423,7 @@ function normalizeVerification(result, expectedReferences, policy = {}) {
         resolution: conflict.resolution
       }))
     },
-    freshnessPolicy: { nowUtc, maxRetrievalAgeSeconds, maxFutureSkewSeconds, maxSourceAgeSeconds }
+    freshnessPolicy: { nowUtc, clockSource: 'runtime_system_clock', maxRetrievalAgeSeconds, maxFutureSkewSeconds, maxSourceAgeSeconds }
   };
 }
 
