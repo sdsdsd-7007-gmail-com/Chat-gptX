@@ -363,3 +363,44 @@ test('evidence content above the source size cap fails closed', async () => {
   assert.equal(result.status, 'BLOCKED');
   assert.equal(specialistCalls, 0);
 });
+
+
+test('unsafe evidence URLs are rejected before specialist execution', async () => {
+  let specialistCalls = 0;
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence: async ({ evidenceReferences }) => {
+      const evidenceItems = evidenceReferences.map((reference) =>
+        makeEvidenceItem(reference, { url: 'javascript:alert(1)' })
+      );
+      return {
+        status: 'PASS',
+        evidenceItems,
+        sourceDigests: Object.fromEntries(evidenceItems.map((item) => [item.reference, item.contentDigest]))
+      };
+    },
+    executeSpecialist: async () => { specialistCalls += 1; return {}; }
+  });
+  assert.equal(result.status, 'BLOCKED');
+  assert.equal(specialistCalls, 0);
+  assert.ok(result.issues.some((issue) => issue.includes('http(s)')));
+});
+
+test('specialist reports with undeclared output fields are rejected', async () => {
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence,
+    executeSpecialist: async (specialist, context) => ({
+      status: 'PASS',
+      summary: 'Report contains an undeclared field.',
+      findings: [{
+        claim: 'Supported claim.',
+        classification: 'VERIFIED',
+        evidenceReferences: [context.verifiedEvidence[0]],
+        rawPrompt: 'attempted extra output field'
+      }]
+    })
+  });
+  assert.equal(result.status, 'BLOCKED');
+  assert.ok(result.reports.every((item) =>
+    item.issues.some((issue) => issue.includes('invalid claim or classification fields'))
+  ));
+});
