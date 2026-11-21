@@ -87,7 +87,7 @@ test('blocks stale evidence before any specialist executes', async () => {
   const result = await runAutopilotFamily(blueprint(), {
     verifyEvidence: async ({ evidenceReferences }) => {
       const evidenceItems = evidenceReferences.map((reference) =>
-        makeEvidenceItem(reference, { retrievedAtUtc: utcOffset(-7200) })
+        makeEvidenceItem(reference, { sourceDate: new Date(Date.now() - 86400000).toISOString().slice(0, 10), retrievedAtUtc: utcOffset(-7200) })
       );
       return {
         status: 'PASS',
@@ -202,7 +202,7 @@ test('rejects malformed and future-dated source dates', async () => {
   const future = await runAutopilotFamily(blueprint(), {
     verifyEvidence: async ({ evidenceReferences }) => {
       const evidenceItems = evidenceReferences.map((reference) =>
-        makeEvidenceItem(reference, { sourceDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10) })
+        makeEvidenceItem(reference, { sourceDate: new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10) })
       );
       return {
         status: 'PASS',
@@ -230,7 +230,7 @@ test('enforces source-date ordering and an optional maximum source age', async (
       };
     },
     executeSpecialist
-  }, { nowUtc: '2026-11-22T00:00:00Z' });
+  });
   assert.equal(laterThanRetrieval.status, 'BLOCKED');
   assert.ok(laterThanRetrieval.issues.some((issue) => issue.includes('later than its retrieval timestamp')));
 
