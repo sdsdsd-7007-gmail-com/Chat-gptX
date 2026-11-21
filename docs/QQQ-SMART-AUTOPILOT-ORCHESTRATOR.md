@@ -41,6 +41,7 @@ The evidence-verification step is deliberately separate from model reasoning. A 
 
 The evidence adapter must return:
 - `status: PASS`;
+- an explicit `conflictAssessment` with `status: CLEAR` and no conflicts, or `status: RESOLVED` with unique conflict IDs, registered source references and documented resolutions; `UNASSESSED`, `UNRESOLVED` or a missing assessment blocks the run;
 - one evidence item for each and only each registered reference;
 - a bounded title, publisher and valid UTC retrieval timestamp;
 - the fetched content itself, within per-source and total size limits;
@@ -49,7 +50,7 @@ The evidence adapter must return:
 
 If a source is missing, extra, unresolved, has no content, has invalid provenance metadata, exceeds a size limit or fails its digest check, specialist execution does not begin. The orchestrator passes content to the specialist adapter but returns metadata and digests—not source bodies—in its result.
 
-**Freshness/conflict limitation in v0.3.0:** `normalizeVerification` validates that `retrievedAtUtc` is a syntactically valid UTC timestamp and that content digests match. It does not enforce a maximum evidence age, reject future timestamps beyond an allowed clock-skew window, validate `sourceDate` against a domain policy, or deterministically classify contradictory source records. The trusted resolver must currently enforce those rules, but no production resolver is connected. Therefore a model-based Evidence Integrity `PASS` must not be treated as proof that evidence is current or non-conflicting. This gate must be implemented and tested before relying on NOW or cross-temporal conclusions.
+**Freshness/conflict limitation in v0.3.0:** `normalizeVerification` validates that `retrievedAtUtc` is a syntactically valid UTC timestamp and that content digests match. It now enforces a configurable maximum retrieval age (default 48 hours), a future-clock-skew bound (default 5 minutes), real `sourceDate` syntax and rejection of future source dates. It also requires an explicit resolver-supplied conflict assessment (`CLEAR` or `RESOLVED`); missing/unassessed or unresolved conflicts fail closed, and resolved conflicts must cite registered sources and document bounded resolutions. The resolver's assessment is still a trust assertion: the in-memory coordinator cannot independently prove publisher authenticity or semantic correctness. Therefore a model-based Evidence Integrity `PASS` must not be treated as proof that evidence is current or non-conflicting. This gate must be implemented and tested before relying on NOW or cross-temporal conclusions.
 
 The specialist adapter must return:
 - `status: PASS | PARTIAL | BLOCKED`;
