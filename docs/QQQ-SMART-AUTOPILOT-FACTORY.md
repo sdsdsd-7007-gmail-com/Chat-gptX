@@ -2,7 +2,7 @@
 
 **Version:** 1.0.1  
 **Implementation branch:** `feature/qqq-smart-autopilot-factory-v1`  
-**Status:** bounded blueprint factory implemented; model runtime, external tools and production deployment are not implemented.
+**Status:** bounded blueprint factory v1.0.1 and in-memory evidence-gated orchestration implemented; optional read-only Agents SDK adapter added; live API execution, trusted external source resolution and production deployment remain unverified.
 
 ## 1. Mission
 
@@ -162,19 +162,19 @@ A better model, longer prompt or larger swarm is not automatically a smarter sys
 | Factory and temporal/domain template selection | `src/autopilot-factory.mjs` | Implemented; v1.0.1 |
 | Versioned output contract | `schemas/qqq-autopilot-blueprint.v1.schema.json` | Added |
 | Example bounded policy | `config/qqq-autopilot-factory.example.json` | Added |
-| Factory regression tests | `test/autopilot-factory.test.mjs` | 26 tests added; execution pending CI |
+| Factory regression tests | `test/autopilot-factory.test.mjs` | 30 tests added; execution pending CI |
 | In-memory evidence-gated orchestrator | `src/autopilot-orchestrator.mjs` | Implemented; live evidence validation pending |
 | Read-only OpenAI Agents SDK adapter | `src/openai-agents-sdk-adapter.mjs` | Implemented; live model call not verified |
 | Model runtime CLI | `scripts/run-autopilot-family.mjs` | Added; local evidence digest mode only |
 | SDK adapter tests | `test/openai-agents-sdk-adapter.test.mjs` | 6 tests added; execution pending CI |
-| Orchestrator contract tests | `test/autopilot-orchestrator.test.mjs` | 16 tests added; execution pending CI |
+| Orchestrator contract tests | `test/autopilot-orchestrator.test.mjs` | 21 tests added; execution pending CI |
 | Orchestrator design and trust boundaries | `docs/QQQ-SMART-AUTOPILOT-ORCHESTRATOR.md` | Added |
 | Operating design and controls | `docs/QQQ-SMART-AUTOPILOT-FACTORY.md` | Added |
 
 ## 9. Roadmap and acceptance gates
 
 1. **Blueprint foundation (this PR):** deterministic factory, temporal and domain specialists, schema, limits, tests and documentation.
-2. **Trusted runtime adapter:** the in-memory evidence-gated coordinator is implemented; next, connect a supported execution runtime to validated blueprints, with server-side typed tools and enforced policy. Durable state and authenticated approval remain separate requirements.
+2. **Model runtime:** optional read-only OpenAI Agents SDK adapter and local CLI are implemented. Next, verify the first model invocation in an approved isolated Node.js 24 environment, using approved evidence only. Durable state, trusted source provenance and authenticated approvals remain separate requirements.
 3. **Evidence adapters:** connect approved read-only sources with provenance, retrieval timestamps and content digests.
 4. **Durable orchestration:** persist state, support resume/cancel, bounded retries, idempotency and explicit failure states.
 5. **Human authorization:** integrate trusted identity, reviewer separation, signed/verified approval, expiry and one-time use.
