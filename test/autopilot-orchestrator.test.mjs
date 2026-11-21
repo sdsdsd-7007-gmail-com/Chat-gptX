@@ -1,0 +1,237 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { createAutopilotBlueprint } from '../src/autopilot-factory.mjs';
+import { runAutopilotFamily } from '../src/autopilot-orchestrator.mjs';
+
+const digest = (value) => createHash('sha256').update(value).digest('hex');
+const sourceRefs = ['evidence:source-001', 'evidence:source-002'];
+
+const blueprint = () => createAutopilotBlueprint({
+  issueId: 'orchestration-test-001',
+  title: 'Cross-temporal process issue',
+  description: 'Test a bounded, evidence-gated specialist run.',
+  timeHorizon: 'cross-temporal',
+  futurePlanningHorizonDays: 90,
+  domain: 'operations',
+  severity: 'medium',
+  createdAtUtc: '2026-11-21T08:00:00Z',
+  requestedBy: 'owner-001',
+  evidenceReferences: [...sourceRefs]
+});
+
+const verifyEvidence = async ({ evidenceReferences }) => ({
+  status: 'PASS',
+  verifiedReferences: [...evidenceReferences],
+  sourceDigests: Object.fromEntries(evidenceReferences.map((ref) => [ref, digest(ref)]))
+});
+
+const executeSpecialist = async (specialist, context) => ({
+  status: 'PASS',
+  summary: specialist.templateId + ' completed its read-only analysis.',
+  findings: [{
+    claim: 'A test finding supported by the registered evidence.',
+    classification: 'VERIFIED',
+    evidenceReferences: [context.verifiedEvidence[0]]
+  }]
+});
+
+const adapters = () => ({ verifyEvidence, executeSpecialist });
+
+function rehashBlueprint(candidate) {
+  for (const child of candidate.children) {
+    const { specFingerprint, ...core } = child;
+    child.specFingerprint = digest(JSON.stringify(core));
+  }
+  const { blueprintFingerprint, ...core } = candidate;
+  candidate.blueprintFingerprint = digest(JSON.stringify(core));
+  return candidate;
+}
+
+test('runs the verified specialist family and returns an auditable completion record', async () => {
+  const result = await runAutopilotFamily(blueprint(), adapters(), { runId: 'run-success-001' });
+  assert.equal(result.status, 'COMPLETE');
+  assert.equal(result.reports.length, 5);
+  assert.equal(result.evidenceVerification.status, 'PASS');
+  assert.equal(result.executionPolicy.externalWritesPerformed, false);
+  assert.equal(result.executionPolicy.productionAccessGranted, false);
+  assert.equal(result.stateHistory.at(-1).state, 'COMPLETE');
+});
+
+test('does not execute any specialist until every registered source is verified', async () => {
+  let specialistCalls = 0;
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence: async () => ({
+      status: 'PASS',
+      verifiedReferences: [sourceRefs[0]],
+      sourceDigests: { [sourceRefs[0]]: digest(sourceRefs[0]) }
+    }),
+    executeSpecialist: async () => { specialistCalls += 1; return {}; }
+  });
+  assert.equal(result.status, 'BLOCKED');
+  assert.equal(specialistCalls, 0);
+  assert.ok(result.evidenceVerification.missingReferences.includes(sourceRefs[1]));
+});
+
+test('evidence verification requires a SHA-256 digest for every registered source', async () => {
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence: async () => ({
+      status: 'PASS',
+      verifiedReferences: [...sourceRefs],
+      sourceDigests: { [sourceRefs[0]]: digest(sourceRefs[0]) }
+    }),
+    executeSpecialist
+  });
+  assert.equal(result.status, 'BLOCKED');
+  assert.ok(result.evidenceVerification.invalidDigestReferences.includes(sourceRefs[1]));
+});
+
+test('a verified finding without evidence references is blocked', async () => {
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence,
+    executeSpecialist: async () => ({
+      status: 'PASS',
+      summary: 'Claim without supporting evidence.',
+      findings: [{ claim: 'Unsupported claim', classification: 'VERIFIED', evidenceReferences: [] }]
+    })
+  });
+  assert.equal(result.status, 'BLOCKED');
+  assert.ok(result.reports.every((item) => item.status === 'BLOCKED'));
+});
+
+test('a specialist cannot cite a source outside the verified source set', async () => {
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence,
+    executeSpecialist: async () => ({
+      status: 'PASS',
+      summary: 'Injected reference.',
+      findings: [{ claim: 'Claim', classification: 'VERIFIED', evidenceReferences: ['evidence:unregistered'] }]
+    })
+  });
+  assert.equal(result.status, 'BLOCKED');
+  assert.ok(result.reports.every((item) => item.issues.some((issue) => issue.includes('outside the verified source set'))));
+});
+
+test('partial specialist reports produce a PARTIAL family result', async () => {
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence,
+    executeSpecialist: async (specialist, context) => ({
+      status: specialist.templateId === 'future-foresight' ? 'PARTIAL' : 'PASS',
+      summary: 'Reviewed within the available evidence.',
+      findings: [{
+        claim: 'A supported test finding.',
+        classification: 'VERIFIED',
+        evidenceReferences: [context.verifiedEvidence[0]]
+      }]
+    })
+  });
+  assert.equal(result.status, 'PARTIAL');
+});
+
+test('concurrent specialist execution respects the configured worker limit', async () => {
+  let active = 0;
+  let maxActive = 0;
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence,
+    executeSpecialist: async (specialist, context) => {
+      active += 1;
+      maxActive = Math.max(maxActive, active);
+      await new Promise((resolve) => setTimeout(resolve, 15));
+      active -= 1;
+      return {
+        status: 'PASS',
+        summary: specialist.templateId,
+        findings: [{
+          claim: 'Supported finding.',
+          classification: 'VERIFIED',
+          evidenceReferences: [context.verifiedEvidence[0]]
+        }]
+      };
+    }
+  }, { maxConcurrency: 2 });
+  assert.equal(result.status, 'COMPLETE');
+  assert.ok(maxActive <= 2);
+  assert.equal(maxActive, 2);
+});
+
+test('transient executor failures are retried once with a stable idempotency key', async () => {
+  const attempts = new Map();
+  const idempotencyKeys = new Map();
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence,
+    executeSpecialist: async (specialist, context, meta) => {
+      attempts.set(specialist.autopilotId, (attempts.get(specialist.autopilotId) || 0) + 1);
+      const seenKey = idempotencyKeys.get(specialist.autopilotId);
+      if (seenKey) assert.equal(meta.idempotencyKey, seenKey);
+      else idempotencyKeys.set(specialist.autopilotId, meta.idempotencyKey);
+      if (meta.attempt === 0) throw new Error('temporary adapter error');
+      return {
+        status: 'PASS',
+        summary: 'Retry succeeded.',
+        findings: [{
+          claim: 'Supported finding.',
+          classification: 'VERIFIED',
+          evidenceReferences: [context.verifiedEvidence[0]]
+        }]
+      };
+    }
+  });
+  assert.equal(result.status, 'COMPLETE');
+  assert.ok([...attempts.values()].every((count) => count === 2));
+});
+
+test('a specialist that exceeds its time budget is blocked', async () => {
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence,
+    executeSpecialist: async () => new Promise(() => {})
+  }, { timeoutMs: 100, maxRetries: 0 });
+  assert.equal(result.status, 'BLOCKED');
+  assert.ok(result.reports.some((item) => item.issues.some((issue) => issue.includes('timed out'))));
+});
+
+test('an already-aborted run does not verify or execute evidence', async () => {
+  const controller = new AbortController();
+  controller.abort(new Error('cancelled by test'));
+  let calls = 0;
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence: async () => { calls += 1; return {}; },
+    executeSpecialist: async () => { calls += 1; return {}; }
+  }, { signal: controller.signal });
+  assert.equal(result.status, 'CANCELLED');
+  assert.equal(calls, 0);
+});
+
+test('tampered blueprint content fails fingerprint verification', async () => {
+  const candidate = blueprint();
+  candidate.issue.title = 'Tampered issue title';
+  await assert.rejects(
+    () => runAutopilotFamily(candidate, adapters()),
+    /blueprint fingerprint mismatch/
+  );
+});
+
+test('a recomputed but unauthorized capability is still rejected by the runtime allowlist', async () => {
+  const candidate = blueprint();
+  candidate.children[0].capabilities.push('production.write');
+  rehashBlueprint(candidate);
+  await assert.rejects(
+    () => runAutopilotFamily(candidate, adapters()),
+    /outside the built-in allowlist/
+  );
+});
+
+test('the orchestrator refuses blocked blueprints and incomplete adapter contracts', async () => {
+  const blocked = createAutopilotBlueprint({
+    issueId: 'blocked-001',
+    title: 'Missing evidence',
+    description: 'Blocked issue.',
+    timeHorizon: 'now',
+    domain: 'unknown',
+    severity: 'low',
+    createdAtUtc: '2026-11-21T08:00:00Z',
+    requestedBy: 'owner-001',
+    evidenceReferences: []
+  });
+  await assert.rejects(() => runAutopilotFamily(blocked, adapters()), /only PROPOSED or PARTIAL/);
+  await assert.rejects(() => runAutopilotFamily(blueprint(), { verifyEvidence }), /adapters are required/);
+});
