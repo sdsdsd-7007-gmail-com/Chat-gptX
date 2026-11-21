@@ -177,16 +177,30 @@ A better model, longer prompt or larger swarm is not automatically a smarter sys
 
 No roadmap stage is considered complete because its design is documented. Each needs implementation evidence and acceptance against the exact version.
 
-## 10. Running the tests
+## 10. Using the blueprint generator and running tests
 
-The repository's validation workflow runs Node's built-in test runner:
+Generate a cross-temporal specialist family from the sample issue:
+
+```sh
+node scripts/create-autopilot-blueprint.mjs < examples/autopilot-issue.cross-temporal.json
+```
+
+The CLI writes a JSON blueprint to stdout. Exit codes are: `0` = PROPOSED, `1` = invalid input, `2` = BLOCKED, and `3` = PARTIAL due to the child cap. Replace example evidence IDs with authorized, resolvable evidence references before relying on any output. The CLI does not validate that a reference resolves to an authentic source.
+
+Run the focused tests and full suite:
 
 ```sh
 node --test test/autopilot-factory.test.mjs
 node --test
 ```
 
-Node.js 24 is the repository CI target. This PR adds the tests but does not claim they have passed until a successful run on the exact PR head is recorded.
+Node.js 24 is the repository CI target. The portable exact-head verifier writes a log and machine-readable result:
+
+```sh
+EXPECTED_SHA="$(git rev-parse HEAD)" bash scripts/verify-qqq-autopilot-factory.sh
+```
+
+Use the script only on an approved isolated development host or CI runner. This PR adds the tests and verifier but does not claim that either has passed until a successful run on the exact PR head is recorded.
 
 ## 11. Research basis
 
