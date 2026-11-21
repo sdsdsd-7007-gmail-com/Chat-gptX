@@ -94,6 +94,17 @@ async function main() {
 
   const blueprint = JSON.parse(await readFile(resolve(parsed.blueprintPath), 'utf8'));
   const evidence = JSON.parse(await readFile(resolve(parsed.evidencePath), 'utf8'));
+  const localVerification = verifyLocalEvidence(blueprint, evidence);
+  if (localVerification.conflictAssessment.status === 'UNASSESSED') {
+    process.stdout.write(JSON.stringify({
+      status: 'BLOCKED',
+      reason: 'local evidence files cannot authenticate publishers or classify source conflicts; connect a trusted evidence resolver before model execution',
+      verifiedContentDigests: localVerification.sourceDigests,
+      specialistExecutionStarted: false
+    }, null, 2) + '\n');
+    process.exitCode = 2;
+    return;
+  }
   const sdkExecutor = await createOpenAIAgentsSdkExecutor({
     model: parsed.model,
     maxTurns: 1
