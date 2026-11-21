@@ -37,6 +37,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ github.sha }}
           ARTIFACT_DIR: artifacts/autopilot-factory
+        shell: bash
         run: bash scripts/verify-qqq-autopilot-factory.sh
 
       - name: Upload validation evidence
