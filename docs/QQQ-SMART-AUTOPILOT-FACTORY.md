@@ -1,0 +1,201 @@
+# QQQ Smart Autopilot Factory — Temporal Specialist System
+
+**Version:** 1.0.0  
+**Implementation branch:** `feature/qqq-smart-autopilot-factory-v1`  
+**Status:** bounded blueprint factory implemented; model runtime, external tools and production deployment are not implemented.
+
+## 1. Mission
+
+The Smart Autopilot Factory turns a well-scoped issue into a small, versioned family of specialist autopilot blueprints. It separates work by time horizon and domain, gives each specialist a narrow mandate, and provides a measured learning loop for proposing better future versions.
+
+It extends the repository's existing Intelligence + Recommendation Engine contract and ASSD study cycle. It does not replace them.
+
+**Design principle:** one governed factory creates bounded specialist definitions; specialists analyze and recommend; independently authorized systems decide whether any external action may occur.
+
+## 2. Architecture
+
+```text
+PAST EVIDENCE ─┐
+CURRENT SIGNALS ├──> ISSUE INTAKE + EVIDENCE REGISTER
+FUTURE DRIVERS ─┘                 |
+                                  v
+                       META AUTOPILOT FACTORY
+                                  |
+                 +----------------+----------------+
+                 |                |                |
+                 v                v                v
+           PAST SPECIALIST   NOW SPECIALIST   FUTURE SPECIALIST
+           Historical       Current triage    Scenario foresight
+                 |                |                |
+                 +----------------+----------------+
+                                  |
+                       DOMAIN SPECIALIST (optional)
+                Operations / Data / Security / Software /
+                  Strategy / Service / Sustainability
+                                  |
+                                  v
+                      EVIDENCE INTEGRITY SPECIALIST
+                                  |
+                                  v
+                   INDEPENDENT VALIDATION + SYNTHESIS
+                                  |
+                                  v
+                 RECOMMENDATIONS — NOT EXECUTION PERMISSION
+                                  |
+                     HUMAN / POLICY APPROVAL GATE
+                                  |
+                         SEPARATE AUTHORIZED RUNTIME
+                                  |
+                                  v
+                      OUTCOME METRICS + AUDIT EVIDENCE
+                                  |
+                                  v
+                     LEARNING / EVAL / VERSION PROPOSAL
+                                  |
+                        INDEPENDENT REVIEW
+                                  |
+                       NEXT VERSION OR REJECT
+```
+
+## 3. The three time horizons
+
+| Horizon | Specialist | Core question | Required outputs |
+|---|---|---|---|
+| PAST | Historical Review | What happened, what is verified, and what can be learned? | Dated timeline, root-cause hypotheses, lessons, open questions |
+| NOW | Current-State Triage | What is true now, how fresh is the evidence, and what needs attention? | Current-state snapshot, impact/priority, response options, verification checklist |
+| FUTURE | Future Foresight | What could plausibly happen, what signals would warn us, and how can we prepare? | Conditional scenarios, assumptions, early-warning indicators, contingency options |
+
+The intake must state the time horizon. The factory does not silently infer whether evidence is historical, current or predictive. Cross-temporal issues activate all three specialists.
+
+Future outputs are conditional scenarios, not certainty claims. Historical findings require dated evidence and distinguish causation from correlation. Current assessments label source freshness and missing live data.
+
+## 4. Specialist catalogue
+
+Every blueprint contains a clear mandate, work plan, output contract, evaluation metrics, evidence references, bounded runtime limits, capability allowlist and prohibited capabilities.
+
+| Specialist | Focus |
+|---|---|
+| Evidence Integrity | Provenance, traceability, freshness, contradictions and unsupported claims |
+| Historical Review | Timeline reconstruction, contributing-factor analysis and lessons learned |
+| Current-State Triage | Freshness, impact, urgency, dependencies and response options |
+| Future Foresight | Scenarios, assumptions, leading indicators and preparedness |
+| Operations Optimization | Process constraints, queues, handoffs, service levels and improvement |
+| Data Integrity | Contracts, lineage, duplicates, conflicts, completeness and reconciliation |
+| Security Governance | Defensive control review, least privilege, approval and audit boundaries |
+| Software Reliability | Exact-version change impact, tests, dependencies and rollback readiness |
+| Strategy Alignment | Objectives, alternatives, trade-offs and outcome measures |
+| Service Quality | User impact, service journeys, reliability and feedback |
+| Resource Sustainability | Resource flows, lifecycle assumptions, waste and resilience |
+
+The factory generates the temporal specialists plus the matching domain specialist and evidence specialist. A hard cap limits the family to five children in v1.0.0. A capped result is marked `PARTIAL`, never silently represented as complete.
+
+## 5. How the factory creates smarter specialists
+
+### Stage A — Intake
+
+Required: issue ID, title, description, requester, UTC creation time, time horizon, domain, severity and evidence references. Missing evidence blocks the generated child blueprints.
+
+### Stage B — Specialization
+
+The factory selects only from the reviewed template catalogue. It creates versioned declarative blueprints, not arbitrary model-generated code. Each child receives a narrow task, an output contract and relevant capability scopes.
+
+### Stage C — Independent evidence review
+
+Specialists must cite registered evidence references. Unknown, stale, contradictory or unsupported inputs remain explicit. Critical issues require human review before recommendations can be actioned.
+
+### Stage D — Recommendation synthesis
+
+The intelligence layer reports what is known, how it is known, what is uncertain and what changed. The recommendation layer compares options, dependencies, risks, owners, acceptance criteria, monitoring and rollback.
+
+### Stage E — Measurement and learning
+
+`assessAutopilotOutcome(spec, evaluation)` compares a defined baseline to an observed result. It only accepts a small, explicit metric catalogue, a benchmark ID, at least five observations, a measurement timestamp and evidence references.
+
+Possible decisions:
+- `IMPROVEMENT_CANDIDATE`: the measured metric improved; create a review candidate.
+- `NO_PROMOTION`: the metric did not improve.
+- `NEEDS_EVIDENCE`: the benchmark, sample or evidence is insufficient.
+
+A learning candidate never edits code, changes permissions, changes policy, or promotes itself. A new version requires regression tests, safety evaluation, independent review and a separate release decision.
+
+## 6. Autonomy and security boundaries
+
+V1.0 is **PLAN_ONLY / ANALYSIS_ONLY**. It creates specifications; it does not instantiate model agents or execute external tools.
+
+Hard controls:
+- Children cannot create children: `maxChildAutopilots = 0`, `maxDepth = 1`.
+- Read-only by default. No production writes, deployment, deletion, financial execution or external publishing.
+- No access to credentials or secrets.
+- No policy, permission, approval-gate or source-registry self-modification.
+- Bounded iterations, tool-call budget, timeout, cancellation and idempotency requirements.
+- The factory cannot remove forbidden capabilities through caller-supplied options.
+- Missing, stale or conflicting evidence fails closed.
+- A consequential side effect requires a separate trusted approval service, authenticated reviewer, exact proposal/version binding, expiry and replay protection.
+- Reviewer identity fields or caller-created approval objects are not proof of authentication.
+- Every proposed change needs owner, independent reviewer, evidence, version, decision and rollback plan.
+
+Do not grant a child agent a capability merely because it appears in its blueprint. The eventual runtime must enforce capability scopes at every tool boundary.
+
+## 7. Learning KPIs
+
+Measure these from actual run records; do not invent values when runtime telemetry is absent.
+
+| KPI | Definition |
+|---|---|
+| Evidence coverage | Material findings with valid source references / all material findings |
+| Fresh evidence coverage | Findings supported by sources within the declared freshness window |
+| Specialist acceptance rate | Specialist outputs accepted by an independent reviewer / outputs reviewed |
+| Triage quality | Correct priority and routing against a reviewed benchmark |
+| False-positive rate | Findings later rejected as unsupported / findings reviewed |
+| Forecast calibration | Accuracy of dated, testable scenario indicators over repeated cohorts |
+| Rework rate | Outputs returned for material correction / outputs reviewed |
+| Cost per accepted result | Measured runtime cost divided by accepted deliverables |
+| p95 cycle latency | 95th percentile of measured start-to-accepted-output duration |
+| Unauthorized side effects | Count of side effects without required authorization; target is zero |
+
+A better model, longer prompt or larger swarm is not automatically a smarter system. Complexity must earn its place through repeatable quality gains after cost, latency, reliability and safety are measured.
+
+## 8. Implementation inventory
+
+| Component | Path | State |
+|---|---|---|
+| Factory and temporal/domain template selection | `src/autopilot-factory.mjs` | Implemented |
+| Versioned output contract | `schemas/qqq-autopilot-blueprint.v1.schema.json` | Added |
+| Example bounded policy | `config/qqq-autopilot-factory.example.json` | Added |
+| Factory regression tests | `test/autopilot-factory.test.mjs` | Added; execution pending CI |
+| Operating design and controls | `docs/QQQ-SMART-AUTOPILOT-FACTORY.md` | Added |
+
+## 9. Roadmap and acceptance gates
+
+1. **Blueprint foundation (this PR):** deterministic factory, temporal and domain specialists, schema, limits, tests and documentation.
+2. **Runtime adapter:** choose one supported execution runtime; instantiate specialists from validated blueprints; keep tools behind server-side typed functions and policy enforcement.
+3. **Evidence adapters:** connect approved read-only sources with provenance, retrieval timestamps and content digests.
+4. **Durable orchestration:** persist state, support resume/cancel, bounded retries, idempotency and explicit failure states.
+5. **Human authorization:** integrate trusted identity, reviewer separation, signed/verified approval, expiry and one-time use.
+6. **Evaluation flywheel:** maintain versioned historical/current/future benchmarks, trace runs, regression suites and cost/quality comparisons.
+7. **Staging and production:** independent security review, access review, restore/rollback drill, operational-owner acceptance and separately authorized release.
+
+No roadmap stage is considered complete because its design is documented. Each needs implementation evidence and acceptance against the exact version.
+
+## 10. Running the tests
+
+The repository's validation workflow runs Node's built-in test runner:
+
+```sh
+node --test test/autopilot-factory.test.mjs
+node --test
+```
+
+Node.js 24 is the repository CI target. This PR adds the tests but does not claim they have passed until a successful run on the exact PR head is recorded.
+
+## 11. Research basis
+
+- OpenAI Agents SDK recommends starting with one narrowly scoped agent, defining tools and structured outputs, and adding specialists only where separate responsibilities or policy boundaries justify them.
+- OpenAI's orchestration guidance distinguishes manager-controlled agents-as-tools from handoffs, and advises keeping specialist jobs narrow.
+- OpenAI's guardrails and human-review guidance distinguishes automatic input/output/tool checks from human approval of sensitive side effects.
+- OpenAI's agent-evaluation guidance recommends traces for debugging and repeatable datasets/evaluation runs for measuring changes.
+- OWASP's 2026 Agentic Applications Top 10 provides a current security risk baseline; NIST AI RMF Generative AI Profile provides lifecycle risk-management context.
+
+This reference list informs the design; it is not a certification or independent security assessment.
+
+**Current disposition: FACTORY BLUEPRINT IMPLEMENTED ON A FEATURE BRANCH / TEST EXECUTION PENDING / RUNTIME NOT IMPLEMENTED / PRODUCTION HOLD.**
