@@ -24,7 +24,7 @@ The commit-analyzer, release-notes-generator and GitHub plugins are supplied thr
 - There is no push-triggered publication path. A manual dispatch on `main` with `publish=false` runs a dry-run only. A live release requires `publish=true`, `confirm_release=PUBLISH`, and repository variable `QQQ_RELEASE_ENABLED=true`.
 - The workflow fetches full Git history and tags; shallow history can produce incorrect release calculations.
 - The GitHub plugin's success/failure comments are disabled to avoid granting `issues: write` and `pull-requests: write`.
-- The release job receives only `contents: write`; the dry-run job receives `contents: read`. GitHub Actions used by the workflow are pinned to reviewed commit SHAs rather than mutable version tags. A 15-minute job timeout bounds both paths.
+- The release job receives only `contents: write` and targets the `qqq-release` GitHub environment; the dry-run job receives `contents: read`. GitHub Actions used by the workflow are pinned to reviewed commit SHAs rather than mutable version tags. A 15-minute job timeout bounds both paths.
 - GitHub's `GITHUB_TOKEN` is exposed as `GH_TOKEN`. No personal access token or bypass of branch protection is configured.
 
 ## Commit convention
@@ -49,7 +49,7 @@ This workflow does not push a changelog commit to `main`; it creates a Git tag a
 3. Manually dispatch this workflow on `main` with `publish=false`; confirm the dry-run identifies the expected next version and release notes.
 4. Obtain independent review and an explicit release-owner decision for the exact dry-run output.
 5. Only then set the repository variable `QQQ_RELEASE_ENABLED=true` through repository settings. This settings action is not performed by this workflow.
-6. Configure required reviewers on the `qqq-release` environment if the repository's policy requires an additional approval gate.
+6. Configure required reviewers and deployment protection rules on the `qqq-release` environment before enabling publication; the workflow references this environment, but repository settings must define the actual reviewers.
 7. Manually dispatch on `main` with `publish=true` and `confirm_release=PUBLISH`; verify the tag points to the intended commit SHA and the GitHub Release contains the expected notes.
 8. Preserve workflow run URL, tag SHA, release URL, and operator/reviewer decision as evidence.
 
