@@ -40,7 +40,8 @@ const verifyEvidence = async ({ evidenceReferences }) => {
   return {
     status: 'PASS',
     evidenceItems,
-    sourceDigests: Object.fromEntries(evidenceItems.map((item) => [item.reference, item.contentDigest]))
+    sourceDigests: Object.fromEntries(evidenceItems.map((item) => [item.reference, item.contentDigest])),
+    conflictAssessment: { status: 'CLEAR', conflicts: [] }
   };
 };
 
@@ -75,6 +76,106 @@ test('runs the verified specialist family and returns an auditable completion re
   assert.equal(result.declaredExecutionPolicy.productionAccessAllowed, false);
   assert.equal(result.declaredExecutionPolicy.independentEnforcementVerified, false);
   assert.equal(result.stateHistory.at(-1).state, 'COMPLETE');
+});
+
+test('blocks stale evidence before any specialist executes', async () => {
+  let specialistCalls = 0;
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence: async ({ evidenceReferences }) => {
+      const evidenceItems = evidenceReferences.map((reference) =>
+        makeEvidenceItem(reference, { retrievedAtUtc: '2026-11-20T00:00:00Z' })
+      );
+      return {
+        status: 'PASS',
+        evidenceItems,
+        sourceDigests: Object.fromEntries(evidenceItems.map((item) => [item.reference, item.contentDigest])),
+        conflictAssessment: { status: 'CLEAR', conflicts: [] }
+      };
+    },
+    executeSpecialist: async () => { specialistCalls += 1; return {}; }
+  }, { nowUtc: '2026-11-22T00:00:00Z', evidencePolicy: { maxRetrievalAgeSeconds: 3600 } });
+  assert.equal(result.status, 'BLOCKED');
+  assert.equal(specialistCalls, 0);
+  assert.ok(result.issues.some((issue) => issue.includes('maximum age')));
+});
+
+test('blocks evidence timestamps outside the permitted future clock skew', async () => {
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence: async ({ evidenceReferences }) => {
+      const evidenceItems = evidenceReferences.map((reference) =>
+        makeEvidenceItem(reference, { retrievedAtUtc: '2026-11-22T00:10:00Z' })
+      );
+      return {
+        status: 'PASS',
+        evidenceItems,
+        sourceDigests: Object.fromEntries(evidenceItems.map((item) => [item.reference, item.contentDigest])),
+        conflictAssessment: { status: 'CLEAR', conflicts: [] }
+      };
+    },
+    executeSpecialist
+  }, { nowUtc: '2026-11-22T00:00:00Z', evidencePolicy: { maxFutureSkewSeconds: 300 } });
+  assert.equal(result.status, 'BLOCKED');
+  assert.ok(result.issues.some((issue) => issue.includes('future clock skew')));
+});
+
+test('requires an explicit deterministic conflict assessment before specialist execution', async () => {
+  let specialistCalls = 0;
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence: async ({ evidenceReferences }) => {
+      const evidenceItems = evidenceReferences.map((reference) => makeEvidenceItem(reference));
+      return {
+        status: 'PASS',
+        evidenceItems,
+        sourceDigests: Object.fromEntries(evidenceItems.map((item) => [item.reference, item.contentDigest]))
+      };
+    },
+    executeSpecialist: async () => { specialistCalls += 1; return {}; }
+  });
+  assert.equal(result.status, 'BLOCKED');
+  assert.equal(specialistCalls, 0);
+  assert.ok(result.issues.some((issue) => issue.includes('explicit conflictAssessment')));
+});
+
+test('blocks unresolved source contradictions even when all content digests match', async () => {
+  let specialistCalls = 0;
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence: async ({ evidenceReferences }) => {
+      const evidenceItems = evidenceReferences.map((reference) => makeEvidenceItem(reference));
+      return {
+        status: 'PASS',
+        evidenceItems,
+        sourceDigests: Object.fromEntries(evidenceItems.map((item) => [item.reference, item.contentDigest])),
+        conflictAssessment: {
+          status: 'UNRESOLVED',
+          conflicts: [{ id: 'conflict-001', references: [...evidenceReferences], resolution: '' }]
+        }
+      };
+    },
+    executeSpecialist: async () => { specialistCalls += 1; return {}; }
+  });
+  assert.equal(result.status, 'BLOCKED');
+  assert.equal(specialistCalls, 0);
+  assert.ok(result.issues.some((issue) => issue.includes('unresolved contradictions')));
+});
+
+test('requires resolved conflicts to cite registered sources and document resolution', async () => {
+  const result = await runAutopilotFamily(blueprint(), {
+    verifyEvidence: async ({ evidenceReferences }) => {
+      const evidenceItems = evidenceReferences.map((reference) => makeEvidenceItem(reference));
+      return {
+        status: 'PASS',
+        evidenceItems,
+        sourceDigests: Object.fromEntries(evidenceItems.map((item) => [item.reference, item.contentDigest])),
+        conflictAssessment: {
+          status: 'RESOLVED',
+          conflicts: [{ id: 'conflict-001', references: ['evidence:unregistered'], resolution: 'resolved' }]
+        }
+      };
+    },
+    executeSpecialist
+  });
+  assert.equal(result.status, 'BLOCKED');
+  assert.ok(result.issues.some((issue) => issue.includes('documented resolutions')));
 });
 
 test('does not execute any specialist until every registered source is verified', async () => {
