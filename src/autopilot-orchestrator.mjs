@@ -250,10 +250,21 @@ function validateBlueprint(blueprint) {
   }
 }
 
-function normalizeVerification(result, expectedReferences) {
+function normalizeVerification(result, expectedReferences, policy = {}) {
   if (!isRecord(result) || result.status !== 'PASS') {
     return { ok: false, reason: 'trusted evidence verification did not return PASS' };
   }
+  const nowUtc = policy.nowUtc ?? new Date().toISOString();
+  const maxRetrievalAgeSeconds = policy.maxRetrievalAgeSeconds ?? 172800;
+  const maxFutureSkewSeconds = policy.maxFutureSkewSeconds ?? 300;
+  if (!validUtc(nowUtc)) return { ok: false, reason: 'evidence policy nowUtc must be a valid UTC timestamp' };
+  if (!Number.isInteger(maxRetrievalAgeSeconds) || maxRetrievalAgeSeconds < 1 || maxRetrievalAgeSeconds > 31_536_000) {
+    return { ok: false, reason: 'maxRetrievalAgeSeconds must be an integer from 1 to 31536000' };
+  }
+  if (!Number.isInteger(maxFutureSkewSeconds) || maxFutureSkewSeconds < 0 || maxFutureSkewSeconds > 3600) {
+    return { ok: false, reason: 'maxFutureSkewSeconds must be an integer from 0 to 3600' };
+  }
+  const nowMillis = Date.parse(nowUtc);
   const evidenceItems = Array.isArray(result.evidenceItems) ? result.evidenceItems : [];
   const itemsByReference = new Map();
   let totalCharacters = 0;
@@ -272,6 +283,14 @@ function normalizeVerification(result, expectedReferences) {
     if (!validUtc(retrievedAtUtc)) {
       return { ok: false, reason: 'each evidence item requires a valid UTC retrieval timestamp' };
     }
+    const retrievedMillis = Date.parse(retrievedAtUtc);
+    const retrievalAgeSeconds = (nowMillis - retrievedMillis) / 1000;
+    if (retrievalAgeSeconds > maxRetrievalAgeSeconds) {
+      return { ok: false, reason: 'evidence retrieval timestamp exceeds the configured maximum age' };
+    }
+    if (retrievalAgeSeconds < -maxFutureSkewSeconds) {
+      return { ok: false, reason: 'evidence retrieval timestamp exceeds the permitted future clock skew' };
+    }
     if (!content.trim() || content.length > MAX_EVIDENCE_ITEM_CHARS) {
       return { ok: false, reason: 'evidence content is empty or exceeds the per-source limit' };
     }
@@ -283,9 +302,21 @@ function normalizeVerification(result, expectedReferences) {
     if (typeof item.contentDigest !== 'string' || item.contentDigest.toLowerCase() !== contentDigest) {
       return { ok: false, reason: 'evidence content digest does not match its content' };
     }
-    if (item.sourceDate !== null && item.sourceDate !== undefined &&
-        (typeof item.sourceDate !== 'string' || item.sourceDate.length > 128)) {
-      return { ok: false, reason: 'evidence sourceDate must be a bounded string or null' };
+    if (item.sourceDate !== null && item.sourceDate !== undefined) {
+      if (typeof item.sourceDate !== 'string' || item.sourceDate.length > 128) {
+        return { ok: false, reason: 'evidence sourceDate must be a bounded string or null' };
+      }
+      const sourceDate = item.sourceDate.trim();
+      const sourceDateMillis = /^\\d{4}-\\d{2}-\\d{2}$/.test(sourceDate)
+        ? Date.parse(sourceDate + 'T00:00:00Z')
+        : (validUtc(sourceDate) ? Date.parse(sourceDate) : Number.NaN);
+      if (!Number.isFinite(sourceDateMillis) ||
+          (sourceDate.length === 10 && new Date(sourceDateMillis).toISOString().slice(0, 10) !== sourceDate)) {
+        return { ok: false, reason: 'evidence sourceDate must be a real YYYY-MM-DD date or UTC timestamp' };
+      }
+      if (sourceDateMillis > nowMillis + maxFutureSkewSeconds * 1000) {
+        return { ok: false, reason: 'evidence sourceDate is later than the allowed current-time clock skew' };
+      }
     }
     if (item.url !== null && item.url !== undefined) {
       if (typeof item.url !== 'string' || item.url.length > 2048) {
@@ -337,11 +368,44 @@ function normalizeVerification(result, expectedReferences) {
     return { ok: false, reason: 'evidence verifier digest map does not exactly match the fetched content' };
   }
 
+  const conflictAssessment = result.conflictAssessment;
+  if (!isRecord(conflictAssessment) ||
+      !['CLEAR', 'RESOLVED', 'UNRESOLVED'].includes(conflictAssessment.status) ||
+      !Array.isArray(conflictAssessment.conflicts)) {
+    return { ok: false, reason: 'trusted evidence verifier must provide an explicit conflictAssessment' };
+  }
+  if (conflictAssessment.status === 'UNRESOLVED') {
+    return { ok: false, reason: 'evidence contains unresolved contradictions; fail closed' };
+  }
+  if (conflictAssessment.status === 'CLEAR' && conflictAssessment.conflicts.length !== 0) {
+    return { ok: false, reason: 'CLEAR conflictAssessment must contain an empty conflicts array' };
+  }
+  if (conflictAssessment.status === 'RESOLVED') {
+    if (conflictAssessment.conflicts.length === 0 ||
+        conflictAssessment.conflicts.some((conflict) =>
+          !isRecord(conflict) ||
+          typeof conflict.id !== 'string' || !conflict.id.trim() ||
+          !Array.isArray(conflict.references) || conflict.references.length < 2 ||
+          conflict.references.some((reference) => !expectedReferences.includes(reference)) ||
+          typeof conflict.resolution !== 'string' || !conflict.resolution.trim()
+        )) {
+      return { ok: false, reason: 'RESOLVED conflictAssessment requires bounded conflicts with registered references and documented resolutions' };
+    }
+  }
   return {
     ok: true,
     verifiedReferences: expectedReferences,
     sourceDigests: digests,
-    evidenceItems: evidence
+    evidenceItems: evidence,
+    conflictAssessment: {
+      status: conflictAssessment.status,
+      conflicts: conflictAssessment.conflicts.map((conflict) => ({
+        id: conflict.id,
+        references: [...conflict.references],
+        resolution: conflict.resolution
+      }))
+    },
+    freshnessPolicy: { nowUtc, maxRetrievalAgeSeconds, maxFutureSkewSeconds }
   };
 }
 
@@ -456,6 +520,8 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
   const maxConcurrency = options.maxConcurrency ?? 2;
   const timeoutMs = options.timeoutMs ?? 60_000;
   const maxRetries = options.maxRetries ?? 1;
+  const evidencePolicy = options.evidencePolicy ?? {};
+  if (!isRecord(evidencePolicy)) throw new TypeError('evidencePolicy must be an object');
   if (!Number.isInteger(maxConcurrency) || maxConcurrency < 1 || maxConcurrency > MAX_CONCURRENCY) {
     throw new RangeError('maxConcurrency must be an integer from 1 to ' + MAX_CONCURRENCY);
   }
@@ -517,7 +583,10 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
       };
     }
 
-    const verification = normalizeVerification(rawVerification, references);
+    const verification = normalizeVerification(rawVerification, references, {
+      ...evidencePolicy,
+      ...(options.nowUtc ? { nowUtc: options.nowUtc } : {})
+    });
     if (!verification.ok) {
       issues.push(verification.reason);
       addState(history, 'BLOCKED', verification.reason);
@@ -618,6 +687,8 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
           status: 'PASS',
           verifiedReferences: verification.verifiedReferences,
           sourceDigests: verification.sourceDigests,
+          conflictAssessment: verification.conflictAssessment,
+          freshnessPolicy: verification.freshnessPolicy,
           evidenceMetadata: verification.evidenceItems.map(({ reference, title, publisher, sourceDate, retrievedAtUtc, url, contentDigest }) => ({
             reference, title, publisher, sourceDate, retrievedAtUtc, url, contentDigest
           }))
@@ -721,6 +792,8 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
         status: 'PASS',
         verifiedReferences: verification.verifiedReferences,
         sourceDigests: verification.sourceDigests,
+        conflictAssessment: verification.conflictAssessment,
+        freshnessPolicy: verification.freshnessPolicy,
         evidenceMetadata: verification.evidenceItems.map(({ reference, title, publisher, sourceDate, retrievedAtUtc, url, contentDigest }) => ({
           reference, title, publisher, sourceDate, retrievedAtUtc, url, contentDigest
         }))
