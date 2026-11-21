@@ -4,6 +4,15 @@ const MAX_CHILDREN = 5;
 const MAX_CONCURRENCY = 3;
 const MAX_TIMEOUT_MS = 300_000;
 const MAX_RETRIES = 1;
+const ALLOWED_CAPABILITIES = new Set([
+  'evidence.read', 'evidence.compare', 'analysis.summarize', 'recommendation.draft', 'kpi.evaluate',
+  'process.map', 'data.contract_review', 'data.provenance_review',
+  'security.policy_review', 'security.audit_review',
+  'software.change_review', 'software.test_evidence_review',
+  'strategy.map_objectives', 'strategy.compare_options',
+  'service.journey_review', 'service.kpi_review',
+  'resource.flow_review', 'resource.lifecycle_review'
+]);
 const REPORT_STATUSES = new Set(['PASS', 'PARTIAL', 'BLOCKED']);
 const FINDING_CLASSES = new Set(['VERIFIED', 'INTERPRETATION', 'HYPOTHESIS', 'UNKNOWN']);
 const REQUIRED_FORBIDDEN = [
@@ -42,6 +51,10 @@ function addState(history, state, details = '') {
 
 function validateBlueprint(blueprint) {
   if (!isRecord(blueprint)) throw new TypeError('blueprint must be an object');
+  const { blueprintFingerprint, ...blueprintCore } = blueprint;
+  if (typeof blueprintFingerprint !== 'string' || hash(JSON.stringify(blueprintCore)) !== blueprintFingerprint) {
+    throw new Error('blueprint fingerprint mismatch; refuse mutated or inconsistent input');
+  }
   if (!['PROPOSED', 'PARTIAL'].includes(blueprint.status)) {
     throw new Error('only PROPOSED or PARTIAL blueprints may be orchestrated');
   }
@@ -68,6 +81,18 @@ function validateBlueprint(blueprint) {
       throw new Error('each specialist must have a unique autopilotId');
     }
     ids.add(child.autopilotId);
+    const { specFingerprint, ...specCore } = child;
+    if (typeof specFingerprint !== 'string' || hash(JSON.stringify(specCore)) !== specFingerprint) {
+      throw new Error('specialist fingerprint mismatch for ' + child.autopilotId);
+    }
+    if (!Array.isArray(child.capabilities) || child.capabilities.some((capability) => !ALLOWED_CAPABILITIES.has(capability))) {
+      throw new Error('specialist contains a capability outside the built-in allowlist');
+    }
+    if (!Number.isInteger(child.runtime?.maxToolCalls) || child.runtime.maxToolCalls < 0 || child.runtime.maxToolCalls > 20 ||
+        !Number.isInteger(child.runtime?.maxIterations) || child.runtime.maxIterations < 1 || child.runtime.maxIterations > 5 ||
+        !Number.isInteger(child.runtime?.timeoutSeconds) || child.runtime.timeoutSeconds < 1 || child.runtime.timeoutSeconds > 300) {
+      throw new Error('specialist runtime limits are invalid');
+    }
     if (child.status !== 'PROPOSED' || child.runtime?.mode !== 'ANALYSIS_ONLY' ||
         child.runtime?.maxChildAutopilots !== 0 || child.runtime?.maxDepth !== 1) {
       throw new Error('specialist runtime is outside the analysis-only policy');
@@ -167,7 +192,7 @@ function withTimeout(task, timeoutMs, parentSignal) {
       return;
     }
     const controller = new AbortController();
-    const abortFromParent = () => controller.abort(parentSignal.reason);
+    const abortFromParent = () => { controller.abort(parentSignal.reason); reject(new Error('operation cancelled')); };
     parentSignal?.addEventListener('abort', abortFromParent, { once: true });
     const timer = setTimeout(() => {
       controller.abort(new Error('operation timed out'));
