@@ -163,7 +163,10 @@ A better model, longer prompt or larger swarm is not automatically a smarter sys
 | Versioned output contract | `schemas/qqq-autopilot-blueprint.v1.schema.json` | Added |
 | Example bounded policy | `config/qqq-autopilot-factory.example.json` | Added |
 | Factory regression tests | `test/autopilot-factory.test.mjs` | 26 tests added; execution pending CI |
-| In-memory evidence-gated orchestrator | `src/autopilot-orchestrator.mjs` | Implemented; trusted adapters pending |
+| In-memory evidence-gated orchestrator | `src/autopilot-orchestrator.mjs` | Implemented; live evidence validation pending |
+| Read-only OpenAI Agents SDK adapter | `src/openai-agents-sdk-adapter.mjs` | Implemented; live model call not verified |
+| Model runtime CLI | `scripts/run-autopilot-family.mjs` | Added; local evidence digest mode only |
+| SDK adapter tests | `test/openai-agents-sdk-adapter.test.mjs` | 6 tests added; execution pending CI |
 | Orchestrator contract tests | `test/autopilot-orchestrator.test.mjs` | 16 tests added; execution pending CI |
 | Orchestrator design and trust boundaries | `docs/QQQ-SMART-AUTOPILOT-ORCHESTRATOR.md` | Added |
 | Operating design and controls | `docs/QQQ-SMART-AUTOPILOT-FACTORY.md` | Added |
