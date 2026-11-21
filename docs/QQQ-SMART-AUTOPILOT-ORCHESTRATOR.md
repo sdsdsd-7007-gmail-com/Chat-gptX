@@ -1,6 +1,6 @@
 # QQQ Smart Autopilot Orchestrator — Evidence-Gated Runtime Core
 
-**Version:** 0.2.0  
+**Version:** 0.3.0  
 **Status:** in-memory orchestration core and optional read-only OpenAI Agents SDK adapter added; live model execution and trusted source resolution remain unverified.
 
 ## 1. Purpose
@@ -16,7 +16,12 @@ RESOLVE EVERY REGISTERED SOURCE + CONTENT + SHA-256 DIGEST
        +---- not complete / invalid ----> BLOCKED
        |
        v
-RUN SPECIALISTS WITH BOUNDED CONCURRENCY
+RUN EVIDENCE INTEGRITY SPECIALIST FIRST
+       |
+       +---- result is not PASS ----------> BLOCKED; DO NOT START CHILDREN
+       |
+       v
+RUN TEMPORAL + DOMAIN SPECIALISTS WITH BOUNDED CONCURRENCY
        |
        v
 VALIDATE REPORT CONTRACT + EVIDENCE REFERENCES
@@ -48,6 +53,8 @@ The specialist adapter must return:
 - `status: PASS | PARTIAL | BLOCKED`;
 - a non-empty summary;
 - findings with a claim, classification and evidence references.
+
+The Evidence Integrity specialist runs before any temporal or domain specialist. If its result is `PARTIAL` or `BLOCKED`, no downstream specialist is started. This is an additional model-based review gate, not a replacement for trusted source resolution or human approval; its semantic assessment can still be wrong.
 
 A `VERIFIED` finding must cite at least one source that passed the evidence gate. Every cited reference must belong to the verified source set. Unsupported references block that specialist's report.
 
