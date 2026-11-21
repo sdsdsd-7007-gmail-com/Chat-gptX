@@ -11,5 +11,6 @@
     "example:evidence:purchase-order-log",
     "example:evidence:receipt-timestamp-report",
     "example:evidence:exception-register"
-  ]
+  ],
+  "futurePlanningHorizonDays": 90
 }
