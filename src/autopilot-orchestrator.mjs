@@ -30,6 +30,15 @@ const REQUIRED_FORBIDDEN = [
   'self.modify',
   'child.create'
 ];
+const SUPPORTED_FACTORY_VERSION = '1.0.1';
+const SUPPORTED_TEMPLATES = new Set([
+  'evidence-integrity', 'historical-review', 'current-triage', 'future-foresight',
+  'operations-optimization', 'data-integrity', 'security-governance',
+  'software-reliability', 'strategy-alignment', 'service-quality', 'resource-sustainability'
+]);
+const SUPPORTED_HORIZONS = new Set(['past', 'now', 'future', 'cross-temporal']);
+const SUPPORTED_DOMAINS = new Set(['operations', 'data', 'security', 'software', 'strategy', 'service', 'sustainability', 'unknown']);
+const SUPPORTED_SEVERITIES = new Set(['low', 'medium', 'high', 'critical']);
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -70,6 +79,10 @@ function validateBlueprint(blueprint) {
   if (typeof blueprintFingerprint !== 'string' || hash(JSON.stringify(blueprintCore)) !== blueprintFingerprint) {
     throw new Error('blueprint fingerprint mismatch; refuse mutated or inconsistent input');
   }
+  if (blueprint.schemaVersion !== '1.0' || blueprint.factoryVersion !== SUPPORTED_FACTORY_VERSION) {
+    throw new Error('unsupported factory or blueprint schema version');
+  }
+  if (!validUtc(blueprint.createdAtUtc)) throw new Error('blueprint createdAtUtc must be a valid UTC timestamp');
   if (!['PROPOSED', 'PARTIAL'].includes(blueprint.status)) {
     throw new Error('only PROPOSED or PARTIAL blueprints may be orchestrated');
   }
@@ -93,9 +106,32 @@ function validateBlueprint(blueprint) {
       blueprint.issue.evidenceReferences.length === 0) {
     throw new Error('blueprint issue must contain registered evidence references');
   }
+  if (typeof blueprint.issue.issueId !== 'string' || !blueprint.issue.issueId.trim() || blueprint.issue.issueId.length > 128 ||
+      typeof blueprint.issue.title !== 'string' || !blueprint.issue.title.trim() || blueprint.issue.title.length > 160 ||
+      typeof blueprint.issue.description !== 'string' || !blueprint.issue.description.trim() || blueprint.issue.description.length > 4000 ||
+      typeof blueprint.issue.requestedBy !== 'string' || !blueprint.issue.requestedBy.trim() || blueprint.issue.requestedBy.length > 128 ||
+      !validUtc(blueprint.issue.createdAtUtc) || blueprint.issue.createdAtUtc !== blueprint.createdAtUtc ||
+      !SUPPORTED_HORIZONS.has(blueprint.issue.timeHorizon) ||
+      !SUPPORTED_DOMAINS.has(blueprint.issue.domain) ||
+      !SUPPORTED_SEVERITIES.has(blueprint.issue.severity)) {
+    throw new Error('blueprint issue metadata is invalid or inconsistent');
+  }
+  if ((blueprint.issue.timeHorizon === 'future' || blueprint.issue.timeHorizon === 'cross-temporal') &&
+      (!Number.isInteger(blueprint.issue.futurePlanningHorizonDays) ||
+       blueprint.issue.futurePlanningHorizonDays < 1 || blueprint.issue.futurePlanningHorizonDays > 3650)) {
+    throw new Error('future-oriented blueprint requires a bounded future planning horizon');
+  }
+  if (!isRecord(blueprint.limits) ||
+      !Number.isInteger(blueprint.limits.maxChildren) || blueprint.limits.maxChildren < 1 || blueprint.limits.maxChildren > MAX_CHILDREN ||
+      !Number.isInteger(blueprint.limits.maxIterations) || blueprint.limits.maxIterations < 1 || blueprint.limits.maxIterations > 5 ||
+      !Number.isInteger(blueprint.limits.maxToolCalls) || blueprint.limits.maxToolCalls < 0 || blueprint.limits.maxToolCalls > 20 ||
+      !Number.isInteger(blueprint.limits.maxEvidenceReferences) || blueprint.limits.maxEvidenceReferences < 1 || blueprint.limits.maxEvidenceReferences > 20) {
+    throw new Error('blueprint runtime limits are invalid');
+  }
   const rootReferences = uniqueStrings(blueprint.issue.evidenceReferences);
-  if (rootReferences.length !== blueprint.issue.evidenceReferences.length) {
-    throw new Error('blueprint evidence references must be non-empty unique strings');
+  if (rootReferences.length !== blueprint.issue.evidenceReferences.length ||
+      rootReferences.length > blueprint.limits.maxEvidenceReferences || rootReferences.length > 20) {
+    throw new Error('blueprint evidence references must be unique and within the declared limit');
   }
   if (blueprint.specialistCount !== blueprint.children.length) {
     throw new Error('specialistCount must match the generated child count');
@@ -111,6 +147,13 @@ function validateBlueprint(blueprint) {
       throw new Error('each specialist must have a unique autopilotId');
     }
     ids.add(child.autopilotId);
+    if (!/^ap-[a-f0-9]{16}$/.test(child.autopilotId) ||
+        !SUPPORTED_TEMPLATES.has(child.templateId) ||
+        typeof child.issueId !== 'string' || child.issueId !== blueprint.issue.issueId ||
+        !SUPPORTED_DOMAINS.has(child.domain) ||
+        !['past', 'now', 'future', 'cross-temporal', 'all'].includes(child.timeHorizon)) {
+      throw new Error('specialist identity or template metadata is invalid');
+    }
     const { specFingerprint, ...specCore } = child;
     if (typeof specFingerprint !== 'string' || hash(JSON.stringify(specCore)) !== specFingerprint) {
       throw new Error('specialist fingerprint mismatch for ' + child.autopilotId);
@@ -139,9 +182,12 @@ function validateBlueprint(blueprint) {
     if (REQUIRED_FORBIDDEN.some((capability) => !forbidden.has(capability))) {
       throw new Error('specialist is missing mandatory forbidden capabilities');
     }
+    const childReferences = uniqueStrings(child.evidenceReferences);
     if (!Array.isArray(child.evidenceReferences) || child.evidenceReferences.length === 0 ||
-        child.evidenceReferences.some((reference) => !rootReferenceSet.has(reference))) {
-      throw new Error('specialist evidence references must be a non-empty subset of registered issue evidence');
+        childReferences.length !== child.evidenceReferences.length ||
+        childReferences.length > blueprint.limits.maxEvidenceReferences ||
+        childReferences.some((reference) => !rootReferenceSet.has(reference))) {
+      throw new Error('specialist evidence references must be unique and a bounded subset of registered issue evidence');
     }
   }
 }
