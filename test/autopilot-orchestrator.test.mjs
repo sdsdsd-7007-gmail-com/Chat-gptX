@@ -250,3 +250,24 @@ test('an active run propagates cancellation to its adapters', async () => {
   assert.equal(result.status, 'CANCELLED');
   assert.equal(result.stateHistory.at(-1).state, 'CANCELLED');
 });
+
+
+test('a specialist cannot carry evidence references outside its parent issue', async () => {
+  const candidate = blueprint();
+  candidate.children[0].evidenceReferences.push('evidence:not-in-parent-issue');
+  rehashBlueprint(candidate);
+  await assert.rejects(
+    () => runAutopilotFamily(candidate, adapters()),
+    /subset of registered issue evidence/
+  );
+});
+
+test('a forged specialist count is rejected even when the fingerprint is recomputed', async () => {
+  const candidate = blueprint();
+  candidate.specialistCount -= 1;
+  rehashBlueprint(candidate);
+  await assert.rejects(
+    () => runAutopilotFamily(candidate, adapters()),
+    /specialistCount must match/
+  );
+});
