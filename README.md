@@ -65,6 +65,7 @@ This branch introduces a small, dependency-free foundation for validating teleme
 - Specialist factory tests: test/autopilot-factory.test.mjs
 - Blueprint generator CLI: scripts/create-autopilot-blueprint.mjs
 - Exact-head Node 24 verifier: scripts/verify-qqq-autopilot-factory.sh
+- Isolated ubuntu-latest Node 24 workflow: .github/workflows/qqq-autopilot-node24.yml
 - Cross-temporal intake example: examples/autopilot-issue.cross-temporal.json
 - Example local evidence payload (placeholder data only): examples/autopilot-evidence.local.example.json
 - Example factory policy: config/qqq-autopilot-factory.example.json
