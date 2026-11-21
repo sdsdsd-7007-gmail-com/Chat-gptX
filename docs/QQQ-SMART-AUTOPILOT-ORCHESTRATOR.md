@@ -49,6 +49,8 @@ The evidence adapter must return:
 
 If a source is missing, extra, unresolved, has no content, has invalid provenance metadata, exceeds a size limit or fails its digest check, specialist execution does not begin. The orchestrator passes content to the specialist adapter but returns metadata and digests—not source bodies—in its result.
 
+**Freshness/conflict limitation in v0.3.0:** `normalizeVerification` validates that `retrievedAtUtc` is a syntactically valid UTC timestamp and that content digests match. It does not enforce a maximum evidence age, reject future timestamps beyond an allowed clock-skew window, validate `sourceDate` against a domain policy, or deterministically classify contradictory source records. The trusted resolver must currently enforce those rules, but no production resolver is connected. Therefore a model-based Evidence Integrity `PASS` must not be treated as proof that evidence is current or non-conflicting. This gate must be implemented and tested before relying on NOW or cross-temporal conclusions.
+
 The specialist adapter must return:
 - `status: PASS | PARTIAL | BLOCKED`;
 - a non-empty summary;
@@ -80,7 +82,8 @@ The orchestrator returns a declared execution policy. It does **not** claim that
 This module is a coordination and contract-validation layer, not a security boundary by itself.
 
 - A SHA-256 fingerprint detects accidental or unapproved content changes when the digest is trusted; it is not a digital signature or authenticated identity.
-- The evidence adapter is a trusted component. It must resolve references against approved sources, enforce access controls, calculate digests from fetched content, record retrieval time and protect against prompt injection in source content.
+- The evidence adapter is a trusted component. It must resolve references against approved sources, enforce access controls, calculate digests from fetched content, record retrieval time, apply deterministic freshness and conflict policies, and protect against prompt injection in source content.
+- The current in-memory orchestrator does not itself enforce freshness thresholds or deterministic contradiction handling. Its Evidence Integrity specialist is a model-based review step, not a substitute for those deterministic checks.
 - The specialist adapter must enforce allowed tools server-side and expose only read-only operations. Do not rely on model instructions or blueprint text to enforce permissions.
 - Adapters must not expose secrets or unnecessary personal data to model context.
 - The optional OpenAI adapter disables SDK trace export for these source-bearing runs. This does not prevent the model provider from receiving the supplied evidence as request input; only send evidence that is authorized for that provider and appropriately minimized/redacted.
@@ -125,7 +128,7 @@ OpenAI documents two common orchestration styles: manager-controlled agents-as-t
 The repository remains Node.js / ESM. The managed Agents API provides durable sessions, orchestration and recovery, but a cloud runtime would need its own data, approval and environment review before adoption.
 
 The remaining requirements are:
-1. deploy a trusted source resolver with access control, source provenance, timestamps, sanitization and digest verification;
+1. deploy a trusted source resolver with access control, source provenance, timestamps, sanitization, digest verification, deterministic freshness thresholds and conflict classification;
 2. add server-side authenticated run identity, durable run/event persistence and atomic idempotency records;
 3. keep tool execution disabled until the tool server enforces exact capability allowlists independently of model instructions;
 4. integrate authenticated independent approval, exact proposal/version binding, expiry and replay protection before any side effect;
@@ -151,4 +154,4 @@ The adapter tests inject a fake SDK and do not call the OpenAI API. Current test
 - Agents SDK release history: https://github.com/openai/openai-agents-js/releases
 - NIST NCCoE software and AI agent identity/authorization concept paper: https://www.nist.gov/news-events/news/2026/02/new-concept-paper-identity-and-authority-software-agents
 
-**Current disposition: IN-MEMORY ORCHESTRATION + OPTIONAL READ-ONLY SDK ADAPTER IMPLEMENTED / TRUSTED LIVE SOURCE RESOLVER NOT CONNECTED / MODEL EXECUTION NOT YET VERIFIED / DURABLE STATE NOT IMPLEMENTED / PRODUCTION HOLD.**
+**Current disposition: IN-MEMORY ORCHESTRATION + OPTIONAL READ-ONLY SDK ADAPTER IMPLEMENTED / TRUSTED LIVE SOURCE RESOLVER NOT CONNECTED / MODEL EXECUTION NOT YET VERIFIED / DURABLE STATE NOT IMPLEMENTED / FRESHNESS AND CONFLICT POLICIES NOT MACHINE-ENFORCED / PRODUCTION HOLD.**
