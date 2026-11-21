@@ -213,6 +213,40 @@ test('rejects malformed and future-dated source dates', async () => {
   assert.ok(future.issues.some((issue) => issue.includes('later than the allowed')));
 });
 
+test('enforces source-date ordering and an optional maximum source age', async () => {
+  const laterThanRetrieval = await runAutopilotFamily(blueprint(), {
+    verifyEvidence: async ({ evidenceReferences }) => {
+      const evidenceItems = evidenceReferences.map((reference) =>
+        makeEvidenceItem(reference, { sourceDate: '2026-11-22' })
+      );
+      return {
+        status: 'PASS', evidenceItems,
+        sourceDigests: Object.fromEntries(evidenceItems.map((item) => [item.reference, item.contentDigest])),
+        conflictAssessment: { status: 'CLEAR', conflicts: [] }
+      };
+    },
+    executeSpecialist
+  }, { nowUtc: '2026-11-22T00:00:00Z' });
+  assert.equal(laterThanRetrieval.status, 'BLOCKED');
+  assert.ok(laterThanRetrieval.issues.some((issue) => issue.includes('later than its retrieval timestamp')));
+
+  const tooOld = await runAutopilotFamily(blueprint(), {
+    verifyEvidence: async ({ evidenceReferences }) => {
+      const evidenceItems = evidenceReferences.map((reference) =>
+        makeEvidenceItem(reference, { sourceDate: '2026-10-01' })
+      );
+      return {
+        status: 'PASS', evidenceItems,
+        sourceDigests: Object.fromEntries(evidenceItems.map((item) => [item.reference, item.contentDigest])),
+        conflictAssessment: { status: 'CLEAR', conflicts: [] }
+      };
+    },
+    executeSpecialist
+  }, { nowUtc: '2026-11-22T00:00:00Z', evidencePolicy: { maxSourceAgeSeconds: 86400 } });
+  assert.equal(tooOld.status, 'BLOCKED');
+  assert.ok(tooOld.issues.some((issue) => issue.includes('maximum source age')));
+});
+
 test('does not execute any specialist until every registered source is verified', async () => {
   let specialistCalls = 0;
   const result = await runAutopilotFamily(blueprint(), {
