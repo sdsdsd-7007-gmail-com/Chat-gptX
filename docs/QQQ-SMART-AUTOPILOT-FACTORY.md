@@ -21,41 +21,50 @@ FUTURE DRIVERS ─┘                 |
                                   v
                        META AUTOPILOT FACTORY
                                   |
-                 +----------------+----------------+
-                 |                |                |
-                 v                v                v
-           PAST SPECIALIST   NOW SPECIALIST   FUTURE SPECIALIST
-           Historical       Current triage    Scenario foresight
-                 |                |                |
-                 +----------------+----------------+
-                                  |
-                       DOMAIN SPECIALIST (optional)
-                Operations / Data / Security / Software /
-                  Strategy / Service / Sustainability
-                                  |
                                   v
-                      EVIDENCE INTEGRITY SPECIALIST
+                    EVIDENCE INTEGRITY SPECIALIST
                                   |
-                                  v
-                   INDEPENDENT VALIDATION + SYNTHESIS
-                                  |
-                                  v
-                 RECOMMENDATIONS — NOT EXECUTION PERMISSION
-                                  |
-                     HUMAN / POLICY APPROVAL GATE
-                                  |
-                         SEPARATE AUTHORIZED RUNTIME
-                                  |
-                                  v
-                      OUTCOME METRICS + AUDIT EVIDENCE
-                                  |
-                                  v
-                     LEARNING / EVAL / VERSION PROPOSAL
-                                  |
-                        INDEPENDENT REVIEW
-                                  |
-                       NEXT VERSION OR REJECT
+                    +-------------+-------------+
+                    |                           |
+                 NOT PASS                       PASS
+                    |                           |
+                    v                           v
+                  HOLD              +------------+------------+
+                                    |            |            |
+                                    v            v            v
+                                  PAST         NOW         FUTURE
+                                Historical   Current      Scenario
+                                 review      triage      foresight
+                                    |            |            |
+                                    +------------+------------+
+                                                 |
+                                      DOMAIN SPECIALIST
+                             Operations / Data / Security /
+                          Software / Strategy / Service /
+                                  Sustainability
+                                                 |
+                                                 v
+                                   INDEPENDENT SYNTHESIS
+                                                 |
+                                                 v
+                                 RECOMMENDATIONS — NOT PERMISSION
+                                                 |
+                                      HUMAN / POLICY GATE
+                                                 |
+                                  SEPARATE AUTHORIZED RUNTIME
+                                                 |
+                                                 v
+                                  OUTCOME METRICS + AUDIT
+                                                 |
+                                                 v
+                                   LEARNING / EVAL / VERSION
+                                                 |
+                                       INDEPENDENT REVIEW
+                                                 |
+                                      NEXT VERSION OR REJECT
 ```
+
+The Evidence Integrity specialist is executed first. If it does not return a schema-valid `PASS` and cite every registered source, the orchestrator blocks all temporal and domain specialists. Its review improves traceability but does not authenticate source publishers or replace independent human review.
 
 ## 3. The three time horizons
 
