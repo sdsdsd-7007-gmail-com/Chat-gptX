@@ -1,7 +1,7 @@
 # QQQ Smart Autopilot Orchestrator — Evidence-Gated Runtime Core
 
 **Version:** 0.3.0  
-**Status:** in-memory orchestration core and optional read-only OpenAI Agents SDK adapter added; live model execution and trusted source resolution remain unverified.
+**Status:** in-memory orchestration v0.3.0 and optional read-only OpenAI Agents SDK adapter added; live model execution and trusted source resolution remain unverified.
 
 ## 1. Purpose
 
@@ -30,7 +30,7 @@ VALIDATE REPORT CONTRACT + EVIDENCE REFERENCES
 COMPLETE / PARTIAL / BLOCKED / CANCELLED
 ```
 
-The evidence-verification step is deliberately separate from model reasoning. A language model must not be the authority that declares its own source references authentic.
+The evidence-verification step is deliberately separate from model reasoning. A language model must not be the authority that declares its own source references authentic. The Evidence Integrity specialist then performs a semantic review first; every registered source must be cited by that report before temporal or domain specialists may run. This is an additional model review, not proof that the source is genuine.
 
 ## 2. Interface
 
@@ -54,17 +54,20 @@ The specialist adapter must return:
 - a non-empty summary;
 - findings with a claim, classification and evidence references.
 
+The Evidence Integrity specialist is executed before all other specialists. Its report must be schema-valid, have at least one finding and cite every registered source. A `PARTIAL` or `BLOCKED` result, invalid report, or incomplete source coverage blocks the remaining specialists. Its output remains fallible model analysis, not an independent security attestation.
+
 The Evidence Integrity specialist runs before any temporal or domain specialist. If its result is `PARTIAL` or `BLOCKED`, no downstream specialist is started. This is an additional model-based review gate, not a replacement for trusted source resolution or human approval; its semantic assessment can still be wrong.
 
 A `VERIFIED` finding must cite at least one source that passed the evidence gate. Every cited reference must belong to the verified source set. Unsupported references block that specialist's report.
 
 ## 3. Runtime controls
 
-- Accepts only PROPOSED or PARTIAL factory blueprints.
-- Recomputes the blueprint and specialist fingerprints before execution.
-- Enforces a built-in capability allowlist, independent of caller-provided capability declarations.
-- Requires read-only permission flags and mandatory forbidden-capability declarations.
-- Maximum 5 children, concurrency 1–3, per-task timeout at most 300 seconds, and at most one retry.
+- Accepts only factory version `1.0.1` and blueprint schema `1.0`; checks issue metadata, declared limits and the expected specialist template sequence.
+- Recomputes the blueprint and specialist fingerprints before execution. Fingerprints are integrity hashes, not signatures.
+- Enforces a built-in capability allowlist, parent runtime limits and mandatory forbidden capabilities.
+- Requires read-only permission flags plus all mandatory approval-policy requirements, even though this runtime exposes no action tools.
+- Maximum 5 children, concurrency 1–3, per-task timeout at most 300 seconds, and at most one retry. Child limits may not exceed the parent factory's declared limits.
+- Specialist definitions must match the issue's time horizon and domain; incomplete prefixes must remain marked PARTIAL.
 - Uses a stable per-specialist idempotency key within a run.
 - Passes AbortSignal to adapters for cancellation.
 - Uses in-memory state history and reports; it does not claim durable storage.
@@ -137,7 +140,7 @@ node --test test/openai-agents-sdk-adapter.test.mjs
 node --test
 ```
 
-The adapter tests inject a fake SDK and do not call the OpenAI API. Tests are added to the repository test discovery, but no pass is claimed until a successful Node.js 24 run on the exact PR head is recorded.
+The adapter tests inject a fake SDK and do not call the OpenAI API. Current test inventory: 30 factory tests, 29 orchestrator tests, and 6 SDK adapter tests (65 total). They are added to the repository test discovery, but no pass is claimed until a successful Node.js 24 run on the exact PR head is recorded.
 
 ## 8. Reference documentation
 
