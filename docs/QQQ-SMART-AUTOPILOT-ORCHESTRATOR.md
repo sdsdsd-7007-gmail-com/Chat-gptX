@@ -1,7 +1,7 @@
 # QQQ Smart Autopilot Orchestrator — Evidence-Gated Runtime Core
 
 **Version:** 0.1.0  
-**Status:** in-memory orchestration core added; adapter integration and execution validation pending.
+**Status:** in-memory orchestration core and optional read-only OpenAI Agents SDK adapter added; live model execution and trusted source resolution remain unverified.
 
 ## 1. Purpose
 
@@ -11,7 +11,7 @@ The factory creates specialist blueprints. The orchestrator coordinates a family
 VALIDATE BLUEPRINT
        |
        v
-VERIFY EVERY REGISTERED SOURCE + SHA-256 DIGEST
+RESOLVE EVERY REGISTERED SOURCE + CONTENT + SHA-256 DIGEST
        |
        +---- not complete / invalid ----> BLOCKED
        |
@@ -36,10 +36,13 @@ The evidence-verification step is deliberately separate from model reasoning. A 
 
 The evidence adapter must return:
 - `status: PASS`;
-- the complete set of verified reference identifiers;
-- a 64-character SHA-256 digest for every source.
+- one evidence item for each and only each registered reference;
+- a bounded title, publisher and valid UTC retrieval timestamp;
+- the fetched content itself, within per-source and total size limits;
+- a SHA-256 content digest that the orchestrator recomputes and matches to the exact content;
+- a digest map with exactly the same reference set.
 
-If a source is missing, extra, unresolved or has no digest, specialist execution does not begin.
+If a source is missing, extra, unresolved, has no content, has invalid provenance metadata, exceeds a size limit or fails its digest check, specialist execution does not begin. The orchestrator passes content to the specialist adapter but returns metadata and digests—not source bodies—in its result.
 
 The specialist adapter must return:
 - `status: PASS | PARTIAL | BLOCKED`;
@@ -69,31 +72,49 @@ This module is a coordination and contract-validation layer, not a security boun
 - A SHA-256 fingerprint detects accidental or unapproved content changes when the digest is trusted; it is not a digital signature or authenticated identity.
 - The evidence adapter is a trusted component. It must resolve references against approved sources, enforce access controls, calculate digests from fetched content, record retrieval time and protect against prompt injection in source content.
 - The specialist adapter must enforce allowed tools server-side and expose only read-only operations. Do not rely on model instructions or blueprint text to enforce permissions.
-- Adapters must not expose secrets to model context or traces.
+- Adapters must not expose secrets or unnecessary personal data to model context.
+- The optional OpenAI adapter disables SDK trace export for these source-bearing runs. This does not prevent the model provider from receiving the supplied evidence as request input; only send evidence that is authorized for that provider and appropriately minimized/redacted.
+- The optional local evidence-file CLI verifies content digests and reference-set completeness only. Because the evidence file and digest may come from the same operator, it does not authenticate the publisher or prove the source is genuine.
 - In-memory run history is lost when the process exits. Production requires a durable event store, authenticated service identities, signed approval records, replay protection, retention controls, monitoring and recovery.
-- No OpenAI SDK, API credential or external connector is initialized by this module.
 
-## 5. Runtime choice for a future adapter
+## 5. Optional OpenAI Agents SDK adapter
 
-The repository remains Node.js / ESM. OpenAI's current Agents SDK supports code-owned orchestration, specialist definitions, handoffs, guardrails, human review and observability. For this architecture, prefer a manager-controlled pattern where a coordinator owns the final response and invokes narrowly scoped specialists as tools. This keeps authority and synthesis with one orchestrator. The Agents API is another managed option for durable cloud sessions and recovery, but should be assessed separately for environment, data and approval-boundary requirements.
+`src/openai-agents-sdk-adapter.mjs` creates one model-backed specialist per factory blueprint. It uses the official JavaScript/TypeScript Agents SDK with a structured Zod output contract. The Agent is deliberately configured with empty tools, handoffs and MCP servers; it receives only the verified source content already checked by the orchestrator. It cannot browse, edit files, write to systems, create more agents, deploy, delete or carry out external actions.
 
-The eventual adapter must:
-1. create one specialist per validated blueprint;
-2. map only allowlisted capabilities to server-side function tools;
-3. attach tool and output guardrails;
-4. keep all specialist operations read-only at first;
-5. require human approval before every side effect;
-6. emit trace IDs and run IDs into a durable audit store;
-7. pass exact blueprint SHA/version into every tool invocation;
-8. stop on cancellation, policy violation, unverified evidence or missing authorization.
+The adapter uses `Runner` with `tracingDisabled: true` and `traceIncludeSensitiveData: false`. SDK tracing can be disabled through Runner configuration; this adapter turns it off because source excerpts are passed in the model request. This controls the separate SDK trace pipeline; it does not prevent the model provider from receiving the prompt content.
 
-## 6. Running tests
+The SDK package is an optional runtime dependency, not required by the dependency-free base tests. The current reviewed installation target is `@openai/agents@0.22.0` with `zod@4.6.6`. Install those exact versions in an isolated Node.js 24 environment before running the model CLI. Keep `OPENAI_API_KEY` in a runtime secret manager or environment variable; never commit it.
+
+Run a local analysis after creating a blueprint and preparing an evidence JSON array:
+
+```sh
+node scripts/run-autopilot-family.mjs --blueprint blueprint.json --evidence evidence.json
+```
+
+Optional flags: `--model <model>`, `--max-concurrency 1..3`, `--timeout-ms 100..300000`. The local evidence adapter recomputes each content digest and requires the references to match the blueprint exactly. It cannot independently authenticate publishers or external source origins. A future trusted source-resolver service must do that before any real deployment.
+
+OpenAI documents two common orchestration styles: manager-controlled agents-as-tools when one coordinator owns the final synthesis, and handoffs when a specialist should take over the conversation. This QQQ design uses code-owned bounded orchestration and a single manager/synthesizer. The SDK also supports approval interruptions for sensitive tool calls; this version has no side-effect tools to approve. No sensitive action is enabled by simply installing the SDK.
+
+## 6. Durable runtime and approval roadmap
+
+The repository remains Node.js / ESM. The managed Agents API provides durable sessions, orchestration and recovery, but a cloud runtime would need its own data, approval and environment review before adoption.
+
+The remaining requirements are:
+1. deploy a trusted source resolver with access control, source provenance, timestamps, sanitization and digest verification;
+2. add server-side authenticated run identity, durable run/event persistence and atomic idempotency records;
+3. keep tool execution disabled until the tool server enforces exact capability allowlists independently of model instructions;
+4. integrate authenticated independent approval, exact proposal/version binding, expiry and replay protection before any side effect;
+5. implement retention, deletion, recovery and audit policies;
+6. pass independent security review and staging acceptance before any production use.
+
+## 7. Running tests
 
 ```sh
 node --test test/autopilot-orchestrator.test.mjs
+node --test test/openai-agents-sdk-adapter.test.mjs
 node --test
 ```
 
-Tests are added to the existing repository test discovery, but no pass is claimed until a successful Node.js 24 run on the exact PR head is recorded.
+The adapter tests inject a fake SDK and do not call the OpenAI API. Tests are added to the repository test discovery, but no pass is claimed until a successful Node.js 24 run on the exact PR head is recorded.
 
-**Current disposition: IN-MEMORY ORCHESTRATION CORE IMPLEMENTED / TRUSTED ADAPTERS NOT CONNECTED / DURABLE STATE NOT IMPLEMENTED / PRODUCTION HOLD.**
+**Current disposition: IN-MEMORY ORCHESTRATION + OPTIONAL READ-ONLY SDK ADAPTER IMPLEMENTED / TRUSTED LIVE SOURCE RESOLVER NOT CONNECTED / MODEL EXECUTION NOT YET VERIFIED / DURABLE STATE NOT IMPLEMENTED / PRODUCTION HOLD.**
