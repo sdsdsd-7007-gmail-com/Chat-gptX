@@ -553,6 +553,21 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
     };
 
     const evidenceGate = await executeOne(children[0]);
+    if (evidenceGate.status === 'PASS') {
+      const citedReferences = new Set(
+        (evidenceGate.report?.findings || []).flatMap((finding) => finding.evidenceReferences)
+      );
+      const uncoveredReferences = verification.verifiedReferences.filter((reference) => !citedReferences.has(reference));
+      if (!evidenceGate.report || evidenceGate.report.findings.length === 0 || uncoveredReferences.length > 0) {
+        evidenceGate.status = 'BLOCKED';
+        evidenceGate.issues.push(
+          uncoveredReferences.length
+            ? 'Evidence Integrity report did not cite every registered source: ' + uncoveredReferences.join(', ')
+            : 'Evidence Integrity report must contain at least one evidence-linked finding.'
+        );
+        evidenceGate.report = null;
+      }
+    }
     reports.push(evidenceGate);
     issues.push(...evidenceGate.issues);
 
