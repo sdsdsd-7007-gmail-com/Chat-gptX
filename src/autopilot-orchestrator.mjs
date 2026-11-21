@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 
+export const AUTOPILOT_ORCHESTRATOR_VERSION = '0.4.0';
+
 const MAX_CHILDREN = 5;
 const MAX_CONCURRENCY = 3;
 const MAX_TIMEOUT_MS = 300_000;
