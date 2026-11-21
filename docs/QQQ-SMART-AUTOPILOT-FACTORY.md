@@ -138,7 +138,7 @@ Hard controls:
 - No policy, permission, approval-gate or source-registry self-modification.
 - Bounded iterations, tool-call budget, timeout, cancellation and idempotency requirements.
 - The factory cannot remove forbidden capabilities through caller-supplied options.
-- Missing, stale or conflicting evidence fails closed.
+- Missing, extra, malformed or digest-mismatched evidence fails closed. **Freshness and contradiction handling are not yet fully machine-enforced:** the current orchestrator validates retrieval timestamp syntax and content digests, but does not enforce a maximum evidence age, future clock-skew bound, source-date consistency rule, or deterministic contradiction policy. A model-based Evidence Integrity PASS is not proof that the evidence is fresh or non-conflicting. A trusted source resolver and explicit, tested freshness/conflict policy are required before relying on NOW or cross-temporal conclusions.
 - A consequential side effect requires a separate trusted approval service, authenticated reviewer, exact proposal/version binding, expiry and replay protection.
 - Reviewer identity fields or caller-created approval objects are not proof of authentication.
 - Every proposed change needs owner, independent reviewer, evidence, version, decision and rollback plan.
@@ -185,7 +185,7 @@ A better model, longer prompt or larger swarm is not automatically a smarter sys
 
 1. **Blueprint foundation (this PR):** deterministic factory, temporal and domain specialists, schema, limits, tests and documentation.
 2. **Model runtime:** optional read-only OpenAI Agents SDK adapter and local CLI are implemented. Next, verify the first model invocation in an approved isolated Node.js 24 environment, using approved evidence only. Durable state, trusted source provenance and authenticated approvals remain separate requirements.
-3. **Evidence adapters:** connect approved read-only sources with provenance, retrieval timestamps and content digests.
+3. **Evidence adapters:** connect approved read-only sources with provenance, retrieval timestamps, content digests, deterministic freshness thresholds, future clock-skew checks and conflict classification.
 4. **Durable orchestration:** persist state, support resume/cancel, bounded retries, idempotency and explicit failure states.
 5. **Human authorization:** integrate trusted identity, reviewer separation, signed/verified approval, expiry and one-time use.
 6. **Evaluation flywheel:** maintain versioned historical/current/future benchmarks, trace runs, regression suites and cost/quality comparisons.
@@ -228,4 +228,4 @@ Use the script only on an approved isolated development host or CI runner. This 
 
 This reference list informs the design; it is not a certification or independent security assessment.
 
-**Current disposition: FACTORY + IN-MEMORY ORCHESTRATOR IMPLEMENTED ON A FEATURE BRANCH / TEST EXECUTION PENDING / TRUSTED MODEL ADAPTER NOT CONNECTED / DURABLE STATE NOT IMPLEMENTED / PRODUCTION HOLD.**
+**Current disposition: FACTORY + IN-MEMORY ORCHESTRATOR IMPLEMENTED ON A FEATURE BRANCH / TEST EXECUTION PENDING / TRUSTED MODEL ADAPTER NOT CONNECTED / DURABLE STATE NOT IMPLEMENTED / FRESHNESS AND CONFLICT GATES INCOMPLETE / PRODUCTION HOLD.**
