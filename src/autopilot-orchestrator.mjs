@@ -74,7 +74,15 @@ function validateBlueprint(blueprint) {
       blueprint.issue.evidenceReferences.length === 0) {
     throw new Error('blueprint issue must contain registered evidence references');
   }
+  const rootReferences = uniqueStrings(blueprint.issue.evidenceReferences);
+  if (rootReferences.length !== blueprint.issue.evidenceReferences.length) {
+    throw new Error('blueprint evidence references must be non-empty unique strings');
+  }
+  if (blueprint.specialistCount !== blueprint.children.length) {
+    throw new Error('specialistCount must match the generated child count');
+  }
 
+  const rootReferenceSet = new Set(rootReferences);
   const ids = new Set();
   for (const child of blueprint.children) {
     if (!isRecord(child) || typeof child.autopilotId !== 'string' || ids.has(child.autopilotId)) {
@@ -109,8 +117,9 @@ function validateBlueprint(blueprint) {
     if (REQUIRED_FORBIDDEN.some((capability) => !forbidden.has(capability))) {
       throw new Error('specialist is missing mandatory forbidden capabilities');
     }
-    if (!Array.isArray(child.evidenceReferences) || child.evidenceReferences.length === 0) {
-      throw new Error('specialist is missing evidence references');
+    if (!Array.isArray(child.evidenceReferences) || child.evidenceReferences.length === 0 ||
+        child.evidenceReferences.some((reference) => !rootReferenceSet.has(reference))) {
+      throw new Error('specialist evidence references must be a non-empty subset of registered issue evidence');
     }
   }
 }
@@ -261,6 +270,11 @@ export async function runAutopilotFamily(blueprint, adapters, options = {}) {
   const createdAtUtc = new Date().toISOString();
   const references = uniqueStrings(blueprint.issue.evidenceReferences);
   const externalSignal = options.signal;
+  if (externalSignal !== undefined &&
+      (!externalSignal || typeof externalSignal.addEventListener !== 'function' ||
+       typeof externalSignal.removeEventListener !== 'function' || typeof externalSignal.aborted !== 'boolean')) {
+    throw new TypeError('signal must be an AbortSignal');
+  }
   const controller = new AbortController();
   const abortFromExternal = () => controller.abort(externalSignal.reason);
   externalSignal?.addEventListener('abort', abortFromExternal, { once: true });
