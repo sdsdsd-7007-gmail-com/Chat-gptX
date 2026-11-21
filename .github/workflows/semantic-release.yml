@@ -1,10 +1,18 @@
 name: Semantic Release
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Set true only after the dry-run and independent approval are complete"
+        type: boolean
+        required: true
+        default: false
+      confirm_release:
+        description: "Type PUBLISH to confirm the live release"
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -16,7 +24,7 @@ concurrency:
 jobs:
   dry-run:
     name: Validate release calculation (manual dispatch)
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish == false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -38,7 +46,7 @@ jobs:
 
   release:
     name: Publish Git tag and GitHub Release
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.QQQ_RELEASE_ENABLED == 'true'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish == true && inputs.confirm_release == 'PUBLISH' && vars.QQQ_RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
