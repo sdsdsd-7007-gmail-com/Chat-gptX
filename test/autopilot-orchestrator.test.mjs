@@ -70,8 +70,11 @@ function rehashBlueprint(candidate) {
 test('runs the verified specialist family and returns an auditable completion record', async () => {
   const result = await runAutopilotFamily(blueprint(), adapters(), { runId: 'run-success-001' });
   assert.equal(result.status, 'COMPLETE');
+  assert.equal(result.orchestratorVersion, '0.4.0');
   assert.equal(result.reports.length, 5);
   assert.equal(result.evidenceVerification.status, 'PASS');
+  assert.equal(result.evidenceVerification.conflictAssessment.status, 'CLEAR');
+  assert.equal(result.evidenceVerification.freshnessPolicy.maxRetrievalAgeSeconds, 172800);
   assert.equal(result.declaredExecutionPolicy.externalWritesAllowed, false);
   assert.equal(result.declaredExecutionPolicy.productionAccessAllowed, false);
   assert.equal(result.declaredExecutionPolicy.independentEnforcementVerified, false);
