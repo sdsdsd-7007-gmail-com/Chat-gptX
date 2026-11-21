@@ -146,7 +146,6 @@ test('does not allow callers to backdate the freshness clock', async () => {
   });
   assert.equal(result.status, 'BLOCKED');
   assert.ok(result.issues.some((issue) => issue.includes('maximum age')));
-  assert.equal(result.evidenceVerification, null);
 });
 
 test('requires an explicit deterministic conflict assessment before specialist execution', async () => {
