@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0",
+  "factoryVersion": "1.0.1",
+  "limits": {
+    "maxChildren": 5,
+    "maxIterations": 3,
+    "maxToolCalls": 12,
+    "maxEvidenceReferences": 20
+  },
+  "evaluation": {
+    "minimumSampleSizeForImprovementCandidate": 5,
+    "approvedMetrics": [
+      "evidence_coverage",
+      "acceptance_rate",
+      "false_positive_rate",
+      "p95_latency_ms",
+      "cost_per_accepted_result"
+    ]
+  },
+  "governance": {
+    "executionMode": "PLAN_ONLY",
+    "autoExecutionEnabled": false,
+    "autoPromotionEnabled": false,
+    "recursiveChildCreationEnabled": false,
+    "maxDepth": 1,
+    "policySelfModificationEnabled": false,
+    "requireEvidence": true,
+    "requireIndependentReview": true,
+    "requireExactVersionBinding": true,
+    "failClosed": true
+  },
+  "note": "Illustrative limits only. The runtime and external approval service are not configured by this example."
+}

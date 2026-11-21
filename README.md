@@ -18,6 +18,8 @@ This repository contains a small, dependency-free foundation for validating tele
 - [Online Operations Matrix](docs/ONLINE-OPERATIONS-MATRIX.md)
 - [Validation Hardening Plan](docs/VALIDATION-HARDENING-PLAN.md)
 - [Autopilot Engine Protocol](docs/AUTOPILOT-ENGINE-PROTOCOL.md)
+- [QQQ Smart Autopilot Factory — Temporal Specialist System](docs/QQQ-SMART-AUTOPILOT-FACTORY.md)
+- [QQQ Smart Autopilot Orchestrator — Evidence-Gated Runtime Core](docs/QQQ-SMART-AUTOPILOT-ORCHESTRATOR.md)
 - [QQQ Next-Cycle Steering Charter](docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md)
 - [Intelligence + Recommendation Engine Contract](docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md)
 
@@ -53,6 +55,20 @@ This branch introduces a small, dependency-free foundation for validating teleme
 - MCU, CERE, ARRE and IPSU evaluators: src/engines/subengines.mjs
 - Example tuning config: config/assd-engine-config.example.json
 - Engine governance: docs/ASSD-AUTOPILOT.md
+- Specialist autopilot factory: src/autopilot-factory.mjs
+- Evidence-gated specialist orchestrator: src/autopilot-orchestrator.mjs
+- Optional OpenAI Agents SDK adapter (read-only): src/openai-agents-sdk-adapter.mjs
+- Optional SDK family runner: scripts/run-autopilot-family.mjs
+- Orchestrator contract tests: test/autopilot-orchestrator.test.mjs
+- SDK adapter contract tests: test/openai-agents-sdk-adapter.test.mjs
+- Specialist blueprint contract: schemas/qqq-autopilot-blueprint.v1.schema.json
+- Specialist factory tests: test/autopilot-factory.test.mjs
+- Blueprint generator CLI: scripts/create-autopilot-blueprint.mjs
+- Exact-head Node 24 verifier: scripts/verify-qqq-autopilot-factory.sh
+- Exact-head Node 24 workflow matrix (Ubuntu 22.04/24.04, Windows 2022/2025): .github/workflows/qqq-autopilot-node24.yml
+- Cross-temporal intake example: examples/autopilot-issue.cross-temporal.json
+- Example local evidence payload (placeholder data only): examples/autopilot-evidence.local.example.json
+- Example factory policy: config/qqq-autopilot-factory.example.json
 
 This is a starter implementation, not a deployed telemetry service. It does not connect to production systems, write to a master register, route to a backup channel, or execute autonomous actions.
 
@@ -81,6 +97,24 @@ The autopilot does not rewrite its own source code or bypass safety/compliance g
 ## Validate one JSON event
 Run: node src/validate-event.mjs < event.json
  main
+
+## Optional read-only specialist runtime
+
+The model adapter is optional and is not needed for the dependency-free core tests. Follow [the orchestrator guide](docs/QQQ-SMART-AUTOPILOT-ORCHESTRATOR.md) to install the pinned SDK in an isolated Node.js 24 environment.
+
+Generate a blueprint:
+
+```sh
+node scripts/create-autopilot-blueprint.mjs --config config/qqq-autopilot-factory.example.json < examples/autopilot-issue.cross-temporal.json
+```
+
+The local example is a guard demonstration and will return BLOCKED until a trusted resolver is connected. Do not expect the placeholder evidence file to run model specialists. The intended invocation shape after trusted resolver integration is:
+
+```sh
+node scripts/run-autopilot-family.mjs --blueprint blueprint.json --evidence evidence.json
+```
+
+The included evidence file contains placeholders, not genuine business records. Local-file mode checks reference completeness and SHA-256 content integrity but cannot authenticate publishers or classify conflicts; it now fails closed before loading the model SDK or calling a model. A trusted evidence resolver is required before model execution. Evidence content sent to a model provider must be approved and minimized/redacted. The specialist agents have no tools, MCP servers, handoffs, or external-write capability.
 
 ## Evidence and production gate
 This is a starter implementation and documentation/prototype workspace, not a deployed telemetry or autonomous service. Repository documents and a local dashboard do not themselves connect to cloud storage, Dropbox, Odoo, Gemini, ChatGPT, disaster feeds or production systems. A scheduled review is not a 24/7 live agent.

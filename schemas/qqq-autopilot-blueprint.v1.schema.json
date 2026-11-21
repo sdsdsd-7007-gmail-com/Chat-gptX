@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/qqq-autopilot-blueprint.v1.schema.json",
+  "title": "QQQ Specialist Autopilot Blueprint v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "factoryVersion",
+    "factoryId",
+    "createdAtUtc",
+    "status",
+    "issue",
+    "specialistCount",
+    "limits",
+    "children",
+    "issues",
+    "governance",
+    "blueprintFingerprint"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "factoryVersion": { "type": "string", "minLength": 1 },
+    "factoryId": { "type": "string", "pattern": "^factory-[a-f0-9]{20}$" },
+    "createdAtUtc": { "type": "string", "format": "date-time", "pattern": "Z$" },
+    "status": { "enum": ["PROPOSED", "PARTIAL", "BLOCKED"] },
+    "issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issueId", "title", "description", "timeHorizon", "domain",
+        "severity", "createdAtUtc", "requestedBy", "evidenceReferences", "futurePlanningHorizonDays"
+      ],
+      "properties": {
+        "issueId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "timeHorizon": { "enum": ["past", "now", "future", "cross-temporal"] },
+        "futurePlanningHorizonDays": { "type": ["integer", "null"], "minimum": 1, "maximum": 3650 },
+        "domain": {
+          "enum": ["operations", "data", "security", "software", "strategy", "service", "sustainability", "unknown"]
+        },
+        "severity": { "enum": ["low", "medium", "high", "critical"] },
+        "createdAtUtc": { "type": "string", "format": "date-time", "pattern": "Z$" },
+        "requestedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "evidenceReferences": {
+          "type": "array",
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 2048 }
+        }
+      }
+    },
+    "specialistCount": { "type": "integer", "minimum": 0, "maximum": 5 },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxChildren", "maxIterations", "maxToolCalls", "maxEvidenceReferences"],
+      "properties": {
+        "maxChildren": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "maxIterations": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "maxToolCalls": { "type": "integer", "minimum": 0, "maximum": 20 },
+        "maxEvidenceReferences": { "type": "integer", "minimum": 1, "maximum": 20 }
+      }
+    },
+    "children": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schemaVersion", "autopilotId", "templateId", "name", "version",
+          "parentFactoryId", "issueId", "timeHorizon", "domain", "mandate",
+          "workPlan", "deliverables", "evaluationMetrics", "evidenceReferences",
+          "runtime", "capabilities", "forbiddenCapabilities", "permissions",
+          "approvalPolicy", "status", "specFingerprint"
+        ],
+        "properties": {
+          "schemaVersion": { "const": "1.0" },
+          "autopilotId": { "type": "string", "pattern": "^ap-[a-f0-9]{16}$" },
+          "templateId": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "version": { "type": "integer", "const": 1 },
+          "parentFactoryId": { "type": "string", "pattern": "^factory-[a-f0-9]{20}$" },
+          "issueId": { "type": "string", "minLength": 1 },
+          "timeHorizon": { "enum": ["past", "now", "future", "cross-temporal", "all"] },
+          "domain": {
+            "enum": ["operations", "data", "security", "software", "strategy", "service", "sustainability", "unknown"]
+          },
+          "mandate": { "type": "string", "minLength": 1 },
+          "workPlan": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+          "deliverables": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+          "evaluationMetrics": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+          "evidenceReferences": {
+            "type": "array",
+            "maxItems": 20,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1, "maxLength": 2048 }
+          },
+          "runtime": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode", "maxIterations", "maxToolCalls", "maxChildAutopilots",
+              "maxDepth", "timeoutSeconds", "idempotencyRequired", "cancellationSupported"
+            ],
+            "properties": {
+              "mode": { "const": "ANALYSIS_ONLY" },
+              "maxIterations": { "type": "integer", "minimum": 1, "maximum": 5 },
+              "maxToolCalls": { "type": "integer", "minimum": 0, "maximum": 20 },
+              "maxChildAutopilots": { "const": 0 },
+              "maxDepth": { "const": 1 },
+              "timeoutSeconds": { "type": "integer", "minimum": 1, "maximum": 300 },
+              "idempotencyRequired": { "const": true },
+              "cancellationSupported": { "const": true }
+            }
+          },
+          "capabilities": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+          "forbiddenCapabilities": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+          "permissions": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "readOnly", "externalWritesAllowed", "productionAccessAllowed",
+              "credentialAccessAllowed", "policyChangesAllowed", "selfModificationAllowed"
+            ],
+            "properties": {
+              "readOnly": { "const": true },
+              "externalWritesAllowed": { "const": false },
+              "productionAccessAllowed": { "const": false },
+              "credentialAccessAllowed": { "const": false },
+              "policyChangesAllowed": { "const": false },
+              "selfModificationAllowed": { "const": false }
+            }
+          },
+          "approvalPolicy": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "approvalRequiredBeforeAnySideEffect",
+              "approvalRequiredBeforeHighOrCriticalRecommendationsAreActioned",
+              "reviewerMustBeIndependentFromRequester",
+              "approvalMustBindExactProposalFingerprint",
+              "approvalMustBeAuthenticatedByTrustedService",
+              "failClosedOnMissingOrExpiredApproval"
+            ],
+            "properties": {
+              "approvalRequiredBeforeAnySideEffect": { "const": true },
+              "approvalRequiredBeforeHighOrCriticalRecommendationsAreActioned": { "const": true },
+              "reviewerMustBeIndependentFromRequester": { "const": true },
+              "approvalMustBindExactProposalFingerprint": { "const": true },
+              "approvalMustBeAuthenticatedByTrustedService": { "const": true },
+              "failClosedOnMissingOrExpiredApproval": { "const": true }
+            }
+          },
+          "status": { "enum": ["PROPOSED", "BLOCKED"] },
+          "specFingerprint": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        }
+      }
+    },
+    "issues": { "type": "array", "items": { "type": "string" } },
+    "governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "executionMode", "autoExecutionEnabled", "autoPromotionEnabled",
+        "recursiveChildCreationEnabled", "maxDepth", "policySelfModificationEnabled",
+        "evidenceRequired", "independentReviewRequired",
+        "immutableAuditReferenceRequired", "unknownOrConflictingEvidenceFailsClosed"
+      ],
+      "properties": {
+        "executionMode": { "const": "PLAN_ONLY" },
+        "autoExecutionEnabled": { "const": false },
+        "autoPromotionEnabled": { "const": false },
+        "recursiveChildCreationEnabled": { "const": false },
+        "maxDepth": { "const": 1 },
+        "policySelfModificationEnabled": { "const": false },
+        "evidenceRequired": { "const": true },
+        "independentReviewRequired": { "const": true },
+        "immutableAuditReferenceRequired": { "const": true },
+        "unknownOrConflictingEvidenceFailsClosed": { "const": true }
+      }
+    },
+    "blueprintFingerprint": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+  }
+}
