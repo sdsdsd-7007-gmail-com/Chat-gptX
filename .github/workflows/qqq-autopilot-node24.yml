@@ -21,7 +21,9 @@ concurrency:
 jobs:
   exact-head-node24:
     name: Exact-head Node 24 test suite
-    runs-on: ubuntu-24.04
+    # Ubuntu 22.04 is a runner-image fallback while the 24.04 jobs fail
+    # before any job steps are recorded. This does not bypass CI controls.
+    runs-on: ubuntu-22.04
     timeout-minutes: 20
     steps:
       - name: Checkout exact event commit
