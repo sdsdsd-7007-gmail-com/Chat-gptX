@@ -48,11 +48,16 @@ Other safeguards:
 - Changed GitHub Actions from `ubuntu-22.04` to the maintained `ubuntu-latest` label as a controlled provisioning diagnostic.
 - This is a new configuration revision, not a test bypass. Its provider result must be checked before attributing any cause.
 
+### Current PR head `4cf1a42c2196a0c2da198cab480a612318174034` — 2026-11-22
+- GitHub Actions run `44968482802` failed. Job `137042776803` returned failure with an empty steps list; job logs returned 404 and the run had no artifacts.
+- CircleCI context `ci/circleci: qqq-autopilot-node24` remains pending for the same exact head. Authenticated job details remain unavailable.
+- The GitHub Actions runner-label diagnostic to `ubuntu-latest` therefore did not produce an executable step trace. The cause is still UNKNOWN; do not repeat identical retries without provider-side diagnosis.
+
 A failure before recorded steps is not proof of a test failure, and is not enough to identify the root cause. Do not guess whether the cause is account policy, billing, workflow configuration, provider provisioning or another infrastructure issue without provider diagnostics.
 
 ## 3. What can and cannot be automated here
 
-Repository files, branch commits, PR comments, verifier and CI configuration can be changed through the connected GitHub integration. The integration does not expose a CircleCI job-log/API action or a GitHub workflow-dispatch action. The CircleCI authenticated job page is inaccessible to the available connection. On current diagnostic head `141ff9ed9ee8cee828dbd8a33e34d66e69ae9441`, provider results have not yet been established through the available connection. No provider-side settings, billing controls, account contexts, secrets or runner pools were changed.
+Repository files, branch commits, PR comments, verifier and CI configuration can be changed through the connected GitHub integration. The integration does not expose a CircleCI job-log/API action or a GitHub workflow-dispatch action. The CircleCI authenticated job page is inaccessible to the available connection. On current exact head `4cf1a42c2196a0c2da198cab480a612318174034`, GitHub Actions has failed before recording steps and CircleCI is pending; neither provider has produced test evidence. No provider-side settings, billing controls, account contexts, secrets or runner pools were changed.
 
 Do not put credentials, tokens or personal secrets in chat. Provider-side diagnostics must be obtained through the authorized provider session. No secret or elevated permission should be required by the test verifier itself.
 
@@ -97,4 +102,4 @@ Do not repeatedly rerun an identical failure without changing the diagnosed caus
 - [ ] Staging acceptance and operational-owner decision.
 - [ ] Separate release-owner approval.
 
-**Final disposition:** configuration hardening and runner-label diagnostic committed; provider-level cause remains unknown; test/doctor results not verified; PR remains draft; production and release HOLD.
+**Final disposition:** configuration hardening and runner-label diagnostic committed; latest GitHub Actions run failed before steps and CircleCI remains pending; provider-level cause remains unknown; test/doctor results not verified; PR remains draft; production and release HOLD.
