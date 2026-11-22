@@ -127,5 +127,6 @@ Financial impact must be classified as forecast, estimated, attributed or realiz
 
 ## CI runner portability and evidence
 - [QQQ CI Runner Portability and Failover Design](docs/QQQ-CI-RUNNER-PORTABILITY.md)
+- [QQQ Learnability and Continuous Improvement Operating Model](docs/QQQ-LEARNABILITY-IMPROVEMENT-OPERATING-MODEL.md)
 - Provider-neutral exact-head verification: `scripts/verify-qqq-autopilot-factory.sh`
 - Independent CircleCI configuration: `.circleci/config.yml` (requires an authorized project connection before it can run)
