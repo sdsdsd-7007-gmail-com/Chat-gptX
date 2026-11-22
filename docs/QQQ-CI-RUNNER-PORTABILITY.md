@@ -1,94 +1,89 @@
 # QQQ CI Runner Portability and Failover Design
 
-**Version:** 1.2.0  
+**Version:** 1.2.1  
 **PR:** #67 — draft, not merged  
-**Current head at this revision:** `e2baf99693ebad2f4e355b70271c460b782d7714`  
-**Disposition:** runner fallbacks committed; current-head execution not yet confirmed; tests NOT VERIFIED; release HOLD.
+**Code revision tested:** `01c307a9959b351e8e3d452a1c11e13d39743bfa`  
+**Disposition:** alternative executor configurations committed; both providers report failure; test execution not evidenced; production HOLD.
 
-## 1. Objective and architecture
+## 1. Architecture and implemented changes
 
-Keep one provider-neutral exact-head verifier and execute it through independent CI control planes:
+One provider-neutral exact-head verifier is shared across independent CI providers:
 
-- GitHub Actions: GitHub-hosted Ubuntu 22.04 fallback while the previous Ubuntu 24.04 jobs fail before recording steps.
-- CircleCI: Linux VM executor on Ubuntu 24.04, running the pinned Node 24.11.0 container inside the VM. This separates the executor type from the previous CircleCI Docker executor.
+- GitHub Actions: GitHub-hosted Ubuntu 22.04 runner-image fallback.
+- CircleCI: Ubuntu 24.04 machine executor, running the pinned `cimg/node:24.11.0` container inside the VM. This is an executor-type change from the prior Docker executor.
 - Shared verifier: `scripts/verify-qqq-autopilot-factory.sh`.
-- Evidence: JSON result and full test log retained as CI artifacts.
-- Dropbox: optional evidence archive only; it is not a runner, scheduler or compute platform.
+- Evidence: JSON result and full test log, retained as provider artifacts.
+- Dropbox: optional evidence archive only; it is not a compute runner or workflow scheduler.
 
-The CircleCI machine image is pinned to `ubuntu-2404:2026.05.1`; the Node container is pinned to `cimg/node:24.11.0`. CircleCI documents Ubuntu 24.04 machine images and machine executor configuration. The VM image includes Docker; the Node container provides the pinned runtime.
+The verifier checks the exact checked-out SHA, requires Node.js major version 24, runs the specialist factory test and full `node --test` suite, writes JSON/log evidence and returns non-zero if either suite fails.
 
-## 2. What is implemented
+Other safeguards:
+- Pinned GitHub Action revisions.
+- GitHub workflow permission limited to `contents: read`.
+- Checkout credentials are not persisted.
+- No production credentials, deployment keys or release permissions.
+- No persistent self-hosted runner was created.
+- CircleCI uses a pinned Ubuntu machine image `ubuntu-2404:2026.05.1` and Node image `cimg/node:24.11.0`.
+- CircleCI artifact storage is declared directly; its documentation says `store_artifacts` runs after ordinary prior-step failures.
 
-- Exact commit comparison between checked-out HEAD and provider-supplied SHA.
-- Node.js major-version enforcement (24).
-- Specialist factory tests and full `node --test` suite.
-- JSON evidence fields: commit, expected commit, Node version, platform, architecture, provider, UTC start time, focused-suite exit code, full-suite exit code and overall exit code.
-- Non-zero final process status if either suite fails.
-- GitHub Actions pinned action revisions, least-privilege `contents: read`, no persisted checkout credentials, exact-head verification and artifact upload.
-- GitHub runner-image fallback changed to `ubuntu-22.04`.
-- CircleCI executor fallback changed from Docker executor to Ubuntu 24.04 machine executor; tests run inside the pinned Node 24.11.0 container.
-- Direct CircleCI `store_artifacts` step. CircleCI documents that this step runs after ordinary prior-step failures.
+## 2. Observed incident evidence
 
-## 3. Incident history and evidence
+### Previous head `d504b7fc289f4300c930b3ce1a1e210144a4b229`
+- GitHub Actions run `44965019183` and its retry failed before any steps were recorded.
+- Job logs returned `BlobNotFound`; no artifacts were returned.
+- CircleCI reported `ci/circleci: qqq-autopilot-node24` as failure. Its job details were not accessible through the connected tools.
 
-Previous exact-head `d504b7fc289f4300c930b3ce1a1e210144a4b229`:
-- GitHub Actions run `44965019183` failed. Its job and retry had no recorded steps; the log download returned `BlobNotFound`; no artifacts were returned.
-- A CircleCI status named `ci/circleci: qqq-autopilot-node24` reported failure for that commit. The job details were not accessible through the connected tools, so the failing phase and whether tests ran are unknown.
-- The GitHub retry also failed before steps. Repeating the same retry did not resolve the issue.
+### Executor-fallback code revision `01c307a9959b351e8e3d452a1c11e13d39743bfa`
+- GitHub Actions run `44965213090` failed. Job `137032572552` completed with failure, `steps=[]`, no downloadable job log, and no artifacts.
+- CircleCI reported `ci/circleci: qqq-autopilot-node24` as failure. Job target: https://app.circleci.com/workflow/e541a374-c824-4040-8cd2-31f0128d608a/job/ed38ae09-e807-4575-8419-2fa232bf450f. The job page is not accessible through the connected tools.
+- Neither provider produced evidence that the test command ran. No test pass or test failure is claimed.
+- Changing the GitHub runner image from Ubuntu 24.04 to 22.04 did not resolve the pre-step failure. Switching CircleCI from Docker to machine executor did not produce a successful status.
 
-Current head `e2baf99693ebad2f4e355b70271c460b782d7714`:
-- The GitHub Actions runner fallback and CircleCI machine-executor fallback have been committed.
-- At the time of the last status query, no new GitHub Actions run or CircleCI commit status had yet been returned for this head.
-- Therefore no current-head execution, test pass, artifact, or provider recovery is claimed.
+A failure before recorded steps is not proof of a test failure, and is not enough to identify the root cause. Do not guess whether the cause is account policy, billing, workflow configuration, provider provisioning or another infrastructure issue without provider diagnostics.
 
-A job failure with no recorded steps is not proof of a test failure. It is also not proof of a runner defect; exact provider-side diagnostics are still needed.
+## 3. What can and cannot be automated here
 
-## 4. Diagnostics and recovery policy
+Repository files, branch commits, PR description, verifier and CI configuration can be changed through the connected GitHub integration. The integration does not expose a CircleCI job-log/API action or a GitHub workflow-dispatch action. The CircleCI authenticated job page is inaccessible to the available connection. No provider-side settings, billing controls, account contexts, secrets or runner pools were changed.
 
-For every new provider run:
-1. Confirm the checked-out SHA exactly equals the PR head.
-2. Identify whether the job reached executor provisioning, checkout, Node setup, verifier, tests, or artifact retention.
-3. Capture the exact provider error, run URL, job URL, branch, commit SHA and timestamp.
+Do not put credentials, tokens or personal secrets in chat. Provider-side diagnostics must be obtained through the authorized provider session. No secret or elevated permission should be required by the test verifier itself.
+
+## 4. Recovery and evidence protocol
+
+For each new provider run:
+1. Confirm the checked-out SHA equals the exact PR head.
+2. Identify the failing phase: workflow/config parsing, executor provisioning, checkout, Node setup, verifier, tests or artifact retention.
+3. Record the provider error, run URL, job URL, branch, SHA and timestamp.
 4. Confirm Node major version 24.
-5. Confirm both focused and full test suites actually executed.
-6. Confirm the JSON result and complete log are present and refer to the same SHA.
-7. Record the result in the evidence ledger.
+5. Confirm both focused and full test suites actually ran.
+6. Confirm JSON result and complete log artifacts refer to the same SHA.
+7. Record the result and reviewer decision in the evidence ledger.
 
-Failure classification:
-
-| Evidence | Classification | Response |
+| Evidence | Classification | Action |
 |---|---|---|
-| Job starts; focused/full suite fails | Test/code failure | Preserve evidence, fix on a new commit, rerun exact head |
-| Job fails before steps or has no logs | Pre-job/infrastructure/config unknown | Inspect provider diagnostics; do not claim tests ran |
+| Job starts; tests fail | Test/code failure | Fix on a new commit and rerun exact head |
+| Job fails before steps or has no logs | Pre-job failure; cause unknown | Obtain provider diagnostics; do not claim tests ran |
 | SHA mismatch | Integrity failure | Reject result |
 | Node major is not 24 | Environment failure | Reject result |
 | Artifacts missing | Evidence incomplete | Reject verification |
-| One provider passes, another fails | Partial independent evidence | Record separately; no blanket green status |
-| Both pass on same exact SHA | Corroborated CI evidence | Proceed to independent review, not automatic release |
+| One provider passes and one fails | Partial evidence | Record separately |
+| Both pass on same exact SHA | Corroborated CI evidence | Continue independent review; not production approval |
 
 Do not repeatedly rerun an identical failure without changing the diagnosed cause or execution path.
 
-## 5. Security and permissions
+## 5. Acceptance gates
 
-- No production credentials, deployment keys or release permissions are used.
-- Do not add tokens or secrets to workflow files, logs, artifacts or chat.
-- Do not use a persistent self-hosted runner as a shortcut. If one is ever required, it must be ephemeral, isolated, restricted to the repository and contain no production secrets.
-- The CircleCI machine executor is an ephemeral provider-managed VM, not a persistent personal runner.
-- Dropbox evidence upload remains manual/approved and must be checked for secrets before archiving.
-
-## 6. Acceptance gates
-
-- [x] Shared provider-neutral verifier and evidence schema.
+- [x] Provider-neutral verifier and evidence schema.
 - [x] GitHub Actions Ubuntu 22.04 fallback committed.
 - [x] CircleCI Ubuntu 24.04 machine-executor fallback committed.
-- [x] Pinned Node 24.11.0 test container configured for CircleCI.
-- [ ] Current-head GitHub Actions job starts and records steps.
-- [ ] Current-head CircleCI job starts and records steps.
+- [x] Pinned Node 24.11.0 container configured for CircleCI.
+- [x] Current fallback revision has been observed by both CI providers.
+- [ ] GitHub Actions job starts and records steps.
+- [ ] CircleCI job starts and records steps.
 - [ ] Exact SHA and Node 24 independently verified.
 - [ ] Focused and full test suites pass.
-- [ ] JSON and full logs retained for each provider.
-- [ ] Independent reviewer examines exact commit and evidence.
-- [ ] Staging acceptance and operational-owner decision recorded.
-- [ ] Release-owner approval recorded separately.
+- [ ] JSON and full logs retained for both providers.
+- [ ] Independent review of exact commit and evidence.
+- [ ] Staging acceptance and operational-owner decision.
+- [ ] Separate release-owner approval.
 
-**Final disposition:** fallback configuration committed; provider execution on current head pending; no test pass verified; PR remains draft; production and release HOLD.
+**Final disposition:** runner fallbacks committed; current provider checks fail before test evidence is produced; root cause unknown; no tests verified; PR remains draft; production and release HOLD.
