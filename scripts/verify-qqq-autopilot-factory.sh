@@ -5,6 +5,7 @@ set -uo pipefail
 ARTIFACT_DIR="${ARTIFACT_DIR:-artifacts/autopilot-factory}"
 CI_PROVIDER="${CI_PROVIDER:-unknown}"
 mkdir -p "$ARTIFACT_DIR"
+rm -f "$ARTIFACT_DIR/qqq-specialist-factory.junit.xml" "$ARTIFACT_DIR/qqq-full-suite.junit.xml"
 
 ACTUAL_SHA="$(git rev-parse HEAD 2>/dev/null)" || {
   echo "ERROR: run this script inside a Git checkout." >&2
@@ -37,15 +38,28 @@ ARCH="$(uname -m 2>/dev/null || printf unknown)"
   printf 'expected_sha=%s\nactual_sha=%s\n' "$EXPECTED_SHA" "$ACTUAL_SHA"
   printf 'node_version=%s\nplatform=%s\narchitecture=%s\n' "$NODE_VERSION" "$PLATFORM" "$ARCH"
 
-  printf '\n--- specialist factory tests ---\n'
-  node --test test/autopilot-factory.test.mjs
-  FOCUSED_STATUS=$?
-  printf '\nspecialist_test_exit_code=%s\n' "$FOCUSED_STATUS"
+  if [[ "$CI_PROVIDER" == circleci* ]]; then
+    printf '\n--- specialist factory tests (CircleCI Smarter Testing) ---\n'
+    circleci testsuite run "qqq-specialist-factory"
+    FOCUSED_STATUS=$?
+    printf '\nspecialist_test_exit_code=%s\n' "$FOCUSED_STATUS"
 
-  printf '\n--- complete repository test suite ---\n'
-  node --test
-  FULL_STATUS=$?
-  printf '\nfull_suite_exit_code=%s\n' "$FULL_STATUS"
+    printf '\n--- complete repository test suite (CircleCI Smarter Testing) ---\n'
+    circleci testsuite run "qqq-full-suite"
+    FULL_STATUS=$?
+    printf '\nfull_suite_exit_code=%s\n' "$FULL_STATUS"
+  else
+    # Keep the provider-neutral verifier usable in GitHub Actions and locally.
+    printf '\n--- specialist factory tests ---\n'
+    node --test test/autopilot-factory.test.mjs
+    FOCUSED_STATUS=$?
+    printf '\nspecialist_test_exit_code=%s\n' "$FOCUSED_STATUS"
+
+    printf '\n--- complete repository test suite ---\n'
+    node --test
+    FULL_STATUS=$?
+    printf '\nfull_suite_exit_code=%s\n' "$FULL_STATUS"
+  fi
 } >"$LOG_PATH" 2>&1
 
 RUN_STATUS=0
