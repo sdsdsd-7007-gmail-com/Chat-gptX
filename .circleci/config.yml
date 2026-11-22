@@ -14,13 +14,14 @@ jobs:
             EXPECTED_SHA="${CIRCLE_SHA1}" \
             ARTIFACT_DIR=artifacts/autopilot-factory \
             bash scripts/verify-qqq-autopilot-factory.sh
-      # CircleCI always runs these upload steps after ordinary step failures.
-      # Their paths must match outputs.junit in .circleci/test-suites.yml.
-      - store_test_results:
-          path: artifacts/autopilot-factory
-      - store_artifacts:
-          path: artifacts/autopilot-factory
-          destination: qqq-autopilot-${CIRCLE_SHA1}
+          teardown:
+            # Retain evidence even if the test command fails, the job is
+            # canceled, or the job reaches its execution timeout.
+            - store_test_results:
+                path: artifacts/autopilot-factory
+            - store_artifacts:
+                path: artifacts/autopilot-factory
+                destination: qqq-autopilot-${CIRCLE_SHA1}
 
 workflows:
   qqq-autopilot-node24:
