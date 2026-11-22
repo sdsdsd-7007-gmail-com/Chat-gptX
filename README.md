@@ -65,7 +65,8 @@ This branch introduces a small, dependency-free foundation for validating teleme
 - Specialist factory tests: test/autopilot-factory.test.mjs
 - Blueprint generator CLI: scripts/create-autopilot-blueprint.mjs
 - Exact-head Node 24 verifier: scripts/verify-qqq-autopilot-factory.sh
-- Exact-head Node 24 workflow matrix (Ubuntu 22.04/24.04, Windows 2022/2025): .github/workflows/qqq-autopilot-node24.yml
+- Exact-head Node 24 GitHub Actions workflow (Ubuntu 22.04): .github/workflows/qqq-autopilot-node24.yml
+- CircleCI Smarter Testing suites and teardown evidence retention: .circleci/test-suites.yml, .circleci/config.yml
 - Cross-temporal intake example: examples/autopilot-issue.cross-temporal.json
 - Example local evidence payload (placeholder data only): examples/autopilot-evidence.local.example.json
 - Example factory policy: config/qqq-autopilot-factory.example.json
