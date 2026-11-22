@@ -6,9 +6,9 @@ Scope: private repository, no paid services, no secrets copied.
 
 ## Current blocker
 
-GitHub Actions has explicitly reported that the job was not started because recent account payments failed or the spending limit needs to be increased. The latest observed GitHub Actions job had no runner assigned and no recorded steps. This is an account-level execution restriction, not a test result.
+The latest observed GitHub Actions job failed before recording any steps; its logs were unavailable. The connected tools do not expose the provider's billing, runner-entitlement or policy diagnostics. Treat the cause as UNKNOWN, not as a confirmed account or billing restriction.
 
-Earlier CircleCI jobs reported failure, but the latest observed status on head `7d159356c9c33975ff010c9ecb1c31b33aa4cfef` is pending. Authenticated job logs are unavailable through the connected integration, so execution and root cause are not established.
+Earlier CircleCI jobs reported failure for the same workflow. Authenticated job logs are unavailable through the connected integration, so execution and root cause are not established. The GitHub runner label was changed to `ubuntu-latest` in diagnostic commit `141ff9ed9ee8cee828dbd8a33e34d66e69ae9441`; this change awaits provider evidence.
 
 ## Option A — CircleCI Free (existing integration)
 
@@ -49,10 +49,10 @@ Local execution is free of hosted CI charges but uses the computer's own resourc
 
 | Route | Additional service transfer | Hosted allowance | State |
 |---|---|---:|---|
-| CircleCI Free | No new transfer; existing integration | 30,000 credits/month; resource-dependent minutes | Latest head pending; authenticated diagnosis pending |
+| CircleCI Free | No new transfer; existing integration | Plan and resource-class dependent | Job failure observed; authenticated diagnosis pending |
 | GitLab Free | Yes, private import/mirror required | 400 compute minutes/month | Config prepared only; no transfer |
 | Local verifier | No | No hosted allowance | Available when trusted Node 24 computer is available |
-| GitHub-hosted Actions | No | Currently blocked by account billing/spending restriction | Do not retry until account owner resolves restriction |
+| GitHub-hosted Actions | No | Pre-step failure observed; billing/entitlement cause unverified | Inspect provider-side run details; do not assume billing is the cause |
 
 ## Security and release gates
 
