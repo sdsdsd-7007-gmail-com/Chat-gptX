@@ -1,12 +1,12 @@
 ---
 name: qqq-specialist-factory
 discover: find test -type f -name 'autopilot-factory.test.mjs' -print
-run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=<< outputs.junit >> << test.atoms >>
+run: node --test --test-reporter=spec --test-reporter=junit --test-reporter-destination=stdout --test-reporter-destination="<< outputs.junit >>" << test.atoms >>
 outputs:
   junit: artifacts/autopilot-factory/qqq-specialist-factory.junit.xml
 ---
 name: qqq-full-suite
 discover: find test -type f -name '*.test.mjs' -print | sort
-run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=<< outputs.junit >> << test.atoms >>
+run: node --test --test-reporter=spec --test-reporter=junit --test-reporter-destination=stdout --test-reporter-destination="<< outputs.junit >>" << test.atoms >>
 outputs:
   junit: artifacts/autopilot-factory/qqq-full-suite.junit.xml
