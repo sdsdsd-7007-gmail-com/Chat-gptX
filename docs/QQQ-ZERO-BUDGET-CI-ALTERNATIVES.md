@@ -1,6 +1,6 @@
 # QQQ Zero-Budget CI Alternatives
 
-Version: 1.0.0
+Version: 1.1.0
 Status: Prepared; external activation not authorized or performed.
 Scope: private repository, no paid services, no secrets copied.
 
@@ -8,12 +8,12 @@ Scope: private repository, no paid services, no secrets copied.
 
 GitHub Actions has explicitly reported that the job was not started because recent account payments failed or the spending limit needs to be increased. The latest observed GitHub Actions job had no runner assigned and no recorded steps. This is an account-level execution restriction, not a test result.
 
-CircleCI has also reported a failed job, but its root cause is not established. Do not assume its failure is the same billing issue.
+Earlier CircleCI jobs reported failure, but the latest observed status on head `7d159356c9c33975ff010c9ecb1c31b33aa4cfef` is pending. Authenticated job logs are unavailable through the connected integration, so execution and root cause are not established.
 
 ## Option A — CircleCI Free (existing integration)
 
 - Keep the existing `.circleci/config.yml` and current GitHub repository.
-- The vendor currently advertises a Free plan with 30,000 monthly credits, up to 5 active users, and up to 6,000 build minutes on the small Docker resource class. Actual minutes depend on executor/resource class; the current QQQ job uses a machine executor, so do not apply the small-Docker minute figure to it.
+- The vendor currently advertises a Free plan with 30,000 monthly credits, up to 5 active users, and up to 6,000 build minutes on the small Docker resource class. The current QQQ job uses `docker` with `resource_class: small`; actual usage still depends on the plan's credit rules and workload.
 - Free-plan credits are finite and do not roll over. When credits are exhausted, personal jobs are blocked until refill.
 - Next gate: inspect the failed job and the CircleCI organization's plan/credit state in its own dashboard. Do not upgrade or add payment details.
 
@@ -49,7 +49,7 @@ Local execution is free of hosted CI charges but uses the computer's own resourc
 
 | Route | Additional service transfer | Hosted allowance | State |
 |---|---|---:|---|
-| CircleCI Free | No new transfer; existing integration | 30,000 credits/month; resource-dependent minutes | Existing job failing; diagnosis pending |
+| CircleCI Free | No new transfer; existing integration | 30,000 credits/month; resource-dependent minutes | Latest head pending; authenticated diagnosis pending |
 | GitLab Free | Yes, private import/mirror required | 400 compute minutes/month | Config prepared only; no transfer |
 | Local verifier | No | No hosted allowance | Available when trusted Node 24 computer is available |
 | GitHub-hosted Actions | No | Currently blocked by account billing/spending restriction | Do not retry until account owner resolves restriction |
