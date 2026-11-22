@@ -2,28 +2,24 @@ version: 2.1
 
 jobs:
   qqq-autopilot-node24:
-    # Independent VM executor fallback: avoids depending on the Docker
-    # executor used by the previous CircleCI attempt.
-    machine:
-      image: ubuntu-2404:2026.05.1
-    resource_class: medium
+    docker:
+      - image: cimg/node:24.11.0
+    resource_class: small
     steps:
       - checkout
       - run:
-          name: Verify exact commit and run QQQ tests in pinned Node 24 image
+          name: Verify exact commit and run QQQ suites with Smarter Testing
           command: |
-            docker run --rm \
-              --volume "${PWD}:/workspace" \
-              --workdir /workspace \
-              --env EXPECTED_SHA="${CIRCLE_SHA1}" \
-              --env CI_PROVIDER=circleci-machine \
-              --env ARTIFACT_DIR=artifacts/autopilot-factory \
-              cimg/node:24.11.0 \
-              bash -lc 'git config --global --add safe.directory /workspace && bash scripts/verify-qqq-autopilot-factory.sh'
-      # CircleCI runs artifact storage after ordinary step failures.
-      - store_artifacts:
-          path: artifacts/autopilot-factory
-          destination: qqq-autopilot-${CIRCLE_SHA1}
+            CI_PROVIDER=circleci \
+            EXPECTED_SHA="${CIRCLE_SHA1}" \
+            ARTIFACT_DIR=artifacts/autopilot-factory \
+            bash scripts/verify-qqq-autopilot-factory.sh
+      - when:
+          condition: always
+          steps:
+            - store_artifacts:
+                path: artifacts/autopilot-factory
+                destination: qqq-autopilot-${CIRCLE_SHA1}
 
 workflows:
   qqq-autopilot-node24:
