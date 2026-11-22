@@ -21,9 +21,10 @@ concurrency:
 jobs:
   exact-head-node24:
     name: Exact-head Node 24 test suite
-    # Ubuntu 22.04 is a runner-image fallback while the 24.04 jobs fail
-    # before any job steps are recorded. This does not bypass CI controls.
-    runs-on: ubuntu-22.04
+    # Use GitHub's maintained hosted-runner label. A prior ubuntu-22.04
+    # attempt failed before any steps were recorded; this label change is a
+    # controlled provisioning diagnostic, not a test bypass.
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Checkout exact event commit
