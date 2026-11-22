@@ -1,15 +1,15 @@
 # QQQ CI Runner Portability and Failover Design
 
-**Version:** 1.3.0  
+**Version:** 1.3.1  
 **PR:** #67 — draft, not merged  
-**Latest configuration revision:** `7d159356c9c33975ff010c9ecb1c31b33aa4cfef` (static review only; test execution not verified)  
-**Disposition:** CI configuration and verifier hardened; current CircleCI status pending; authenticated job logs unavailable; test execution not evidenced; production HOLD.
+**Latest configuration revision:** `141ff9ed9ee8cee828dbd8a33e34d66e69ae9441` (runner-label diagnostic committed; test execution not verified)  
+**Disposition:** CI configuration and verifier hardened; both CI providers previously failed before recorded steps; latest GitHub runner-label diagnostic awaiting a fresh provider result; test execution not evidenced; production HOLD.
 
 ## 1. Architecture and implemented changes
 
 One provider-neutral exact-head verifier is shared across independent CI providers:
 
-- GitHub Actions: GitHub-hosted Ubuntu 22.04 runner-image fallback.
+- GitHub Actions: GitHub-hosted `ubuntu-latest` runner label; changed from `ubuntu-22.04` as a controlled runner-provisioning diagnostic after the prior job failed before recording steps.
 - CircleCI: Docker executor, `resource_class: small`, using the pinned `cimg/node:24.11.0` image. The current configuration is not a machine-executor job.
 - Shared verifier: `scripts/verify-qqq-autopilot-factory.sh`.
 - Evidence: JSON result and full test log, retained as provider artifacts.
@@ -39,11 +39,20 @@ Other safeguards:
 - Neither provider produced evidence that the test command ran. No test pass or test failure is claimed.
 - Changing the GitHub runner image from Ubuntu 24.04 to 22.04 did not resolve the pre-step failure. The current CircleCI configuration now uses the small Docker resource class; its live execution result must be evaluated separately.
 
+### Latest observed failure on head `12bc8374e5661336a5f224075cff7317f95b0f3f`
+- GitHub Actions run `44967237718` and its accepted retry both failed with no recorded steps, no downloadable logs and no artifacts.
+- CircleCI context `ci/circleci: qqq-autopilot-node24` returned failure.
+- Neither provider produced evidence that Node setup or the test command ran.
+
+### Runner-label diagnostic commit `141ff9ed9ee8cee828dbd8a33e34d66e69ae9441`
+- Changed GitHub Actions from `ubuntu-22.04` to the maintained `ubuntu-latest` label as a controlled provisioning diagnostic.
+- This is a new configuration revision, not a test bypass. Its provider result must be checked before attributing any cause.
+
 A failure before recorded steps is not proof of a test failure, and is not enough to identify the root cause. Do not guess whether the cause is account policy, billing, workflow configuration, provider provisioning or another infrastructure issue without provider diagnostics.
 
 ## 3. What can and cannot be automated here
 
-Repository files, branch commits, PR comments, verifier and CI configuration can be changed through the connected GitHub integration. The integration does not expose a CircleCI job-log/API action or a GitHub workflow-dispatch action. The CircleCI authenticated job page is inaccessible to the available connection. On current head `7d159356c9c33975ff010c9ecb1c31b33aa4cfef`, GitHub reports the CircleCI status as pending. No provider-side settings, billing controls, account contexts, secrets or runner pools were changed.
+Repository files, branch commits, PR comments, verifier and CI configuration can be changed through the connected GitHub integration. The integration does not expose a CircleCI job-log/API action or a GitHub workflow-dispatch action. The CircleCI authenticated job page is inaccessible to the available connection. On current diagnostic head `141ff9ed9ee8cee828dbd8a33e34d66e69ae9441`, provider results have not yet been established through the available connection. No provider-side settings, billing controls, account contexts, secrets or runner pools were changed.
 
 Do not put credentials, tokens or personal secrets in chat. Provider-side diagnostics must be obtained through the authorized provider session. No secret or elevated permission should be required by the test verifier itself.
 
@@ -73,7 +82,7 @@ Do not repeatedly rerun an identical failure without changing the diagnosed caus
 ## 5. Acceptance gates
 
 - [x] Provider-neutral verifier and evidence schema.
-- [x] GitHub Actions Ubuntu 22.04 fallback committed.
+- [x] GitHub Actions `ubuntu-latest` runner-label diagnostic committed.
 - [x] CircleCI small Docker executor with pinned Node 24 image committed.
 - [x] Smarter Testing doctor checks and schema-v2 evidence fields committed.
 - [x] JUnit/artifact retention configured through teardown.
@@ -88,4 +97,4 @@ Do not repeatedly rerun an identical failure without changing the diagnosed caus
 - [ ] Staging acceptance and operational-owner decision.
 - [ ] Separate release-owner approval.
 
-**Final disposition:** configuration hardening committed; current CircleCI status pending and job logs inaccessible; test/doctor results not verified; PR remains draft; production and release HOLD.
+**Final disposition:** configuration hardening and runner-label diagnostic committed; provider-level cause remains unknown; test/doctor results not verified; PR remains draft; production and release HOLD.
