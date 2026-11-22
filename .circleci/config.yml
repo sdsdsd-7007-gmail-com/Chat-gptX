@@ -17,6 +17,8 @@ jobs:
       - when:
           condition: always
           steps:
+            - store_test_results:
+                path: artifacts/autopilot-factory
             - store_artifacts:
                 path: artifacts/autopilot-factory
                 destination: qqq-autopilot-${CIRCLE_SHA1}
