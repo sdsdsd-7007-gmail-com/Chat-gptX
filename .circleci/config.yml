@@ -14,12 +14,10 @@ jobs:
             EXPECTED_SHA="${CIRCLE_SHA1}" \
             ARTIFACT_DIR=artifacts/autopilot-factory \
             bash scripts/verify-qqq-autopilot-factory.sh
-      - when:
-          condition: always
-          steps:
-            - store_artifacts:
-                path: artifacts/autopilot-factory
-                destination: qqq-autopilot-${CIRCLE_SHA1}
+      # CircleCI store_artifacts runs even after a previous step fails.
+      - store_artifacts:
+          path: artifacts/autopilot-factory
+          destination: qqq-autopilot-${CIRCLE_SHA1}
 
 workflows:
   qqq-autopilot-node24:
