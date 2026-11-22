@@ -3,7 +3,7 @@ version: 2.1
 jobs:
   qqq-autopilot-node24:
     docker:
-      - image: cimg/node:24.11
+      - image: cimg/node:24.11.0
     resource_class: small
     steps:
       - checkout
@@ -14,11 +14,12 @@ jobs:
             EXPECTED_SHA="${CIRCLE_SHA1}" \
             ARTIFACT_DIR=artifacts/autopilot-factory \
             bash scripts/verify-qqq-autopilot-factory.sh
-      - when: always
-        steps:
-          - store_artifacts:
-              path: artifacts/autopilot-factory
-              destination: qqq-autopilot-${CIRCLE_SHA1}
+      - when:
+          condition: always
+          steps:
+            - store_artifacts:
+                path: artifacts/autopilot-factory
+                destination: qqq-autopilot-${CIRCLE_SHA1}
 
 workflows:
   qqq-autopilot-node24:
@@ -29,3 +30,4 @@ workflows:
               only:
                 - main
                 - feature/qqq-ci-portability-v1
+                - feature/qqq-smart-autopilot-factory-v1
