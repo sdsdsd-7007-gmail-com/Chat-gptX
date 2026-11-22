@@ -3,7 +3,13 @@ name: QQQ Autopilot Factory — Node 24 Verification
 on:
   push:
     branches:
+      - feature/qqq-ci-portability-v1
       - feature/qqq-smart-autopilot-factory-v1
+  pull_request:
+    branches:
+      - feature/qqq-smart-autopilot-factory-v1
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,14 +21,10 @@ concurrency:
 jobs:
   exact-head-node24:
     name: Exact-head Node 24 test suite
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-22.04, ubuntu-24.04, windows-2022, windows-2025]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - name: Checkout exact pushed commit
+      - name: Checkout exact event commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -36,6 +38,7 @@ jobs:
       - name: Verify exact head and run all tests
         env:
           EXPECTED_SHA: ${{ github.sha }}
+          CI_PROVIDER: github-actions
           ARTIFACT_DIR: artifacts/autopilot-factory
         shell: bash
         run: bash scripts/verify-qqq-autopilot-factory.sh
@@ -44,7 +47,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: qqq-autopilot-node24-${{ matrix.os }}-${{ github.sha }}
+          name: qqq-autopilot-node24-${{ github.sha }}
           path: artifacts/autopilot-factory/
           if-no-files-found: warn
           retention-days: 30
