@@ -8,7 +8,9 @@
       "provider": "Copernicus Data Space Ecosystem",
       "source_type": "public_catalogue",
       "collections": ["Sentinel-1", "Sentinel-2", "Sentinel-3", "Sentinel-5P"],
-      "discovery_standard": "STAC",
+      "discovery_standard": "STAC 1.1.0",
+      "catalogue_endpoint": "https://stac.dataspace.copernicus.eu/v1/",
+      "adapter": "src/providers/stac-search.mjs",
       "connection_state": "NOT_CONNECTED",
       "rights_status": "REVIEW_REQUIRED",
       "credential_reference": null
