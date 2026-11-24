@@ -1,0 +1,23 @@
+version: 2.1
+
+jobs:
+  qqq-contracts:
+    docker:
+      - image: cimg/python:3.12
+    resource_class: small
+    parallelism: 1
+    steps:
+      - checkout
+      - run:
+          name: Install pinned JSON Schema validator
+          command: python -m pip install --disable-pip-version-check --no-input 'jsonschema==4.24.0'
+      - run:
+          name: Run QQQ contract suite with Smarter Testing
+          command: circleci testsuite run "qqq-contracts"
+      - store_test_results:
+          path: test-reports
+
+workflows:
+  qqq-contract-validation:
+    jobs:
+      - qqq-contracts

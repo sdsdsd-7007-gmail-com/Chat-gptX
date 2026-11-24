@@ -1,0 +1,7 @@
+name: qqq-contracts
+discover: find tests/contract -maxdepth 1 -type f -name 'test_*.py' -print | sort
+run: python scripts/run_contract_test_atom.py --junit-output "<< outputs.junit >>" << test.atoms >>
+outputs:
+  junit: test-reports/junit.xml
+options:
+  store-test-results: true

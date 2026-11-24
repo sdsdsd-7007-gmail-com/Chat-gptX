@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "knowledge_id": "KNOW-QQQ-SAMPLE-001",
+  "version": "1.0.0",
+  "purpose": "Demonstrate a traceable knowledge record for the QQQ research pilot.",
+  "context": "Public-source research workflow; illustrative example only.",
+  "claim_type": "proposal",
+  "truth_state": "partially_verified",
+  "evidence": [
+    {
+      "source_id": "NIST-AI-RMF-PLAYBOOK",
+      "source_uri": "https://airc.nist.gov/airmf-resources/playbook/",
+      "source_type": "official",
+      "retrieved_at": "2026-11-24T09:00:00Z",
+      "note": "Primary source identified; project-specific applicability still requires review."
+    }
+  ],
+  "confidence": {
+    "level": "medium",
+    "basis": "A primary institutional source is recorded, but local implementation evidence is not yet available.",
+    "limitations": [
+      "Illustrative record; no QQQ runtime integration is implied."
+    ]
+  },
+  "impact": "Provides a consistent evidence record for a pilot workflow.",
+  "learning": "Separate a source-backed statement from the project's interpretation and proposal.",
+  "improvement": "Add independent review and a freshness check before promotion.",
+  "related_ids": [],
+  "owner": null,
+  "reviewer": null,
+  "data_classification": "public",
+  "evidence_state": "DESIGNED",
+  "recorded_at": "2026-11-24T09:00:00Z",
+  "review_by": "2027-02-24"
+}
