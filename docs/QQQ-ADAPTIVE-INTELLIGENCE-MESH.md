@@ -253,3 +253,53 @@ The first implementation should select one domain and one demonstrable outcome, 
 - **Release DONE:** exact-version review, security/privacy/legal checks and accountable approval are recorded.
 
 **Current disposition:** architecture proposed; implementation and integration not verified; no all-permissions grant, strategic partnership, automatic approval, production authority or operational readiness is claimed.
+
+
+## 13. Integration with the existing QQQ baseline
+
+Q-AIM is an extension and decomposition of documented QQQ capabilities, not a replacement architecture and not a claim that additional services already run.
+
+| Existing QQQ contract | Q-AIM mapping | Integration rule |
+|---|---|---|
+| QQQ Master Framework v53.0 | Q1 Intelligence, Q2 Operations/Adaptation, Q3 Evaluation/Learning | Preserve the three pillars and cross-cutting governance, security, data quality, observability and human approval |
+| QQQ Mega-Engine v53.2 inventory | Existing 12 engine domains and five strategic pathways | The AIM-01…AIM-34 catalogue is a logical capability map/sub-engine taxonomy; do not deploy 34 autonomous services just because 34 IDs exist |
+| Intelligence + Recommendation Engine contract | AIM-01…AIM-18 and AIM-25…AIM-27 | Intelligence owns evidence and reporting; Recommendation owns options and proposed next actions; neither may self-authorize |
+| QQQ Next-Cycle Steering Charter | AIM-25…AIM-33 | Reuse the bounded cycle manager, explicit state machine, resource limits, cancellation, idempotency, and separate approval/verification gates |
+| QQQ Study & Knowledge Assimilation Core | AIM-02…AIM-05 and AIM-33 | Reuse the source-rights registry, deep-reading workflow, DIIP mapping, citation audit, applied-learning and archive/export gate |
+| QQQ Autopilot Engine Protocol | AIM-19…AIM-21, AIM-28…AIM-32 | Reuse Observe → Study → Diagnose → Prioritize → Plan → Verify → Update → Report; retain least privilege and production HOLD rules |
+| QQQ Standards Engineering Architecture | AIM-04, AIM-09, AIM-14, AIM-17, AIM-30 | Preserve the federated standards registry, native authority status, traceability and conformance gates |
+
+The new engine IDs must map to the existing canonical QQQ engine/sub-engine register before implementation. Resolve duplicate names and responsibilities in that register; do not create parallel source-of-truth inventories.
+
+Canonical QQQ design references:
+- QQQ Master Framework v53.0: docs/QQQ-MASTER-FRAMEWORK-v53.md
+- QQQ Mega-Engine v53.2 inventory: docs/QQQ-MEGA-ENGINE-v53.2-MASTER-INVENTORY.md
+- Intelligence + Recommendation Engine contract: docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md
+- Next-Cycle Steering Charter: docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md
+- Study & Knowledge Assimilation Core: docs/QQQ-STUDY-KNOWLEDGE-CORE.md
+- Autopilot Engine Protocol: docs/AUTOPILOT-ENGINE-PROTOCOL.md
+- Standards Engineering Architecture: docs/QQQ-STANDARDS-ENGINEERING-ARCHITECTURE.md
+
+## 14. First 15 repository actions recommended
+
+These are candidate backlog items, not claimed completed work. They are ordered by dependency and risk reduction.
+
+| ID | Priority | Action | Acceptance evidence |
+|---|---|---|---|
+| QAI-ACT-001 | P0 | Reconcile AIM IDs with the existing canonical QQQ engine register | No duplicate engine IDs; owner and parent domain for every capability |
+| QAI-ACT-002 | P0 | Restore a verified exact-head CI run for PR #70 | Completed run, actual runner ID, steps/logs and exact tested SHA |
+| QAI-ACT-003 | P0 | Add full JSON Schema Draft 2020-12 validation to the registry test suite | Validator configuration, positive/negative fixtures and passing CI |
+| QAI-ACT-004 | P0 | Define Knowledge DNA and action-card schemas as versioned contracts | Schema files, validation tests and migration policy |
+| QAI-ACT-005 | P1 | Create the authoritative source registry and freshness rules | Official-source records with retrieval date, native status and review cadence |
+| QAI-ACT-006 | P1 | Implement factor decomposition for one selected QQQ domain | Factor records linked to objectives, source evidence and owner roles |
+| QAI-ACT-007 | P1 | Implement the relation graph with typed, evidence-backed edges | Schema, sample graph and invalid-edge tests |
+| QAI-ACT-008 | P1 | Define source-quality and claim-confidence scoring methods | Written rubric, inter-reviewer test and examples marked UNKNOWN |
+| QAI-ACT-009 | P1 | Define the agent identity and permission contract | Per-agent identity, per-tool scope, expiry, revocation and negative tests |
+| QAI-ACT-010 | P1 | Add prompt-injection, poisoned-context and unauthorized-tool test cases | Test corpus, expected-deny outcomes and recorded results |
+| QAI-ACT-011 | P1 | Define a bounded action-queue service contract | Deduplication, rate limits, budget ceilings, expiry and cancellation tests |
+| QAI-ACT-012 | P1 | Define a single benchmark pack for research and recommendations | Gold cases, challenge cases, scoring rubric and independent review |
+| QAI-ACT-013 | P2 | Add OpenTelemetry traces for model, agent and tool operations where technically supported | Trace examples, data-minimization review and telemetry retention policy |
+| QAI-ACT-014 | P2 | Select one reversible, non-production pilot domain | Approved scope, owner, reviewer, baseline, test plan and stop/rollback rules |
+| QAI-ACT-015 | P2 | Create one country profile using public sources and local expert validation | Country evidence ledger, legal/safeguards gaps, KPI baseline and no implied government endorsement |
+
+No work item may move to DONE based on document creation alone. Apply the QQQ status vocabulary and evidence rules: UNKNOWN, DESIGNED, IMPLEMENTED, TEST-PASS, STAGING-VERIFIED, ONLINE-VERIFIED, DEGRADED, FAILED or HOLD.
