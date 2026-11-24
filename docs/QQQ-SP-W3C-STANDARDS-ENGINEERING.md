@@ -1,13 +1,14 @@
 # QQQ-W3C Standards & Web Engineering Program
 **Project ID:** QQQ-SP-W3C  
 **Parent:** Project Q / QQQ → Q1 Intelligence, Q2 Operations, Q3 Evaluation  
+**Portfolio architecture:** [QQQ Multi-Standards Engineering Architecture](QQQ-STANDARDS-ENGINEERING-ARCHITECTURE.md)  
 **Status:** DESIGNED — repository proposal; implementation and runtime are not yet verified  
 **Branch:** `feature/qqq-w3c-standards-engineering`  
 **Research baseline:** 2026-11-24
 
 ## 1. Mission
 
-Establish a standards-led engineering programme that uses the World Wide Web Consortium (W3C) as a primary standards source for the design, implementation, accessibility, interoperability, security, privacy and long-term maintainability of QQQ web interfaces and data-exchange surfaces.
+Establish the W3C-specific standards programme within QQQ's federated standards portfolio. Use W3C publications where W3C is the issuing authority, including accessibility, internationalization, SVG, RDF/Linked Data, WebAuthn and other W3C specifications. Browser-platform standards such as HTML and DOM are tracked under WHATWG when WHATWG is the authoritative publisher; overlapping work is cross-referenced rather than treated as interchangeable.
 
 W3C is an independent standards body and source of specifications. QQQ is a standards adopter and implementation project; this programme does not imply W3C endorsement, certification, membership or partnership.
 
@@ -34,17 +35,17 @@ No design document, prototype, green local test or standards mapping alone const
 | ID | Sub-project | Scope and standards focus | First evidence-based deliverable |
 |---|---|---|---|
 | W3C-01 | Standards Intelligence & Registry | Track W3C Recommendations, drafts, Notes, maturity, publication dates, supersession and relevant working groups. | Machine-readable standards register with canonical dated links, status, owner, review date and QQQ impact. |
-| W3C-02 | Semantic Web Foundation | HTML semantics, DOM, CSS, responsive layout, forms, progressive enhancement and browser interoperability. | UI inventory and semantic HTML/CSS baseline with browser test matrix. |
+| W3C-02 | CSS & Presentation Standards | CSS specifications, layout, responsive presentation, progressive enhancement and cross-browser behavior. | CSS requirements map and browser test matrix. |
 | W3C-03 | Accessibility & Inclusive UX | WCAG 2.2, WAI-ARIA where native semantics are insufficient, accessible names, keyboard operation, focus, contrast, captions and assistive-technology testing. | WCAG 2.2 AA gap assessment and prioritized remediation backlog. |
 | W3C-04 | Internationalization & RTL | W3C Internationalization guidance; language metadata, Unicode, bidirectional text, locale-aware dates/numbers, Arabic RTL and mixed-script content. | Arabic/English RTL-LTR test pack and localization design rules. |
 | W3C-05 | Web Security & Strong Authentication | Relevant W3C Web Application Security and Web Authentication specifications; secure context, origin boundaries, safe browser storage and authentication UX. | Threat model, authentication architecture review and security acceptance tests. |
 | W3C-06 | Privacy & Responsible Data | W3C privacy guidance and relevant specifications; data minimization, consent/notice UX, retention, purpose limitation and privacy review. | Data-flow inventory, classification and privacy-impact checklist. |
 | W3C-07 | Linked Data & Verifiable Information | RDF, JSON-LD and Verifiable Credentials where justified by a concrete QQQ use case; provenance, identifiers and schema evolution. | Use-case decision record and versioned data contract; no blockchain or credential system by default. |
 | W3C-08 | Graphics, Media & Visualization | SVG and relevant media/caption standards; scalable diagrams, accessible charts, alternative text and timed text. | Reusable accessible visualization patterns and test fixtures. |
-| W3C-09 | Web APIs & Interoperability | DOM/Web APIs, fetch/network boundaries, service-worker use only where justified, API contracts, compatibility and graceful failure. | Adapter contract and compatibility test suite for one approved integration. |
+| W3C-09 | W3C API & Interoperability Work | W3C-published APIs and specifications, including WebAuthn and relevant web application security APIs; track Fetch/DOM under WHATWG when WHATWG is authoritative. | API requirements map and compatibility suite for one approved integration. |
 | W3C-10 | Conformance, Quality & Compatibility Lab | Standards traceability, automated lint/test, accessibility automation plus manual review, browser matrix and regression testing. | Reproducible conformance report tied to an exact commit. |
 
-These are logical sub-projects within QQQ, not ten separately deployed services.
+These are logical sub-projects within QQQ, not ten separately deployed services. See the [federated architecture and cross-standards boundaries](QQQ-STANDARDS-ENGINEERING-ARCHITECTURE.md).
 
 ## 4. Standards selection rules
 
@@ -79,7 +80,7 @@ Pipeline: `W3C SOURCE → MATURITY CHECK → REQUIREMENT MAP → QQQ DESIGN → 
 **Exit:** baseline commit, scope, owners, evidence links and prioritized gaps recorded.
 
 ### Phase 1 — High-value foundation
-- Establish semantic HTML and responsive CSS rules.
+- Establish accessible semantic markup using the authoritative HTML standard source (WHATWG) and responsive CSS rules using relevant W3C CSS specifications.
 - Assess WCAG 2.2 AA against the actual interface.
 - Validate Arabic RTL, English LTR and mixed-direction content.
 - Add automated accessibility and markup checks where reliable.
