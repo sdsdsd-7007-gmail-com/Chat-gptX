@@ -112,3 +112,14 @@ This is a starter implementation and documentation/prototype workspace, not a de
 Live status remains **UNKNOWN** unless a current, direct health check and fresh heartbeat prove otherwise. Production remains **HOLD / NOT APPROVED** until accountable owners and independent reviewers are assigned, permissions are reviewed, current-head CI and staging tests pass, backup/restore and rollback are demonstrated, live telemetry is connected and verified, and an authorized approver signs off.
 
 Financial impact must be classified as forecast, estimated, attributed or realized. A value must not be described as realized unless reconciled to an approved source of record. Do not claim zero latency, zero risk, 100% accuracy, complete web coverage or a cryptographic certification without a defined method and reproducible evidence.
+
+
+## Cloud Autopilot & CI Portability
+- [QQQ Cloud Autopilot — Supabase Staging](docs/QQQ-CLOUD-AUTOPILOT-STAGING.md)
+- [Proposal Intake Migration](infra/supabase/qqq_autopilot_proposal_intake.sql)
+- [Daily Assurance Cron Migration](infra/supabase/qqq_autopilot_daily_assurance_v1.sql)
+- [QQQ Proposal Intake Edge Function](supabase/functions/qqq-autopilot-proposals/index.ts)
+- [GitHub Actions Runner Triage](docs/QQQ-GITHUB-ACTIONS-RUNNER-TRIAGE.md)
+- [CircleCI Smarter Testing Configuration](.circleci/config.yml)
+- [CircleCI Test Suite Definition](.circleci/test-suites.yml)
+- [QQQ Contract Test Atoms](tests/contract)
