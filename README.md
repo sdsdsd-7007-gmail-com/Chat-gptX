@@ -21,6 +21,8 @@ This repository contains a small, dependency-free foundation for validating tele
 - [QQQ Next-Cycle Steering Charter](docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md)
 - [Intelligence + Recommendation Engine Contract](docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md)
 - [QQQ Multi-Standards Engineering Architecture](docs/QQQ-STANDARDS-ENGINEERING-ARCHITECTURE.md)
+- [QQQ Ω∞ Seed-to-Tree, Knowledge DNA & NOW Architecture](docs/QQQ-OMEGA-GROWTH-NOW-ARCHITECTURE.md)
+- [QQQ Automation Authorization Guardrails](docs/QQQ-AUTOMATION-AUTHORIZATION-GUARDRAILS.md)
 - [Federated Standards Registry v1 JSON Schema](schemas/standards-registry-record.v1.schema.json)
 - [Example W3C Standards Registry Record](examples/standards-registry-record.example.json)
 - [W3C Standards & Web Engineering](docs/QQQ-SP-W3C-STANDARDS-ENGINEERING.md)
