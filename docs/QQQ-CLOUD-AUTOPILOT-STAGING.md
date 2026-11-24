@@ -5,9 +5,9 @@
 **Project ref:** `zwtgjmlfojeapihwkkvt`  
 **Region:** `ap-south-1`  
 **Database:** PostgreSQL 17.11  
-**Status:** STAGING PROPOSAL INTAKE DEPLOYED; agent profile PROPOSED and inactive; production HOLD.
+**Status:** STAGING PROPOSAL INTAKE + DAILY ASSURANCE DEPLOYED; agent profile PROPOSED and inactive; production HOLD.
 
-## 1. What is deployed
+## 1. Deployed components
 
 This first cloud component reuses the existing QQQ `omega` database model. It does not create a parallel public queue or a general-purpose execution agent.
 
@@ -37,34 +37,47 @@ Base URL: `https://zwtgjmlfojeapihwkkvt.supabase.co/functions/v1/qqq-autopilot-p
 The applied migration chain is versioned in the repository:
 
 1. `20261124101223 / qqq_cloud_autopilot_proposal_intake_v1`: proposal ledger, scoped RPCs, grants, table RLS and proposed zero-tool agent profile.
-2. `qqq_proposal_intake_service_role_only_v2`: removes the broad PUBLIC table policy and revokes client table grants.
-3. `qqq_proposal_intake_authenticated_owner_read_policy_v3`: trialled a future-safe authenticated-owner read policy; direct client table grants remained revoked.
-4. `qqq_proposal_intake_service_policy_v4`: final policy restricts the table policy to backend `service_role`; no `anon` or `authenticated` table grants or policies remain. User access remains through the authenticated scoped RPCs.
+2. `20261124102133 / qqq_proposal_intake_service_role_only_v2`: removes the broad PUBLIC table policy and revokes client table grants.
+3. `20261124102202 / qqq_proposal_intake_authenticated_owner_read_policy_v3`: records the intermediate future-safe authenticated-owner policy; direct client table grants remained revoked.
+4. `20261124102220 / qqq_proposal_intake_service_policy_v4`: final table policy is restricted to backend `service_role`; no `anon` or `authenticated` table grants or policies remain.
+5. `qqq_autopilot_daily_assurance_v1`: enables `pg_cron`, creates the health-check ledger and security-definer health-check function, and schedules the daily assurance job.
 
-The initial SQL snapshot and follow-up migration files are in `infra/supabase/`.
+The migration source files are stored under `infra/supabase/`.
 
-## 4. Verified staging checks
+## 4. Daily cloud assurance autopilot
+
+Supabase `pg_cron` version 1.6.4 is enabled. An active database-only job is scheduled:
+
+- Name: `qqq-autopilot-daily-health-check`
+- Schedule: `0 5 * * *` UTC, equivalent to 08:00 in Kampala.
+- Command: `select omega.record_qqq_autopilot_health_check();`
+- Function: reads the active tenant, agent profile, inactive zero-tool policy, tool grants, run counts and RLS policy; records a PASS/HOLD/FAIL snapshot.
+- It does not call a model, access external services, execute tools, alter approval state or deploy code.
+
+The manual execution of the health-check function returned `PASS` with all seven control checks true. The scheduled job is active and the next scheduled execution has not yet occurred; no Cron run-history row existed at the verification time.
+
+## 5. Verified staging checks
 
 - Supabase project status: `ACTIVE_HEALTHY`.
-- Migration ledger includes the proposal-intake migration and policy hardening follow-ups.
-- Proposal intake table exists with RLS enabled.
+- Proposal-intake migration and policy hardening migrations are applied.
+- Proposal intake table exists with RLS enabled and only the backend `service_role` policy.
 - One proposed agent and one inactive zero-tool policy exist.
 - SQL positive test: a valid low-risk proposal was accepted, a recommendation and proposal were created, and the list RPC returned that proposal.
-- SQL negative test: a CRITICAL/A4 proposal without pending human approval was rejected.
-- The test proposal and linked recommendation were deleted after testing.
-- Final SQL counts: 0 proposals, 0 recommendation records, 0 tool grants, 0 agent runs, 0 human approval records; 1 proposed agent and 1 inactive zero-tool policy.
+- SQL negative test: a CRITICAL/A4 card without pending human approval was rejected.
+- Test proposal and linked recommendation were deleted after testing.
+- Final intake counts: 0 proposals, 0 recommendations, 0 tool grants, 0 agent runs, 0 human approval records; 1 proposed agent and 1 inactive zero-tool policy.
 - Edge Function deployment metadata: ACTIVE, version 1, `verify_jwt=true`.
-- Security Advisor re-check: the new proposal-intake table no longer appears in the anonymous-access warning set after policy hardening. Existing legacy `omega.*` anonymous-policy warnings remain.
+- Security Advisor: the new proposal-intake and daily-assurance tables are absent from the anonymous-access warning set. Existing legacy `omega.*` anonymous-policy warnings remain.
 - Health Advisor: zero health lints at the latest check.
 - Performance Advisor: two informational findings (unindexed foreign keys and unused indexes); no automatic index changes were made.
 
-Authenticated HTTP positive/negative request tests remain pending because an authorized caller session/token was not available to this session. The database RPC tests are not a substitute for endpoint-level tests.
+Authenticated HTTP positive/negative request tests remain pending because an authorized caller session/token was not available. The database RPC tests are not a substitute for endpoint-level tests.
 
-## 5. Existing security findings
+## 6. Existing security findings
 
 The broader existing database still has Security Advisor warnings on legacy `omega.*` tables where policies target PUBLIC, and leaked-password protection is disabled. These are not silently represented as resolved. They need separate review and, for the Auth setting, an agreed account-level change.
 
-## 6. Autonomy and approvals
+## 7. Autonomy and approvals
 
 Cloud seed counts show:
 - tool grants: 0;
@@ -72,29 +85,18 @@ Cloud seed counts show:
 - human approval records: 0;
 - active agent policy: 0.
 
-The agent remains PROPOSED, and policy 1.0.0 is inactive. The deployed service is therefore a protected proposal-intake component—not a continuously running research, reasoning or execution autopilot. No model provider is configured, no scheduler/worker is installed, and no general cloud tools are granted.
+The agent remains PROPOSED, and policy 1.0.0 is inactive. The deployed service is therefore a protected proposal-intake component plus daily database posture checker—not a continuously running research, reasoning or execution autopilot. No model provider is configured, no worker is installed, and no general cloud tools are granted.
 
-## 7. Remaining gates
+## 8. Remaining gates
 
-1. Configure exact approved UI origins in `QQQ_ALLOWED_ORIGINS`.
-2. Run authenticated HTTP positive/negative tests, including cross-tenant denial, using an authorized app session (do not share access tokens in chat).
-3. Obtain independent review of the existing legacy RLS and Auth warnings.
-4. Enable leaked-password protection only after reviewing the impact on the account's authentication method.
-5. Assign an independent reviewer and record a formal decision before activating any agent policy.
+1. Set `QQQ_ALLOWED_ORIGINS` to exact approved web UI origins before browser integration.
+2. Run authenticated HTTP positive/negative tests, including cross-tenant denial, using an authorized app session. Do not share access tokens in chat.
+3. Obtain independent review of existing legacy RLS and Auth warnings.
+4. Enable leaked-password protection only after reviewing impact on account authentication requirements.
+5. Assign an independent reviewer and record formal approval before activating any agent policy.
 6. Keep tool grants empty until every tool, operation, resource scope, expiry and approval rule is reviewed.
-7. Any future model worker requires its own model-provider credential, budget and time limits, isolation, prompt-injection tests, observability, retries, cancellation, rollback and exact-version approval gates.
-8. Vercel preview deployment remains blocked until the team owner approves the one-time Vercel team access request.
+7. Any future model worker requires separate credentials, budget/time limits, isolation, prompt-injection tests, observability, retries, cancellation, rollback and exact-version human approval gates.
+8. CircleCI Smarter Testing config is prepared in the repository, but CircleCI VCS authorization and pipeline verification are pending.
+9. Vercel team access is still awaiting user-approved team authorization; preview deployment has not started.
 
-**Disposition:** Supabase staging proposal intake is deployed and SQL-smoke-tested. Full autonomous operation, authenticated HTTP testing, Vercel deployment, and production readiness are not complete.
-
-
-## 8. Final post-hardening verification — 24 November 2026
-
-- Supabase Security Advisor no longer reports `omega.ai_agent_proposal_intake` in the anonymous-access warning set after the v4 service-role-only policy.
-- Final proposal-intake RLS policy is `qqq_proposal_service_only`, applying only to `service_role`. Direct table grants exist only for `postgres` and `service_role`; `anon` and `authenticated` have no table privileges.
-- A post-hardening SQL positive test created a valid low-risk proposal, and the list RPC returned the record for the submitting principal.
-- A negative test confirmed the `authenticated` role cannot query the intake table directly.
-- A CRITICAL/A4 proposal without pending human approval was rejected in an earlier negative SQL test.
-- The post-test proposal and linked recommendation were removed. Final counts are 0 proposals, 0 recommendations, 0 tool grants, 0 agent runs and 0 human approvals; the one proposed agent and one inactive zero-tool policy remain.
-- Security Advisor still reports legacy anonymous-policy warnings on other existing `omega.*` tables and the disabled leaked-password protection setting. The new intake table is not in that anonymous-policy warning set.
-- No authenticated HTTP end-to-end test has been performed; SQL RPC tests do not prove the full Edge Function path.
+**Disposition:** Supabase staging proposal intake and a database-only daily assurance cron job are deployed. The health-check function passed a manual execution. The agent remains PROPOSED and inactive. Production and autonomous execution remain HOLD.
