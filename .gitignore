@@ -1,0 +1,9 @@
+# Python test artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+test-reports/
+
+# CircleCI Smarter Testing local doctor/state artifacts
+.circleci/impact-*.json
+.circleci/state*
