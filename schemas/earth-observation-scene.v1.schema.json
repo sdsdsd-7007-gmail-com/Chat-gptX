@@ -29,6 +29,20 @@
     "asset_uri": { "type": "string", "format": "uri", "maxLength": 2048 },
     "media_type": { "type": "string", "maxLength": 120 },
     "processing_level": { "type": "string", "maxLength": 80 },
+    "product_maturity": {
+      "type": "string",
+      "enum": ["BETA", "PROVISIONAL", "VALIDATED", "OPERATIONAL", "UNKNOWN"]
+    },
+    "processing_release_id": { "type": "string", "maxLength": 128 },
+    "calibration_status": {
+      "type": "string",
+      "enum": ["validated", "provisional", "known_issue", "not_assessed", "unknown"]
+    },
+    "known_issues_reference": { "type": "string", "format": "uri", "maxLength": 2048 },
+    "data_gap_status": {
+      "type": "string",
+      "enum": ["no_known_gap", "known_gap", "unknown", "not_assessed"]
+    },
     "checksum_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
     "cloud_cover_pct": { "type": "number", "minimum": 0, "maximum": 100 },
     "rights_status": {
