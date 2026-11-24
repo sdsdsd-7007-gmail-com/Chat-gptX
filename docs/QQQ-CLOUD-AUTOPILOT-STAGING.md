@@ -14,7 +14,7 @@ This first cloud control-plane component reuses the existing QQQ `omega` databas
 - `omega.ai_agent_proposal_intake`: stores versioned Action Card proposals, tenant, agent, linked recommendation, submitter and exact target version. Every record is fixed to `PROPOSED`.
 - `public.qqq_submit_action_proposal`: validates caller-to-principal mapping, active tenant membership, QQQ system access, agent ownership, policy and proposal content; records a recommendation and proposal only.
 - `public.qqq_list_action_proposals`: returns only proposals submitted by the authenticated principal in a tenant for which they have active QQQ access.
-- Edge Function `qqq-autopilot-proposals`: deployed ACTIVE, version 2, platform JWT verification enabled.
+- Edge Function `qqq-autopilot-proposals`: deployed ACTIVE, version 3, platform JWT verification enabled.
 - Agent `QQQ-AUTOALL-PROPOSAL-INTAKE-V1`: status `PROPOSED`, autonomy `RECOMMEND_ONLY`.
 - Agent policy `1.0.0`: inactive; high-impact approval required; external-data and personal-data access disabled; maximum tool calls per run = 0.
 - Existing QQQ read API `qqq-read-api` remains ACTIVE version 7 and unchanged.
@@ -77,14 +77,14 @@ Supabase `pg_cron` version 1.6.4 is enabled. One active database-only job is sch
 - Function: reads active tenant, proposal-table RLS, service-role policy, proposed agent, inactive zero-tool policy, tool grants and run counts; records a PASS/HOLD/FAIL snapshot.
 - It does not call a model, contact external services, execute tools, change approvals or deploy code.
 
-Manual invocation returned `PASS` with all seven checks true. One record was written to `omega.qqq_autopilot_health_check`. The Cron job is registered and active. At the time of verification, the Cron run-history table had no scheduled-run row yet; the first scheduled execution still needs confirmation.
+Manual invocation at 2026-11-24 10:44:43 UTC returned `PASS` with all seven checks true (record `f8567f1d-bcc0-4ee4-8180-4479adef2ac8`). One record was written to `omega.qqq_autopilot_health_check`. The Cron job is registered and active. At the time of verification, the Cron run-history table had no scheduled-run row yet; the first scheduled execution still needs confirmation.
 
 ## 6. Verified staging state
 
 - Supabase project status: `ACTIVE_HEALTHY`.
 - Proposal table and daily assurance table exist with RLS enabled.
 - The proposal intake and daily assurance tables are absent from current anonymous-access Security Advisor findings.
-- Edge Function `qqq-autopilot-proposals`: ACTIVE version 2, `verify_jwt=true`.
+- Edge Function `qqq-autopilot-proposals`: ACTIVE version 3, `verify_jwt=true`.
 - SQL positive and negative proposal/schema tests passed.
 - Final ledger counts after cleanup: 0 proposals, 0 recommendation records, 0 tool grants, 0 agent runs, 0 human approvals.
 - One proposed agent and one inactive zero-tool policy remain.
@@ -118,6 +118,7 @@ The agent remains PROPOSED and policy 1.0.0 is inactive. The deployed services a
 7. Keep tool grants empty until every tool, operation, resource scope, expiry and approval rule is reviewed.
 8. Any future model worker requires separate credentials, budgets/timeouts, isolation, prompt-injection tests, observability, retries, cancellation, rollback and exact-version human approvals.
 9. CircleCI Smarter Testing has a VCS status check pending, but the CircleCI test job outcome is not yet verified.
-10. Vercel project access requires the team's one-time authorization before a preview deployment can be inspected or created.
+10. The current GitHub CircleCI status context `ci/circleci: qqq-contracts` is reporting FAILURE; the CircleCI job page must be inspected in the owner account to identify the failure.  
+11. Vercel project access requires the team's one-time authorization before a preview deployment can be inspected or created.
 
 **Disposition:** Supabase staging proposal intake, database Action Card schema guards, and a daily database-only assurance Cron job are deployed. Database schema positives/negatives passed and the manual assurance invocation passed. The agent remains PROPOSED and inactive. Production and autonomous execution remain HOLD.
