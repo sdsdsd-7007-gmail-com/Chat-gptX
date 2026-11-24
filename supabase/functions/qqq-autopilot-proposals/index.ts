@@ -34,68 +34,100 @@ function validateCard(card: unknown): string[] {
   if (!isObject(card)) return ["action_card must be an object"];
   const errors: string[] = [];
   const approval = isObject(card.approval) ? card.approval : {};
-
+  const traceability = isObject(card.traceability) ? card.traceability : {};
+  const requiredStrings = [
+    "action_id", "parent_objective_id", "title", "description",
+    "expected_outcome", "target_version", "rollback_plan"
+  ];
+  for (const key of requiredStrings) {
+    if (typeof card[key] !== "string" || !String(card[key]).trim()) {
+      errors.push(`${key} is required`);
+    }
+  }
   if (card.schema_version !== "1.0") errors.push("schema_version must be 1.0");
   if (typeof card.action_id !== "string" || !/^QAI-ACT-[0-9]{3,}$/.test(card.action_id)) {
     errors.push("action_id must match QAI-ACT-NNN");
   }
-  if (typeof card.title !== "string" || card.title.trim().length < 1 || card.title.length > 200) {
-    errors.push("title must contain 1-200 characters");
-  }
-  if (typeof card.description !== "string" || card.description.trim().length < 1) {
-    errors.push("description is required");
-  }
-  if (!["candidate", "needs_evidence", "proposed"].includes(String(card.decision_state))) {
-    errors.push("only candidate, needs_evidence or proposed action cards may be submitted");
-  }
-  if (!["low", "medium", "high", "critical"].includes(String(card.risk_tier))) {
-    errors.push("risk_tier is invalid");
-  }
-  if (!["A0", "A1", "A2", "A3", "A4"].includes(String(card.permission_tier))) {
-    errors.push("permission_tier is invalid");
-  }
-  if (typeof card.target_version !== "string" || card.target_version.trim().length < 1 || card.target_version.length > 200) {
-    errors.push("target_version is required");
-  }
-  if (!Array.isArray(card.evidence_refs) || card.evidence_refs.length < 1 || card.evidence_refs.length > 100) {
-    errors.push("evidence_refs must contain 1-100 references");
-  }
-  if (!Array.isArray(card.acceptance_criteria) || card.acceptance_criteria.length < 1) {
-    errors.push("acceptance_criteria is required");
-  }
-  if (!Array.isArray(card.stop_conditions) || card.stop_conditions.length < 1) {
-    errors.push("stop_conditions is required");
-  }
-  if (typeof card.rollback_plan !== "string" || card.rollback_plan.trim().length < 1) {
-    errors.push("rollback_plan is required");
-  }
-  if (["high", "critical"].includes(String(card.risk_tier)) || card.permission_tier === "A4") {
-    if (approval.state !== "pending") {
-      errors.push("high/critical risk or A4 proposals must remain pending human approval");
+  if (typeof card.title === "string" && card.title.length > 200) errors.push("title exceeds 200 characters");
+  if (typeof card.description === "string" && card.description.length > 4000) errors.push("description exceeds 4000 characters");
+  if (typeof card.target_version === "string" && card.target_version.length > 200) errors.push("target_version exceeds 200 characters");
+
+  for (const key of ["strategic_ref", "conceptual_ref", "tactical_ref"]) {
+    if (typeof traceability[key] !== "string" || !String(traceability[key]).trim()) {
+      errors.push(`traceability.${key} is required`);
     }
   }
-  if (approval.state === "approved") {
-    errors.push("proposal intake cannot accept pre-approved actions");
+  for (const key of ["owner", "reviewer"]) {
+    if (!(key in card) || !(typeof card[key] === "string" || card[key] === null)) {
+      errors.push(`${key} must be a string or null`);
+    }
   }
-  if (card.permission_tier === "A4" && card.autonomy_mode !== "human_approved_external") {
-    errors.push("A4 requires human_approved_external autonomy_mode");
+  if (!Array.isArray(card.evidence_refs) || card.evidence_refs.length < 1 || card.evidence_refs.length > 100 ||
+      card.evidence_refs.some((x) => typeof x !== "string" || !x.trim())) {
+    errors.push("evidence_refs must contain 1-100 non-empty references");
   }
-  if (card.permission_tier === "A0" && card.autonomy_mode !== "read_only") {
-    errors.push("A0 requires read_only autonomy_mode");
+  if (!Array.isArray(card.dependencies) || card.dependencies.some((x) => typeof x !== "string")) {
+    errors.push("dependencies must be a string array");
   }
-  if (card.recommendation_type !== undefined && ![
-    "STRATEGIC","OPERATIONAL","RISK_TREATMENT","CAPABILITY_GAP",
-    "COST_EFFICIENCY","KNOWLEDGE","INNOVATION","RESILIENCE"
-  ].includes(String(card.recommendation_type))) {
-    errors.push("recommendation_type is invalid");
+  if (!Array.isArray(card.acceptance_criteria) || card.acceptance_criteria.length < 1 ||
+      card.acceptance_criteria.some((x) => typeof x !== "string" || !x.trim())) {
+    errors.push("acceptance_criteria is required");
   }
-  if (card.priority_score !== undefined &&
-      (typeof card.priority_score !== "number" || card.priority_score < 0 || card.priority_score > 100)) {
-    errors.push("priority_score must be between 0 and 100");
+  if (!Array.isArray(card.stop_conditions) || card.stop_conditions.length < 1 ||
+      card.stop_conditions.some((x) => typeof x !== "string" || !x.trim())) {
+    errors.push("stop_conditions is required");
   }
-  if (card.confidence_pct !== undefined &&
-      (typeof card.confidence_pct !== "number" || card.confidence_pct < 0 || card.confidence_pct > 100)) {
-    errors.push("confidence_pct must be between 0 and 100");
+  if (typeof card.estimated_effort_hours !== "number" ||
+      card.estimated_effort_hours < 0 || card.estimated_effort_hours > 100000) {
+    errors.push("estimated_effort_hours must be a non-negative number");
+  }
+  if (!Array.isArray(card.result_evidence) ||
+      card.result_evidence.some((x) => typeof x !== "string")) {
+    errors.push("result_evidence must be a string array");
+  }
+  if (typeof card.created_at !== "string" || !Number.isFinite(Date.parse(card.created_at))) {
+    errors.push("created_at must be a valid date-time");
+  }
+  if (typeof card.review_by !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(card.review_by) ||
+      new Date(card.review_by).toISOString?.().slice(0,10) !== card.review_by) {
+    errors.push("review_by must be a valid YYYY-MM-DD date");
+  }
+
+  if (!["low", "medium", "high", "critical"].includes(String(card.risk_tier))) errors.push("risk_tier is invalid");
+  if (!["A0", "A1", "A2", "A3", "A4"].includes(String(card.permission_tier))) errors.push("permission_tier is invalid");
+  if (!["read_only", "draft_only", "sandbox", "scoped_repository", "human_approved_external"].includes(String(card.autonomy_mode))) errors.push("autonomy_mode is invalid");
+  if (!["candidate", "needs_evidence", "proposed"].includes(String(card.decision_state))) errors.push("only proposal states may be submitted");
+
+  if (!(["not_required", "pending", "approved", "rejected", "expired"].includes(String(approval.state)))) {
+    errors.push("approval.state is invalid");
+  }
+  if (!("approver_id" in approval) || !(typeof approval.approver_id === "string" || approval.approver_id === null)) {
+    errors.push("approval.approver_id must be a string or null");
+  }
+  if (!("approved_at" in approval) || !(typeof approval.approved_at === "string" || approval.approved_at === null)) {
+    errors.push("approval.approved_at must be a date-time string or null");
+  }
+  if (!("target_version" in approval) || !(typeof approval.target_version === "string" || approval.target_version === null)) {
+    errors.push("approval.target_version must be a string or null");
+  }
+  if (["high", "critical"].includes(String(card.risk_tier)) || card.permission_tier === "A4") {
+    if (approval.state !== "pending") errors.push("high/critical risk or A4 proposals must remain pending human approval");
+  }
+  if (approval.state === "approved") errors.push("proposal intake cannot accept pre-approved actions");
+  if (card.permission_tier === "A4" && card.autonomy_mode !== "human_approved_external") errors.push("A4 requires human_approved_external autonomy_mode");
+  if (card.permission_tier === "A0" && card.autonomy_mode !== "read_only") errors.push("A0 requires read_only autonomy_mode");
+
+  const recommendationTypes = ["STRATEGIC","OPERATIONAL","RISK_TREATMENT","CAPABILITY_GAP","COST_EFFICIENCY","KNOWLEDGE","INNOVATION","RESILIENCE"];
+  if (card.recommendation_type !== undefined && !recommendationTypes.includes(String(card.recommendation_type))) errors.push("recommendation_type is invalid");
+  if (card.priority_score !== undefined && (typeof card.priority_score !== "number" || card.priority_score < 0 || card.priority_score > 100)) errors.push("priority_score must be between 0 and 100");
+  if (card.confidence_pct !== undefined && (typeof card.confidence_pct !== "number" || card.confidence_pct < 0 || card.confidence_pct > 100)) errors.push("confidence_pct must be between 0 and 100");
+
+  if (card.estimated_cost !== null && card.estimated_cost !== undefined) {
+    if (!isObject(card.estimated_cost) || typeof card.estimated_cost.amount !== "number" ||
+        card.estimated_cost.amount < 0 || typeof card.estimated_cost.currency !== "string" ||
+        !/^[A-Z]{3}$/.test(card.estimated_cost.currency) || typeof card.estimated_cost.basis !== "string") {
+      errors.push("estimated_cost must be null or a valid amount/currency/basis object");
+    }
   }
   return errors;
 }
@@ -193,7 +225,7 @@ Deno.serve(async (req: Request) => {
     if (error) {
       if (error.code === "23505") return json({ error: "duplicate_action_id", request_id: requestId }, 409, origin);
       if (error.code === "42501") return json({ error: "proposal_not_authorized", request_id: requestId }, 403, origin);
-      if (error.code === "22023") return json({ error: "invalid_action_card", request_id: requestId }, 422, origin);
+      if (error.code === "22023" || error.code === "23514") return json({ error: "invalid_action_card", request_id: requestId }, 422, origin);
       console.error(JSON.stringify({ event: "proposal_intake_failed", request_id: requestId, code: error.code }));
       return json({ error: "proposal_intake_failed", request_id: requestId }, 500, origin);
     }
