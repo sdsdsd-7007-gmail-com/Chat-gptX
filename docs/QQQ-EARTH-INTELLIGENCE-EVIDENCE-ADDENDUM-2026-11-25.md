@@ -178,3 +178,8 @@ Not completed:
 - ASF NISAR release notes and known issues: https://nisar-docs.asf.alaska.edu/release-notes/
 - OGC openEO Community Standard announcement, 2026-05-12: https://www.ogc.org/announcement/openeo-api-ogc-community-standard/
 - OGC openEO standard registry: https://www.ogc.org/standards/openeo/
+
+
+## 11. Scene contract extension
+
+The scene metadata schema now supports optional `product_maturity`, `processing_release_id`, `calibration_status`, `known_issues_reference` and `data_gap_status` fields. This preserves NISAR-style maturity and calibration lineage without making those provider-specific fields mandatory for every source. Local Draft 2020-12 validation accepted a representative VALIDATED fixture and rejected fixtures with an incompatible maturity value or a failed quality state paired with approved rights. This is local schema validation only; repository CI remains failed/inconclusive and independent review is still required.
