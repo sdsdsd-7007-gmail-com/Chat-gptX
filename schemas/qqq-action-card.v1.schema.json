@@ -320,7 +320,84 @@
           "approval": {
             "properties": {
               "state": {
+                "enum": [
+                  "pending",
+                  "approved"
+                ]
+              }
+            },
+            "required": [
+              "state"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "allOf": [
+          {
+            "anyOf": [
+              {
+                "properties": {
+                  "risk_tier": {
+                    "enum": [
+                      "high",
+                      "critical"
+                    ]
+                  }
+                },
+                "required": [
+                  "risk_tier"
+                ]
+              },
+              {
+                "properties": {
+                  "permission_tier": {
+                    "const": "A4"
+                  }
+                },
+                "required": [
+                  "permission_tier"
+                ]
+              }
+            ]
+          },
+          {
+            "properties": {
+              "decision_state": {
+                "enum": [
+                  "approved",
+                  "in_progress",
+                  "verifying",
+                  "completed"
+                ]
+              }
+            },
+            "required": [
+              "decision_state"
+            ]
+          }
+        ]
+      },
+      "then": {
+        "properties": {
+          "approval": {
+            "properties": {
+              "state": {
                 "const": "approved"
+              },
+              "approver_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "approved_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "target_version": {
+                "type": "string",
+                "minLength": 1
               }
             },
             "required": [
