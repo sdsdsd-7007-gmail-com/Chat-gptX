@@ -21,6 +21,8 @@ This repository contains a small, dependency-free foundation for validating tele
 - [QQQ Next-Cycle Steering Charter](docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md)
 - [Intelligence + Recommendation Engine Contract](docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md)
 - [QQQ Multi-Standards Engineering Architecture](docs/QQQ-STANDARDS-ENGINEERING-ARCHITECTURE.md)
+- [Federated Standards Registry v1 JSON Schema](schemas/standards-registry-record.v1.schema.json)
+- [Example W3C Standards Registry Record](examples/standards-registry-record.example.json)
 - [W3C Standards & Web Engineering](docs/QQQ-SP-W3C-STANDARDS-ENGINEERING.md)
 - [WHATWG Web Platform Engineering](docs/QQQ-SP-WHATWG-WEB-PLATFORM.md)
 - [IETF Internet Protocols & Interoperability](docs/QQQ-SP-IETF-INTERNET-PROTOCOLS.md)
@@ -85,7 +87,7 @@ Use `runStudyCycle(study, config)` to validate study metadata, evaluate MCU/CERE
 The autopilot does not rewrite its own source code or bypass safety/compliance gates. It proposes bounded configuration changes; it does not auto-approve or deploy them.
 
 ## Validate one JSON event
-Run: node src/validate-event.mjs < event.json>
+Run: `node src/validate-event.mjs < event.json>`
 
 ## Evidence and production gate
 This is a starter implementation and documentation/prototype workspace, not a deployed telemetry or autonomous service. Repository documents and a local dashboard do not themselves connect to cloud storage, Dropbox, Odoo, Gemini, ChatGPT, disaster feeds or production systems. A scheduled review is not a 24/7 live agent.
