@@ -31,14 +31,14 @@ The inspected system is **not yet proven end-to-end operational**. The next work
 |---|---|---|---|
 | #67 | Open / draft | CircleCI `qqq-autopilot-node24` failure | Diagnose job logs and exact failing step |
 | #70 | Open / draft | CircleCI `qqq-contracts` failure | Smarter Testing / contract suite not proven |
-| #71 | Open / draft | No combined status entries returned | CI state not verified; absence is not a pass |
+| #71 | Open / draft | No combined status entries returned | CI state not verified; absence is not a pass |\n| #72 | Open / draft | GitHub Actions run failed on both Ubuntu matrix jobs; logs unavailable | Documentation PR itself is not CI-clean; diagnose workflow/test failure before review acceptance |
 
 Relevant runs:
 - PR #70: https://app.circleci.com/workflow/6bd0d3d6-1d90-4aeb-b572-721ec50fa233/job/de112c4a-a7c1-4910-a8a1-a8d787963b98
 - PR #67: https://app.circleci.com/workflow/e57a039d-1e21-4126-aaf5-57275ce2b0d8/job/217f85e5-a84d-46f9-85f3-3aaaed37eaa1
 - PR #71: https://github.com/sdsdsd7007-uxx/Chat-gptX/pull/71
 
-The available connected tools did not expose a CircleCI diagnostic namespace. Earlier GitHub Actions log/step retrievals for related runs returned unavailable job details/logs; classify those as **INCONCLUSIVE / LOGS_UNAVAILABLE**, not as confirmed application-test failures.
+PR #72 triggered GitHub Actions run `45483262584` (run #1976); both matrix jobs completed with `failure`. Job log retrieval returned `BlobNotFound`, and job step details were unavailable. This is **FAIL at workflow level / INCONCLUSIVE at root-cause level** until logs are restored or the run is reproduced with inspectable output.\n\nThe available connected tools did not expose a CircleCI diagnostic namespace. Earlier GitHub Actions log/step retrievals for related runs returned unavailable job details/logs; classify those as **INCONCLUSIVE / LOGS_UNAVAILABLE**, not as confirmed application-test failures.
 
 ### 2.3 Supabase staging assurance
 
