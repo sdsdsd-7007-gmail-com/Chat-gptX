@@ -20,6 +20,7 @@ This repository contains a small, dependency-free foundation for validating tele
 - [Autopilot Engine Protocol](docs/AUTOPILOT-ENGINE-PROTOCOL.md)
 - [QQQ Next-Cycle Steering Charter](docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md)
 - [Intelligence + Recommendation Engine Contract](docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md)
+- [QQQ W3C Standards & Web Engineering Programme](docs/QQQ-SP-W3C-STANDARDS-ENGINEERING.md)
 
 ## Study & Knowledge Assimilation
 - [QQQ-Study & Knowledge Assimilation Core](docs/QQQ-STUDY-KNOWLEDGE-CORE.md)
@@ -70,7 +71,6 @@ Validate one JSON event:
 node src/validate-event.mjs < event.json
 ```
 
- feature/qz-hardening-recommendations
 Exit code 0 means valid; exit code 1 means invalid event or invalid JSON. The validator emits a compact JSON result. Do not send secrets, credentials or unnecessary personal data in telemetry.
 
 ## ASSD autopilot study cycle
@@ -79,8 +79,7 @@ Use `runStudyCycle(study, config)` to validate study metadata, evaluate MCU/CERE
 The autopilot does not rewrite its own source code or bypass safety/compliance gates. It proposes bounded configuration changes; it does not auto-approve or deploy them.
 
 ## Validate one JSON event
-Run: node src/validate-event.mjs < event.json
- main
+Run: node src/validate-event.mjs < event.json>
 
 ## Evidence and production gate
 This is a starter implementation and documentation/prototype workspace, not a deployed telemetry or autonomous service. Repository documents and a local dashboard do not themselves connect to cloud storage, Dropbox, Odoo, Gemini, ChatGPT, disaster feeds or production systems. A scheduled review is not a 24/7 live agent.
