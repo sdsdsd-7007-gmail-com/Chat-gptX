@@ -303,3 +303,33 @@ These are candidate backlog items, not claimed completed work. They are ordered 
 | QAI-ACT-015 | P2 | Create one country profile using public sources and local expert validation | Country evidence ledger, legal/safeguards gaps, KPI baseline and no implied government endorsement |
 
 No work item may move to DONE based on document creation alone. Apply the QQQ status vocabulary and evidence rules: UNKNOWN, DESIGNED, IMPLEMENTED, TEST-PASS, STAGING-VERIFIED, ONLINE-VERIFIED, DEGRADED, FAILED or HOLD.
+
+
+## 15. Research snapshot and design implications — checked 2026-11-24
+
+This section records selected external evidence behind the architecture. It is a dated research snapshot, not a continuously refreshed feed or a claim that QQQ has implemented the referenced controls.
+
+| Evidence source | Verified signal | QQQ design implication |
+|---|---|---|
+| CISA and international partners, *Careful Adoption of Agentic AI Services* (1 May 2026) | Guidance emphasizes low-risk initial use, limited autonomy, strong identity, layered defenses, human oversight, continuous monitoring and ongoing risk assessment. | Start with low-consequence read-only and sandbox work; require per-tool scope, explicit identity, monitoring and human approval for consequential actions. |
+| OWASP Top 10 for Agentic Applications 2026 | Risks include goal hijack, tool misuse, identity/privilege abuse, supply-chain weakness, unexpected code execution, memory/context poisoning, insecure inter-agent communication, cascading failures, trust exploitation and rogue agents. | Make these ten categories a baseline threat-model/test taxonomy. A multi-agent design must test delegation, inter-agent messaging, memory provenance and failure propagation. |
+| NIST AI RMF Playbook | Organizes suggested outcomes under Govern, Map, Measure and Manage; suggestions are voluntary and the Playbook is not a checklist. | Use as a tailoring framework. Record why a control applies or does not apply rather than claiming checklist-based compliance. |
+| ISO/IEC 42001:2023 | Specifies requirements to establish, implement, maintain and continually improve an AI management system. | Map QQQ governance, internal accountability, lifecycle monitoring and improvement records to a management-system view. Do not claim certification. |
+| ISO/IEC 23894:2023 | Provides guidance for integrating AI-specific risk management into organizational activities and functions. | Link AI risk records to portfolio decisions, owners, risk treatment and monitoring. |
+| MCP Authorization Specification (2025-11-25 and 2026-07-28 versions) | HTTP authorization is based on OAuth 2.1 and Protected Resource Metadata, with resource/audience validation requirements. | For any future HTTP MCP adapter, use standard authorization discovery and audience-bound tokens; never pass model/tool credentials through as unrestricted bearer authority. Re-check the selected version before implementation. |
+| Linux Foundation Agentic AI Foundation (announced 9 Dec 2025) | A neutral open foundation was formed around projects including MCP, goose and AGENTS.md. | Track standards and ecosystem governance opportunities; participation or partnership requires separate due diligence and formal approval. |
+| OECD Digital Government Outlook 2026 | AI is used in at least one government area in 35/36 OECD countries (97%), but only 14/36 (39%) require pre-deployment risk assessments, 12/36 (33%) have internal review committees and 11/36 (31%) conduct post-deployment audits. Only 10/36 (28%) report impact measurement. | Country programmes must assess enforceable oversight, post-deployment monitoring and measured benefits—not only strategy documents or pilot counts. |
+| World Bank Global DPI Program (6 May 2026) | The programme supports more than 80 countries on digital ID, payments and secure data-sharing foundations. | Country templates should cover interoperability, legal safeguards, inclusion, national ownership, data governance and sustainable operating capacity. |
+
+Primary references:
+- CISA joint guidance: https://www.cyber.gov.au/publication/careful-adoption-of-agentic-ai-services
+- OWASP 2026: https://genai.owasp.org/top-10-for-agentic-applications-2026/
+- NIST AI RMF Playbook: https://airc.nist.gov/airmf-resources/playbook/
+- ISO/IEC 42001:2023: https://www.iso.org/standard/42001
+- ISO/IEC 23894:2023: https://www.iso.org/standard/77304.html
+- MCP authorization, 2026-07-28: https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/basic/authorization/index.mdx
+- Linux Foundation AAIF: https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation
+- OECD Digital Government Outlook 2026: https://www.oecd.org/en/publications/digital-government-outlook_0496b2bc-en/full-report/adopting-and-governing-ai-in-government_7ef312a9.html
+- World Bank Global DPI Program: https://www.worldbank.org/en/results/2026/05/06/global-digital-public-infrastructure-program
+
+The statistics above refer to OECD member countries and must not be generalized to every country. Global DPI programme coverage does not imply that QQQ has a partnership with the World Bank or any national government.
