@@ -36,6 +36,11 @@ This repository contains a small, dependency-free foundation for validating tele
 - [QQQ Adaptive Intelligence Mesh (Q-AIM)](docs/QQQ-ADAPTIVE-INTELLIGENCE-MESH.md)
 - [QQQ Country Programme Mesh](docs/QQQ-COUNTRY-PROGRAMME-MESH.md)
 
+## Cloud Autopilot & Staging Infrastructure
+- [QQQ Cloud Autopilot — Proposal Intake Staging](docs/QQQ-CLOUD-AUTOPILOT-STAGING.md)
+- [Applied Supabase Proposal Intake SQL Snapshot](infra/supabase/qqq_autopilot_proposal_intake.sql)
+- [QQQ Proposal Intake Edge Function](supabase/functions/qqq-autopilot-proposals/index.ts)
+
 ## Study & Knowledge Assimilation
 - [QQQ-Study & Knowledge Assimilation Core](docs/QQQ-STUDY-KNOWLEDGE-CORE.md)
 - [QQQ-ISP-JassimSultan-Leadership Project](docs/QQQ-ISP-JASSIMSULTAN-LEADERSHIP.md)
