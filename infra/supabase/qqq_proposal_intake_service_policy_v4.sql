@@ -1,4 +1,4 @@
--- Migration 202611241022xx / qqq_proposal_intake_service_policy_v4
+-- Migration 20261124102220
 -- Remove client-role policy because direct access remains denied. Retain one
 -- backend-only policy as an explicit RLS boundary. The Edge Function still
 -- authenticates the user and the SQL RPC validates tenant and agent scope.
