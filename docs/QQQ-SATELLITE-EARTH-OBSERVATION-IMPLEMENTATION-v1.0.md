@@ -72,7 +72,7 @@ The starter implementation in `src/earth-observation-kpis.mjs` calculates comple
 | M1 Contracts | scene metadata schema and source registry | schema validation and version review | IMPLEMENTED IN BRANCH |
 | M2 KPI core | deterministic KPI functions | unit tests, edge cases, zero-denominator behavior | IMPLEMENTED IN BRANCH; CI PENDING |
 | M3 Sample dataset | permitted sample scenes and checksums | source licence, immutable sample manifest | NOT STARTED |
-| M4 Adapter | one public catalogue adapter | authenticated/anonymous retrieval test as applicable, provenance and retry tests | NOT STARTED |
+| M4 Adapter | bounded Copernicus STAC catalogue search client | mocked pagination, HTTPS/origin checks, response validation and page-limit tests | IMPLEMENTED IN BRANCH; LIVE CONNECTIVITY NOT VERIFIED |
 | M5 Processing | one civil environmental use case | reproducible output and independent reference validation | NOT STARTED |
 | M6 Cloud resilience | storage, queue, observability, backup and recovery | fault injection and restore-drill evidence | NOT STARTED |
 | M7 Operational readiness | cost, security, access, runbook and support | independent review and signed acceptance | NOT STARTED |
@@ -137,4 +137,4 @@ The following documentation was consulted for this architecture. These links est
 - OGC announcement of openEO as a Community Standard (12 May 2026): https://www.ogc.org/announcement/openeo-api-ogc-community-standard/
 - EU Space Policy data access overview for Copernicus, EUMETSAT Data Store and WEkEO: https://eu-space.europa.eu/earth-observation/copernicus/data-access
 
-For NASA CMR harvesting, use its documented Search-After pagination rather than deprecated deep-paging/scroll patterns. Verify the selected provider's current authentication, quotas, usage terms and collection-specific licence before implementation.
+For NASA CMR native parameter/JSON harvesting, use its documented Search-After pagination rather than deprecated deep-paging/scroll patterns. NASA CMR STAC response mode has separate paging constraints; follow the exact mode-specific documentation rather than assuming Search-After applies to every endpoint. Verify the selected provider's current authentication, quotas, usage terms and collection-specific licence before implementation.
