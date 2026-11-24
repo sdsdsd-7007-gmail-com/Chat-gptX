@@ -5,6 +5,8 @@
 **Organizations:** W3C, WHATWG, IETF, Ecma International, ISO/IEC, OASIS  
 **Baseline:** 2026-11-24  
 **Status:** DESIGNED — architecture and charters documented; implementation/conformance not verified  
+**Learning architecture:** [QQQ Ω∞ Seed-to-Tree, Knowledge DNA & NOW](QQQ-OMEGA-GROWTH-NOW-ARCHITECTURE.md)  
+**Automation guardrails:** [QQQ Human Approval & Authorship Controls](QQQ-AUTOMATION-AUTHORIZATION-GUARDRAILS.md)  
 **Decision:** federated standards architecture; production adoption remains HOLD
 
 ## 1. Executive architecture decision
@@ -227,7 +229,13 @@ This is a priority proposal, not a claim that execution has started.
 
 These are dated observations, not a live change feed. Verify the exact record again before implementation or release.
 
-## 14. Definition of DONE
+## 14. QQQ recursive growth and temporal learning
+
+The portfolio adopts the QQQ Ω∞ growth model as a governed learning overlay: Seed → Root → Stem → Branch → Leaf → Flower → Fruit → Seed+. Each consequential knowledge object carries purpose, context, claim type, evidence, confidence, impact, learning and improvement, with owner, version, provenance and review metadata. Historical evidence (NOW-1), a verified current state (NOW), and explicitly uncertain future scenarios (NOW+1) remain separate. See [QQQ-OMEGA-GROWTH-NOW-ARCHITECTURE.md](QQQ-OMEGA-GROWTH-NOW-ARCHITECTURE.md) for the detailed model, workstream responsibilities, 12-week pilot plan, KPI contracts, risk controls and sub-project tracking template.
+
+Approval-like actions remain human-controlled. The browser authorship auto-click pattern supplied for review is documented as a HOLD finding in [QQQ-AUTOMATION-AUTHORIZATION-GUARDRAILS.md](QQQ-AUTOMATION-AUTHORIZATION-GUARDRAILS.md); monitoring may report available actions but must not activate them.
+
+## 15. Definition of DONE
 
 - **Design DONE:** six charters, shared architecture, registry contract, relationship model and release gates are documented.
 - **Implementation DONE:** source connectors, registry validation, change reconciliation and profile checks exist and pass tests.
