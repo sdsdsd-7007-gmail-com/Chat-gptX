@@ -32,6 +32,10 @@ This repository contains a small, dependency-free foundation for validating tele
 - [ISO/IEC International IT Standards](docs/QQQ-SP-ISO-IEC-TECHNOLOGY-STANDARDS.md)
 - [OASIS Open Technical Standards](docs/QQQ-SP-OASIS-OPEN-STANDARDS.md)
 
+## Adaptive Intelligence & Country Programme Mesh
+- [QQQ Adaptive Intelligence Mesh (Q-AIM)](docs/QQQ-ADAPTIVE-INTELLIGENCE-MESH.md)
+- [QQQ Country Programme Mesh](docs/QQQ-COUNTRY-PROGRAMME-MESH.md)
+
 ## Study & Knowledge Assimilation
 - [QQQ-Study & Knowledge Assimilation Core](docs/QQQ-STUDY-KNOWLEDGE-CORE.md)
 - [QQQ-ISP-JassimSultan-Leadership Project](docs/QQQ-ISP-JASSIMSULTAN-LEADERSHIP.md)
