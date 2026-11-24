@@ -1,4 +1,4 @@
--- Migration 202611241015xx / qqq_proposal_intake_service_role_only_v2
+-- Migration 20261124102133
 -- Remove the broad PUBLIC policy from the proposal-intake table. Client roles
 -- have no direct grants; access remains through authenticated and scoped RPCs.
 
