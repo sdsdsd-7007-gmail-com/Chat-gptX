@@ -11,13 +11,14 @@ Latest verified PR head at review time: `f5b9bdeed55f725ff2b216eb8eb1f47ca07a701
 
 Latest associated run:
 - Workflow: Project QZ and QQQ Contract Validation
-- Run number: `1922`
-- Run ID: `45375033279`
+- Run number: `1924`
+- Run ID: `45375168310`
 - Job: Node and QQQ contract tests (`ubuntu-latest`)
-- Job ID: `138378854248`
+- Job ID: `138379326827`
 
-Immediately preceding run:
-- Run number: `1919`, Run ID: `45374708183`, Job ID: `138377698696`.
+Immediately preceding runs:
+- Run #1922, ID `45375033279`, job `138378854248`.
+- Run #1919, ID `45374708183`, job `138377698696`.
 - Conclusion: `failure`
 - Steps API: empty array (`steps=[]`)
 - Job logs: HTTP 404 `BlobNotFound`
@@ -40,6 +41,7 @@ At the time checked, GitHub Status showed Actions operational. That does not rul
 4. If usage and policies look normal, send GitHub Support the repository, run IDs and job IDs below. GitHub-side runner telemetry is not exposed through the repository logs in this failure mode.
 
 Evidence identifiers for support:
+- Run `45375168310`, job `138379326827`
 - Run `45375033279`, job `138378854248`
 - Run `45374708183`, job `138377698696`
 - Run `45373795331`, job `138374514166`
