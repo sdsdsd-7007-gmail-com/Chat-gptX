@@ -116,7 +116,7 @@ These platform workstreams serve all six programmes. They are **not additional s
 
 | Programme | Sub-project count | Core workstreams |
 |---|---:|---|
-| QQQ-SP-W3C | 10 | Standards registry, accessibility, i18n/RTL, WebAuthn, privacy, RDF/Linked Data, SVG/media, W3C web APIs, governance, conformance |
+| QQQ-SP-W3C | 10 | SP01 accessibility; SP02 semantic/Linked Data; SP03 CSS/SVG/media; SP04 HTML crosswalk to WHATWG; SP05 WebAuthn/security; SP06 privacy; SP07 device/Web APIs; SP08 data quality/provenance; SP09 conformance; SP10 governance/i18n/RTL. Registry and change intelligence are shared QSIE services. |
 | QQQ-SP-WHATWG | 6 | Living Standards intelligence, HTML, DOM/Infra, URL/Encoding, Fetch/CORS, browser interop |
 | QQQ-SP-IETF | 7 | RFC lifecycle, HTTP/transport, TLS, DNS, identity/application protocols, messaging/realtime, protocol assurance |
 | QQQ-SP-ECMA | 6 | ECMA-262/TC39, ECMA-402, runtime/host integration, Test262, edition/change tracking, JS/TS engineering guidance |
