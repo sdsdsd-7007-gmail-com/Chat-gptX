@@ -39,6 +39,7 @@ This repository contains a small, dependency-free foundation for validating tele
 ## Cloud Autopilot & Staging Infrastructure
 - [QQQ Cloud Autopilot — Proposal Intake Staging](docs/QQQ-CLOUD-AUTOPILOT-STAGING.md)
 - [Applied Supabase Proposal Intake SQL Snapshot](infra/supabase/qqq_autopilot_proposal_intake.sql)
+- [RLS and policy hardening migrations v2-v4](infra/supabase/qqq_proposal_intake_service_role_only_v2.sql)
 - [QQQ Proposal Intake Edge Function](supabase/functions/qqq-autopilot-proposals/index.ts)
 
 ## Study & Knowledge Assimilation
