@@ -105,3 +105,36 @@ Learning metrics: evidence coverage, reproducibility, regression pass rate, cali
 ## 9. Current release statement
 
 **v1.0.0 architecture and starter implementation are proposed on an isolated feature branch.** No satellite provider is connected; no imagery was downloaded; no cloud resources or credentials were provisioned; no production data or settings were changed. CI and independent review remain pending.
+
+
+## 10. Learning and operational improvement indicators
+
+These are measurement definitions, not achieved results. Establish a baseline from a representative permitted sample before setting target thresholds.
+
+| Indicator | Definition | Guard against |
+|---|---|---|
+| Evidence completeness | outputs with source, rights, checksum, time and version lineage / all outputs | Do not count a URL alone as evidence |
+| Learning conversion | accepted improvements that pass independent before/after tests / improvements trialled | Avoid rewarding proposal volume |
+| Regression retention | prior passing tests still passing after a change / prior passing tests | Do not delete failing tests to raise the score |
+| Reproducibility rate | pinned runs that reproduce within declared tolerance / all reproduction attempts | Define tolerance per product |
+| Calibration error | gap between predicted confidence and observed correctness on held-out references | Confidence is not accuracy |
+| False-alarm rate | false positives / all positive detections, with sample count | Always report denominator and class imbalance |
+| Miss rate | false negatives / all reference positives | Do not optimize precision alone |
+| Recovery time | elapsed time from detected failure to verified service restoration | Report P50/P95 and incident scope |
+| Version-lineage coverage | outputs with pinned source, schema, code, parameter and model versions / all outputs | A version label must identify an immutable artifact |
+
+A learning cycle is accepted only when it records: hypothesis, baseline, dataset and source versions, expected effect, observed effect, uncertainty, reviewer decision, regression result and rollback reference. If the evidence is insufficient, the learning outcome is `INCONCLUSIVE`, not `IMPROVED`.
+
+## 11. Official standards and provider references
+
+The following documentation was consulted for this architecture. These links establish interface/standard documentation, not a live connection or a licence determination for every collection:
+
+- Copernicus Data Space STAC catalogue: https://documentation.dataspace.copernicus.eu/APIs/STAC.html
+- Copernicus Data Space API overview and quota notes: https://documentation.dataspace.copernicus.eu/APIs.html
+- NASA Earthdata Common Metadata Repository API, including STAC response support and Search-After paging: https://cmr.earthdata.nasa.gov/search/site/docs/search/api.html
+- OGC STAC standards family and versions: https://www.ogc.org/standards/stac/
+- OGC openEO Community Standard: https://www.ogc.org/standards/openeo/
+- OGC announcement of openEO as a Community Standard (12 May 2026): https://www.ogc.org/announcement/openeo-api-ogc-community-standard/
+- EU Space Policy data access overview for Copernicus, EUMETSAT Data Store and WEkEO: https://eu-space.europa.eu/earth-observation/copernicus/data-access
+
+For NASA CMR harvesting, use its documented Search-After pagination rather than deprecated deep-paging/scroll patterns. Verify the selected provider's current authentication, quotas, usage terms and collection-specific licence before implementation.
