@@ -1,0 +1,62 @@
+name: QQQ Cloud Improvement Autopilot
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qqq-cloud-autopilot-main
+  cancel-in-progress: false
+
+jobs:
+  weekly-review:
+    if: github.repository == 'sdsdsd7007-uxx/Chat-gptX' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout trusted default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Run repository tests
+        id: tests
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p artifacts/qqq-autopilot
+          set +e
+          node --test 2>&1 | tee artifacts/qqq-autopilot/test.log
+          test_rc=${PIPESTATUS[0]}
+          echo "exit_code=${test_rc}" >> "$GITHUB_OUTPUT"
+          if [ "$test_rc" -eq 0 ]; then
+            echo "outcome=PASS" >> "$GITHUB_OUTPUT"
+          else
+            echo "outcome=FAIL" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$test_rc"
+
+      - name: Generate evidence-led Gemini improvement review
+        id: review
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
+          TEST_OUTCOME: ${{ steps.tests.outputs.outcome }}
+          TEST_EXIT_CODE: ${{ steps.tests.outputs.exit_code }}
+          OUTPUT_DIR: artifacts/qqq-autopilot
+        run: python3 scripts/qqq_cloud_autopilot.py
+
+      - name: Upload audit report and diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: qqq-cloud-autopilot-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/qqq-autopilot/
+          if-no-files-found: warn
+          retention-days: 7
