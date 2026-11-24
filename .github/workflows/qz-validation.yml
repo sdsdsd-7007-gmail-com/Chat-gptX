@@ -17,8 +17,8 @@ concurrency:
 
 jobs:
   contract-tests:
-    name: Node and QQQ contract tests (ubuntu-slim)
-    runs-on: ubuntu-slim
+    name: Node and QQQ contract tests (ubuntu-latest)
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout
