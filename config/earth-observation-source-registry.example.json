@@ -1,0 +1,44 @@
+{
+  "registry_version": "1.0.0",
+  "status": "EXAMPLE_ONLY_NOT_CONNECTED",
+  "default_policy": "READ_ONLY",
+  "sources": [
+    {
+      "source_id": "copernicus-data-space",
+      "provider": "Copernicus Data Space Ecosystem",
+      "source_type": "public_catalogue",
+      "collections": ["Sentinel-1", "Sentinel-2", "Sentinel-3", "Sentinel-5P"],
+      "discovery_standard": "STAC",
+      "connection_state": "NOT_CONNECTED",
+      "rights_status": "REVIEW_REQUIRED",
+      "credential_reference": null
+    },
+    {
+      "source_id": "nasa-earthdata",
+      "provider": "NASA Earthdata",
+      "source_type": "public_catalogue",
+      "collections": ["Landsat", "NISAR and other published Earth science datasets"],
+      "discovery_standard": "Provider catalogue / API",
+      "connection_state": "NOT_CONNECTED",
+      "rights_status": "REVIEW_REQUIRED",
+      "credential_reference": null
+    },
+    {
+      "source_id": "eumetsat-data",
+      "provider": "EUMETSAT",
+      "source_type": "public_catalogue",
+      "collections": ["Meteorological and atmospheric products"],
+      "discovery_standard": "Provider catalogue / API",
+      "connection_state": "NOT_CONNECTED",
+      "rights_status": "REVIEW_REQUIRED",
+      "credential_reference": null
+    }
+  ],
+  "rules": [
+    "Never store credentials in this file or in telemetry.",
+    "Do not ingest assets until the applicable licence and permitted use are reviewed.",
+    "Preserve original acquisition, publication, retrieval and ingestion timestamps.",
+    "A catalogue entry is not proof that the asset is downloadable or that a provider connection is active.",
+    "Do not label a dataset real-time unless measured end-to-end latency supports that claim."
+  ]
+}
