@@ -67,6 +67,8 @@ def check_action_policy(action: dict[str, Any]) -> list[str]:
             errors.append("approval must bind to the exact target_version")
     if state == "completed" and not action.get("result_evidence"):
         errors.append("completed action requires result_evidence")
+    if state in {"candidate", "needs_evidence", "proposed"} and approval.get("state") == "approved":
+        errors.append("proposal intake cannot accept pre-approved action cards")
     if action.get("permission_tier") == "A4" and action.get("autonomy_mode") != "human_approved_external":
         errors.append("A4 requires human_approved_external autonomy_mode")
     if action.get("permission_tier") == "A0" and action.get("autonomy_mode") != "read_only":
