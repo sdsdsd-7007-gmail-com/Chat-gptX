@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qqq.invalid/schemas/qqq-knowledge-record.v1.schema.json",
+  "title": "QQQ Knowledge DNA Record v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "knowledge_id",
+    "version",
+    "purpose",
+    "context",
+    "claim_type",
+    "truth_state",
+    "evidence",
+    "confidence",
+    "impact",
+    "learning",
+    "improvement",
+    "data_classification",
+    "evidence_state",
+    "recorded_at",
+    "review_by"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "knowledge_id": {
+      "type": "string",
+      "pattern": "^KNOW-QQQ-[A-Z0-9-]+$",
+      "maxLength": 100
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "context": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "claim_type": {
+      "type": "string",
+      "enum": [
+        "fact",
+        "interpretation",
+        "assumption",
+        "forecast",
+        "decision",
+        "analysis",
+        "proposal",
+        "observation"
+      ]
+    },
+    "truth_state": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "partially_verified",
+        "unverified",
+        "disputed",
+        "unknown"
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_id",
+          "source_uri",
+          "source_type",
+          "retrieved_at",
+          "note"
+        ],
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "source_uri": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048
+          },
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "official",
+              "academic",
+              "repository",
+              "user_supplied",
+              "internal_record",
+              "other"
+            ]
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
+      }
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "basis"
+      ],
+      "properties": {
+        "level": {
+          "type": "string",
+          "enum": [
+            "very_low",
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "maxItems": 50
+        }
+      }
+    },
+    "impact": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "learning": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "improvement": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "related_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 100
+      },
+      "uniqueItems": true
+    },
+    "owner": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200
+    },
+    "reviewer": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200
+    },
+    "data_classification": {
+      "type": "string",
+      "enum": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+      ]
+    },
+    "evidence_state": {
+      "type": "string",
+      "enum": [
+        "UNKNOWN",
+        "DESIGNED",
+        "IMPLEMENTED",
+        "TEST-PASS",
+        "STAGING-VERIFIED",
+        "ONLINE-VERIFIED",
+        "DEGRADED",
+        "FAILED",
+        "HOLD"
+      ]
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "review_by": {
+      "type": "string",
+      "format": "date"
+    }
+  }
+}
