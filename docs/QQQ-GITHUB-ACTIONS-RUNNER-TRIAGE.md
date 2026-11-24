@@ -1,66 +1,41 @@
-# QQQ GitHub Actions Runner Failure — Evidence & Triage
+# GitHub Actions Runner Allocation Triage
 
-**Finding:** QQQ-CI-RUNNER-001  
-**Repository:** `sdsdsd7007-uxx/Chat-gptX` (private)  
-**Observed:** 24 November 2026  
-**Disposition:** CI BLOCKED / ROOT CAUSE UNKNOWN
+**Repository:** `sdsdsd7007-uxx/Chat-gptX`  
+**PR:** #70  
+**Branch:** `feature/qqq-w3c-standards-engineering`  
+**Finding:** runner allocation/initialization failure is the leading observed diagnosis; underlying GitHub-side root cause is not exposed by available job logs.
 
-## 1. Observed evidence
+## Latest exact-head evidence
 
-Latest verified PR head at review time: `f5b9bdeed55f725ff2b216eb8eb1f47ca07a7010`.
+At the time of the latest verification:
+- PR head: `055376c6e1eca94c5a1a988243ef1fc4d449ba36`.
+- Workflow run: `#1926`, run ID `45375406423`.
+- Job: `Node and QQQ contract tests (ubuntu-latest)`, job ID `138380212088`.
+- Workflow status: completed / failure.
+- Job steps endpoint: empty array.
+- Job logs endpoint: HTTP 404 `BlobNotFound`.
+- Combined commit statuses: no reported status contexts.
 
-Latest associated run:
-- Workflow: Project QZ and QQQ Contract Validation
-- Run number: `1924`
-- Run ID: `45375168310`
-- Job: Node and QQQ contract tests (`ubuntu-latest`)
-- Job ID: `138379326827`
+Earlier attempts used `ubuntu-slim`, `ubuntu-24.04`, `ubuntu-26.04` and `ubuntu-latest`; the same no-steps/log-blob symptom persisted. Changing labels alone is therefore not a verified fix.
 
-Immediately preceding runs:
-- Run #1922, ID `45375033279`, job `138378854248`.
-- Run #1919, ID `45374708183`, job `138377698696`.
-- Conclusion: `failure`
-- Steps API: empty array (`steps=[]`)
-- Job logs: HTTP 404 `BlobNotFound`
+## Interpretation
 
-Earlier runs on Ubuntu 24.04, Ubuntu 26.04 and ubuntu-slim, followed by two ubuntu-latest runs (#1919 and #1922), show the same pre-step failure pattern. Re-running failed jobs did not yield a recorded step or log stream. The workflow now uses `ubuntu-latest`; this did not resolve the issue.
+Because the job exposes no steps and no downloadable log, there is no evidence the checkout, Node, Python or QQQ validator commands started. Do not label this a test assertion failure. The exact cause could still be runner capacity/allocation, repository Actions policy or billing/usage limits, account restrictions, or transient Actions infrastructure.
 
-## 2. Diagnosis boundary
+## GitHub-side checks for the repository owner
 
-A job with no recorded steps and no log blob has not produced evidence that checkout, Node setup, Python setup, schema validation or application tests actually ran. This is consistent with a failure before workflow-step execution, such as job dispatch, hosted-runner provisioning, account usage restriction, or repository Actions policy.
+1. Review **Settings → Actions → General** for Actions permission, allowed actions, workflow permissions, fork rules and any organization policy.
+2. Review the owner’s **Billing & licensing → Usage** and Actions usage/budget for this private repository. Included compute is shared with other eligible usage; additional consumption can be billed.
+3. Check GitHub Status and open a GitHub Support request with run ID `45375406423` and job ID `138380212088` if the no-steps/BlobNotFound failure persists.
+4. Keep the workflow's permission block read-only unless a reviewed use case requires more.
+5. Do not switch to self-hosted runners without a dedicated, isolated, ephemeral environment, restricted token permissions, patching, and cleanup ownership.
 
-**The exact cause is not established.** Missing logs are not proof of a billing problem, and a successful-looking YAML edit cannot fix an upstream runner allocation restriction.
+## Alternative execution path
 
-At the time checked, GitHub Status showed Actions operational. That does not rule out a repository/account-specific usage limit or policy restriction.
+A CircleCI Cloud Smarter Testing configuration is included in this branch under `.circleci/`. It is prepared but not connected or verified. The project owner must connect the repository to CircleCI, enable the project/pipeline, and run `circleci testsuite doctor "qqq-contracts"` locally or in an approved development environment before treating the test suite as operational.
 
-## 3. User/account checks required
+CircleCI Smarter Testing is currently documented as Beta. Static splitting/test uploads and failed-test reruns are the base path; paid/credit-based features such as impact analysis, dynamic splitting, dynamic parallelism and auto-reruns are intentionally not enabled.
 
-1. In GitHub account Settings, inspect Billing & licensing → Usage and the GitHub Actions usage/budget details for the current billing cycle. This repository is private; hosted-runner use for private repositories consumes included account compute usage and may be subject to additional charges after the included amount is consumed.
-2. Check repository Settings → Actions → General: confirm Actions are enabled and hosted runners are permitted under repository and account policies.
-3. Confirm whether any account budget has a stop-usage threshold that has been reached. Do not increase a spending limit or enable paid usage without reviewing the expected charge and obtaining the account owner's authorization.
-4. If usage and policies look normal, send GitHub Support the repository, run IDs and job IDs below. GitHub-side runner telemetry is not exposed through the repository logs in this failure mode.
+## Release disposition
 
-Evidence identifiers for support:
-- Run `45375168310`, job `138379326827`
-- Run `45375033279`, job `138378854248`
-- Run `45374708183`, job `138377698696`
-- Run `45373795331`, job `138374514166`
-- Run `45362016225`, jobs `138334170225` and `138334170534`
-
-## 4. Source references
-
-- GitHub Actions billing and included usage: https://docs.github.com/en/actions/concepts/billing-and-usage
-- GitHub Actions billing details: https://docs.github.com/en/billing/concepts/product-billing/github-actions
-- GitHub included product usage: https://docs.github.com/en/billing/reference/product-usage-included
-- GitHub Status: https://www.githubstatus.com/
-- Similar community symptom report (comparative only; not proof of this repository's cause): https://github.com/orgs/community/discussions/209028
-
-## 5. Acceptance criteria to close this finding
-
-- A workflow run on the exact PR head receives a non-zero runner ID.
-- At least one step is recorded and its log is retrievable.
-- The full Node and JSON Schema contract test job completes successfully.
-- The conclusion is tied to the exact commit SHA.
-- If runner assignment continues to fail, retain the support response or account-level diagnosis as the resolution evidence.
-
-**Status remains BLOCKED / UNKNOWN until these criteria are met.**
+GitHub Actions CI is **BLOCKED / UNVERIFIED**, not PASS. CircleCI alternative is **CONFIGURED IN REPOSITORY / NOT YET CONNECTED OR VERIFIED**. No merge or production release is authorized by this diagnostic.
