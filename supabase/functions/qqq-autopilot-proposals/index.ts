@@ -88,12 +88,19 @@ function validateCard(card: unknown): string[] {
   if (typeof card.created_at !== "string" || !Number.isFinite(Date.parse(card.created_at))) {
     errors.push("created_at must be a valid date-time");
   }
-  const reviewByTimestamp = typeof card.review_by === "string"
-    ? Date.parse(`${card.review_by}T00:00:00Z`)
+  const reviewDate = typeof card.review_by === "string" ? card.review_by : "";
+  const reviewDateDigits = reviewDate.slice(0,4) + reviewDate.slice(5,7) + reviewDate.slice(8,10);
+  const reviewDateShapeValid =
+    reviewDate.length === 10 &&
+    reviewDate[4] === "-" &&
+    reviewDate[7] === "-" &&
+    reviewDateDigits.length === 8 &&
+    [...reviewDateDigits].every((ch) => ch >= "0" && ch <= "9");
+  const reviewByTimestamp = reviewDateShapeValid
+    ? Date.parse(`${reviewDate}T00:00:00Z`)
     : Number.NaN;
-  if (typeof card.review_by !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(card.review_by) ||
-      !Number.isFinite(reviewByTimestamp) ||
-      new Date(reviewByTimestamp).toISOString().slice(0,10) !== card.review_by) {
+  if (!reviewDateShapeValid || !Number.isFinite(reviewByTimestamp) ||
+      new Date(reviewByTimestamp).toISOString().slice(0,10) !== reviewDate) {
     errors.push("review_by must be a valid YYYY-MM-DD date");
   }
 
