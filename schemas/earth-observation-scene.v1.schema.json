@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QQQ Earth Observation Scene Metadata v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "provider",
+    "collection",
+    "item_id",
+    "acquired_at_utc",
+    "published_at_utc",
+    "ingested_at_utc",
+    "crs",
+    "asset_uri",
+    "rights_status",
+    "provenance",
+    "quality_status"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "provider": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "collection": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "item_id": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "acquired_at_utc": { "type": "string", "format": "date-time", "pattern": "Z$" },
+    "published_at_utc": { "type": "string", "format": "date-time", "pattern": "Z$" },
+    "ingested_at_utc": { "type": "string", "format": "date-time", "pattern": "Z$" },
+    "crs": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "asset_uri": { "type": "string", "format": "uri", "maxLength": 2048 },
+    "media_type": { "type": "string", "maxLength": 120 },
+    "processing_level": { "type": "string", "maxLength": 80 },
+    "product_maturity": {
+      "type": "string",
+      "enum": ["BETA", "PROVISIONAL", "VALIDATED", "OPERATIONAL", "UNKNOWN"]
+    },
+    "processing_release_id": { "type": "string", "maxLength": 128 },
+    "calibration_status": {
+      "type": "string",
+      "enum": ["validated", "provisional", "known_issue", "not_assessed", "unknown"]
+    },
+    "known_issues_reference": { "type": "string", "format": "uri", "maxLength": 2048 },
+    "data_gap_status": {
+      "type": "string",
+      "enum": ["no_known_gap", "known_gap", "unknown", "not_assessed"]
+    },
+    "checksum_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+    "cloud_cover_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+    "rights_status": {
+      "type": "string",
+      "enum": ["approved", "review_required", "restricted", "unknown"]
+    },
+    "quality_status": {
+      "type": "string",
+      "enum": ["pass", "fail", "not_assessed", "quarantined"]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["catalogue_reference", "retrieved_at_utc"],
+      "properties": {
+        "catalogue_reference": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "retrieved_at_utc": { "type": "string", "format": "date-time", "pattern": "Z$" },
+        "source_version": { "type": "string", "maxLength": 128 },
+        "processing_version": { "type": "string", "maxLength": 128 }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "rights_status": { "const": "approved" } }, "required": ["rights_status"] },
+      "then": { "properties": { "quality_status": { "not": { "const": "fail" } } } }
+    }
+  ]
+}
