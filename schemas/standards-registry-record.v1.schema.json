@@ -1,0 +1,329 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QQQ Federated Standards Registry Record v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_id",
+    "organization",
+    "native_identifier",
+    "title",
+    "canonical_uri",
+    "document_kind",
+    "native_status",
+    "retrieved_at",
+    "evidence_state"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "record_id": {
+      "type": "string",
+      "pattern": "^STD-[A-Z0-9]+-[A-Z0-9-]+$",
+      "maxLength": 100
+    },
+    "organization": {
+      "type": "string",
+      "enum": [
+        "W3C",
+        "WHATWG",
+        "IETF",
+        "ECMA",
+        "ISO_IEC",
+        "OASIS"
+      ]
+    },
+    "committee_or_group": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200
+    },
+    "native_identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "canonical_uri": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 2048
+    },
+    "source_uri": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 2048
+    },
+    "document_kind": {
+      "type": "string",
+      "enum": [
+        "recommendation",
+        "working_draft",
+        "candidate_recommendation",
+        "draft_standard",
+        "living_standard",
+        "rfc",
+        "internet_draft",
+        "ecma_standard",
+        "iso_iec_standard",
+        "oasis_committee_draft",
+        "oasis_committee_specification",
+        "candidate_oasis_standard",
+        "oasis_standard",
+        "note",
+        "technical_report",
+        "other"
+      ]
+    },
+    "native_status": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "normalized_status": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "draft",
+        "review",
+        "approved",
+        "published",
+        "maintained",
+        "superseded",
+        "withdrawn",
+        "unknown"
+      ]
+    },
+    "edition_or_revision": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 100
+    },
+    "publication_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "last_updated": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "retrieved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "scope": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "normative_or_informative": {
+      "type": "string",
+      "enum": [
+        "normative",
+        "informative",
+        "mixed",
+        "unknown"
+      ]
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 300
+      },
+      "uniqueItems": true
+    },
+    "errata": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 300
+      },
+      "uniqueItems": true
+    },
+    "supersedes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 300
+      },
+      "uniqueItems": true
+    },
+    "superseded_by": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 300
+      },
+      "uniqueItems": true
+    },
+    "relationship_edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "target_record_id",
+          "source_uri",
+          "verified_at",
+          "note"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "normatively_references",
+              "informatively_references",
+              "profiles",
+              "companion_to",
+              "jointly_maintained_with",
+              "overlaps_with",
+              "conflicts_with",
+              "supersedes",
+              "amends",
+              "implements",
+              "tested_by"
+            ]
+          },
+          "target_record_id": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "source_uri": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048
+          },
+          "verified_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "reviewer": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "qqq_requirement_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 100
+      },
+      "uniqueItems": true
+    },
+    "affected_components": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 200
+      },
+      "uniqueItems": true
+    },
+    "adoption_decision": {
+      "type": "string",
+      "enum": [
+        "not_assessed",
+        "proposed",
+        "adopted",
+        "declined",
+        "deferred",
+        "superseded"
+      ]
+    },
+    "licensing_ip_notes": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "access_rights": {
+      "type": "string",
+      "enum": [
+        "public_metadata",
+        "public_specification",
+        "member_access",
+        "licensed_access",
+        "restricted",
+        "unknown"
+      ]
+    },
+    "privacy_risk": {
+      "type": "string",
+      "enum": [
+        "none_identified",
+        "low",
+        "medium",
+        "high",
+        "unknown"
+      ]
+    },
+    "test_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uri",
+        "maxLength": 2048
+      },
+      "uniqueItems": true
+    },
+    "evidence_state": {
+      "type": "string",
+      "enum": [
+        "UNKNOWN",
+        "DESIGNED",
+        "IMPLEMENTED",
+        "TEST-PASS",
+        "STAGING-VERIFIED",
+        "ONLINE-VERIFIED",
+        "DEGRADED",
+        "FAILED",
+        "HOLD"
+      ]
+    },
+    "owner": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200
+    },
+    "reviewer": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200
+    },
+    "next_review_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    }
+  }
+}
