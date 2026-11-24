@@ -284,6 +284,29 @@
       },
       "uniqueItems": true,
       "maxItems": 100
+    },
+    "recommendation_type": {
+      "type": "string",
+      "enum": [
+        "STRATEGIC",
+        "OPERATIONAL",
+        "RISK_TREATMENT",
+        "CAPABILITY_GAP",
+        "COST_EFFICIENCY",
+        "KNOWLEDGE",
+        "INNOVATION",
+        "RESILIENCE"
+      ]
+    },
+    "priority_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "confidence_pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
     }
   },
   "allOf": [
