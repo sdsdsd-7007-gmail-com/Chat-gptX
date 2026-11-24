@@ -118,7 +118,7 @@ The agent remains PROPOSED and policy 1.0.0 is inactive. The deployed services a
 7. Keep tool grants empty until every tool, operation, resource scope, expiry and approval rule is reviewed.
 8. Any future model worker requires separate credentials, budgets/timeouts, isolation, prompt-injection tests, observability, retries, cancellation, rollback and exact-version human approvals.
 9. CircleCI Smarter Testing has a VCS status check pending, but the CircleCI test job outcome is not yet verified.
-10. The current GitHub CircleCI status context `ci/circleci: qqq-contracts` is reporting FAILURE; the CircleCI job page must be inspected in the owner account to identify the failure.  
+10. At the last exact-head check before this documentation update, GitHub Actions failed before any step and the CircleCI status `ci/circleci: qqq-contracts` was PENDING. Both exact-head CI results must be refreshed after this commit.  
 11. Vercel project access requires the team's one-time authorization before a preview deployment can be inspected or created.
 
 **Disposition:** Supabase staging proposal intake, database Action Card schema guards, and a daily database-only assurance Cron job are deployed. Database schema positives/negatives passed and the manual assurance invocation passed. The agent remains PROPOSED and inactive. Production and autonomous execution remain HOLD.
