@@ -86,3 +86,15 @@ The agent remains PROPOSED, and policy 1.0.0 is inactive. The deployed service i
 8. Vercel preview deployment remains blocked until the team owner approves the one-time Vercel team access request.
 
 **Disposition:** Supabase staging proposal intake is deployed and SQL-smoke-tested. Full autonomous operation, authenticated HTTP testing, Vercel deployment, and production readiness are not complete.
+
+
+## 8. Final post-hardening verification — 24 November 2026
+
+- Supabase Security Advisor no longer reports `omega.ai_agent_proposal_intake` in the anonymous-access warning set after the v4 service-role-only policy.
+- Final proposal-intake RLS policy is `qqq_proposal_service_only`, applying only to `service_role`. Direct table grants exist only for `postgres` and `service_role`; `anon` and `authenticated` have no table privileges.
+- A post-hardening SQL positive test created a valid low-risk proposal, and the list RPC returned the record for the submitting principal.
+- A negative test confirmed the `authenticated` role cannot query the intake table directly.
+- A CRITICAL/A4 proposal without pending human approval was rejected in an earlier negative SQL test.
+- The post-test proposal and linked recommendation were removed. Final counts are 0 proposals, 0 recommendations, 0 tool grants, 0 agent runs and 0 human approvals; the one proposed agent and one inactive zero-tool policy remain.
+- Security Advisor still reports legacy anonymous-policy warnings on other existing `omega.*` tables and the disabled leaked-password protection setting. The new intake table is not in that anonymous-policy warning set.
+- No authenticated HTTP end-to-end test has been performed; SQL RPC tests do not prove the full Edge Function path.
