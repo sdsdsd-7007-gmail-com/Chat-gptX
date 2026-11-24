@@ -123,3 +123,9 @@ Financial impact must be classified as forecast, estimated, attributed or realiz
 - [CircleCI Smarter Testing Configuration](.circleci/config.yml)
 - [CircleCI Test Suite Definition](.circleci/test-suites.yml)
 - [QQQ Contract Test Atoms](tests/contract)
+- [pg_jsonschema activation migration](infra/supabase/qqq_enable_pg_jsonschema_contract_validation_v1.sql)
+- [Action Card database schema guard](infra/supabase/qqq_action_card_database_schema_guard_v1.sql)
+- [Daily assurance cron migration](infra/supabase/qqq_autopilot_daily_assurance_v1.sql)
+- [Contract test atoms](tests/contract/)
+- [CircleCI runner test-atom harness](scripts/run_contract_test_atom.py)
+
