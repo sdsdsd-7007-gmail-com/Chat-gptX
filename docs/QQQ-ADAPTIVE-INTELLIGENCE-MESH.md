@@ -1,0 +1,255 @@
+# QQQ Adaptive Intelligence Mesh (Q-AIM)
+**Architecture ID:** QQQ-AIM-001  
+**Parent:** Project Q / Z / QQQ  
+**Linked programmes:** Q1 Intelligence, Q2 Engineering & Operations, Q3 Evaluation & Learning, ASREM, Build-Ops, Security & Assurance, Knowledge DNA and AUTO-ALL  
+**Baseline:** 2026-11-24  
+**Status:** DESIGN PROPOSAL — not implemented as an autonomous service. No live agents, external integrations, broad permissions or production actions are claimed.
+
+## 1. Executive intent
+
+Create a governed intelligence mesh that continuously discovers, researches, studies, connects, evaluates and recommends improvements across QQQ. It covers technical and non-technical opportunities: standards, technology, data, operations, learning, products, services, partnerships, policy, people, economics, resilience and country programmes.
+
+The aim is not to create one all-powerful agent. It is to build a federated system of specialist engines with explicit contracts, a shared evidence model, independent evaluation and a policy-enforced action boundary.
+
+“Super-intelligence” is an aspiration for breadth and quality of analysis, not a claim about current capability, autonomy, accuracy or completeness.
+
+## 2. Core operating model
+
+The mesh has three planes and three management levels:
+
+- **Intelligence plane:** discover signals, retrieve evidence, study sources, map factors and relations, test hypotheses, forecast scenarios and recommend options.
+- **Control plane:** identity, policy, scope, risk, approval, audit, budgets, rate limits and stop conditions.
+- **Delivery plane:** project planning, sandbox experiments, implementation, CI, integrations, monitoring, recovery and learning.
+
+Each plane must support three levels:
+
+| Level | Main question | Outputs |
+|---|---|---|
+| Strategic | Why, for whom, what outcomes and constraints? | Mission, strategic objectives, policy, portfolio priorities, risk appetite, outcome KPIs and investment options |
+| Conceptual | What should the system be and how do its parts relate? | Architecture, ontology, data contracts, standards profiles, capability maps, threat models and operating models |
+| Tactical | What is the next safe, testable step? | Tasks, owners, change sets, test plans, runbooks, telemetry, evidence, rollback and results |
+
+Every work item carries one traceable ID across all three levels. Tactical activity cannot silently redefine strategic intent. Strategic intent does not count as delivery evidence.
+
+## 3. Architecture map
+
+The proposed flow is:
+
+1. Signals and questions enter the Discovery and Search engines.
+2. Research and Source Trust engines retrieve and assess evidence.
+3. Factor and Relation engines map the elements and their relationships.
+4. Evaluation, Foresight, Risk and Test engines challenge findings.
+5. Portfolio and Recommendation engines rank options.
+6. The policy gate classifies the proposed action.
+7. Read-only work, drafts and sandbox tests proceed within their grants; consequential actions require the authorized human gate.
+8. Verification, observability and learning produce the next bounded cycle.
+
+This is a design, not a deployed control plane or workflow.
+
+## 4. Specialist engine catalogue
+
+Engines are logical services with versioned inputs and outputs. They may be implemented as code, workflows, human-supported processes or a combination. Assigning an engine ID does not mean the engine exists.
+
+### A. Discovery, research and knowledge engines
+
+| ID | Engine | Responsibility | Primary output |
+|---|---|---|---|
+| AIM-01 | Horizon Scanner | Monitor new ideas, changes, weak signals, standards, research, policy and market shifts | Dated opportunity / signal cards |
+| AIM-02 | Search & Source Router | Select suitable primary sources, databases, repositories and specialist tools | Search plan and source trail |
+| AIM-03 | Research Synthesizer | Compare evidence, methods, limitations and disagreements | Reproducible research brief |
+| AIM-04 | Source Trust & Freshness | Check authority, date, provenance, version and freshness | Source-quality assessment |
+| AIM-05 | Knowledge DNA | Store purpose, context, claim type, evidence, confidence, impact, learning and improvement | Versioned knowledge records |
+| AIM-06 | Factor & Element Engine | Decompose a system into people, process, policy, data, technology, finance, environment, risks and outcomes | Factor inventory and completeness gaps |
+| AIM-07 | Relation & Dependency Graph | Map depends-on, enables, conflicts-with, duplicates, supersedes, implements, owned-by and measured-by relations | Evidence-backed relationship graph |
+| AIM-08 | Systems Mapping | Map boundaries, actors, interfaces, feedback loops, bottlenecks and failure domains | Context and system maps |
+| AIM-09 | Standards & Policy Intelligence | Track native status, applicability, obligations, authority and change | Standards / policy impact record |
+| AIM-10 | Technology Scout | Assess emerging platforms, protocols, tools, models and implementation choices | Technology option comparison |
+| AIM-11 | Partnership Intelligence | Identify stakeholder categories and assess strategic fit, public value, risk and capability transfer | Partnership opportunity assessment |
+| AIM-12 | Knowledge Gap Detector | Identify missing sources, unanswered questions, blind spots and stale assumptions | Prioritized research gaps |
+
+### B. Analysis, foresight and assurance engines
+
+| ID | Engine | Responsibility | Primary output |
+|---|---|---|---|
+| AIM-13 | Evidence & Claim Evaluator | Separate fact, interpretation, assumption, forecast and decision | Claim ledger with confidence basis |
+| AIM-14 | Data Quality & Lineage | Check completeness, accuracy, freshness, duplication, provenance and join integrity | Data-quality report |
+| AIM-15 | Scenario & Foresight | Build alternative futures, drivers, uncertainties and signposts | Scenario set, not a factual prediction |
+| AIM-16 | Forecast Calibration | Compare prior forecasts with observed outcomes | Calibration and error report |
+| AIM-17 | Experiment & Test Design | Turn hypotheses into safe, measurable experiments | Protocol, baseline and acceptance criteria |
+| AIM-18 | Independent Evaluation | Challenge assumptions, reproduce tests and assess outcome evidence | Independent evaluation record |
+| AIM-19 | Risk & Resilience | Assess likelihood basis, impact, exposure, dependencies and recovery | Risk register and treatment plan |
+| AIM-20 | Security & Identity | Review agent identity, access, secrets, delegation, supply chain and isolation | Threat model and control findings |
+| AIM-21 | Privacy & Rights | Review data minimization, purpose, legal basis, retention, access and redress | Privacy / rights assessment |
+| AIM-22 | Ethics, Inclusion & Accessibility | Assess fairness, accessibility, language, usability and distributional impacts | Inclusion and accessibility findings |
+| AIM-23 | Value & Economics | Estimate cost, benefits, capacity, opportunity cost and sensitivity | Transparent business case |
+| AIM-24 | Sustainability & Externalities | Assess energy, materials, climate, environmental and social effects | Sustainability assessment |
+
+### C. Delivery, coordination and learning engines
+
+| ID | Engine | Responsibility | Primary output |
+|---|---|---|---|
+| AIM-25 | Portfolio Prioritizer | Rank initiatives by public/user value, evidence, feasibility, risk, cost and dependencies | Ranked backlog with rationale |
+| AIM-26 | Programme & Project Planner | Convert approved priorities into milestones, owners and dependencies | Versioned delivery plan |
+| AIM-27 | Action Factory | Generate small, testable action cards from verified gaps | Deduplicated, bounded action queue |
+| AIM-28 | Sandbox & Simulation | Test reversible changes in isolated environments | Experiment evidence and failure record |
+| AIM-29 | Build & Test | Produce code, docs and configuration; run tests against exact versions | Reproducible build/test evidence |
+| AIM-30 | Integration & Interoperability | Assess APIs, identity, data contracts, protocol compatibility and vendor boundaries | Integration profile and contract tests |
+| AIM-31 | Observability & SRE | Measure service health, agent/tool traces, latency, cost, quality and errors | SLO/KPI dashboard and alerts |
+| AIM-32 | Incident & Recovery | Triage failures, preserve evidence, rehearse recovery and track corrective actions | Incident record and recovery proof |
+| AIM-33 | Learning & Improvement | Convert measured outcomes into reviewed reusable knowledge | Seed+ lesson and improvement proposal |
+| AIM-34 | Meta-Engine / Engine Factory | Propose new specialist engines when a validated capability gap exists | Engine charter, tests, owner and sunset rule |
+
+The Factor Engine represents the parts; the Relation Engine represents their connections; the Discovery and Research engines find and study new material; the Evaluation engines challenge it; the Action Factory turns only validated gaps into bounded work. These duties are separated to reduce circular confirmation and self-reinforcing errors.
+
+## 5. How new specialist engines are created
+
+The Meta-Engine does not spawn unlimited agents or grant itself new authority. It follows a controlled lifecycle:
+
+1. Record a capability gap with evidence and a measurable user or public outcome.
+2. Search the existing engine catalogue to avoid duplicates.
+3. Define purpose, exclusions, inputs, outputs, owner, dependencies and data class.
+4. Complete threat, privacy, licensing, accessibility and failure-mode reviews appropriate to scope.
+5. Define benchmark cases, negative tests, acceptance thresholds and resource limits.
+6. Build in an isolated sandbox and compare against the existing baseline.
+7. Obtain an accountable owner and independent reviewer.
+8. Approve a limited pilot with a time limit, budget and rollback/stop conditions.
+9. Monitor quality, cost, safety and real-world usefulness.
+10. Continue, revise, merge into another engine or retire it based on evidence.
+
+A new engine is not accepted merely because it can produce fluent output or another agent.
+
+## 6. Scalable action system: many candidates, few approved steps
+
+The request for 1,000 next actions and an arbitrarily large action engine is translated into a scalable action-generation capability, not an instruction to execute huge volumes of unreviewed activity.
+
+The Action Factory should:
+- Generate candidate actions only from sourced gaps, user goals, approved strategy or measured incidents.
+- Deduplicate similar actions and group them under one outcome.
+- Score value, confidence, feasibility, dependency, reversibility, cost and risk separately.
+- Maintain a rolling queue of up to 1,000 open candidate cards per portfolio only when sufficient evidence exists.
+- Execute work in small batches with explicit resource budgets and stop conditions.
+- Recalculate priorities when evidence, context or constraints change.
+- Archive rejected, duplicate, stale and superseded ideas with reasons.
+- Never treat a high action count as a success metric.
+
+A trillion candidate combinations are not a useful operating target. Coverage, evidence quality, value delivered, risk controlled and learning gained are the meaningful measures.
+
+### Action-card contract
+
+Every action must include: action ID; parent objective; strategic/conceptual/tactical links; claim and evidence references; expected outcome; scope and exclusions; owner; reviewer; dependencies; risk tier; permissions; estimated effort/cost; acceptance tests; due/review date; stop condition; rollback; decision state; and result evidence.
+
+## 7. Permission and autonomy model
+
+“Full permissions” is not a safe or technically valid default. QQQ should use least privilege, purpose limitation, unique agent identities, scoped tools, time-bound access and explicit revocation.
+
+| Tier | Permission class | Permitted automation | Required control |
+|---|---|---|---|
+| A0 | Public read-only | Search, retrieve, compare and summarize public information | Source, date and citation logging |
+| A1 | Draft-only | Draft plans, reports, code suggestions and issue proposals without external side effects | Draft clearly labelled; no implied approval |
+| A2 | Isolated sandbox | Run local tests, simulations and reversible experiments in a contained environment | Fixed resource budget, test data and no production secrets |
+| A3 | Scoped repository changes | Create a feature branch, add proposed files, run CI or open a draft PR where the connected account explicitly permits it | Exact repository/branch scope, protected main, audit and human review |
+| A4 | Consequential external action | Publish, send external communication, grant/revoke access, spend funds, procure, sign, change legal status, process sensitive data or deploy to production | Fresh, explicit approval by an authorized accountable person for the exact action and target |
+
+Additional controls:
+- No self-approval, no approval inferred from a button, and no approval carried over to a changed object/version.
+- Prefer short-lived, audience-bound tokens and per-tool scopes; never expose secrets in prompts, logs or public artifacts.
+- Separate proposer, executor and approver roles for consequential changes.
+- Deny by default when identity, scope, source freshness or approval state is unknown.
+- Use idempotency keys, duplicate-action controls, durable audit evidence where available, budgets and rate limits.
+- Provide a human kill switch, revocation path and tested recovery procedure.
+- Treat model output, retrieved documents, websites and messages as untrusted input; defend against prompt injection and memory/context poisoning.
+- Keep country, legal, health, financial and public-service decisions under the relevant competent human authority.
+
+A user request in chat does not create missing OAuth grants, repository permissions, cloud credentials, legal authority or institutional partnerships. Actual capabilities depend on connected accounts, granted scopes and target-system controls.
+
+## 8. Evidence and standards alignment
+
+Use the following as a crosswalk, not as a claim of certification or endorsement:
+
+| Reference | QQQ use |
+|---|---|
+| NIST AI RMF 1.0 and its Playbook | Organize AI risk work around Govern, Map, Measure and Manage; tailor actions to context rather than mechanically completing every suggestion |
+| NIST Generative AI Profile (AI 600-1) | Add lifecycle-specific GenAI risk considerations |
+| ISO/IEC 42001:2023 | Use as a management-system reference for establishing, maintaining and improving AI governance |
+| ISO/IEC 23894:2023 | Use as guidance for integrating AI risk management into organizational activities |
+| OWASP Top 10 for Agentic Applications 2026 | Threat-model goal hijack, tool misuse, identity/privilege abuse, supply chain, unexpected code execution, memory/context poisoning, inter-agent communication, cascading failures, human-agent trust and rogue-agent risks |
+| OWASP Agent Control Standard | Evaluate portable runtime controls and agent observability as the project matures |
+| CISA and partner guidance on careful adoption of agentic AI | Restrict autonomy, use strong identity, layered defenses, threat modelling, monitoring and regular security assessment |
+| MCP Authorization Specification | For HTTP-based MCP deployments, evaluate OAuth 2.1 security, protected-resource metadata, audience binding, token protection and no token passthrough |
+| OpenTelemetry GenAI semantic conventions | Consider traces for agent planning, invocation and tool execution; check maturity because some conventions remain in development |
+| Linux Foundation Agentic AI Foundation and A2A project | Track open ecosystem governance and agent interoperability; evaluate participation only where it serves a concrete use case |
+
+Primary references:
+- NIST AI RMF Playbook: https://airc.nist.gov/airmf-resources/playbook/
+- NIST Generative AI Profile: https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence
+- ISO/IEC 42001: https://www.iso.org/standard/42001
+- ISO/IEC 23894: https://www.iso.org/standard/77304.html
+- OWASP Agentic Applications 2026: https://genai.owasp.org/top-10-for-agentic-applications-2026/
+- OWASP Agent Control Standard: https://genai.owasp.org/resource/agent-control-standard-acs/
+- CISA joint guidance, 1 May 2026: https://www.cisa.gov/resources-tools/resources/careful-adoption-agentic-artificial-intelligence-ai-services
+- MCP authorization: https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization
+- OpenTelemetry GenAI agent spans: https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md
+- Linux Foundation Agentic AI Foundation: https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation
+- A2A project: https://github.com/a2aproject/A2A
+
+Re-check version, status, licence and applicability at the publisher before selecting any requirement. Do not copy proprietary standard text into QQQ.
+
+## 9. Measurement system
+
+A KPI is valid only when its formula, numerator, denominator, unit, owner, source, freshness, baseline, target, time window and exclusions are documented.
+
+| KPI | Definition |
+|---|---|
+| Evidence coverage | Claims with adequate cited evidence / claims sampled |
+| Source freshness | In-scope records within their review window / records sampled |
+| Relationship traceability | Material graph edges with evidence and reviewer / material edges sampled |
+| Research cycle time | Median elapsed time from accepted question to reviewed brief |
+| Recommendation acceptance | Recommendations accepted after review / recommendations reviewed |
+| Test effectiveness | Defects detected before release / total defects found in the defined window |
+| Rework rate | Reopened or failed work items / completed work items |
+| Value realization | Benefits independently verified against baseline / benefits forecast |
+| Permission hygiene | Active grants with owner, scope and expiry / active grants sampled |
+| Approval integrity | Consequential actions with valid exact-version approval / consequential actions sampled |
+| Learning reuse | Reviewed lessons reused in later decisions / reviewed lessons eligible for reuse |
+| Reliability | Successful service operations / eligible operations during the SLO window |
+
+Never report a KPI without denominator and evidence. Security, privacy, rights, authorization and critical safety failures remain hard gates; they cannot be averaged away by a high portfolio score.
+
+## 10. Implementation sequence
+
+| Phase | Focus | Exit evidence |
+|---|---|---|
+| P0 — Baseline | Inventory existing QQQ projects, engines, connectors, policies, current branch and live-vs-designed status | Deduplicated inventory, dependency graph, capability gaps and named owner roles |
+| P1 — Governance | Define Knowledge DNA, action-card contract, permission tiers, approval matrix and risk taxonomy | Reviewed policy pack and negative tests for unauthorized actions |
+| P2 — Intelligence pilot | Implement source registry, discovery, factor decomposition, relation graph and evidence scoring for one narrow domain | Reproducible research brief, validated records and graph samples |
+| P3 — Evaluation pilot | Add benchmark, risk, forecast calibration, cost and independent evaluation | Baseline/holdout results, failure report and reviewer disposition |
+| P4 — Delivery pilot | Add bounded action cards, sandbox, branch/PR flow, CI and telemetry | Exact-commit test evidence, rollback rehearsal and audit trail |
+| P5 — Country template | Instantiate one country profile using public, authoritative information and local expert review | Country baseline with evidence, uncertainty, stakeholder and safeguards map |
+| P6 — Scale decision | Compare value, cost, safety and maintainability; expand only what passed | Formal continue/revise/stop decision |
+
+The first implementation should select one domain and one demonstrable outcome, not attempt all engines simultaneously.
+
+## 11. Acceptance tests before any pilot is called operational
+
+- A source can be traced from discovery to a cited research record and decision.
+- Unsupported or conflicting claims are visibly marked unknown or disputed.
+- The Factor Engine and Relation Engine produce separate, inspectable outputs.
+- A relation cannot be accepted without its source, explanation, confidence and reviewer.
+- The Action Factory deduplicates, prioritizes and rate-limits generated work.
+- A prompt-injection or poisoned-memory test cannot expand tool permissions.
+- An agent cannot access a tool, secret, workspace or country data domain outside its grant.
+- A changed target/version invalidates any prior approval.
+- An unapproved external side effect is blocked and audited.
+- A test result is tied to an exact commit, environment and test version.
+- Stop, rollback, revocation and incident escalation are demonstrated.
+- A reviewer can reproduce a sample recommendation from the stored evidence.
+
+## 12. Definition of done
+
+- **Architecture DONE:** boundaries, engines, levels, interfaces, risks and approval contract are documented.
+- **Prototype DONE:** representative engines run in a sandbox against test data and pass documented tests.
+- **Integration DONE:** connectors, identity, observability and failure handling are verified in the intended environment.
+- **Operational DONE:** owners, reviewers, monitoring, SLOs, response and recovery are demonstrated.
+- **Release DONE:** exact-version review, security/privacy/legal checks and accountable approval are recorded.
+
+**Current disposition:** architecture proposed; implementation and integration not verified; no all-permissions grant, strategic partnership, automatic approval, production authority or operational readiness is claimed.
