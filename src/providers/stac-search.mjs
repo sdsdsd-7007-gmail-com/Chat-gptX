@@ -34,7 +34,7 @@ function validateQuery(query) {
 
 function validateNextLink(link, baseOrigin) {
   if (!link || typeof link.href !== "string") throw new TypeError("STAC next link must contain href");
-  const url = new URL(link.href);
+  const url = new URL(link.href, DEFAULT_STAC_ENDPOINT);
   if (url.protocol !== "https:" || url.origin !== baseOrigin || url.username || url.password) {
     throw new Error("refusing unsafe or cross-origin STAC pagination link");
   }
