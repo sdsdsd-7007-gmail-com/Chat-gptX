@@ -30,23 +30,24 @@ Loop: `DISCOVER → BASELINE → RE-DESIGN → IMPLEMENT → TEST → REVIEW →
 
 No design document, prototype, green local test or standards mapping alone constitutes production approval.
 
-## 3. Sub-project registry
+## 3. Ten W3C workstreams
+
+The ten workstreams retain the user's proposed SP01–SP10 responsibility model while respecting the separate authority of WHATWG and the shared QSIE engineering services.
 
 | ID | Sub-project | Scope and standards focus | First evidence-based deliverable |
 |---|---|---|---|
-| W3C-01 | Standards Intelligence & Registry | Track W3C Recommendations, drafts, Notes, maturity, publication dates, supersession and relevant working groups. | Machine-readable standards register with canonical dated links, status, owner, review date and QQQ impact. |
-| W3C-02 | CSS & Presentation Standards | CSS specifications, layout, responsive presentation, progressive enhancement and cross-browser behavior. | CSS requirements map and browser test matrix. |
-| W3C-03 | Accessibility & Inclusive UX | WCAG 2.2, WAI-ARIA where native semantics are insufficient, accessible names, keyboard operation, focus, contrast, captions and assistive-technology testing. | WCAG 2.2 AA gap assessment and prioritized remediation backlog. |
-| W3C-04 | Internationalization & RTL | W3C Internationalization guidance; language metadata, Unicode, bidirectional text, locale-aware dates/numbers, Arabic RTL and mixed-script content. | Arabic/English RTL-LTR test pack and localization design rules. |
-| W3C-05 | Web Security & Strong Authentication | Relevant W3C Web Application Security and Web Authentication specifications; secure context, origin boundaries, safe browser storage and authentication UX. | Threat model, authentication architecture review and security acceptance tests. |
-| W3C-06 | Privacy & Responsible Data | W3C privacy guidance and relevant specifications; data minimization, consent/notice UX, retention, purpose limitation and privacy review. | Data-flow inventory, classification and privacy-impact checklist. |
-| W3C-07 | Linked Data & Verifiable Information | RDF, JSON-LD and Verifiable Credentials where justified by a concrete QQQ use case; provenance, identifiers and schema evolution. | Use-case decision record and versioned data contract; no blockchain or credential system by default. |
-| W3C-08 | Graphics, Media & Visualization | SVG and relevant media/caption standards; scalable diagrams, accessible charts, alternative text and timed text. | Reusable accessible visualization patterns and test fixtures. |
-| W3C-09 | W3C API & Interoperability Work | W3C-published APIs and specifications, including WebAuthn and relevant web application security APIs; track Fetch/DOM under WHATWG when WHATWG is authoritative. | API requirements map and compatibility suite for one approved integration. |
-| W3C-10 | Conformance, Quality & Compatibility Lab | Standards traceability, automated lint/test, accessibility automation plus manual review, browser matrix and regression testing. | Reproducible conformance report tied to an exact commit. |
+| W3C-SP01 | Accessibility Engine | WCAG, WAI-ARIA where native semantics are insufficient, accessible names, keyboard operation, focus, contrast, captions and assistive-technology review. | Scoped accessibility assessment and remediation backlog. |
+| W3C-SP02 | Semantic & Linked-Data Engine | Semantic information models and W3C RDF/JSON-LD/Linked Data specifications where a use case warrants them. | Versioned semantic data contract and provenance map. |
+| W3C-SP03 | CSS, Graphics & Media Systems | CSS specifications, SVG, scalable visualization, responsive presentation, captions and progressive enhancement. | CSS/SVG profile and visual compatibility tests. |
+| W3C-SP04 | HTML Platform Crosswalk | Map QQQ's HTML requirements to the WHATWG HTML Living Standard; W3C tracks relevant liaison/overlap but does not claim ownership of WHATWG HTML. | HTML requirement crosswalk and browser behavior test matrix. |
+| W3C-SP05 | Web Security & Authentication | W3C-published WebAuthn and relevant web application security specifications; origin and secure-context boundaries. | Threat model, authentication profile and security acceptance tests. |
+| W3C-SP06 | Privacy & Responsible Data | Privacy engineering guidance, data minimization, notice/consent UX, retention and purpose limitation. | Data-flow inventory and privacy-impact checklist. |
+| W3C-SP07 | Device & Web API Governance | Evaluate W3C-published APIs, permissions, device access and graceful feature fallback. | API use-case decision, permission review and compatibility test suite. |
+| W3C-SP08 | Data Quality & Provenance | Structured metadata, identifiers, lineage, source attribution and data-quality contracts; shared with QQQ Data Integrity. | Data provenance map and validation rules. |
+| W3C-SP09 | Conformance & Validation Lab | Standards traceability, automated and manual tests, accessibility review, browser matrix and regression testing. | Reproducible conformance report tied to exact commit. |
+| W3C-SP10 | Standards Governance & Internationalization | Native W3C status, source/edition tracking, W3C group liaison, language metadata, Unicode, bidirectional text and Arabic RTL/LTR requirements. | Reviewed W3C register entries and multilingual/RTL test pack. |
 
-These are logical sub-projects within QQQ, not ten separately deployed services. See the [federated architecture and cross-standards boundaries](QQQ-STANDARDS-ENGINEERING-ARCHITECTURE.md).
-
+The federated registry and source-change intelligence are shared QSIE services (STD-X01 and STD-X05), not duplicate W3C-only registries. These ten workstreams are logical units within QQQ, not ten separately deployed services.
 ## 4. Standards selection rules
 
 - Prefer published W3C Recommendations for production requirements when applicable.
@@ -59,9 +60,9 @@ These are logical sub-projects within QQQ, not ten separately deployed services.
 
 ## 5. Integration into QQQ architecture
 
-- **Q1 / Intelligence:** W3C-01 maintains the evidence-backed standards register; research outputs include source maturity and confidence.
-- **Q2 / Operations:** W3C-02 through W3C-09 supply implementation patterns and versioned contracts; all integrations remain least-privilege and fail safely.
-- **Q3 / Evaluation:** W3C-10 measures conformance and regression outcomes; it proposes improvements but cannot approve its own release.
+- **Q1 / Intelligence:** shared STD-X01/STD-X05 services maintain W3C source records, maturity, provenance and change intelligence.
+- **Q2 / Operations:** W3C-SP01 through W3C-SP08 supply implementation patterns and versioned contracts; all integrations remain least-privilege and fail safely.
+- **Q3 / Evaluation:** W3C-SP09 measures conformance and regression outcomes; it proposes improvements but cannot approve its own release.
 - **ASREM:** performs the reverse-engineering pass, root-cause analysis and assumption checks.
 - **Build-Ops / CI:** runs deterministic checks against the exact commit; records artifacts and test results.
 - **Security & Assurance:** reviews threat model, permissions, privacy, dependencies and release gates.
