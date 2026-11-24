@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { searchStacItems, DEFAULT_STAC_ENDPOINT } from "../src/providers/stac-search.mjs";
+import { searchStacItems, DEFAULT_STAC_ENDPOINT, CANDIDATE_STAC_ENDPOINT } from "../src/providers/stac-search.mjs";
 
 const response = (body, status = 200) => ({
   ok: status >= 200 && status < 300,
   status,
+  headers: { get() { return null; } },
   async json() { return body; }
 });
 
@@ -24,7 +25,29 @@ test("uses the configured HTTPS STAC endpoint and POST search body", async () =>
   assert.equal(result.truncated, false);
 });
 
-test("follows same-origin STAC next links within the page limit", async () => {
+test("resolves relative pagination links against the configured candidate endpoint", async () => {
+  const urls = [];
+  const result = await searchStacItems({
+    endpoint: CANDIDATE_STAC_ENDPOINT,
+    query: { collections: ["sentinel-2-l2a"] },
+    fetchImpl: async (url) => {
+      urls.push(url);
+      if (urls.length === 1) return response({
+        features: [{ id: "one" }],
+        links: [{ rel: "next", href: "?page=2", method: "GET" }]
+      });
+      return response({ features: [{ id: "two" }], links: [] });
+    }
+  });
+  assert.equal(urls.length, 2);
+  assert.equal(new URL(urls[0]).origin, new URL(CANDIDATE_STAC_ENDPOINT).origin);
+  assert.equal(new URL(urls[1]).origin, new URL(CANDIDATE_STAC_ENDPOINT).origin);
+  assert.equal(new URL(urls[1]).searchParams.get("page"), "2");
+  assert.deepEqual(result.items.map((item) => item.id), ["one", "two"]);
+  assert.equal(result.sourceEndpoint, CANDIDATE_STAC_ENDPOINT);
+});
+
+test("follows same-origin absolute STAC next links within the page limit", async () => {
   let calls = 0;
   const result = await searchStacItems({
     query: { collections: ["sample"] },
@@ -76,6 +99,10 @@ test("rejects insecure endpoints and invalid query geometry", async () => {
     query: { collections: ["sample"], bbox: [10, 5, 1, 8] },
     fetchImpl: async () => response({ features: [], links: [] })
   }), /minimum coordinates/);
+  await assert.rejects(() => searchStacItems({
+    query: { collections: ["sample"], bbox: [181, -5, 190, 5] },
+    fetchImpl: async () => response({ features: [], links: [] })
+  }), /WGS84/);
 });
 
 test("rejects malformed responses and HTTP failures", async () => {
