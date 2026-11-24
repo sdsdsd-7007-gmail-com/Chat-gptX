@@ -20,7 +20,13 @@ This repository contains a small, dependency-free foundation for validating tele
 - [Autopilot Engine Protocol](docs/AUTOPILOT-ENGINE-PROTOCOL.md)
 - [QQQ Next-Cycle Steering Charter](docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md)
 - [Intelligence + Recommendation Engine Contract](docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md)
-- [QQQ W3C Standards & Web Engineering Programme](docs/QQQ-SP-W3C-STANDARDS-ENGINEERING.md)
+- [QQQ Multi-Standards Engineering Architecture](docs/QQQ-STANDARDS-ENGINEERING-ARCHITECTURE.md)
+- [W3C Standards & Web Engineering](docs/QQQ-SP-W3C-STANDARDS-ENGINEERING.md)
+- [WHATWG Web Platform Engineering](docs/QQQ-SP-WHATWG-WEB-PLATFORM.md)
+- [IETF Internet Protocols & Interoperability](docs/QQQ-SP-IETF-INTERNET-PROTOCOLS.md)
+- [Ecma ECMAScript & Runtime Engineering](docs/QQQ-SP-ECMA-LANGUAGE-RUNTIME.md)
+- [ISO/IEC International IT Standards](docs/QQQ-SP-ISO-IEC-TECHNOLOGY-STANDARDS.md)
+- [OASIS Open Technical Standards](docs/QQQ-SP-OASIS-OPEN-STANDARDS.md)
 
 ## Study & Knowledge Assimilation
 - [QQQ-Study & Knowledge Assimilation Core](docs/QQQ-STUDY-KNOWLEDGE-CORE.md)
