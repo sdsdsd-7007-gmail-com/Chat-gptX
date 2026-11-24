@@ -1,4 +1,4 @@
--- Migration 202611241016xx / qqq_proposal_intake_authenticated_owner_read_policy_v3
+-- Migration 20261124102202
 -- Create a future-safe authenticated-owner SELECT policy. No table privileges
 -- are granted to authenticated; this is defense-in-depth if a read grant is
 -- explicitly introduced later. All current read/write calls use scoped RPCs.
