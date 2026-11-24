@@ -1,5 +1,5 @@
 {
-  "registry_version": "1.0.0",
+  "registry_version": "1.1.0",
   "status": "EXAMPLE_ONLY_NOT_CONNECTED",
   "default_policy": "READ_ONLY",
   "sources": [
@@ -10,6 +10,20 @@
       "collections": ["Sentinel-1", "Sentinel-2", "Sentinel-3", "Sentinel-5P"],
       "discovery_standard": "STAC 1.1.0",
       "catalogue_endpoint": "https://stac.dataspace.copernicus.eu/v1/",
+      "candidate_catalogue_endpoint": "https://stac.opensearch.dataspace.copernicus.eu/v1/",
+      "endpoint_migration": {
+        "status": "VALIDATION_REQUIRED",
+        "announcement_date": "2026-10-16",
+        "reported_parallel_operation_end": "2027-01-12",
+        "policy": "Keep the currently documented endpoint as default until candidate endpoint conformance, collection coverage, pagination, authentication, rate limits and provider migration notices are independently verified. Do not switch production by date alone.",
+        "rate_limit_notes": {
+          "candidate_unauthenticated_per_minute_per_ip": 60,
+          "candidate_authenticated_per_minute_per_token": 240,
+          "candidate_burst_requests_per_second": 10,
+          "enforcement": "A shared scheduler must coordinate limits across workers and processes; adapter-local limits are insufficient."
+        },
+        "source_note": "Official Copernicus migration communications contain differing descriptions of the transition path. Reconfirm the current provider notice before changing the default endpoint."
+      },
       "adapter": "src/providers/stac-search.mjs",
       "connection_state": "NOT_CONNECTED",
       "rights_status": "REVIEW_REQUIRED",
@@ -21,6 +35,13 @@
       "source_type": "public_catalogue",
       "collections": ["Landsat", "NISAR and other published Earth science datasets"],
       "discovery_standard": "Provider catalogue / API",
+      "mission_lifecycle_notes": {
+        "terra_new_observations_cease": "2026-12-01",
+        "terra_archive_availability": "Historical archive expected to remain available",
+        "policy": "Track mission and instrument lifecycle separately from archive availability; never assume historical products continue receiving new acquisitions."
+      },
+      "nisar_product_maturity": ["BETA", "PROVISIONAL", "VALIDATED"],
+      "nisar_policy": "Preserve product maturity and processing release identifiers; do not silently combine maturity levels or processing releases in one analysis.",
       "connection_state": "NOT_CONNECTED",
       "rights_status": "REVIEW_REQUIRED",
       "credential_reference": null
@@ -41,6 +62,9 @@
     "Do not ingest assets until the applicable licence and permitted use are reviewed.",
     "Preserve original acquisition, publication, retrieval and ingestion timestamps.",
     "A catalogue entry is not proof that the asset is downloadable or that a provider connection is active.",
-    "Do not label a dataset real-time unless measured end-to-end latency supports that claim."
+    "Do not label a dataset real-time unless measured end-to-end latency supports that claim.",
+    "Preserve platform, instrument, collection, product maturity, processing release and known-issue metadata.",
+    "Mission lifecycle status and archive availability are separate facts.",
+    "Apply provider rate limits through a shared scheduler; retry only under bounded, documented policies."
   ]
 }
