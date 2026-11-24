@@ -3,39 +3,49 @@
 **Repository:** `sdsdsd7007-uxx/Chat-gptX`  
 **PR:** #70  
 **Branch:** `feature/qqq-w3c-standards-engineering`  
-**Finding:** runner allocation/initialization failure is the leading observed diagnosis; underlying GitHub-side root cause is not exposed by available job logs.
+**Disposition:** GitHub Actions remains blocked before the first step; CircleCI Smarter Testing has a pending check but no completed job result has been independently inspected.
 
-## Latest exact-head evidence
+## Latest exact-head evidence captured
 
-At the time of the latest verification:
-- PR head: `055376c6e1eca94c5a1a988243ef1fc4d449ba36`.
-- Workflow run: `#1926`, run ID `45375406423`.
-- Job: `Node and QQQ contract tests (ubuntu-latest)`, job ID `138380212088`.
-- Workflow status: completed / failure.
-- Job steps endpoint: empty array.
-- Job logs endpoint: HTTP 404 `BlobNotFound`.
-- Combined commit statuses: no reported status contexts.
+At the last captured exact-head verification:
+- PR head: `359214827ba00da737b09effccfaab26327f7447`.
+- GitHub Actions workflow run `#1955`, run ID `45377316321`.
+- Job: `Node and QQQ contract tests (ubuntu-latest)`, job ID `138386916022`.
+- Run/job conclusion: failure.
+- Job steps API: empty array.
+- Job logs: HTTP 404 `BlobNotFound`.
+- No artifacts were produced.
+- Combined status contexts showed `ci/circleci: qqq-contracts` pending with a CircleCI workflow/job URL.
 
-Earlier attempts used `ubuntu-slim`, `ubuntu-24.04`, `ubuntu-26.04` and `ubuntu-latest`; the same no-steps/log-blob symptom persisted. Changing labels alone is therefore not a verified fix.
+The PR head has received later CircleCI/JUnit and PostgreSQL schema-guard commits. Always re-check the latest exact head and its workflow run before classifying the current result.
+
+Earlier GitHub hosted-runner labels used included `ubuntu-slim`, `ubuntu-24.04`, `ubuntu-26.04` and `ubuntu-latest`; the same no-steps/log-blob symptom persisted. Changing runner labels alone is not a verified fix.
 
 ## Interpretation
 
-Because the job exposes no steps and no downloadable log, there is no evidence the checkout, Node, Python or QQQ validator commands started. Do not label this a test assertion failure. The exact cause could still be runner capacity/allocation, repository Actions policy or billing/usage limits, account restrictions, or transient Actions infrastructure.
+Because the GitHub job exposes no steps and no downloadable log, there is no evidence that checkout, Python setup or QQQ contract commands started. Do not label this as a test assertion failure. The root cause is not exposed by the available run/job API. Plausible diagnostic areas include runner allocation, repository Actions policy, account billing/usage restrictions, account restrictions or transient Actions infrastructure.
 
 ## GitHub-side checks for the repository owner
 
-1. Review **Settings → Actions → General** for Actions permission, allowed actions, workflow permissions, fork rules and any organization policy.
-2. Review the owner’s **Billing & licensing → Usage** and Actions usage/budget for this private repository. Included compute is shared with other eligible usage; additional consumption can be billed.
-3. Check GitHub Status and open a GitHub Support request with run ID `45375406423` and job ID `138380212088` if the no-steps/BlobNotFound failure persists.
-4. Keep the workflow's permission block read-only unless a reviewed use case requires more.
-5. Do not switch to self-hosted runners without a dedicated, isolated, ephemeral environment, restricted token permissions, patching, and cleanup ownership.
+1. Review **Settings → Actions → General** for Actions permission, allowed actions, workflow permissions, fork rules and organization policy.
+2. Review the owner’s **Billing & licensing → Usage** and Actions usage/budget for this private repository.
+3. Check GitHub Status and open GitHub Support with the latest run/job IDs if the zero-step/BlobNotFound failure persists.
+4. Keep workflow permissions read-only unless a reviewed test requirement needs more.
+5. Do not introduce self-hosted runners without an isolated ephemeral environment, restricted permissions, patching and cleanup ownership.
 
-## Alternative execution path
+## CircleCI Smarter Testing fallback
 
-A CircleCI Cloud Smarter Testing configuration is included in this branch under `.circleci/`. It is prepared but not connected or verified. The project owner must connect the repository to CircleCI, enable the project/pipeline, and run `circleci testsuite doctor "qqq-contracts"` locally or in an approved development environment before treating the test suite as operational.
+The branch contains:
+- `.circleci/config.yml`: Python 3.12 job, small resource class, static parallelism 1, pinned `jsonschema==4.24.0`, `circleci testsuite run "qqq-contracts"`, JUnit results upload.
+- `.circleci/test-suites.yml`: explicit test discovery, atom execution, JUnit output path and test-result storage.
+- `tests/contract/test_*.py`: separate standards-registry, Knowledge DNA and Action Card test atoms.
+- `scripts/run_contract_test_atom.py`: safe test-atom path allowlist and JUnit XML reporter.
+- `scripts/validate_qqq_contracts.py`: complete schema and policy contract validation.
 
-CircleCI Smarter Testing is currently documented as Beta. Static splitting/test uploads and failed-test reruns are the base path; paid/credit-based features such as impact analysis, dynamic splitting, dynamic parallelism and auto-reruns are intentionally not enabled.
+The suite uses free baseline Smarter Testing features only: test discovery, JUnit uploads, static splitting support and rerun failed tests. Credit-based test impact analysis, dynamic splitting/parallelism and automatic reruns are not enabled.
+
+The GitHub commit currently reports `ci/circleci: qqq-contracts` as PENDING. The exact CircleCI job result is not accessible through the connected tools at this time. The project owner should inspect that check, then use the CircleCI CLI `circleci testsuite doctor "qqq-contracts"` in an authorized development environment to validate the suite. A pending check is not a PASS.
 
 ## Release disposition
 
-GitHub Actions CI is **BLOCKED / UNVERIFIED**, not PASS. CircleCI alternative is **CONFIGURED IN REPOSITORY / NOT YET CONNECTED OR VERIFIED**. No merge or production release is authorized by this diagnostic.
+GitHub Actions CI is **BLOCKED / UNVERIFIED**. CircleCI Smarter Testing is **CONFIGURED IN REPOSITORY / CHECK PENDING / JOB RESULT NOT VERIFIED**. Neither condition is a CI PASS. No merge or production release is authorized by this diagnostic.
