@@ -36,6 +36,9 @@ This repository contains a small, dependency-free foundation for validating tele
 - [QQQ Adaptive Intelligence Mesh (Q-AIM)](docs/QQQ-ADAPTIVE-INTELLIGENCE-MESH.md)
 - [QQQ Country Programme Mesh](docs/QQQ-COUNTRY-PROGRAMME-MESH.md)
 
+## CI Runner Diagnosis
+- [GitHub Actions Runner Failure — Evidence & Triage](docs/QQQ-GITHUB-ACTIONS-RUNNER-TRIAGE.md)
+
 ## Cloud Autopilot & Staging Infrastructure
 - [QQQ Cloud Autopilot — Proposal Intake Staging](docs/QQQ-CLOUD-AUTOPILOT-STAGING.md)
 - [Applied Supabase Proposal Intake SQL Snapshot](infra/supabase/qqq_autopilot_proposal_intake.sql)
