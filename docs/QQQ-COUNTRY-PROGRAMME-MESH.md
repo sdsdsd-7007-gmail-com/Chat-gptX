@@ -211,3 +211,17 @@ Use official national sources first, then authoritative regional and internation
 - **Programme DONE:** accountable national owners decide whether to continue, scale, revise or stop; sustainable operations and exit paths are verified.
 
 **Current disposition:** reusable country framework documented; no country-specific baseline, government partnership, data access, deployment or approval is claimed.
+
+
+## 14. Integration with the QQQ country and strategic pathways
+
+This country framework instantiates the existing QQQ national/regional programme pathway rather than creating an isolated parallel portfolio. It should reuse the QQQ Master Framework, Mega-Engine inventory, Intelligence/Recommendation contract, StudyCore and the Q-AIM source/evidence/permission model.
+
+- The existing QQQ strategic pathway for national/regional projects is the parent portfolio.
+- CTRY-01 to CTRY-05 provide the national context, governance, legal, stakeholder and value baseline.
+- CTRY-06 to CTRY-10 provide shared digital, data, trust, public-service and skills foundations.
+- CTRY-11 to CTRY-19 instantiate only sector programmes with evidence of need and legitimate local ownership.
+- CTRY-20 assesses ecosystem and procurement options without implying a partnership or procurement authority.
+- CTRY-21 evaluates outcomes independently; CTRY-22 coordinates but does not replace national decision rights.
+
+A country catalogue may cover all jurisdictions in QQQ's chosen country/territory taxonomy. The taxonomy, recognition basis, aliases and active status must be versioned. Do not create unsupported country profiles merely to reach a target count. Country instantiation begins with public-source desk research and remains UNKNOWN wherever the evidence or local validation is missing.
