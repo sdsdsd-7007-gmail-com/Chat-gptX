@@ -2,6 +2,7 @@
 """Run explicitly discovered QQQ contract test atoms and write CircleCI JUnit XML."""
 from __future__ import annotations
 
+import argparse
 import subprocess
 import sys
 import time
@@ -13,9 +14,23 @@ ALLOWED_DIR = (ROOT / "tests/contract").resolve()
 
 
 def main(argv: list[str]) -> int:
-    atoms = [item for item in argv if item.strip()]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--junit-output",
+        default="test-reports/junit.xml",
+        help="Repository-relative path for the JUnit XML report.",
+    )
+    parser.add_argument("atoms", nargs="*", help="Discovered contract-test files.")
+    args = parser.parse_args(argv)
+
+    atoms = [item for item in args.atoms if item.strip()]
     if not atoms:
         print("No QQQ contract test atoms were supplied.", file=sys.stderr)
+        return 2
+
+    report_path = (ROOT / args.junit_output).resolve()
+    if not report_path.is_relative_to(ROOT):
+        print("JUnit output must remain inside the repository.", file=sys.stderr)
         return 2
 
     records: list[tuple[str, int, float, str]] = []
@@ -40,8 +55,7 @@ def main(argv: list[str]) -> int:
         if result.returncode:
             print(f"FAIL {atom} (exit {result.returncode})", file=sys.stderr)
 
-    report_dir = ROOT / "test-reports"
-    report_dir.mkdir(parents=True, exist_ok=True)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
     failures = sum(1 for _, code, _, _ in records if code != 0)
     total_time = sum(duration for _, _, duration, _ in records)
     suite = ET.Element("testsuite", {
@@ -56,6 +70,7 @@ def main(argv: list[str]) -> int:
         case = ET.SubElement(suite, "testcase", {
             "classname": "qqq.contracts",
             "name": atom,
+            "file": atom,
             "time": f"{duration:.6f}",
         })
         if code:
@@ -66,7 +81,7 @@ def main(argv: list[str]) -> int:
             failure.text = output[-12000:]
 
     ET.ElementTree(suite).write(
-        report_dir / "junit.xml",
+        report_path,
         encoding="utf-8",
         xml_declaration=True,
     )
