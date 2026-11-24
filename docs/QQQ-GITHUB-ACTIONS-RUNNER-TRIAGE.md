@@ -11,15 +11,18 @@ Latest verified PR head at review time: `f5b9bdeed55f725ff2b216eb8eb1f47ca07a701
 
 Latest associated run:
 - Workflow: Project QZ and QQQ Contract Validation
-- Run number: `1919`
-- Run ID: `45374708183`
+- Run number: `1922`
+- Run ID: `45375033279`
 - Job: Node and QQQ contract tests (`ubuntu-latest`)
-- Job ID: `138377698696`
+- Job ID: `138378854248`
+
+Immediately preceding run:
+- Run number: `1919`, Run ID: `45374708183`, Job ID: `138377698696`.
 - Conclusion: `failure`
 - Steps API: empty array (`steps=[]`)
 - Job logs: HTTP 404 `BlobNotFound`
 
-Earlier runs on Ubuntu 24.04, Ubuntu 26.04, ubuntu-slim and ubuntu-latest show the same pre-step failure pattern. Re-running failed jobs did not yield a recorded step or log stream. The workflow now uses `ubuntu-latest`; this did not resolve the issue.
+Earlier runs on Ubuntu 24.04, Ubuntu 26.04 and ubuntu-slim, followed by two ubuntu-latest runs (#1919 and #1922), show the same pre-step failure pattern. Re-running failed jobs did not yield a recorded step or log stream. The workflow now uses `ubuntu-latest`; this did not resolve the issue.
 
 ## 2. Diagnosis boundary
 
@@ -37,6 +40,7 @@ At the time checked, GitHub Status showed Actions operational. That does not rul
 4. If usage and policies look normal, send GitHub Support the repository, run IDs and job IDs below. GitHub-side runner telemetry is not exposed through the repository logs in this failure mode.
 
 Evidence identifiers for support:
+- Run `45375033279`, job `138378854248`
 - Run `45374708183`, job `138377698696`
 - Run `45373795331`, job `138374514166`
 - Run `45362016225`, jobs `138334170225` and `138334170534`
