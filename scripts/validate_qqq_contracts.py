@@ -50,25 +50,28 @@ def check_action_policy(action: dict[str, Any]) -> list[str]:
     """Enforce cross-field invariants not conveniently expressed in JSON Schema."""
     errors: list[str] = []
     approval = action.get("approval", {})
-    approval_required = (
+    requires_approval = (
         action.get("risk_tier") in {"high", "critical"}
         or action.get("permission_tier") == "A4"
     )
-    if approval_required:
+    state = action.get("decision_state")
+    if requires_approval and state in {"candidate", "needs_evidence", "proposed"}:
+        if approval.get("state") != "pending":
+            errors.append("high/critical risk or A4 proposals must remain pending approval")
+    if requires_approval and state in {"approved", "in_progress", "verifying", "completed"}:
         if approval.get("state") != "approved":
-            errors.append("high/critical risk or A4 permission requires approved state")
+            errors.append("consequential action requires approved state")
         if not approval.get("approver_id") or not approval.get("approved_at"):
             errors.append("consequential action requires approver identity and timestamp")
         if approval.get("target_version") != action.get("target_version"):
             errors.append("approval must bind to the exact target_version")
-    if action.get("decision_state") == "completed" and not action.get("result_evidence"):
+    if state == "completed" and not action.get("result_evidence"):
         errors.append("completed action requires result_evidence")
     if action.get("permission_tier") == "A4" and action.get("autonomy_mode") != "human_approved_external":
         errors.append("A4 requires human_approved_external autonomy_mode")
     if action.get("permission_tier") == "A0" and action.get("autonomy_mode") != "read_only":
         errors.append("A0 requires read_only autonomy_mode")
     return errors
-
 
 def expect_invalid(name: str, validator: Draft202012Validator, instance: Any) -> None:
     found = errors_for(validator, instance)
@@ -103,16 +106,24 @@ def main() -> int:
     bad_action["evidence_refs"] = []
     expect_invalid("action evidence requirement", validators["action"], bad_action)
 
-    # Policy-level negative tests catch valid JSON shapes that violate autonomy rules.
+    # Policy-level tests: high-risk work may be proposed, but not advanced without a
+    # fresh approval bound to the exact target version.
     high_risk = copy.deepcopy(examples["action"])
     high_risk["risk_tier"] = "critical"
+    high_risk["approval"]["state"] = "not_required"
     policy_errors = check_action_policy(high_risk)
-    if not policy_errors:
-        raise AssertionError("critical-risk action without explicit approval passed policy checks")
+    if not any("must remain pending" in error for error in policy_errors):
+        raise AssertionError("critical-risk proposal without pending approval was accepted")
 
-    stale_approval = copy.deepcopy(examples["action"])
+    pending_high_risk = copy.deepcopy(high_risk)
+    pending_high_risk["approval"]["state"] = "pending"
+    if check_action_policy(pending_high_risk):
+        raise AssertionError("critical-risk proposal awaiting human approval was rejected")
+
+    stale_approval = copy.deepcopy(pending_high_risk)
     stale_approval["permission_tier"] = "A4"
     stale_approval["autonomy_mode"] = "human_approved_external"
+    stale_approval["decision_state"] = "in_progress"
     stale_approval["approval"] = {
         "state": "approved",
         "approver_id": "reviewer-example",
