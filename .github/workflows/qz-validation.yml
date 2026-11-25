@@ -17,11 +17,9 @@ concurrency:
 
 jobs:
   telemetry-contract-tests:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, ubuntu-26.04]
-    runs-on: ${{ matrix.os }}
+    # Restore the previously successful GitHub-hosted runner label.
+    # The matrix jobs currently fail before runner allocation (runner_id=0, no steps).
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Checkout

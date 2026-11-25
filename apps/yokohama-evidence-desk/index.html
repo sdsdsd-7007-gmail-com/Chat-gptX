@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yokohama Evidence Desk — QQQ MVP</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#17212b;background:#f4f7fa}body{margin:0}header{background:#102b3f;color:white;padding:24px max(20px,calc((100% - 1050px)/2))}main{max-width:1050px;margin:24px auto;padding:0 18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.card{background:white;border:1px solid #dce4eb;border-radius:12px;padding:18px;box-shadow:0 2px 8px #102b3f0b}label{display:block;font-size:14px;margin:12px 0 4px}input,select{box-sizing:border-box;width:100%;padding:10px;border:1px solid #c8d3dc;border-radius:7px;font:inherit}button{background:#126b82;color:white;border:0;padding:11px 18px;border-radius:8px;font:inherit;cursor:pointer;margin-top:16px}.muted{color:#5d6d79;font-size:13px}.metric{font-size:25px;font-weight:700}.badge{display:inline-block;padding:4px 8px;border-radius:99px;background:#e8f1f5;font-size:12px}.warn{background:#fff2d8}.good{background:#e3f5e9}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101e29;color:#d7edf5;padding:14px;border-radius:8px;font-size:12px}footer{margin:22px 0;color:#5d6d79;font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>Yokohama Evidence Desk</h1><div>QQQ standalone MVP · evidence-first maritime emissions triage</div></header>
+<main>
+<p class="muted">A local-only decision-support prototype. Enter authorized, quality-checked observations. No live AIS/satellite feeds are connected. Outputs are triage indicators—not verified emissions, legal findings, or financing decisions.</p>
+<div class="grid">
+<section class="card"><h2>1 · Observation linkage</h2>
+<label>Best candidate score (0–1)</label><input id="best" type="number" min="0" max="1" step=".01" value=".91">
+<label>Second candidate score (0–1)</label><input id="second" type="number" min="0" max="1" step=".01" value=".24">
+<label>Weather / sensor reliability (0–1)</label><input id="weather" type="number" min="0" max="1" step=".01" value=".82">
+<label>Observation reference</label><input id="obs" placeholder="e.g. OBS-2026-001">
+</section>
+<section class="card"><h2>2 · Engineering evidence</h2>
+<label>Traceable reference available?</label><select id="cal"><option value="no">No</option><option value="yes">Yes — reference details available (not independently verified here)</option></select>
+<label>Measurement value (optional)</label><input id="value" type="number" step="any" placeholder="Enter only with validated reference">
+<label>Standard uncertainty (same unit)</label><input id="unc" type="number" min="0" step="any" placeholder="e.g. 2.5">
+<label>Calibration / source ID</label><input id="source" placeholder="Calibration certificate or dataset ID">
+</section>
+<section class="card"><h2>3 · Risk scenario</h2>
+<label>Scenario probability (0–1)</label><input id="prob" type="number" min="0" max="1" step=".01" value=".2">
+<label>Potential loss / impact (numeric)</label><input id="loss" type="number" min="0" step="any" value="10000">
+<label>Legal scope confirmed?</label><select id="legal"><option value="no">No / uncertain</option><option value="yes">Yes — reviewed by qualified person</option></select>
+<label>Evidence completeness (0–1)</label><input id="evidence" type="number" min="0" max="1" step=".01" value=".65">
+</section>
+<section class="card"><h2>4 · Model monitoring</h2>
+<label>Reference performance (0–1)</label><input id="base" type="number" min="0" max="1" step=".01" value=".95">
+<label>Current performance (0–1)</label><input id="current" type="number" min="0" max="1" step=".01" value=".92">
+<label>Distribution shift PSI (0+)</label><input id="psi" type="number" min="0" step=".01" value=".06">
+<label>Reviewer / analyst</label><input id="reviewer" placeholder="Name or team identifier">
+</section></div>
+<button id="run">Evaluate evidence</button> <button id="export">Export JSON record</button>
+<div class="grid" style="margin-top:16px">
+<section class="card"><h2>Decision summary</h2><div id="summary" class="muted">Enter inputs and select Evaluate evidence.</div></section>
+<section class="card"><h2>Evidence & limitations</h2><div id="limits" class="muted">No result yet.</div></section>
+</div>
+<h2>Machine-readable output</h2><pre id="json">{}</pre>
+<footer>Prototype version 0.1.1 · Local browser processing · No data is uploaded or transmitted.</footer>
+</main>
+<script>
+let latest=null;
+const n=id=>Number(document.getElementById(id).value);
+const s=id=>document.getElementById(id).value;
+function evaluate(){
+ latest=null;
+ const best=n('best'), second=n('second'), weather=n('weather'), prob=n('prob'), loss=n('loss'), evidence=n('evidence'), base=n('base'), current=n('current'), psi=n('psi');
+ const errors=[];
+ for(const id of ['best','second','weather','prob','loss','evidence','base','current','psi']) if(document.getElementById(id).value.trim()==='') errors.push(id+' is required');
+ for(const [id,v] of [['best',best],['second',second],['weather',weather],['prob',prob],['evidence',evidence],['base',base],['current',current]]) if(!Number.isFinite(v)||v<0||v>1) errors.push(id+' must be between 0 and 1');
+ if(!Number.isFinite(loss)||loss<0) errors.push('loss must be non-negative');
+ if(!Number.isFinite(psi)||psi<0) errors.push('PSI must be non-negative');
+ if(base<=0) errors.push('reference performance must be greater than 0');
+ if(second>best) errors.push('second candidate score cannot exceed best candidate score');
+ if(s('cal')==='yes'){
+  if(s('value').trim()===''||!Number.isFinite(n('value'))) errors.push('validated reference requires a finite measurement value');
+  if(s('unc').trim()===''||!Number.isFinite(n('unc'))||n('unc')<0) errors.push('validated reference requires non-negative finite standard uncertainty');
+  if(s('source').trim()==='') errors.push('validated reference requires a traceable source ID');
+ }
+ if(errors.length){document.getElementById('summary').textContent='Input error: '+errors.join('; ');document.getElementById('json').textContent='{}';document.getElementById('limits').textContent='Correct the input errors before exporting.';return;}
+ const gap=best-second;
+ const linkage=weather<.35?'BLOCKED_WEATHER':(best>=.95&&gap>=.20?'TOP_SCORING_CANDIDATE_REQUIRES_REVIEW':best>=.80?'HUMAN_REVIEW':'UNRESOLVED');
+ const calibrated=s('cal')==='yes'&&s('source').trim()!==''&&s('value')!==''&&s('unc')!=='';
+ const degradation=base>0?Math.max(0,(base-current)/base):0;
+ const drift=psi>=.25||degradation>=.10?'CRITICAL':psi>=.10||degradation>=.05?'WARNING':'NORMAL';
+ const expectedLoss=prob*loss;
+ const financeGate=s('legal')==='yes'&&evidence>=.90?'ELIGIBLE_FOR_HUMAN_REVIEW':'HOLD_INSUFFICIENT_SCOPE_OR_EVIDENCE';
+ const result={product:'Yokohama Evidence Desk',version:'0.1.1',generatedAt:new Date().toISOString(),observationRef:s('obs')||null,reviewer:s('reviewer')||null,linkage:{bestScore:best,secondScore:second,scoreGap:gap,weatherReliability:weather,status:linkage},engineering:{referenceFieldsProvided:calibrated,measurementValue:calibrated?n('value'):null,standardUncertainty:calibrated?n('unc'):null,sourceId:calibrated?s('source'):null,status:calibrated?'MEASUREMENT_REQUIRES_DOMAIN_REVIEW':'NO_VERIFIED_EMISSIONS_ESTIMATE'},financialRisk:{scenarioProbability:prob,potentialImpact:loss,expectedImpact:expectedLoss,legalScopeConfirmed:s('legal')==='yes',evidenceCompleteness:evidence,gate:financeGate},modelMonitoring:{psi,performanceDegradation:degradation,driftStatus:drift},overallDecision:(linkage==='BLOCKED_WEATHER'||linkage==='UNRESOLVED'||drift==='CRITICAL'||!calibrated||financeGate!=='ELIGIBLE_FOR_HUMAN_REVIEW')?'HOLD_FOR_HUMAN_REVIEW':'REVIEW_REQUIRED',limitations:['Scores and scenario probabilities are user-entered triage inputs, not calibrated or independently verified probabilities.','Expected impact is illustrative and uses the numeric units entered by the operator.','No live satellite, AIS, weather, engine, or financial data connection.','No statutory emissions rate or violation can be inferred from this record alone.','Human engineering, legal, and financial review is mandatory.']};
+ latest=result;
+ document.getElementById('summary').innerHTML='<div class="metric">'+result.overallDecision+'</div><p><span class="badge">'+linkage+'</span> <span class="badge '+(drift==='NORMAL'?'good':'warn')+'">Drift: '+drift+'</span></p><p>Expected scenario impact: '+expectedLoss.toLocaleString()+'</p><p>Engineering evidence: '+result.engineering.status+'</p>';
+ document.getElementById('limits').textContent=result.limitations.join(' ');
+ document.getElementById('json').textContent=JSON.stringify(result,null,2);
+}
+function invalidate(){latest=null;document.getElementById('summary').textContent='Inputs changed. Select Evaluate evidence before exporting.';document.getElementById('json').textContent='{}';document.getElementById('limits').textContent='Previous result cleared because inputs changed.';}
+document.querySelectorAll('input,select').forEach(el=>{el.addEventListener('input',invalidate);el.addEventListener('change',invalidate);});
+document.getElementById('run').addEventListener('click',evaluate);
+document.getElementById('export').addEventListener('click',()=>{evaluate();if(!latest)return;const blob=new Blob([JSON.stringify(latest,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='yokohama-evidence-record.json';a.click();URL.revokeObjectURL(a.href);});
+</script>
+</body></html>
