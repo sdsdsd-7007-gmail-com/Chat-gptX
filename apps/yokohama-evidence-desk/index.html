@@ -13,8 +13,8 @@
 <p class="muted">A local-only decision-support prototype. Enter authorized, quality-checked observations. No live AIS/satellite feeds are connected. Outputs are triage indicators—not verified emissions, legal findings, or financing decisions.</p>
 <div class="grid">
 <section class="card"><h2>1 · Observation linkage</h2>
-<label>Best candidate likelihood (0–1)</label><input id="best" type="number" min="0" max="1" step=".01" value=".91">
-<label>Second candidate likelihood (0–1)</label><input id="second" type="number" min="0" max="1" step=".01" value=".24">
+<label>Best candidate score (0–1)</label><input id="best" type="number" min="0" max="1" step=".01" value=".91">
+<label>Second candidate score (0–1)</label><input id="second" type="number" min="0" max="1" step=".01" value=".24">
 <label>Weather / sensor reliability (0–1)</label><input id="weather" type="number" min="0" max="1" step=".01" value=".82">
 <label>Observation reference</label><input id="obs" placeholder="e.g. OBS-2026-001">
 </section>
@@ -57,6 +57,11 @@ function evaluate(){
  if(!Number.isFinite(loss)||loss<0) errors.push('loss must be non-negative');
  if(!Number.isFinite(psi)||psi<0) errors.push('PSI must be non-negative');
  if(second>best) errors.push('second candidate score cannot exceed best candidate score');
+ if(s('cal')==='yes'){
+  if(s('value').trim()===''||!Number.isFinite(n('value'))) errors.push('validated reference requires a finite measurement value');
+  if(s('unc').trim()===''||!Number.isFinite(n('unc'))||n('unc')<0) errors.push('validated reference requires non-negative finite standard uncertainty');
+  if(s('source').trim()==='') errors.push('validated reference requires a traceable source ID');
+ }
  if(errors.length){document.getElementById('summary').textContent='Input error: '+errors.join('; ');document.getElementById('json').textContent='{}';document.getElementById('limits').textContent='Correct the input errors before exporting.';return;}
  const gap=best-second;
  const linkage=weather<.35?'BLOCKED_WEATHER':(best>=.95&&gap>=.20?'HIGH_CONFIDENCE_CANDIDATE':best>=.80?'HUMAN_REVIEW':'UNRESOLVED');
