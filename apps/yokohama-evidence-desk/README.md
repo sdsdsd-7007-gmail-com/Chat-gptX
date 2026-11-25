@@ -7,18 +7,20 @@ Open `index.html` in a modern browser. No build step, package manager, server, c
 
 ## Included
 - Observation-to-candidate triage with weather/sensor reliability gate.
-- Engineering evidence gate: no measurement is presented as validated unless a traceable reference, calibration source, value, and uncertainty are supplied.
+- Engineering evidence gate: checks that operator-entered reference ID, value, and uncertainty fields are present; it does not independently verify a certificate, source, calibration, or measurement.
 - Scenario expected-impact arithmetic and a legal/evidence gate that can only route a case to human review.
 - Simple PSI/performance-degradation drift flags.
 - JSON output and local download.
 
 ## Explicit boundaries
 - This is a local prototype, not a production service.
-- Inputs are user-entered and are not calibrated probabilities.
+- Candidate scores, weather reliability, performance metrics, and scenario probabilities are operator-entered assumptions, not calibrated or independently verified probabilities.
+- Expected impact is illustrative and uses numeric units entered by the operator; the app does not define or validate a currency or unit.
 - No satellite, AIS, weather, vessel registry, engine telemetry, bank, or regulatory system is connected.
 - It does not estimate statutory emissions from imagery, establish a violation, make credit decisions, or automate enforcement.
 - Thresholds are provisional demonstration values and require validation against representative labelled data.
-- Human domain review is mandatory.
+- Editing any input clears the displayed prior result; export recalculates from the current form values.
+- Human engineering, legal, and financial domain review is mandatory; the app cannot establish reviewer qualifications or approve the evidence.
 
 ## Versioning
-MVP 0.1.0. All generated records include version and timestamp. Exported records should be retained with source IDs, reviewer identity, and dataset/model version by the adopting organization.
+MVP 0.1.1. All generated records include version and timestamp. Exported records should be retained with source IDs, reviewer identity, and dataset/model version by the adopting organization.
