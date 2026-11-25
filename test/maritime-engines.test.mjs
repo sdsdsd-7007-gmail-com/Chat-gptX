@@ -87,3 +87,14 @@ test("combined decision blocks when required evidence is missing", () => {
   assert.equal(result.status, "REVIEW_REQUIRED");
   assert.ok(result.blockers.includes("ENGINEERING_EVIDENCE_INSUFFICIENT"));
 });
+
+test("unified decision gate blocks non-final vessel association review", () => {
+  const result = aggregateMaritimeDecision({
+    satellite: { decision: "REVIEW" },
+    engineering: { evidenceLevel: "REFERENCE_CALIBRATED" },
+    finance: { financingRecommendation: "ELIGIBLE_FOR_HUMAN_REVIEW" },
+    drift: { qualityStatus: "STABLE" }
+  });
+  assert.equal(result.status, "REVIEW_REQUIRED");
+  assert.ok(result.blockers.includes("VESSEL_IDENTITY_UNRESOLVED"));
+});
