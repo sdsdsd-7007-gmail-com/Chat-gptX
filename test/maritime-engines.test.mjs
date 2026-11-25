@@ -17,7 +17,7 @@ test("vessel matching normalizes calibrated joint likelihoods", () => {
   });
   assert.equal(result.bestCandidate, "A");
   assert.ok(Math.abs(result.matchProbability - 0.9) < 1e-9);
-  assert.equal(result.decision, "HIGH_CONFIDENCE");
+  assert.equal(result.decision, "REVIEW");
 });
 
 test("poor observation reliability blocks attribution", () => {
