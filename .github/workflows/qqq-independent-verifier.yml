@@ -1,0 +1,50 @@
+name: QQQ Independent Verification
+
+on:
+  push:
+    branches:
+      - feature/qqq-independent-verification-unit-v1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qqq-independent-verification-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-exact-head:
+    name: Verify exact commit and run unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact triggering commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Verify exact SHA and run verifier unit tests
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          CI_PROVIDER: github-actions
+        run: |
+          node tools/qqq-independent-verifier/verifier.mjs \
+            --expected-sha "$EXPECTED_SHA" \
+            --artifact-dir artifacts/qqq-independent-verifier \
+            -- node --test test/qqq-independent-verifier.test.mjs
+
+      - name: Upload verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qqq-independent-verification-${{ github.sha }}
+          path: artifacts/qqq-independent-verifier/
+          if-no-files-found: warn
+          retention-days: 30
