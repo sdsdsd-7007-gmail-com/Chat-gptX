@@ -24,3 +24,29 @@ Open `index.html` in a modern browser. No build step, package manager, server, c
 
 ## Versioning
 MVP 0.1.1. All generated records include version and timestamp. Exported records should be retained with source IDs, reviewer identity, and dataset/model version by the adopting organization.
+
+## Browser E2E tests
+
+A repeatable Playwright/Chromium test is provided at `tests/browser_e2e.py`.
+
+Install and run:
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python tests/browser_e2e.py
+```
+
+To use a system Chromium binary:
+```bash
+PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium python tests/browser_e2e.py
+```
+
+The suite checks default HOLD behavior, invalid input and stale-result clearing, weather and drift gates, required reference fields, human-review-only routing, actual JSON download to disk and readback, safe handling of user-entered text, mobile layout, and browser errors.
+
+See [Browser E2E Report](BROWSER-E2E-REPORT-2026-11-25.md) for the exact tested HTML blob, browser versions, results, and download checksum. The report notes that direct `file://` navigation was blocked by the test environment; the exact on-disk HTML content was loaded into Chromium through Playwright.
+
+## CI and independent validation
+
+The repository's GitHub Actions workflow validates the repository's Node.js telemetry-contract tests. It does not yet execute the optional Playwright browser suite. A green telemetry workflow must not be treated as browser QA or domain validation.
+
+See [Independent Validation Plan](INDEPENDENT-VALIDATION-PLAN.md) for data provenance, holdout evaluation, calibration, metrology, legal review, drift governance, and production release gates. See [CI Diagnostic](CI-DIAGNOSTIC-2026-11-25.md) for the current pre-run GitHub-hosted Runner failure evidence.
