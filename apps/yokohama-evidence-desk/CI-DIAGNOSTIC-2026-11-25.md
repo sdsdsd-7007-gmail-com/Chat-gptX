@@ -17,6 +17,9 @@ Recent job records were retrieved from the GitHub Actions Jobs API. They show a 
 | `45595036590` | PR / `5f973fb48ce979768779d1d32ded584e4ddd8c0a` | `ubuntu-latest` | `139138741546` | Failed; runner ID 0; empty runner name; no steps |
 | `45595388324` | PR / `e2e859bd92be1462448da0ac4b87bf0f788dbd3d` | `ubuntu-latest` | `139139977147` | Failed; runner ID 0; empty runner name; no steps |
 | `45595376249` | Push / `e2e859bd92be1462448da0ac4b87bf0f788dbd3d` | `ubuntu-latest` | `139139933529` | Failed; runner ID 0; empty runner name; no steps |
+| `45624624631` | Push / `739cec2a4dd8a914350ec9d9dd364e27f1e46fed` | `ubuntu-latest` | `139241429517` | Failed; runner ID 0; empty runner name; no steps |
+| `45624600412` | PR / `4ef10ff2ced39699d93fdf81cf647c66c046217b` | `ubuntu-latest` | `139241345352` | Failed; runner ID 0; empty runner name; no steps |
+| `45624624631` attempt 2 | Rerun / `739cec2a4dd8a914350ec9d9dd364e27f1e46fed` | `ubuntu-latest` | `139241636018` | Failed again; runner ID 0; empty runner name; no steps |
 
 Earlier successful workflow executions show that the same repository did previously receive GitHub-hosted runners and execute all steps:
 
@@ -25,7 +28,7 @@ Earlier successful workflow executions show that the same repository did previou
 
 The workflow was temporarily simplified to `ubuntu-latest` to test whether the matrix labels were responsible. The subsequent PR job still failed with runner ID 0 and no steps. This is strong evidence that the recent failures occur before the test command and are not ordinary JavaScript test failures. It does not identify the account/platform reason.
 
-The GitHub Actions connector could not retrieve logs or step summaries for the failed jobs. The GitHub Status page reported Actions as Operational when checked. These facts do not exclude an account-specific or repository-specific restriction.
+The GitHub Actions connector could not retrieve logs or step summaries for the failed jobs. On the latest public status check (2026-11-25), GitHub Status listed the Actions component as Operational; the visible Nov 25 incident concerned Code Completions/Next Edit Suggestions, not an Actions outage. A public Operational state does not exclude account-specific, repository-policy, or isolated runner-dispatch failures. The latest push run was also retried once; attempt 2 failed with the same no-runner/no-step signature.
 
 ## Diagnostic conclusion
 
