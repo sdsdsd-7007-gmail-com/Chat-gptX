@@ -16,7 +16,7 @@
   "expected_output": {
     "bestCandidate": "SYNTHETIC-VESSEL-A",
     "matchProbability": 0.9,
-    "decision": "HIGH_CONFIDENCE",
+    "decision": "REVIEW",
     "note": "Synthetic values for contract illustration; not Yokohama observations."
   }
 }
