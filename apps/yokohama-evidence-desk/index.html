@@ -49,12 +49,15 @@ let latest=null;
 const n=id=>Number(document.getElementById(id).value);
 const s=id=>document.getElementById(id).value;
 function evaluate(){
+ latest=null;
  const best=n('best'), second=n('second'), weather=n('weather'), prob=n('prob'), loss=n('loss'), evidence=n('evidence'), base=n('base'), current=n('current'), psi=n('psi');
  const errors=[];
+ for(const id of ['best','second','weather','prob','loss','evidence','base','current','psi']) if(document.getElementById(id).value.trim()==='') errors.push(id+' is required');
  for(const [id,v] of [['best',best],['second',second],['weather',weather],['prob',prob],['evidence',evidence],['base',base],['current',current]]) if(!Number.isFinite(v)||v<0||v>1) errors.push(id+' must be between 0 and 1');
  if(!Number.isFinite(loss)||loss<0) errors.push('loss must be non-negative');
  if(!Number.isFinite(psi)||psi<0) errors.push('PSI must be non-negative');
- if(errors.length){document.getElementById('summary').textContent='Input error: '+errors.join('; ');return;}
+ if(second>best) errors.push('second candidate score cannot exceed best candidate score');
+ if(errors.length){document.getElementById('summary').textContent='Input error: '+errors.join('; ');document.getElementById('json').textContent='{}';document.getElementById('limits').textContent='Correct the input errors before exporting.';return;}
  const gap=best-second;
  const linkage=weather<.35?'BLOCKED_WEATHER':(best>=.95&&gap>=.20?'HIGH_CONFIDENCE_CANDIDATE':best>=.80?'HUMAN_REVIEW':'UNRESOLVED');
  const calibrated=s('cal')==='yes'&&s('source').trim()!==''&&s('value')!==''&&s('unc')!=='';
