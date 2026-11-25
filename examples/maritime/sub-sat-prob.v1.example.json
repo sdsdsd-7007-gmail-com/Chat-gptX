@@ -1,0 +1,22 @@
+{
+  "module": "SUB-SAT-PROB",
+  "schema_version": "1.0",
+  "input": {
+    "observationId": "SYNTHETIC-OBS-001",
+    "candidates": [
+      { "vesselId": "SYNTHETIC-VESSEL-A", "prior": 0.5, "jointLikelihood": 0.9 },
+      { "vesselId": "SYNTHETIC-VESSEL-B", "prior": 0.5, "jointLikelihood": 0.1 }
+    ],
+    "weather": {
+      "cloudFraction": 0.1,
+      "visibilityKm": 10,
+      "sensorQuality": 0.95
+    }
+  },
+  "expected_output": {
+    "bestCandidate": "SYNTHETIC-VESSEL-A",
+    "matchProbability": 0.9,
+    "decision": "REVIEW",
+    "note": "Synthetic values for contract illustration; not Yokohama observations."
+  }
+}

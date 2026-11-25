@@ -88,3 +88,14 @@ This is a starter implementation and documentation/prototype workspace, not a de
 Live status remains **UNKNOWN** unless a current, direct health check and fresh heartbeat prove otherwise. Production remains **HOLD / NOT APPROVED** until accountable owners and independent reviewers are assigned, permissions are reviewed, current-head CI and staging tests pass, backup/restore and rollback are demonstrated, live telemetry is connected and verified, and an authorized approver signs off.
 
 Financial impact must be classified as forecast, estimated, attributed or realized. A value must not be described as realized unless reconciled to an approved source of record. Do not claim zero latency, zero risk, 100% accuracy, complete web coverage or a cryptographic certification without a defined method and reproducible evidence.
+
+## Yokohama Maritime Remote-Emissions Engineering
+- [QQQ Yokohama Maritime Engineering Architecture](docs/QQQ-YOKOHAMA-MARITIME-EMISSIONS.md)
+- Four bounded engines: SUB-SAT-PROB, SUB-ENG-SIG, SUB-FIN-RISK, SUB-ALGO-SYNC
+- Reference implementation: `src/maritime/`
+- Unit tests: `test/maritime-engines.test.mjs`
+- Versioned envelope schema: `schemas/maritime-subsystems.v1.schema.json`
+- Synthetic JSON examples: `examples/maritime/`
+- CI workflow: `.github/workflows/maritime-engines.yml`
+
+This is a draft reference implementation. It is not connected to live satellite/AIS feeds and is not approved for compliance, financing, or production decisions.

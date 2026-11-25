@@ -1,0 +1,17 @@
+{
+  "module": "SUB-ALGO-SYNC",
+  "schema_version": "1.0",
+  "input": {
+    "referenceDistribution": [0.7, 0.2, 0.1],
+    "currentDistribution": [0.4, 0.3, 0.3],
+    "baselineMetric": 0.95,
+    "currentMetric": 0.88
+  },
+  "expected_output": {
+    "qualityStatus": "CRITICAL",
+    "recommendation": "SUSPEND_AFFECTED_MODEL_OUTPUTS_AND_REVIEW",
+    "retrainingProposal": true,
+    "approvalRequired": true,
+    "note": "Synthetic bucket distributions; thresholds require local calibration."
+  }
+}

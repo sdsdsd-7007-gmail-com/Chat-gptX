@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:qqq:schemas:maritime-subsystems:1.0",
+  "title": "QQQ Maritime Subsystem Example Contract",
+  "type": "object",
+  "required": ["module", "schema_version", "input", "expected_output"],
+  "properties": {
+    "module": { "enum": ["SUB-SAT-PROB", "SUB-ENG-SIG", "SUB-FIN-RISK", "SUB-ALGO-SYNC"] },
+    "schema_version": { "const": "1.0" },
+    "input": { "type": "object" },
+    "expected_output": { "type": "object" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "module": { "const": "SUB-SAT-PROB" } } },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "required": ["observationId", "candidates", "weather"],
+            "properties": {
+              "observationId": { "type": "string", "minLength": 1 },
+              "candidates": {
+                "type": "array", "minItems": 1,
+                "items": {
+                  "type": "object", "required": ["vesselId", "prior", "jointLikelihood"],
+                  "properties": {
+                    "vesselId": { "type": "string", "minLength": 1 },
+                    "prior": { "type": "number", "minimum": 0 },
+                    "jointLikelihood": { "type": "number", "minimum": 0 }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "weather": {
+                "type": "object", "required": ["cloudFraction", "visibilityKm", "sensorQuality"],
+                "properties": {
+                  "cloudFraction": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "visibilityKm": { "type": "number", "minimum": 0 },
+                  "sensorQuality": { "type": "number", "minimum": 0, "maximum": 1 }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "module": { "const": "SUB-ENG-SIG" } } },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "required": ["modeLikelihoods", "referenceMeasurement", "calibration"],
+            "properties": {
+              "modeLikelihoods": {
+                "type": "object", "minProperties": 1,
+                "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+              },
+              "referenceMeasurement": {
+                "anyOf": [
+                  { "type": "null" },
+                  {
+                    "type": "object", "required": ["value", "standardUncertainty", "unit"],
+                    "properties": {
+                      "value": { "type": "number" },
+                      "standardUncertainty": { "type": "number", "minimum": 0 },
+                      "unit": { "type": "string", "minLength": 1 }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "calibration": {
+                "anyOf": [
+                  { "type": "null" },
+                  {
+                    "type": "object", "required": ["status", "scale", "offset", "calibrationId"],
+                    "properties": {
+                      "status": { "enum": ["VALIDATED", "UNVALIDATED"] },
+                      "scale": { "type": "number" },
+                      "offset": { "type": "number" },
+                      "calibrationId": { "type": "string", "minLength": 1 }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "module": { "const": "SUB-FIN-RISK" } } },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "required": ["scenarios", "evidenceQuality", "legalScopeConfirmed", "exposureCurrency"],
+            "properties": {
+              "scenarios": {
+                "type": "array", "minItems": 1,
+                "items": {
+                  "type": "object", "required": ["name", "probability", "loss"],
+                  "properties": {
+                    "name": { "type": "string", "minLength": 1 },
+                    "probability": { "type": "number", "minimum": 0, "maximum": 1 },
+                    "loss": { "type": "number", "minimum": 0 }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "evidenceQuality": { "type": "number", "minimum": 0, "maximum": 1 },
+              "legalScopeConfirmed": { "type": "boolean" },
+              "exposureCurrency": { "type": "string", "minLength": 3, "maxLength": 3 }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "module": { "const": "SUB-ALGO-SYNC" } } },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "required": ["referenceDistribution", "currentDistribution", "baselineMetric", "currentMetric"],
+            "properties": {
+              "referenceDistribution": { "type": "array", "minItems": 2, "items": { "type": "number", "minimum": 0 } },
+              "currentDistribution": { "type": "array", "minItems": 2, "items": { "type": "number", "minimum": 0 } },
+              "baselineMetric": { "type": "number" },
+              "currentMetric": { "type": "number" }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": false
+}
