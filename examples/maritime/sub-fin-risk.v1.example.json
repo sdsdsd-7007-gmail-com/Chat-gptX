@@ -1,0 +1,22 @@
+{
+  "module": "SUB-FIN-RISK",
+  "schema_version": "1.0",
+  "input": {
+    "scenarios": [
+      { "name": "BASE", "probability": 0.7, "loss": 100000 },
+      { "name": "ADVERSE", "probability": 0.2, "loss": 400000 },
+      { "name": "SEVERE", "probability": 0.1, "loss": 900000 }
+    ],
+    "evidenceQuality": 0.82,
+    "legalScopeConfirmed": false,
+    "exposureCurrency": "JPY"
+  },
+  "expected_output": {
+    "expectedLoss": 250000,
+    "currency": "JPY",
+    "complianceRisk": "LEGAL_REVIEW_REQUIRED",
+    "financingRecommendation": "NO_DECISION",
+    "humanReviewRequired": true,
+    "note": "Synthetic scenarios; not a credit rating, legal conclusion, or real exposure."
+  }
+}
