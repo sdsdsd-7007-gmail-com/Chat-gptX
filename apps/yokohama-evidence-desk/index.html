@@ -19,7 +19,7 @@
 <label>Observation reference</label><input id="obs" placeholder="e.g. OBS-2026-001">
 </section>
 <section class="card"><h2>2 · Engineering evidence</h2>
-<label>Reference measurement available?</label><select id="cal"><option value="no">No</option><option value="yes">Yes — validated and traceable</option></select>
+<label>Traceable reference available?</label><select id="cal"><option value="no">No</option><option value="yes">Yes — reference details available (not independently verified here)</option></select>
 <label>Measurement value (optional)</label><input id="value" type="number" step="any" placeholder="Enter only with validated reference">
 <label>Standard uncertainty (same unit)</label><input id="unc" type="number" min="0" step="any" placeholder="e.g. 2.5">
 <label>Calibration / source ID</label><input id="source" placeholder="Calibration certificate or dataset ID">
@@ -56,6 +56,7 @@ function evaluate(){
  for(const [id,v] of [['best',best],['second',second],['weather',weather],['prob',prob],['evidence',evidence],['base',base],['current',current]]) if(!Number.isFinite(v)||v<0||v>1) errors.push(id+' must be between 0 and 1');
  if(!Number.isFinite(loss)||loss<0) errors.push('loss must be non-negative');
  if(!Number.isFinite(psi)||psi<0) errors.push('PSI must be non-negative');
+ if(base<=0) errors.push('reference performance must be greater than 0');
  if(second>best) errors.push('second candidate score cannot exceed best candidate score');
  if(s('cal')==='yes'){
   if(s('value').trim()===''||!Number.isFinite(n('value'))) errors.push('validated reference requires a finite measurement value');
@@ -64,19 +65,21 @@ function evaluate(){
  }
  if(errors.length){document.getElementById('summary').textContent='Input error: '+errors.join('; ');document.getElementById('json').textContent='{}';document.getElementById('limits').textContent='Correct the input errors before exporting.';return;}
  const gap=best-second;
- const linkage=weather<.35?'BLOCKED_WEATHER':(best>=.95&&gap>=.20?'HIGH_CONFIDENCE_CANDIDATE':best>=.80?'HUMAN_REVIEW':'UNRESOLVED');
+ const linkage=weather<.35?'BLOCKED_WEATHER':(best>=.95&&gap>=.20?'TOP_SCORING_CANDIDATE_REQUIRES_REVIEW':best>=.80?'HUMAN_REVIEW':'UNRESOLVED');
  const calibrated=s('cal')==='yes'&&s('source').trim()!==''&&s('value')!==''&&s('unc')!=='';
  const degradation=base>0?Math.max(0,(base-current)/base):0;
  const drift=psi>=.25||degradation>=.10?'CRITICAL':psi>=.10||degradation>=.05?'WARNING':'NORMAL';
  const expectedLoss=prob*loss;
  const financeGate=s('legal')==='yes'&&evidence>=.90?'ELIGIBLE_FOR_HUMAN_REVIEW':'HOLD_INSUFFICIENT_SCOPE_OR_EVIDENCE';
- const result={product:'Yokohama Evidence Desk',version:'0.1.0',generatedAt:new Date().toISOString(),observationRef:s('obs')||null,reviewer:s('reviewer')||null,linkage:{bestScore:best,secondScore:second,scoreGap:gap,weatherReliability:weather,status:linkage},engineering:{referenceValidated:calibrated,measurementValue:calibrated?n('value'):null,standardUncertainty:calibrated?n('unc'):null,sourceId:calibrated?s('source'):null,status:calibrated?'MEASUREMENT_REQUIRES_DOMAIN_REVIEW':'NO_VERIFIED_EMISSIONS_ESTIMATE'},financialRisk:{scenarioProbability:prob,potentialImpact:loss,expectedImpact:expectedLoss,legalScopeConfirmed:s('legal')==='yes',evidenceCompleteness:evidence,gate:financeGate},modelMonitoring:{psi,performanceDegradation:degradation,driftStatus:drift},overallDecision:(linkage==='BLOCKED_WEATHER'||linkage==='UNRESOLVED'||drift==='CRITICAL'||!calibrated||financeGate!=='ELIGIBLE_FOR_HUMAN_REVIEW')?'HOLD_FOR_HUMAN_REVIEW':'REVIEW_REQUIRED',limitations:['Scores are user-supplied triage inputs, not calibrated posterior probabilities.','No live satellite, AIS, weather, engine, or financial data connection.','No statutory emissions rate or violation can be inferred from this record alone.','Human engineering, legal, and financial review is mandatory.']};
+ const result={product:'Yokohama Evidence Desk',version:'0.1.0',generatedAt:new Date().toISOString(),observationRef:s('obs')||null,reviewer:s('reviewer')||null,linkage:{bestScore:best,secondScore:second,scoreGap:gap,weatherReliability:weather,status:linkage},engineering:{referenceFieldsProvided:calibrated,measurementValue:calibrated?n('value'):null,standardUncertainty:calibrated?n('unc'):null,sourceId:calibrated?s('source'):null,status:calibrated?'MEASUREMENT_REQUIRES_DOMAIN_REVIEW':'NO_VERIFIED_EMISSIONS_ESTIMATE'},financialRisk:{scenarioProbability:prob,potentialImpact:loss,expectedImpact:expectedLoss,legalScopeConfirmed:s('legal')==='yes',evidenceCompleteness:evidence,gate:financeGate},modelMonitoring:{psi,performanceDegradation:degradation,driftStatus:drift},overallDecision:(linkage==='BLOCKED_WEATHER'||linkage==='UNRESOLVED'||drift==='CRITICAL'||!calibrated||financeGate!=='ELIGIBLE_FOR_HUMAN_REVIEW')?'HOLD_FOR_HUMAN_REVIEW':'REVIEW_REQUIRED',limitations:['Scores and scenario probabilities are user-entered triage inputs, not calibrated or independently verified probabilities.','Expected impact is illustrative and uses the numeric units entered by the operator.','No live satellite, AIS, weather, engine, or financial data connection.','No statutory emissions rate or violation can be inferred from this record alone.','Human engineering, legal, and financial review is mandatory.']};
  latest=result;
  document.getElementById('summary').innerHTML='<div class="metric">'+result.overallDecision+'</div><p><span class="badge">'+linkage+'</span> <span class="badge '+(drift==='NORMAL'?'good':'warn')+'">Drift: '+drift+'</span></p><p>Expected scenario impact: '+expectedLoss.toLocaleString()+'</p><p>Engineering evidence: '+result.engineering.status+'</p>';
  document.getElementById('limits').textContent=result.limitations.join(' ');
  document.getElementById('json').textContent=JSON.stringify(result,null,2);
 }
+function invalidate(){latest=null;document.getElementById('summary').textContent='Inputs changed. Select Evaluate evidence before exporting.';document.getElementById('json').textContent='{}';document.getElementById('limits').textContent='Previous result cleared because inputs changed.';}
+document.querySelectorAll('input,select').forEach(el=>{el.addEventListener('input',invalidate);el.addEventListener('change',invalidate);});
 document.getElementById('run').addEventListener('click',evaluate);
-document.getElementById('export').addEventListener('click',()=>{if(!latest)evaluate();if(!latest)return;const blob=new Blob([JSON.stringify(latest,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='yokohama-evidence-record.json';a.click();URL.revokeObjectURL(a.href);});
+document.getElementById('export').addEventListener('click',()=>{evaluate();if(!latest)return;const blob=new Blob([JSON.stringify(latest,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='yokohama-evidence-record.json';a.click();URL.revokeObjectURL(a.href);});
 </script>
 </body></html>
