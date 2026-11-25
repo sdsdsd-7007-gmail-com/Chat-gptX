@@ -12,7 +12,7 @@
     "exposureCurrency": "JPY"
   },
   "expected_output": {
-    "expectedLoss": 250000,
+    "expectedLoss": 240000,
     "currency": "JPY",
     "complianceRisk": "LEGAL_REVIEW_REQUIRED",
     "financingRecommendation": "NO_DECISION",
