@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qqq.example/schemas/maritime-subsystems.v1.schema.json",
+  "title": "QQQ Maritime Subsystem Envelope",
+  "type": "object",
+  "required": ["module", "schema_version", "input"],
+  "properties": {
+    "module": { "enum": ["SUB-SAT-PROB", "SUB-ENG-SIG", "SUB-FIN-RISK", "SUB-ALGO-SYNC"] },
+    "schema_version": { "const": "1.0" },
+    "input": { "type": "object" },
+    "output": { "type": "object" }
+  },
+  "additionalProperties": false
+}
