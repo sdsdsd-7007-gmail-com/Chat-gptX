@@ -15,6 +15,8 @@ Recent job records were retrieved from the GitHub Actions Jobs API. They show a 
 | `45594528004` | PR / `a7fc27172eff24b6067990900b904e0fe991c1cc` | `ubuntu-24.04`, `ubuntu-26.04` | `139137012922`, `139137013030` | Both failed; runner ID 0; empty runner name; no steps |
 | `45595023863` | Push / `5f973fb48ce979768779d1d32ded584e4ddd8c0a` | Matrix configuration present at trigger time | Run jobs returned pre-run failures | Failed before steps |
 | `45595036590` | PR / `5f973fb48ce979768779d1d32ded584e4ddd8c0a` | `ubuntu-latest` | `139138741546` | Failed; runner ID 0; empty runner name; no steps |
+| `45595388324` | PR / `e2e859bd92be1462448da0ac4b87bf0f788dbd3d` | `ubuntu-latest` | `139139977147` | Failed; runner ID 0; empty runner name; no steps |
+| `45595376249` | Push / `e2e859bd92be1462448da0ac4b87bf0f788dbd3d` | `ubuntu-latest` | `139139933529` | Failed; runner ID 0; empty runner name; no steps |
 
 Earlier successful workflow executions show that the same repository did previously receive GitHub-hosted runners and execute all steps:
 
