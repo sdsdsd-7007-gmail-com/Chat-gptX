@@ -1,0 +1,29 @@
+{
+  "module": "SUB-ENG-SIG",
+  "schema_version": "1.0",
+  "input": {
+    "modeLikelihoods": {
+      "AT_BERTH": 0.8,
+      "MANEUVERING": 0.2
+    },
+    "referenceMeasurement": {
+      "value": 10,
+      "standardUncertainty": 2,
+      "unit": "kg/h"
+    },
+    "calibration": {
+      "status": "VALIDATED",
+      "scale": 2,
+      "offset": 1,
+      "calibrationId": "SYNTHETIC-CAL-001"
+    }
+  },
+  "expected_output": {
+    "estimatedMode": "AT_BERTH",
+    "emissionEstimate": 21,
+    "uncertainty": 4,
+    "unit": "kg/h",
+    "evidenceLevel": "REFERENCE_CALIBRATED",
+    "note": "Synthetic values only; calibration values are not approved for real measurements."
+  }
+}
