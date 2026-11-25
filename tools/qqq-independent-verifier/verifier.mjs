@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { executionEngine, evidenceEngine, combineEngineDecisions } from "./engines.mjs";
 
 export function validateCommit(expected, actual) {
   if (!/^[0-9a-f]{40}$/i.test(String(expected ?? ""))) {
@@ -62,7 +63,7 @@ export function runVerification({ expectedSha, artifactDir, command }) {
     execution.error = commitCheck.reason;
   }
 
-  const status = classifyOutcome(commitCheck, execution.exitCode, execution.error);
+  const legacyStatus = classifyOutcome(commitCheck, execution.exitCode, execution.error);
   const evidence = {
     schemaVersion: 1,
     verifier: "QQQ-Independent-Verification-Unit",
@@ -73,18 +74,23 @@ export function runVerification({ expectedSha, artifactDir, command }) {
     commitCheck,
     command: command,
     commandExitCode: execution.exitCode,
-    status,
+    status: legacyStatus,
     provider: process.env.CI_PROVIDER ?? "local",
     runtime: process.version,
     platform: process.platform,
     architecture: process.arch,
     error: execution.error
   };
+  const executionDecision = executionEngine({ commitCheck, command, exitCode: execution.exitCode, error: execution.error });
+  const evidenceDecision = evidenceEngine(evidence);
+  const status = combineEngineDecisions(executionDecision, evidenceDecision);
+  evidence.engines = { execution: executionDecision, evidence: evidenceDecision, combined: status };
+  evidence.status = status;
 
   mkdirSync(artifactDir, { recursive: true });
   writeFileSync(resolve(artifactDir, "verification.json"), JSON.stringify(evidence, null, 2) + "\n");
   writeFileSync(resolve(artifactDir, "verification.log"),
-    [`STATUS=${status}`, `COMMIT_CHECK=${commitCheck.reason}`, `COMMAND=${command.join(" ")}`, execution.stdout, execution.stderr, execution.error ?? ""].join("\n"));
+    [`STATUS=${status}`, `COMMIT_CHECK=${commitCheck.reason}`, `EXECUTION_ENGINE=${executionDecision.decision}:${executionDecision.reason}`, `EVIDENCE_ENGINE=${evidenceDecision.decision}:${evidenceDecision.reason}`, `COMMAND=${command.join(" ")}`, execution.stdout, execution.stderr, execution.error ?? ""].join("\n"));
   return { evidence, execution };
 }
 
