@@ -20,6 +20,8 @@ Recent job records were retrieved from the GitHub Actions Jobs API. They show a 
 | `45624624631` | Push / `739cec2a4dd8a914350ec9d9dd364e27f1e46fed` | `ubuntu-latest` | `139241429517` | Failed; runner ID 0; empty runner name; no steps |
 | `45624600412` | PR / `4ef10ff2ced39699d93fdf81cf647c66c046217b` | `ubuntu-latest` | `139241345352` | Failed; runner ID 0; empty runner name; no steps |
 | `45624624631` attempt 2 | Rerun / `739cec2a4dd8a914350ec9d9dd364e27f1e46fed` | `ubuntu-latest` | `139241636018` | Failed again; runner ID 0; empty runner name; no steps |
+| `45624962527` | PR / `e678c022bfde0890a4685c679f962f320e103f06` | `ubuntu-latest` | `139242602989` | Failed; runner ID 0; empty runner name; no steps |
+| `45624951542` | Push / `e678c022bfde0890a4685c679f962f320e103f06` | `ubuntu-latest` | `139242562548` | Failed; runner ID 0; empty runner name; no steps |
 | `45624835224` | PR / `8491a54dc818cd69717d9497860b8e13e0925ead` | `ubuntu-latest` | `139242151290` | Failed; runner ID 0; empty runner name; no steps |
 | `45624821597` | Push / `8491a54dc818cd69717d9497860b8e13e0925ead` | `ubuntu-latest` | `139242104012` | Failed; runner ID 0; empty runner name; no steps |
 
