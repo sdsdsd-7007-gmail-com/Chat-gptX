@@ -237,17 +237,24 @@ Adaptation Effectiveness =
 
 ```DAX
 Forecast WAPE % =
-DIVIDE(
-    SUMX(
-        FILTER(ForecastResults, NOT ISBLANK(ForecastResults[Actual])),
-        ABS(ForecastResults[Actual] - ForecastResults[Forecast])
-    ),
-    SUMX(
-        FILTER(ForecastResults, NOT ISBLANK(ForecastResults[Actual])),
-        ABS(ForecastResults[Actual])
-    ),
-    BLANK()
-) * 100
+VAR ScoredRows =
+    FILTER(
+        ForecastResults,
+        NOT ISBLANK(ForecastResults[Actual]) &&
+        NOT ISBLANK(ForecastResults[Forecast])
+    )
+RETURN
+    DIVIDE(
+        SUMX(
+            ScoredRows,
+            ABS(ForecastResults[Actual] - ForecastResults[Forecast])
+        ),
+        SUMX(
+            ScoredRows,
+            ABS(ForecastResults[Actual])
+        ),
+        BLANK()
+    ) * 100
 
 Forecast Accuracy % =
 VAR WapeValue = [Forecast WAPE %]
@@ -260,7 +267,11 @@ RETURN
 ```DAX
 Brier Score =
 AVERAGEX(
-    FILTER(ProbabilityForecasts, NOT ISBLANK(ProbabilityForecasts[Outcome01])),
+    FILTER(
+        ProbabilityForecasts,
+        NOT ISBLANK(ProbabilityForecasts[ForecastProbability]) &&
+        NOT ISBLANK(ProbabilityForecasts[Outcome01])
+    ),
     POWER(
         ProbabilityForecasts[ForecastProbability] -
         ProbabilityForecasts[Outcome01],
