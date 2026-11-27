@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/qqq/schemas/qqq-meta-intelligence-matrix.v1.schema.json",
+  "title": "QQQ Meta-Intelligence Governance Matrix",
+  "description": "Machine-readable validation contract for the 19-layer QQQ governance matrix. Empty metrics are unknown, never PASS.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["matrixVersion", "scope", "layers"],
+  "properties": {
+    "matrixVersion": { "const": "1.0.0" },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scopeId", "asOfDate", "status"],
+      "properties": {
+        "scopeId": { "type": "string", "minLength": 1 },
+        "asOfDate": { "type": "string", "format": "date" },
+        "status": { "enum": ["DRAFT", "IN_REVIEW", "ACCEPTED", "BLOCKED"] },
+        "owner": { "type": "string" },
+        "reviewer": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    },
+    "layers": {
+      "type": "array",
+      "minItems": 19,
+      "maxItems": 19,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["layerId", "name", "status", "maturityLevel", "evidenceState", "ownerRole", "governanceGate"],
+        "properties": {
+          "layerId": { "enum": ["L0","L1","L2","L3","L4","L5","L6","L7","L8","L9","L10","L11","L12","L13","L14","L15","L16","L17","L18"] },
+          "name": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["NOT_STARTED","PROPOSED","IN_PROGRESS","VERIFIED","ACCEPTED","BLOCKED"] },
+          "maturityLevel": { "type": "integer", "minimum": 0, "maximum": 5 },
+          "score": { "type": ["number","null"], "minimum": 0, "maximum": 100 },
+          "evidenceState": { "enum": ["VERIFIED","REPORTED","ESTIMATED","INFERRED","STALE","CONFLICTED","UNKNOWN","NOT_CONNECTED"] },
+          "ownerRole": { "type": "string", "minLength": 1 },
+          "independentReviewer": { "type": "string" },
+          "governanceGate": { "type": "string", "minLength": 1 },
+          "evidenceReferences": { "type": "array", "items": { "type": "string" } },
+          "blockers": { "type": "array", "items": { "type": "string" } },
+          "nextAction": { "type": "string" },
+          "dueDate": { "type": ["string","null"], "format": "date" },
+          "methodVersion": { "type": "string" },
+          "reviewedAt": { "type": ["string","null"], "format": "date-time" },
+          "decision": { "type": "string" }
+        }
+      }
+    }
+  }
+}
