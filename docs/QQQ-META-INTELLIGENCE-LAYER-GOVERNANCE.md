@@ -138,9 +138,9 @@ All inputs must be 0–100, independently defined and supported. Legal, safety, 
 
 Use normalized, validated components:
 
-`Meta-Intelligence = 0.20 × Data Trust + 0.20 × Knowledge Quality + 0.20 × Decision Quality + 0.20 × Learning Effectiveness + 0.20 × Adaptation Effectiveness`
+`Meta-Intelligence = 0.15 × Data Trust + 0.15 × Knowledge Quality + 0.20 × Intelligence Reliability + 0.15 × Decision Quality + 0.15 × Learning Effectiveness + 0.10 × Adaptation Effectiveness + 0.10 × Measurement Validity`
 
-Use **Learning Effectiveness**, not raw Learning Velocity, in the composite: a rate such as lessons/month is scale- and workload-dependent and can be gamed. Keep velocity as a separate operational indicator.
+Use **Learning Effectiveness**, not raw Learning Velocity, in the composite: a rate such as lessons/month is scale- and workload-dependent and can be gamed. Include **Intelligence Reliability** so the meta-score evaluates inference quality directly, and **Measurement Validity** so the system checks whether its own metrics are well-defined and auditable. Keep raw learning velocity separate as an operational rate. Component weights are proposed and require governance approval before organizational scoring.
 
 The score is **NOT COMPUTABLE** if required component scores are missing, incompatible, stale or unvalidated. Show component coverage beside every reported composite. A critical governance gate failure overrides the score and sets the overall disposition to HOLD.
 
@@ -287,17 +287,21 @@ Meta Intelligence Score =
 VAR HasAll =
     NOT ISBLANK([Data Trust Index]) &&
     NOT ISBLANK([Knowledge Quality Index]) &&
+    NOT ISBLANK([Intelligence Reliability]) &&
     NOT ISBLANK([Decision Quality Index]) &&
     NOT ISBLANK([Learning Effectiveness]) &&
-    NOT ISBLANK([Adaptation Effectiveness])
+    NOT ISBLANK([Adaptation Effectiveness]) &&
+    NOT ISBLANK([Measurement Validity Index])
 RETURN
     IF(
         HasAll,
-        0.20 * [Data Trust Index] +
-        0.20 * [Knowledge Quality Index] +
-        0.20 * [Decision Quality Index] +
-        0.20 * [Learning Effectiveness] +
-        0.20 * [Adaptation Effectiveness],
+        0.15 * [Data Trust Index] +
+        0.15 * [Knowledge Quality Index] +
+        0.20 * [Intelligence Reliability] +
+        0.15 * [Decision Quality Index] +
+        0.15 * [Learning Effectiveness] +
+        0.10 * [Adaptation Effectiveness] +
+        0.10 * [Measurement Validity Index],
         BLANK()
     )
 ```
