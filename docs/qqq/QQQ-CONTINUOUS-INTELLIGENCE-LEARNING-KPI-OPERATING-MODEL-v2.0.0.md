@@ -161,10 +161,19 @@ Priority:
 6. Country pilot evidence.
 7. Expansion and optimization.
 
-## 11. Current execution truth
-This document is being added to a dedicated documentation branch for review. The milestone plan is not evidence that runtime implementation, tests, approvals, or deployment have completed. Maintain production HOLD until exact-head CI, independent review, trusted authorization, staging acceptance, rollback readiness, and release approval are evidenced.
+## 11. Integration with existing canonical blockers
+Do not create duplicate trackers. Reconcile this model with the existing repository governance records:
+- **Issue #66 — QQQ Autonomous Mesh v2.0 remaining verification/release gates:** canonical release-gate tracker for the Smart Autopilot Factory/Orchestrator and release automation. This operating model supplies reusable learning/KPI/versioning practices; issue #66 remains the operational gate ledger.
+- **Issue #45 — authenticated, signed, single-use ASSD approval boundary:** critical trust/authorization dependency. Proposal fingerprinting alone is not authenticated reviewer authorization.
+- **Issue #56 — GitHub Actions jobs fail before runner steps execute:** runner initialization remains unresolved; do not infer application test failures or successful test execution from jobs with no steps.
+- **Issue #6 — QZ ASSD independent review and staging integration gate:** independent review, staging acceptance, trusted approval, recovery/rollback, and signed release approval remain distinct evidence requirements.
 
-## 12. Review checklist
+M0 must reconcile these existing records, their current exact heads, owners, and evidence before creating new action IDs. The same issue may be referenced by multiple projects, but it must have one canonical owner/status record.
+
+## 12. Current execution truth
+This document is committed on a dedicated documentation branch and proposed in PR #79. The PR is open and draft; it has one documentation file, no submitted reviews or inline review threads, and no commit status checks were returned for its head at the time of inspection. No GitHub Actions workflow run was returned for the commit. The milestone plan is not evidence that runtime implementation, tests, approvals, or deployment have completed. Maintain production HOLD until exact-head CI, independent review, trusted authorization, staging acceptance, rollback readiness, and release approval are evidenced.
+
+## 13. Review checklist
 - [ ] Scope and project boundary explicit.
 - [ ] Owner, reviewer, and permission valid.
 - [ ] Source and claim boundary recorded.
