@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { runAutopilotFamily } from '../src/autopilot-orchestrator.mjs';
+import { createAutopilotBlueprint } from '../src/autopilot-factory.mjs';
 import { createOpenAIAgentsSdkExecutor } from '../src/openai-agents-sdk-adapter.mjs';
 
 const hash = (value) => createHash('sha256').update(value).digest('hex');
@@ -92,7 +93,10 @@ async function main() {
     return;
   }
 
-  const blueprint = JSON.parse(await readFile(resolve(parsed.blueprintPath), 'utf8'));
+  let blueprint = JSON.parse(await readFile(resolve(parsed.blueprintPath), 'utf8'));
+  if (!blueprint.blueprintFingerprint) {
+    blueprint = createAutopilotBlueprint(blueprint);
+  }
   const evidence = JSON.parse(await readFile(resolve(parsed.evidencePath), 'utf8'));
   const localVerification = verifyLocalEvidence(blueprint, evidence);
   if (localVerification.conflictAssessment.status === 'UNASSESSED') {

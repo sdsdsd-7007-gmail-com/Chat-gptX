@@ -279,6 +279,10 @@ function buildChild(template, root, limits, evidenceReferences, blocked) {
 export function createAutopilotBlueprint(issue, options = {}) {
   if (!isRecord(issue)) throw new TypeError('issue must be an object');
   const limits = normalizedLimits(options);
+  const rawIssueIdLen = typeof issue.issueId === 'string' ? issue.issueId.trim().length : 0;
+  const rawTitleLen = typeof issue.title === 'string' ? issue.title.trim().length : 0;
+  const rawDescriptionLen = typeof issue.description === 'string' ? issue.description.trim().length : 0;
+  const rawRequestedByLen = typeof issue.requestedBy === 'string' ? issue.requestedBy.trim().length : 0;
   const issueId = cleanText(issue.issueId, 128);
   const title = cleanText(issue.title, 160);
   const description = cleanText(issue.description, 4000);
@@ -291,13 +295,13 @@ export function createAutopilotBlueprint(issue, options = {}) {
   const issues = [];
 
   if (!issueId) issues.push('issueId is required');
-  else if (issueId.length > 128) issues.push('issueId exceeds 128 characters');
+  else if (rawIssueIdLen > 128) issues.push('issueId exceeds 128 characters');
   if (!title) issues.push('title is required');
-  else if (title.length > 160) issues.push('title exceeds 160 characters');
+  else if (rawTitleLen > 160) issues.push('title exceeds 160 characters');
   if (!description) issues.push('description is required');
-  else if (description.length > 4000) issues.push('description exceeds 4000 characters');
+  else if (rawDescriptionLen > 4000) issues.push('description exceeds 4000 characters');
   if (!requestedBy) issues.push('requestedBy is required for accountability');
-  else if (requestedBy.length > 128) issues.push('requestedBy exceeds 128 characters');
+  else if (rawRequestedByLen > 128) issues.push('requestedBy exceeds 128 characters');
   if (!validUtc(createdAtUtc)) issues.push('createdAtUtc must be a real UTC ISO timestamp');
   if (!HORIZONS.has(horizon)) issues.push('timeHorizon must be past, now, future, or cross-temporal');
   if ((horizon === 'future' || horizon === 'cross-temporal') &&
