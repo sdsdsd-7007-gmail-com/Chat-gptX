@@ -35,7 +35,6 @@ The architecture is a proposal, not a deployment. Gemini, Microsoft Foundry and 
 - [PostgreSQL reference data model](sql/qqq-meta-intelligence-governance.v1.sql) — reference DDL only; not executed.
 - [Fillable 19-layer CSV governance matrix](templates/qqq-meta-intelligence-matrix.v1.csv)
 - [JSON Schema for matrix exchange](schemas/qqq-meta-intelligence-matrix.v1.schema.json)
-- Companion Excel workbook: downloadable from the PR conversation / project handoff.
 
 The model covers L0 Reality through L17 Continuous Evolution and L18 Lasting Value. It distinguishes implementation maturity from evidence state, uses non-compensatory governance gates, and corrects forecast, learning-velocity and adaptation measurement definitions. The layer stack is a logical lifecycle with cross-layer feedback, not 19 independently deployed services. Live scores and KPI baselines remain NOT MEASURED until connected to governed sources.
 
