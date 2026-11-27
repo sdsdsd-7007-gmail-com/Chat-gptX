@@ -54,7 +54,7 @@ function verifyLocalEvidence(blueprint, sourceDocument) {
     byReference.set(item.reference, item);
   }
 
-  const references = blueprint.issue.evidenceReferences;
+  const references = (blueprint.issue ?? blueprint).evidenceReferences;
   const missing = references.filter((reference) => !byReference.has(reference));
   const extra = [...byReference.keys()].filter((reference) => !references.includes(reference));
   if (missing.length || extra.length || byReference.size !== references.length) {
