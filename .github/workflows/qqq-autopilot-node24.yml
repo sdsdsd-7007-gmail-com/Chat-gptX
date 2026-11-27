@@ -38,6 +38,14 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
+      - name: Validate governance policy and KPI registry
+        env:
+          ARTIFACT_DIR: artifacts/autopilot-factory
+        run: node scripts/validate-intelligence-governance.mjs
+
+      - name: Run governance validator regression tests
+        run: node --test test/qqq-intelligence-governance.test.mjs
+
       - name: Verify exact head and run all tests
         env:
           EXPECTED_SHA: ${{ github.sha }}
