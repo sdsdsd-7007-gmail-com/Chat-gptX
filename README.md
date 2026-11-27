@@ -30,13 +30,14 @@ This repository contains a small, dependency-free foundation for validating tele
 
 The architecture is a proposal, not a deployment. Gemini, Microsoft Foundry and OpenAI remain separately evaluated provider candidates. Google Cloud Run is the proposed low-operations pilot host; provisioning, billing, API access, live integrations and production use remain disabled pending owner, cost, identity, security and release gates. The Copilot shared conversation still requires an accessible owner-provided export or text before it can be reconciled.
 
-## QQQ Ω Meta-Intelligence Stack
+## QQQ Ω Meta-Intelligence + Wisdom Governance
 - [Meta-Intelligence Layer Governance, KPI Catalogue and DAX Patterns](docs/QQQ-META-INTELLIGENCE-LAYER-GOVERNANCE.md)
+- [Intelligence Depth + Wisdom Governance Architecture](docs/QQQ-INTELLIGENCE-DEPTH-AND-WISDOM-GOVERNANCE.md)
 - [PostgreSQL reference data model](sql/qqq-meta-intelligence-governance.v1.sql) — reference DDL only; not executed.
 - [Fillable 19-layer CSV governance matrix](templates/qqq-meta-intelligence-matrix.v1.csv)
 - [JSON Schema for matrix exchange](schemas/qqq-meta-intelligence-matrix.v1.schema.json)
 
-The model covers L0 Reality through L17 Continuous Evolution and L18 Lasting Value. It distinguishes implementation maturity from evidence state, uses non-compensatory governance gates, and corrects forecast, learning-velocity and adaptation measurement definitions. The layer stack is a logical lifecycle with cross-layer feedback, not 19 independently deployed services. Live scores and KPI baselines remain NOT MEASURED until connected to governed sources.
+The L0–L18 lifecycle remains intact. The Intelligence Fabric (I0–I10) deepens sensing, evidence, context, causal, temporal, predictive, scenario, adversarial, collective and meta-evaluation capabilities. The Wisdom Governance Plane (W0–W9) applies purpose, truth, rights, justice, safety, proportionality, stewardship, accountability, reversibility and humility checks across the lifecycle. Hard constraints apply before optimization; no composite wisdom score can override a failed gate. These are logical modules, not 30 new services. Live scores and KPI baselines remain NOT MEASURED until connected to governed sources.
 
 ## Agricultural Intelligence — Uganda / East Africa
 - [QQQ Agricultural Intelligence Ecosystem and Integration Assessment](docs/QQQ-AGRICULTURAL-INTELLIGENCE-ECOSYSTEM.md)
