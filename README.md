@@ -38,6 +38,12 @@ The architecture is a proposal, not a deployment. Gemini, Microsoft Foundry and 
 
 The model covers L0 Reality through L17 Continuous Evolution and L18 Lasting Value. It distinguishes implementation maturity from evidence state, uses non-compensatory governance gates, and corrects forecast, learning-velocity and adaptation measurement definitions. The layer stack is a logical lifecycle with cross-layer feedback, not 19 independently deployed services. Live scores and KPI baselines remain NOT MEASURED until connected to governed sources.
 
+## Agricultural Intelligence — Uganda / East Africa
+- [QQQ Agricultural Intelligence Ecosystem and Integration Assessment](docs/QQQ-AGRICULTURAL-INTELLIGENCE-ECOSYSTEM.md)
+- [AgriTech partner and source evidence register](templates/qqq-agritech-ecosystem-register.v1.csv)
+
+The assessment maps CropSense, AgriNet/Odoo, Lima, ShareCARD, M-Omulimisa, Everlend, Earth Signal, NileOrbital and KijaniSpace to the QQQ L0–L18 stack. It separates official/vendor-reported claims from independently supported evidence, records AgriNet's conflicting public network counts, corrects the EUDR application-date split, and defines consent, credit-model, geospatial, ERP and field-data integration gates. No partner integration is active or verified by the research document.
+
 ## Study & Knowledge Assimilation
 - [QQQ-Study & Knowledge Assimilation Core](docs/QQQ-STUDY-KNOWLEDGE-CORE.md)
 - [QQQ-ISP-JassimSultan-Leadership Project](docs/QQQ-ISP-JASSIMSULTAN-LEADERSHIP.md)
