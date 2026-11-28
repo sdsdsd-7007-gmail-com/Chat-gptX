@@ -33,7 +33,7 @@ The ratings below are **ESTIMATED architectural judgments**, not measured servic
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Reuse GitHub + Supabase staging + Vercel preview | 4 | 4 | 4 | 5 | 5 | 5 | **86.00** |
 | Vercel-only orchestration | 3 | 3 | 2 | 3 | 4 | 4 | 59.00 |
-| New custom cloud / always-on daemon stack | 3 | 3 | 2 | 2 | 2 | 2 | 52.00 |
+| New custom cloud / always-on daemon stack | 3 | 3 | 2 | 2 | 2 | 2 | 50.00 |
 
 The first option wins because it reuses known infrastructure, supports source review and versioning, retains the existing staging boundary, and avoids adding a new always-on compute bill. The Vercel portion is conditional: use an already linked preview project only after confirming its identity and environment. If none exists, keep the dashboard local/repository-based until a separate project-creation decision.
 
