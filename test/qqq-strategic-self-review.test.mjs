@@ -38,3 +38,23 @@ test("engine proposal cannot count unverified or stale evidence",()=>{
  assert.equal(p.status,"PROPOSAL_INCOMPLETE");
  assert.equal(p.verifiedEvidenceRefs.length,0);
 });
+
+test("roadmap orders evidence holds before layer work and keeps production disabled",()=>{
+ const report=reviewStrategicArchitecture({...base,layers:{...layers,execution:{status:"PARTIAL",evidenceRefs:["e-exec"]}},findings:[{severity:"MEDIUM",layer:"TACTICAL",title:"Owner missing",rationale:"Assign a responsible owner.",evidenceRefs:["e-kpi"]}]});
+ const plan=buildLayeredImprovementRoadmap(report,{maxParallel:2});
+ assert.equal(plan.status,"PROPOSED");
+ assert.equal(plan.phases[0].phaseId,"P0_EVIDENCE_AND_HOLD");
+ assert.equal(plan.gates.productionAuthorized,false);
+ assert.deepEqual(plan.controls.actionsExecuted,[]);
+});
+
+test("roadmap holds when the review is on HOLD",()=>{
+ const report=reviewStrategicArchitecture({...base,dependencies:[{id:"dep-bad",status:"UNKNOWN",versionVerified:false}]});
+ const plan=buildLayeredImprovementRoadmap(report);
+ assert.equal(plan.status,"HOLD");
+ assert.equal(plan.gates.evidenceGate,"HOLD");
+});
+
+test("roadmap rejects malformed review reports",()=>{
+ assert.throws(()=>buildLayeredImprovementRoadmap({reviewId:"x"}),{code:"INVALID_REVIEW_REPORT"});
+});
