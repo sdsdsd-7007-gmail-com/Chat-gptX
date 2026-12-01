@@ -7,6 +7,8 @@ on:
       - feature/qqq-smart-autopilot-factory-v1
       - fix/qqq-autopilot-ci-regressions-20261201
       - feature/qqq-self-care-supervisor-20261201
+      - feature/qqq-virtual-communications-defense-20261201
+      - feature/qqq-layered-self-review-20261201
   pull_request:
     branches:
       - feature/qqq-smart-autopilot-factory-v1
