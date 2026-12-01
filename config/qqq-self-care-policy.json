@@ -44,7 +44,13 @@
     "src/virtual-communications-environment.mjs",
     "test/virtual-communications-environment.test.mjs",
     "config/qqq-virtual-communications-policy.json",
-    "docs/QQQ-VIRTUAL-COMMUNICATIONS-AND-DEFENSIVE-RESPONSE.md"
+    "docs/QQQ-VIRTUAL-COMMUNICATIONS-AND-DEFENSIVE-RESPONSE.md",
+    "src/strategic-data-intelligence.mjs",
+    "test/strategic-data-intelligence.test.mjs",
+    "src/agentic-capability-factory.mjs",
+    "test/agentic-capability-factory.test.mjs",
+    "config/qqq-agentic-data-intelligence-policy.json",
+    "docs/QQQ-AGENTIC-DATA-INTELLIGENCE.md"
   ],
   "safeActions": [
     "COLLECT_EVIDENCE",
