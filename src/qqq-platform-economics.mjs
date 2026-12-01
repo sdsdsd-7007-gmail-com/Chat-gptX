@@ -164,6 +164,75 @@ export function planResourceAllocation(input){
   });
 }
 
+/** Evidence-backed BUILD / BUY / PARTNER comparison. It produces a review ranking only. */
+export function evaluateBuildBuyPartner(options, criteria, context = {}) {
+  if (!Array.isArray(options) || options.length < 2 || options.length > 12) {
+    throw fail("SOURCING_OPTIONS_REQUIRED", "Provide 2 to 12 build/buy/partner options.");
+  }
+  if (!Array.isArray(criteria) || !criteria.length || criteria.length > 24) {
+    throw fail("SOURCING_CRITERIA_REQUIRED", "Provide a bounded criteria list.");
+  }
+  let weightSum = 0;
+  const criterionIds = new Set();
+  for (const criterion of criteria) {
+    if (!isRecord(criterion)) throw fail("INVALID_CRITERION", "Each sourcing criterion must be an object.");
+    safeId(criterion.id, "criterion id");
+    if (criterionIds.has(criterion.id)) throw fail("DUPLICATE_CRITERION", "Criterion IDs must be unique.");
+    criterionIds.add(criterion.id);
+    if (!Number.isFinite(criterion.weight) || criterion.weight <= 0 ||
+        !["HIGHER", "LOWER"].includes(criterion.preference)) {
+      throw fail("INVALID_CRITERION", "Criterion weights and preferences are invalid.");
+    }
+    weightSum += criterion.weight;
+  }
+  if (Math.abs(weightSum - 1) > 0.0001) throw fail("WEIGHTS_MUST_SUM_TO_ONE", "Sourcing weights must sum to 1.");
+  const seen = new Set();
+  const assessed = options.map((option) => {
+    if (!isRecord(option)) throw fail("INVALID_OPTION", "Each sourcing option must be an object.");
+    const id = safeId(option.id, "sourcing option id");
+    if (seen.has(id)) throw fail("DUPLICATE_OPTION", "Sourcing option IDs must be unique.");
+    seen.add(id);
+    if (!["BUILD", "BUY", "PARTNER"].includes(option.model)) throw fail("INVALID_SOURCING_MODEL", "Model must be BUILD, BUY or PARTNER.");
+    const refs = Array.isArray(option.evidenceReferences)
+      ? option.evidenceReferences.filter((ref) => typeof ref === "string" && ref.trim()) : [];
+    const scores = isRecord(option.scores) ? option.scores : {};
+    const missing = criteria.filter((c) =>
+      !Number.isFinite(scores[c.id]) || scores[c.id] < 0 || scores[c.id] > 100
+    ).map((c) => c.id);
+    const score = missing.length || !refs.length ? null : Number(criteria.reduce((sum, c) => {
+      const normalized = c.preference === "HIGHER" ? scores[c.id] : 100 - scores[c.id];
+      return sum + normalized * c.weight;
+    }, 0).toFixed(2));
+    return Object.freeze({
+      id, model: option.model,
+      estimatedOneTimeCost: Number.isFinite(option.estimatedOneTimeCost) ? option.estimatedOneTimeCost : null,
+      estimatedMonthlyCost: Number.isFinite(option.estimatedMonthlyCost) ? option.estimatedMonthlyCost : null,
+      score, missingCriteria: Object.freeze(missing),
+      evidenceReferences: Object.freeze(refs),
+      status: score === null ? "HOLD" : "SCORED_FOR_REVIEW"
+    });
+  });
+  const ranked = assessed.filter((item) => item.score !== null).sort((a, b) => b.score - a.score);
+  const contextRefs = Array.isArray(context.evidenceReferences)
+    ? context.evidenceReferences.filter((ref) => typeof ref === "string" && ref.trim()) : [];
+  return Object.freeze({
+    decisionId: typeof context.decisionId === "string" && ID.test(context.decisionId)
+      ? context.decisionId : "sourcing-decision-unassigned",
+    status: ranked.length === options.length && contextRefs.length ? "REVIEW_REQUIRED" : "HOLD",
+    ranking: Object.freeze(ranked.map((item, index) => Object.freeze({ ...item, rank: index + 1 }))),
+    incompleteOptions: Object.freeze(assessed.filter((item) => item.score === null)),
+    evidenceReferences: Object.freeze(contextRefs),
+    recommendedModel: ranked[0]?.model ?? null,
+    recommendation: ranked.length === options.length && contextRefs.length
+      ? "REVIEW_TOTAL_LIFECYCLE_COST_DATA_CONTROL_LOCK_IN_AND_EXIT_PLAN"
+      : "COLLECT_MISSING_OPTION_AND_DECISION_EVIDENCE",
+    contractSigned: false,
+    sourceCodeBuilt: false,
+    vendorPurchased: false,
+    partnershipActivated: false
+  });
+}
+
 /** Models scenarios from explicit cost/volume inputs; does not guarantee sales or profit. */
 export function modelMonetization(input){
   if(!isRecord(input))throw new TypeError("input must be an object.");
