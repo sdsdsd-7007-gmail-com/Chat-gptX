@@ -87,7 +87,7 @@ test("human approval gates require explicit approval and exact scope/version",()
   assert.equal(cycle.currentStage,"AUTHORIZED_ACTION_GATE");
   assert.throws(()=>recordLabStageResult(cycle,{
     stage:"AUTHORIZED_ACTION_GATE",outcome:"PASS",evidenceReferences:["approval:1"],
-    humanApproval:true,approvalScope:"different-task",approvalVersion:cycle.version
+    humanApproval:true,reviewerId:"reviewer-1",approvalScope:"different-task",approvalVersion:cycle.version
   }),{code:"APPROVAL_SCOPE_MISMATCH"});
 });
 
@@ -134,5 +134,57 @@ test("learning review converts repeatable failures into test proposals only",()=
   assert.equal(proposal.status,"ELIGIBLE_FOR_REVIEW");
   assert.equal(proposal.proposedChanges.length,1);
   assert.equal(proposal.sourceMutationPerformed,false);
+  assert.equal(proposal.modelPromotionAuthorized,false);
+});
+
+
+test("parallel lab plan fans out bounded work and reconciles only after every evidenced result", async () => {
+  const plan = createParallelLabPlan({
+    cycleId:"parallel-001",taskId:"task-010",ownerId:"q-owner",
+    objective:"Cross-lab strategic and platform analysis.",
+    labIds:["strategic-research-foresight","cloud-platform-finops","smart-data-bi"],
+    maxParallel:3,evidenceReferences:["brief:010"]
+  });
+  assert.equal(plan.executionMode,"PARALLEL_PLAN_ONLY");
+  assert.equal(plan.jobs.length,3);
+  assert.ok(plan.jobs.every((job)=>job.state==="NOT_RUN"));
+  const blocked=synchronizeParallelLabResults(plan,[
+    {jobId:plan.jobs[0].jobId,outcome:"PASS",evidenceReferences:["result:1"]},
+    {jobId:plan.jobs[1].jobId,outcome:"PASS",evidenceReferences:["result:2"]}
+  ]);
+  assert.equal(blocked.status,"HOLD");
+  assert.deepEqual(blocked.missingJobIds,[plan.jobs[2].jobId]);
+
+  const ready=synchronizeParallelLabResults(plan,plan.jobs.map((job,index)=>({
+    jobId:job.jobId,outcome:"PASS",evidenceReferences:["result:"+index]
+  })));
+  assert.equal(ready.status,"READY_FOR_CROSS_LAB_SYNTHESIS");
+  assert.equal(ready.synchronizationBarrier,"SATISFIED");
+  assert.equal(ready.crossLabSynthesisAuthorized,true);
+  assert.equal(ready.executionAuthorized,false);
+});
+
+test("parallel lab synchronization rejects duplicate results and passes without evidence",()=>{
+  const plan=createParallelLabPlan({
+    cycleId:"parallel-002",taskId:"task-011",ownerId:"q-owner",
+    objective:"Independent review.",labIds:["knowledge-learning"]
+  });
+  const jobId=plan.jobs[0].jobId;
+  assert.throws(()=>synchronizeParallelLabResults(plan,[
+    {jobId,outcome:"PASS",evidenceReferences:["one"]},
+    {jobId,outcome:"PASS",evidenceReferences:["two"]}
+  ]),{code:"UNKNOWN_OR_DUPLICATE_LAB_RESULT"});
+  assert.throws(()=>synchronizeParallelLabResults(plan,[
+    {jobId,outcome:"PASS",evidenceReferences:[]}
+  ]),{code:"LAB_RESULT_EVIDENCE_REQUIRED"});
+});
+
+test("learning improvement proposal needs version lineage as well as reproducible failure evidence",()=>{
+  const proposal=createLearningImprovementProposal({
+    proposalId:"learn-002",reproducible:true,evaluationReferences:["eval:1"],
+    failureCases:[{caseId:"failure-1",expected:"reject malformed evidence"}]
+  });
+  assert.equal(proposal.status,"HOLD");
+  assert.equal(proposal.proposedChanges.length,1);
   assert.equal(proposal.modelPromotionAuthorized,false);
 });
