@@ -1,0 +1,123 @@
+{
+  "schemaVersion": "1.0",
+  "policyId": "QQQ-SPECIALIZED-LABS-AND-AUTOPILOT",
+  "policyVersion": "1.0.0",
+  "status": "PROPOSED",
+  "purpose": "A federated lab system for strategic research, data, decisions, engineering, cloud, monetization, learning and impact.",
+  "architecture": {
+    "sharedPlatform": "QQQ_SPECIALIST_LAB_FABRIC",
+    "governanceOwner": "Q",
+    "strategicOutcomesOwner": "Z",
+    "contractAndAssuranceOwner": "QZ",
+    "intelligenceAndOrchestrationOwner": "QQQ",
+    "duplicateLabsAllowed": false,
+    "labCreationMode": "VERSIONED_PROPOSAL_AND_REVIEW"
+  },
+  "labs": [
+    "strategic-research-foresight",
+    "smart-data-bi",
+    "data-culture-stewardship",
+    "knowledge-learning",
+    "decision-science-optimization",
+    "agentic-systems-engineering",
+    "integration-communications",
+    "cloud-platform-finops",
+    "product-monetization-partnerships",
+    "trust-security-and-resilience",
+    "sustainability-impact"
+  ],
+  "lifecycle": [
+    "INTAKE_AND_SCOPE",
+    "CLASSIFY_DATA_AND_RISK",
+    "COLLECT_SOURCE_EVIDENCE",
+    "CHECK_DEPENDENCIES_AND_CAPABILITIES",
+    "RUN_SPECIALIST_ANALYSIS",
+    "CROSS_LAB_SYNTHESIS",
+    "QUALITY_AND_SECURITY_EVALUATION",
+    "BUILD_DECISION_AND_REPORT",
+    "HUMAN_REVIEW_GATE",
+    "AUTHORIZED_ACTION_GATE",
+    "VERIFY_OUTCOME",
+    "CAPTURE_LEARNING",
+    "VERSION_AND_AFTER_ACTION_REVIEW"
+  ],
+  "parallelExecution": {
+    "maxLabsPerCycle": 12,
+    "defaultMaxParallel": 4,
+    "synchronizationBarrierRequired": true,
+    "missingOrFailedLabResult": "HOLD",
+    "partialResultsMayBeReported": true,
+    "partialResultsMayBeTreatedAsComplete": false
+  },
+  "learning": {
+    "repeatableFailureCasesBecomeRegressionProposals": true,
+    "baselineAndCandidateVersionsRequired": true,
+    "evidenceReferencesRequired": true,
+    "independentReviewRequired": true,
+    "automaticSourceMutation": false,
+    "automaticModelPromotion": false
+  },
+  "cloudAndResourcePlanning": {
+    "placementTypes": [
+      "LOCAL_ON_PREMISES",
+      "COLOCATION_BARE_METAL",
+      "PRIVATE_CLOUD",
+      "PUBLIC_CLOUD_IAAS",
+      "MANAGED_PAAS",
+      "SERVERLESS",
+      "CONTAINER_PLATFORM",
+      "HYBRID_CLOUD",
+      "MULTICLOUD",
+      "EDGE_COMPUTE",
+      "CDN_DISTRIBUTED_EDGE",
+      "GPU_AI_ACCELERATOR",
+      "HPC_BATCH",
+      "SOVEREIGN_OR_REGIONAL_CLOUD",
+      "DISCONNECTED_LOCAL"
+    ],
+    "resourcePlansAreProposals": true,
+    "provisioningEnabled": false,
+    "automaticVendorSelection": false
+  },
+  "monetization": {
+    "supportedScenarioModels": [
+      "SUBSCRIPTION",
+      "USAGE_BASED",
+      "TIERED",
+      "HYBRID_SUBSCRIPTION_USAGE",
+      "ENTERPRISE_LICENSE",
+      "MANAGED_SERVICE",
+      "PARTNER_RESELLER",
+      "MARKETPLACE_REVENUE_SHARE"
+    ],
+    "priceMustUseValidatedCostsAndVolumeAssumptions": true,
+    "marketDemandMustBeValidatedSeparately": true,
+    "commercialPublicationEnabled": false,
+    "contractsCreated": false
+  },
+  "reporting": {
+    "sourceEvidenceRequired": true,
+    "KPIDefinitionsAndDenominatorsRequired": true,
+    "causalAttributionRequiresSeparateEvidence": true,
+    "automatedReportGeneration": "SUPPLIED_DATA_ONLY",
+    "reportsAreDraftsUntilReviewed": true
+  },
+  "engineering": {
+    "buildBuyPartnerComparisonEnabled": true,
+    "newToolsBeginAsBlueprints": true,
+    "isolatedBranchAndSandboxRequired": true,
+    "positiveNegativeAndRegressionTestsRequired": true,
+    "independentReviewRequired": true,
+    "automaticMerge": false,
+    "productionDeployment": false
+  },
+  "governance": {
+    "unknownRequiredEvidence": "HOLD",
+    "staleData": "HOLD",
+    "securityOrPrivacyIssue": "HOLD",
+    "humanReviewBeforeSideEffects": true,
+    "approvalMustMatchExactTaskAndVersion": true,
+    "selfGrantedPermissions": false,
+    "unboundedRecursion": false
+  }
+}

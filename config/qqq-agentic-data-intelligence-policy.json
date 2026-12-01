@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "1.0",
+  "policyId": "QQQ-AGENTIC-DATA-INTELLIGENCE",
+  "policyVersion": "1.0.0",
+  "status": "PROPOSED",
+  "purpose": "Evidence-led strategic analytics, data culture, verified knowledge and governed specialist capability creation.",
+  "analysisLifecycle": [
+    "INTAKE",
+    "CLASSIFY",
+    "SCAN",
+    "PROFILE",
+    "ANALYZE",
+    "SYNTHESIZE",
+    "SCENARIO",
+    "DECISION_SUPPORT",
+    "PLAN",
+    "AUTHORIZE",
+    "EXECUTE",
+    "VERIFY",
+    "LEARN",
+    "VERSION",
+    "REVIEW"
+  ],
+  "dataQuality": {
+    "dimensions": ["completeness", "validity", "uniqueness", "timeliness", "lineageCoverage"],
+    "minimumKnownDimensionsForScore": 3,
+    "weights": {
+      "completeness": 0.25,
+      "validity": 0.25,
+      "uniqueness": 0.2,
+      "timeliness": 0.15,
+      "lineageCoverage": 0.15
+    },
+    "missingSourceEvidence": "HOLD",
+    "staleOrFutureData": "HOLD"
+  },
+  "dataCulturePractices": [
+    "accountableOwnership",
+    "dataStewardship",
+    "sharedBusinessGlossary",
+    "qualityMonitoring",
+    "privacyAndAccessControls",
+    "lineageAndCatalog",
+    "dataLiteracy",
+    "decisionTraceability"
+  ],
+  "decisionSupport": {
+    "weightedCriteriaMustSumToOne": true,
+    "missingOptionEvidence": "HOLD",
+    "recommendationOnly": true,
+    "autoChoiceEnabled": false,
+    "executionRequiresHumanApproval": true
+  },
+  "knowledgeManagement": {
+    "sourceReferencesRequired": true,
+    "independentReviewRequiredForVerifiedStatus": true,
+    "unverifiedKnowledgeMayInformDecisions": false,
+    "automaticPublication": false
+  },
+  "agenticCapabilityFactory": {
+    "implementedCapabilityCatalogRequired": true,
+    "missingCapabilityAction": "DRAFT_VERSIONED_SUBSYSTEM_BLUEPRINT",
+    "sourceCodeGeneration": false,
+    "untrustedCodeExecution": false,
+    "newSubsystemMustUseIsolatedBranch": true,
+    "acceptanceRequiresTestsAndIndependentReview": true,
+    "automaticMerge": false,
+    "automaticProductionDeployment": false
+  },
+  "agentGovernance": {
+    "specialistScope": "NARROW_AND_EXPLICIT",
+    "guardrailsAtEveryToolBoundary": true,
+    "handoffContextMustBeMinimized": true,
+    "traceAndEvaluationRequired": true,
+    "humanApprovalForSideEffects": true,
+    "unboundedRecursion": false,
+    "selfGrantedPermissions": false
+  },
+  "forbiddenCapabilities": [
+    "arbitrary-code-execution",
+    "credential-acquisition",
+    "unrestricted-network-egress",
+    "production-self-deployment",
+    "autonomous-permission-escalation",
+    "offensive-security",
+    "unreviewed-model-promotion",
+    "unbounded-recursion"
+  ]
+}

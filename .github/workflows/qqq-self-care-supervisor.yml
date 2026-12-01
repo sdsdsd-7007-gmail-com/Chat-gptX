@@ -5,6 +5,7 @@ on:
     branches:
       - fix/qqq-autopilot-ci-regressions-20261201
       - feature/qqq-self-care-supervisor-20261201
+      - feature/qqq-virtual-communications-defense-20261201
   pull_request:
     branches:
       - fix/qqq-autopilot-ci-regressions-20261201
@@ -44,6 +45,14 @@ jobs:
         continue-on-error: true
         run: node --test
 
+      - name: Run communications contract tests in an isolated no-network container
+        id: communications_sandbox
+        if: always()
+        run: |
+          docker pull node:24.22.3-bookworm-slim
+          docker image inspect --format 'Pulled Node image digest(s): {{json .RepoDigests}}' node:24.22.3-bookworm-slim
+          docker run --platform linux/amd64 --rm --network none --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=64 --memory=384m --cpus=1 --tmpfs /tmp:rw,noexec,nosuid,size=32m --user "$(id -u):$(id -g)" --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" --workdir /workspace node:24.22.3-bookworm-slim node --test test/virtual-communications-environment.test.mjs test/strategic-data-intelligence.test.mjs test/agentic-capability-factory.test.mjs test/qqq-specialized-labs.test.mjs test/qqq-platform-economics.test.mjs
+
       - name: Generate self-care and learning-readiness report
         id: self_care
         if: always()
@@ -66,6 +75,8 @@ jobs:
         env:
           TEST_OUTCOME: ${{ steps.full_tests.outcome }}
           SELF_CARE_OUTCOME: ${{ steps.self_care.outcome }}
+          SANDBOX_OUTCOME: ${{ steps.communications_sandbox.outcome }}
         run: |
           test "$TEST_OUTCOME" = "success"
           test "$SELF_CARE_OUTCOME" = "success"
+          test "$SANDBOX_OUTCOME" = "success"
