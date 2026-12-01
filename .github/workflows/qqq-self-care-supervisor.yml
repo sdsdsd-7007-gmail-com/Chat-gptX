@@ -51,7 +51,7 @@ jobs:
         run: |
           docker pull node:24.22.3-bookworm-slim
           docker image inspect --format 'Pulled Node image digest(s): {{json .RepoDigests}}' node:24.22.3-bookworm-slim
-          docker run --platform linux/amd64 --rm --network none --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=64 --memory=384m --cpus=1 --tmpfs /tmp:rw,noexec,nosuid,size=32m --user "$(id -u):$(id -g)" --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" --workdir /workspace node:24.22.3-bookworm-slim node --test test/virtual-communications-environment.test.mjs
+          docker run --platform linux/amd64 --rm --network none --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=64 --memory=384m --cpus=1 --tmpfs /tmp:rw,noexec,nosuid,size=32m --user "$(id -u):$(id -g)" --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" --workdir /workspace node:24.22.3-bookworm-slim node --test test/virtual-communications-environment.test.mjs test/strategic-data-intelligence.test.mjs test/agentic-capability-factory.test.mjs
 
       - name: Generate self-care and learning-readiness report
         id: self_care
