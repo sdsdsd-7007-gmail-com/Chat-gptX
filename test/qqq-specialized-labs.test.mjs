@@ -206,3 +206,34 @@ test("cycle owner cannot approve the human or authorization gate",()=>{
     humanApproval:true,reviewerId:"q-owner"
   }),{code:"SELF_APPROVAL_FORBIDDEN"});
 });
+
+
+test("full lab cycle completes only after every stage has evidence and both human gates pass",()=>{
+  let cycle=createIntegratedLabCycle({
+    cycleId:"cycle-006",taskId:"task-006",ownerId:"q-owner",
+    objective:"Validate a complete evidence-led cycle.",labIds:["strategic-research-foresight","smart-data-bi"]
+  });
+  while(cycle.status!=="COMPLETED"){
+    const stage=cycle.stages.find((item)=>item.state==="NOT_RUN");
+    const result={
+      stage:stage.stage,outcome:"PASS",evidenceReferences:["evidence:"+stage.sequence]
+    };
+    if(stage.stage==="HUMAN_REVIEW_GATE"){
+      result.humanApproval=true;
+      result.reviewerId="independent-reviewer";
+    }
+    if(stage.stage==="AUTHORIZED_ACTION_GATE"){
+      result.humanApproval=true;
+      result.reviewerId="release-approver";
+      result.approvalScope=cycle.taskId;
+      result.approvalVersion=cycle.version;
+    }
+    cycle=recordLabStageResult(cycle,result);
+  }
+  assert.equal(cycle.completedStageCount,13);
+  assert.equal(cycle.currentStage,null);
+  assert.equal(cycle.status,"COMPLETED");
+  assert.deepEqual(cycle.actionsExecuted,[]);
+  assert.equal(cycle.productionChangesAuthorized,false);
+  assert.deepEqual(cycle.externalIntegrationsExecuted,[]);
+});
