@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {reviewStrategicArchitecture,proposeInternalEngine} from "../src/qqq-strategic-self-review.mjs";
+import {reviewStrategicArchitecture,proposeInternalEngine,buildLayeredImprovementRoadmap} from "../src/qqq-strategic-self-review.mjs";
 const evidenceRegistry=["e-strategy","e-concept","e-tactics","e-exec","e-kpi"].map(ref=>({ref,status:"VERIFIED",sourceVersion:"sha:abc123"}));
 const layers={strategic:{status:"PASS",evidenceRefs:["e-strategy"]},conceptual:{status:"PASS",evidenceRefs:["e-concept"]},tactical:{status:"PASS",evidenceRefs:["e-tactics"]},execution:{status:"PASS",evidenceRefs:["e-exec"]}};
 const base={reviewId:"review-001",sourceVersion:"sha:abc123",objective:"Improve trustworthy delivery",evidenceRegistry,layers,
