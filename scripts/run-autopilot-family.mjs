@@ -2,7 +2,6 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { runAutopilotFamily } from '../src/autopilot-orchestrator.mjs';
-import { createOpenAIAgentsSdkExecutor } from '../src/openai-agents-sdk-adapter.mjs';
 
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 
@@ -105,6 +104,9 @@ async function main() {
     process.exitCode = 2;
     return;
   }
+  // Load the model adapter only after local evidence checks pass. This keeps
+  // blocked/offline runs independent of provider SDK installation and keys.
+  const { createOpenAIAgentsSdkExecutor } = await import('../src/openai-agents-sdk-adapter.mjs');
   const sdkExecutor = await createOpenAIAgentsSdkExecutor({
     model: parsed.model,
     maxTurns: 1
