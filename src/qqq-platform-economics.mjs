@@ -240,7 +240,7 @@ export function buildManagementReport(input){
   const evidenceMissing=kpis.filter((kpi)=>!kpi.evidenceReferences.length).map((kpi)=>kpi.id);
   return Object.freeze({
     reportId,period,generatedAtUtc:input.generatedAtUtc??null,
-    status:evidenceMissing.length?"DEGRADED":offTrack?"ACTION_REQUIRED":"REVIEW_REQUIRED",
+    status:offTrack?"ACTION_REQUIRED":evidenceMissing.length?"DEGRADED":"REVIEW_REQUIRED",
     executiveSummary:Object.freeze({
       kpiCount:kpis.length,onTarget,watch,offTrack,evidenceMissingCount:evidenceMissing.length,
       message:offTrack?"Some KPIs are off track and require owner review.":watch?"Some KPIs need monitoring.":"KPI results are within their declared targets; review evidence before decisions."
