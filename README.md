@@ -165,3 +165,16 @@ These modules analyze supplied data and create reviewable plans/blueprints only.
 - Regression tests: `test/qqq-specialized-labs.test.mjs`, `test/qqq-platform-economics.test.mjs`
 
 The catalog has 11 specialist labs and 49 sub-lab workstreams. These are governed design modules, not separate deployed services. Cloud inventory, resource placement, monetization and partnerships are evidence-backed proposals; no provider account, billing, contract or production resource has been connected or changed.
+
+## QQQ Layered Strategic Self-Review
+
+- Evidence-led strategic/conceptual/tactical/execution review and staged improvement roadmap: `src/qqq-strategic-self-review.mjs`
+- CLI report runner: `scripts/run-qqq-strategic-self-review.mjs`
+- Policy and report schema: `config/qqq-strategic-self-review-policy.json`, `schemas/qqq-strategic-self-review-report.v1.schema.json`
+- Regression tests: `test/qqq-strategic-self-review.test.mjs`
+- Documentation: `docs/QQQ-LAYERED-SELF-REVIEW-ENGINE.md`
+
+The engine checks exact-version registered evidence and produces proposals only. It does not mutate source, connect external systems, promote models or deploy production changes.
+
+
+Review evidence note: the layered self-review remains a proposal-only internal engine; its exact-head CI and self-care report must be checked before independent review or any merge.

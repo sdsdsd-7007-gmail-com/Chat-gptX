@@ -6,6 +6,8 @@ on:
       - fix/qqq-autopilot-ci-regressions-20261201
       - feature/qqq-self-care-supervisor-20261201
       - feature/qqq-virtual-communications-defense-20261201
+      - feature/qqq-layered-self-review-20261201
+      - feature/qqq-layered-self-review-validation-20261201
   pull_request:
     branches:
       - fix/qqq-autopilot-ci-regressions-20261201

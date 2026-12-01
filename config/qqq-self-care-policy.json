@@ -56,7 +56,14 @@
     "src/qqq-platform-economics.mjs",
     "test/qqq-platform-economics.test.mjs",
     "config/qqq-specialized-labs-policy.json",
-    "docs/QQQ-SPECIALIZED-LABS-AND-AUTOPILOT-CYCLES.md"
+    "docs/QQQ-SPECIALIZED-LABS-AND-AUTOPILOT-CYCLES.md",
+    "src/qqq-strategic-self-review.mjs",
+    "test/qqq-strategic-self-review.test.mjs",
+    "docs/QQQ-STRATEGIC-SELF-REVIEW-ENGINE.md",
+    "scripts/run-qqq-strategic-self-review.mjs",
+    "config/qqq-strategic-self-review-policy.json",
+    "schemas/qqq-strategic-self-review-report.v1.schema.json",
+    "docs/QQQ-LAYERED-SELF-REVIEW-ENGINE.md"
   ],
   "safeActions": [
     "COLLECT_EVIDENCE",
