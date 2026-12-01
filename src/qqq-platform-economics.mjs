@@ -222,7 +222,7 @@ export function evaluateBuildBuyPartner(options, criteria, context = {}) {
     ranking: Object.freeze(ranked.map((item, index) => Object.freeze({ ...item, rank: index + 1 }))),
     incompleteOptions: Object.freeze(assessed.filter((item) => item.score === null)),
     evidenceReferences: Object.freeze(contextRefs),
-    recommendedModel: ranked[0]?.model ?? null,
+    recommendedModel: ranked.length === options.length && contextRefs.length ? (ranked[0]?.model ?? null) : null,
     recommendation: ranked.length === options.length && contextRefs.length
       ? "REVIEW_TOTAL_LIFECYCLE_COST_DATA_CONTROL_LOCK_IN_AND_EXIT_PLAN"
       : "COLLECT_MISSING_OPTION_AND_DECISION_EVIDENCE",
