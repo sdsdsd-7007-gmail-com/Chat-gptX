@@ -50,7 +50,13 @@
     "src/agentic-capability-factory.mjs",
     "test/agentic-capability-factory.test.mjs",
     "config/qqq-agentic-data-intelligence-policy.json",
-    "docs/QQQ-AGENTIC-DATA-INTELLIGENCE.md"
+    "docs/QQQ-AGENTIC-DATA-INTELLIGENCE.md",
+    "src/qqq-specialized-labs.mjs",
+    "test/qqq-specialized-labs.test.mjs",
+    "src/qqq-platform-economics.mjs",
+    "test/qqq-platform-economics.test.mjs",
+    "config/qqq-specialized-labs-policy.json",
+    "docs/QQQ-SPECIALIZED-LABS-AND-AUTOPILOT-CYCLES.md"
   ],
   "safeActions": [
     "COLLECT_EVIDENCE",
