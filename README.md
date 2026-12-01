@@ -175,3 +175,6 @@ The catalog has 11 specialist labs and 49 sub-lab workstreams. These are governe
 - Documentation: `docs/QQQ-LAYERED-SELF-REVIEW-ENGINE.md`
 
 The engine checks exact-version registered evidence and produces proposals only. It does not mutate source, connect external systems, promote models or deploy production changes.
+
+
+Review evidence note: the layered self-review remains a proposal-only internal engine; its exact-head CI and self-care report must be checked before independent review or any merge.
