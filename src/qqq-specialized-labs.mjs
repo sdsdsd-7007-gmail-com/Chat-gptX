@@ -275,6 +275,10 @@ export function recordLabStageResult(cycle, result) {
       result.outcome==="PASS"&&result.humanApproval!==true) {
     throw fail("HUMAN_APPROVAL_REQUIRED","Approval stages require a recorded human approval.");
   }
+  if ((next.stage==="HUMAN_REVIEW_GATE"||next.stage==="AUTHORIZED_ACTION_GATE")&&
+      result.outcome==="PASS"&&(!result.reviewerId||!ID.test(result.reviewerId))) {
+    throw fail("REVIEWER_ID_REQUIRED","Approval stages require a valid reviewer identity.");
+  }
   if (next.stage==="AUTHORIZED_ACTION_GATE"&&result.outcome==="PASS"&&
       (result.approvalScope!==cycle.taskId||result.approvalVersion!==cycle.version)) {
     throw fail("APPROVAL_SCOPE_MISMATCH","Approval must match this exact task and cycle version.");
@@ -354,10 +358,12 @@ export function createLearningImprovementProposal(input) {
     ? input.evaluationReferences.filter((item)=>typeof item==="string"&&item.trim()):[];
   const failureCases=Array.isArray(input.failureCases)?input.failureCases:[];
   const successfulCases=Array.isArray(input.successfulCases)?input.successfulCases:[];
+  const versionLineage=typeof input.baselineVersion==="string"&&input.baselineVersion.trim()&&
+    typeof input.candidateVersion==="string"&&input.candidateVersion.trim()&&input.baselineVersion!==input.candidateVersion;
   const repeatable= input.reproducible===true && failureCases.length>0 &&
     failureCases.every((item)=>item&&typeof item.caseId==="string"&&ID.test(item.caseId)&&typeof item.expected==="string");
   const validEvidence=evaluationRefs.length>0;
-  const status=repeatable&&validEvidence?"ELIGIBLE_FOR_REVIEW":"HOLD";
+  const status=repeatable&&validEvidence&&versionLineage?"ELIGIBLE_FOR_REVIEW":"HOLD";
   return Object.freeze({
     proposalId,
     status,
@@ -376,5 +382,97 @@ export function createLearningImprovementProposal(input) {
     sourceMutationPerformed:false,
     modelPromotionAuthorized:false,
     executionAuthorized:false
+  });
+}
+
+
+/** Plans specialist labs as bounded parallel work packages with one reconciliation barrier. */
+export function createParallelLabPlan(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("input must be an object.");
+  const cycleId = safeId(input.cycleId, "cycleId");
+  const taskId = safeId(input.taskId, "taskId");
+  const objective = boundedText(input.objective, "objective", 4000);
+  const ownerId = safeId(input.ownerId, "ownerId");
+  const labIds = Array.isArray(input.labIds) ? [...new Set(input.labIds)] : [];
+  if (!labIds.length || labIds.length > 12 || labIds.some((id) => !LABS.some((lab) => lab.id === id))) {
+    throw fail("LAB_SELECTION_INVALID", "Select 1 to 12 known labs.");
+  }
+  const maxParallel = input.maxParallel ?? 4;
+  if (!Number.isInteger(maxParallel) || maxParallel < 1 || maxParallel > 12) {
+    throw fail("PARALLEL_BOUND_INVALID", "maxParallel must be between 1 and 12.");
+  }
+  const jobs = labIds.map((labId, index) => Object.freeze({
+    jobId: cycleId + "-lab-" + String(index + 1).padStart(2, "0"),
+    labId,
+    sequence: index + 1,
+    state: "NOT_RUN",
+    objective,
+    ownerId,
+    inputEvidenceReferences: Object.freeze(Array.isArray(input.evidenceReferences)
+      ? input.evidenceReferences.filter((item) => typeof item === "string" && item.trim()) : []),
+    resultEvidenceReferences: Object.freeze([])
+  }));
+  return Object.freeze({
+    cycleId, taskId, objective, ownerId, version: "1.0.0",
+    executionMode: "PARALLEL_PLAN_ONLY",
+    maxParallel,
+    jobs: Object.freeze(jobs),
+    synchronizationBarrier: Object.freeze({
+      required: true,
+      state: "BLOCKED_UNTIL_ALL_LAB_RESULTS",
+      expectedResults: jobs.length
+    }),
+    externalIntegrationsExecuted: Object.freeze([]),
+    sourceMutationsPerformed: false,
+    executionAuthorized: false
+  });
+}
+
+/** Reconciles supplied lab results; any missing, failed or unevidenced result holds the barrier. */
+export function synchronizeParallelLabResults(plan, results) {
+  if (!plan || !Array.isArray(plan.jobs) || !Array.isArray(results)) {
+    throw new TypeError("parallel plan and result list are required.");
+  }
+  const expected = new Map(plan.jobs.map((job) => [job.jobId, job]));
+  const received = new Set();
+  const normalized = [];
+  for (const result of results) {
+    if (!result || typeof result !== "object" || Array.isArray(result)) {
+      throw fail("INVALID_LAB_RESULT", "Each lab result must be an object.");
+    }
+    const jobId = safeId(result.jobId, "jobId");
+    if (!expected.has(jobId) || received.has(jobId)) {
+      throw fail("UNKNOWN_OR_DUPLICATE_LAB_RESULT", "Lab result is unknown or duplicated.");
+    }
+    if (!["PASS", "HOLD", "FAIL"].includes(result.outcome)) {
+      throw fail("INVALID_LAB_OUTCOME", "Lab result outcome must be PASS, HOLD or FAIL.");
+    }
+    const refs = Array.isArray(result.evidenceReferences)
+      ? result.evidenceReferences.filter((item) => typeof item === "string" && item.trim()) : [];
+    if (result.outcome === "PASS" && !refs.length) {
+      throw fail("LAB_RESULT_EVIDENCE_REQUIRED", "A passing lab result requires evidence references.");
+    }
+    received.add(jobId);
+    normalized.push(Object.freeze({
+      jobId, labId: expected.get(jobId).labId, outcome: result.outcome,
+      evidenceReferences: Object.freeze(refs),
+      reviewerId: result.reviewerId ?? null
+    }));
+  }
+  const missing = plan.jobs.filter((job) => !received.has(job.jobId)).map((job) => job.jobId);
+  const failures = normalized.filter((item) => item.outcome === "FAIL");
+  const holds = normalized.filter((item) => item.outcome === "HOLD");
+  const status = missing.length || failures.length || holds.length ? "HOLD" : "READY_FOR_CROSS_LAB_SYNTHESIS";
+  return Object.freeze({
+    cycleId: plan.cycleId,
+    status,
+    results: Object.freeze(normalized.sort((a, b) => expected.get(a.jobId).sequence - expected.get(b.jobId).sequence)),
+    missingJobIds: Object.freeze(missing),
+    failedJobIds: Object.freeze(failures.map((item) => item.jobId)),
+    heldJobIds: Object.freeze(holds.map((item) => item.jobId)),
+    synchronizationBarrier: status === "HOLD" ? "BLOCKED" : "SATISFIED",
+    crossLabSynthesisAuthorized: status === "READY_FOR_CROSS_LAB_SYNTHESIS",
+    executionAuthorized: false,
+    externalActionsExecuted: Object.freeze([])
   });
 }
