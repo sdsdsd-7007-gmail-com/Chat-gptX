@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - fix/qqq-autopilot-ci-regressions-20261201
+      - feature/qqq-self-care-supervisor-20261201
     types: [opened, synchronize, reopened]
   workflow_dispatch:
   schedule:
