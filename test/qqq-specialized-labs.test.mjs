@@ -188,3 +188,21 @@ test("learning improvement proposal needs version lineage as well as reproducibl
   assert.equal(proposal.proposedChanges.length,1);
   assert.equal(proposal.modelPromotionAuthorized,false);
 });
+
+
+test("cycle owner cannot approve the human or authorization gate",()=>{
+  let cycle=createIntegratedLabCycle({
+    cycleId:"cycle-005",taskId:"task-005",ownerId:"q-owner",
+    objective:"Prevent self-approval.",labIds:["agentic-systems-engineering"]
+  });
+  for(let i=0;i<8;i++){
+    const stage=cycle.stages.find((item)=>item.state==="NOT_RUN");
+    cycle=recordLabStageResult(cycle,{
+      stage:stage.stage,outcome:"PASS",evidenceReferences:["evidence:"+i]
+    });
+  }
+  assert.throws(()=>recordLabStageResult(cycle,{
+    stage:"HUMAN_REVIEW_GATE",outcome:"PASS",evidenceReferences:["review:owner"],
+    humanApproval:true,reviewerId:"q-owner"
+  }),{code:"SELF_APPROVAL_FORBIDDEN"});
+});
