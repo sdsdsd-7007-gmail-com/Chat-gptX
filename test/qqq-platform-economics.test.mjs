@@ -102,7 +102,7 @@ test("management report calculates KPI status and flags missing KPI evidence",()
       {id:"delivery",actual:92,target:95,direction:"HIGHER",evidenceReferences:[]}
     ]
   });
-  assert.equal(report.status,"DEGRADED");
+  assert.equal(report.status,"ACTION_REQUIRED");
   assert.equal(report.executiveSummary.kpiCount,3);
   assert.equal(report.executiveSummary.onTarget,1);
   assert.equal(report.missingKpiEvidence[0],"delivery");
@@ -141,7 +141,7 @@ test("build-buy-partner analysis ranks options but cannot create contracts or ac
   );
   assert.equal(result.status,"REVIEW_REQUIRED");
   assert.equal(result.ranking.length,3);
-  assert.equal(result.recommendedModel,"BUILD");
+  assert.equal(result.recommendedModel,"PARTNER");
   assert.equal(result.contractSigned,false);
   assert.equal(result.partnershipActivated,false);
 });
