@@ -123,3 +123,38 @@ test("cloud console remains a declared inventory view without provider integrati
   assert.equal(result.connectedToCloudProviders,false);
   assert.equal(result.provisioningEnabled,false);
 });
+
+test("build-buy-partner analysis ranks options but cannot create contracts or activate vendors",()=>{
+  const result=evaluateBuildBuyPartner(
+    [
+      {id:"build",model:"BUILD",scores:{control:95,cost:45,time:35,flexibility:90},evidenceReferences:["estimate:build"]},
+      {id:"buy",model:"BUY",scores:{control:50,cost:85,time:90,flexibility:45},evidenceReferences:["quote:buy"]},
+      {id:"partner",model:"PARTNER",scores:{control:75,cost:75,time:80,flexibility:80},evidenceReferences:["proposal:partner"]}
+    ],
+    [
+      {id:"control",weight:0.3,preference:"HIGHER"},
+      {id:"cost",weight:0.25,preference:"HIGHER"},
+      {id:"time",weight:0.2,preference:"HIGHER"},
+      {id:"flexibility",weight:0.25,preference:"HIGHER"}
+    ],
+    {decisionId:"sourcing-001",evidenceReferences:["requirements:001"]}
+  );
+  assert.equal(result.status,"REVIEW_REQUIRED");
+  assert.equal(result.ranking.length,3);
+  assert.equal(result.recommendedModel,"BUILD");
+  assert.equal(result.contractSigned,false);
+  assert.equal(result.partnershipActivated,false);
+});
+
+test("incomplete sourcing evidence remains on HOLD",()=>{
+  const result=evaluateBuildBuyPartner(
+    [
+      {id:"build",model:"BUILD",scores:{cost:50},evidenceReferences:["build:1"]},
+      {id:"buy",model:"BUY",scores:{cost:75},evidenceReferences:[]}
+    ],
+    [{id:"cost",weight:1,preference:"HIGHER"}],
+    {decisionId:"sourcing-002",evidenceReferences:[]}
+  );
+  assert.equal(result.status,"HOLD");
+  assert.equal(result.recommendedModel,null);
+});
