@@ -82,3 +82,30 @@ export function proposeInternalEngine(input){
   requiredBuildStages:["SPECIFY_CONTRACT","DESIGN_THREAT_MODEL","BUILD_ISOLATED_PROTOTYPE","POSITIVE_NEGATIVE_REGRESSION_TESTS","MEASURE_BASELINE_AND_CANDIDATE","INDEPENDENT_REVIEW","STAGING_ACCEPTANCE"],
   missingRequirements,controls:{blueprintOnly:true,codeGenerationAuthorized:false,sourceMutationAuthorized:false,networkAccessAuthorized:false,productionDeploymentAuthorized:false,automaticPromotionAuthorized:false}};
 }
+
+
+/** Turn a self-review report into a staged, dependency-aware improvement roadmap. */
+export function buildLayeredImprovementRoadmap(report,context={}){
+ if(!report||typeof report!=="object"||!Array.isArray(report.prioritizedActions))throw fail("INVALID_REVIEW_REPORT","A layered self-review report is required.");
+ const reviewId=id(report.reviewId,"reviewId"),sourceVersion=text(report.sourceVersion,"sourceVersion",160);
+ const layerOrder=["STRATEGIC","CONCEPTUAL","TACTICAL","EXECUTION"];
+ const phaseTitles={STRATEGIC:"Align outcomes and assumptions",CONCEPTUAL:"Resolve model and contract gaps",TACTICAL:"Sequence owners, dependencies and acceptance",EXECUTION:"Verify exact version, tests and release readiness"};
+ const phases=[];
+ const evidenceActions=report.prioritizedActions.filter(a=>a.disposition==="HOLD_FOR_EVIDENCE_OR_REVIEW");
+ if(evidenceActions.length)phases.push({phaseId:"P0_EVIDENCE_AND_HOLD",title:"Resolve evidence and safety holds",actionIds:evidenceActions.map(a=>a.actionId),dependsOn:[],status:"BLOCKED_UNTIL_EVIDENCE",acceptanceCriteria:["All required evidence is registered and current","Critical/high findings are dispositioned by independent review","No unknown required dependency remains"]});
+ for(const layer of layerOrder){
+  const actions=report.prioritizedActions.filter(a=>a.layer===layer&&a.disposition!=="HOLD_FOR_EVIDENCE_OR_REVIEW");
+  const layerReview=(report.layerReviews||[]).find(x=>x.layer===layer);
+  if(actions.length||(layerReview&&layerReview.status!=="PASS"))phases.push({phaseId:"P_"+layer,title:phaseTitles[layer],actionIds:actions.map(a=>a.actionId),dependsOn:phases.length?[phases[phases.length-1].phaseId]:[],status:"PROPOSED",acceptanceCriteria:["Owner and due point assigned","Acceptance criteria tested","Evidence linked to exact source version","Independent review recorded"]});
+ }
+ phases.push({phaseId:"P_LEARN_AND_MEASURE",title:"Measure outcome and capture learning",actionIds:[],dependsOn:phases.length?[phases[phases.length-1].phaseId]:[],status:"PROPOSED",acceptanceCriteria:["Compare actual result with baseline and target","Record variance, risk and lessons","Create regression proposal for reproducible failure","Version report and schedule next review"]});
+ const hold=report.status==="HOLD";
+ return {schemaVersion:"1.0.0",roadmapId:"roadmap-"+reviewId,reviewId,sourceVersion,objective:report.objective||"Improve governed system performance",status:hold?"HOLD":"PROPOSED",phases,
+  strategicRecommendation:"Confirm measurable value, context, assumptions and alternatives before expanding capability.",
+  conceptualRecommendation:"Simplify shared contracts and remove duplicate engines; preserve provenance and explicit uncertainty.",
+  tacticalRecommendation:"Prioritize evidence blockers, assign owners, sequence dependencies and define acceptance tests.",
+  executionRecommendation:"Use exact-head CI, isolated staging, rollback and independent approval; do not treat plan completion as production authorization.",
+  resourceGuidance:{budgetCeiling:context.budgetCeiling??null,parallelism:context.maxParallel??1,resourcePlanIsProposal:true},
+  gates:{evidenceGate:hold?"HOLD":"REQUIRED",independentReview:"REQUIRED",exactScopeAuthorization:"REQUIRED",productionAuthorized:false},
+  controls:{recommendationsOnly:true,actionsExecuted:[],sourceMutationAuthorized:false,externalCommunicationsAuthorized:false,productionDeploymentAuthorized:false}};
+}
