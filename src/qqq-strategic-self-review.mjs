@@ -25,7 +25,7 @@ export function reviewStrategicArchitecture(input){
  const actions=[],findings=Array.isArray(input.findings)?input.findings:[];
  findings.forEach((f,i)=>{
   const severity=String(f.severity||"MEDIUM").toUpperCase(),layer=LAYERS.includes(String(f.layer||"").toUpperCase())?String(f.layer).toUpperCase():"CONCEPTUAL";
-  const evidenceRefs=Array.isArray(f.evidenceRefs)?f.evidenceRefs:[],missingEvidenceRefs=evidenceRefs.filter(x=>!registeredEvidence(x)),critical=["CRITICAL","HIGH"].includes(severity);
+  const evidenceRefs=refs(f.evidenceRefs||[],"finding.evidenceRefs"),missingEvidenceRefs=evidenceRefs.filter(x=>!registeredEvidence(x)),critical=["CRITICAL","HIGH"].includes(severity);
   actions.push({actionId:"finding-"+String(i+1).padStart(3,"0"),priority:SCORE[severity]||3,severity:SCORE[severity]?severity:"MEDIUM",layer,
    title:text(f.title||"Review finding","finding.title",240),rationale:text(f.rationale||"Finding requires documented disposition.","finding.rationale",1000),
    evidenceRefs,missingEvidenceRefs,evidenceStatus:evidenceRefs.length&&!missingEvidenceRefs.length?"VERIFIED":"MISSING_OR_UNVERIFIED",disposition:critical||!evidenceRefs.length||missingEvidenceRefs.length?"HOLD_FOR_EVIDENCE_OR_REVIEW":"PROPOSED",
@@ -37,9 +37,10 @@ export function reviewStrategicArchitecture(input){
    title:"Close "+layer.layer.toLowerCase()+" review gap",rationale:layer.reviewNote,evidenceRefs:layer.evidenceRefs,evidenceStatus:layer.evidenceValid?"REFERENCED":"MISSING",
    disposition:"HOLD_FOR_EVIDENCE_OR_REVIEW",requiredEvidence:["Layer owner assessment","Evidence tied to exact source version","Independent review","Acceptance criteria"],ownerId:null,executionAuthorized:false});
  }
- const objectiveGaps=[];
+ const objectiveGaps=[],seenObjectiveIds=new Set();
  for(const k of (Array.isArray(input.objectives)?input.objectives:[])){
-  const objectiveId=id(k.id,"objective.id"),metric=text(k.metric,"objective.metric",200),evidenceRefs=refs(k.evidenceRefs||[],"objective.evidenceRefs");
+  const objectiveId=id(k.id,"objective.id");if(seenObjectiveIds.has(objectiveId))throw fail("DUPLICATE_OBJECTIVE","Objective identifiers must be unique.");seenObjectiveIds.add(objectiveId);
+  const metric=text(k.metric,"objective.metric",200),evidenceRefs=refs(k.evidenceRefs||[],"objective.evidenceRefs");
   const missingEvidenceRefs=evidenceRefs.filter(x=>!registeredEvidence(x)),valid=Number.isFinite(k.baseline)&&Number.isFinite(k.target)&&Number.isFinite(k.current)&&evidenceRefs.length>0&&!missingEvidenceRefs.length;
   if(!valid)objectiveGaps.push({objectiveId,metric,missingBaseline:!Number.isFinite(k.baseline),missingTarget:!Number.isFinite(k.target),missingCurrent:!Number.isFinite(k.current),missingEvidenceRefs});
  }
@@ -68,14 +69,16 @@ export function reviewStrategicArchitecture(input){
 /** Recurring evidence-backed gaps become a blueprint proposal, never an automatic code mutation. */
 export function proposeInternalEngine(input){
  if(!input||typeof input!=="object")throw fail("INVALID_INPUT","Engine proposal input is required.");
- const proposalId=id(input.proposalId,"proposalId"),title=text(input.title,"title",240),problem=text(input.problem,"problem",1200),evidenceRefs=refs(input.evidenceRefs,"evidenceRefs");
+ const proposalId=id(input.proposalId,"proposalId"),sourceVersion=text(input.sourceVersion,"sourceVersion",160),title=text(input.title,"title",240),problem=text(input.problem,"problem",1200),evidenceRefs=refs(input.evidenceRefs,"evidenceRefs");
+ const evidenceRegistry=new Map((Array.isArray(input.evidenceRegistry)?input.evidenceRegistry:[]).filter(x=>x&&typeof x.ref==="string").map(x=>[x.ref,x]));
+ const verifiedEvidenceRefs=evidenceRefs.filter(ref=>{const item=evidenceRegistry.get(ref);return item&&item.status==="VERIFIED"&&item.sourceVersion===sourceVersion;});
  const capabilities=(Array.isArray(input.capabilities)?input.capabilities:[]).map(x=>text(x,"capability",240));
  const acceptanceCriteria=(Array.isArray(input.acceptanceCriteria)?input.acceptanceCriteria:[]).map(x=>text(x,"acceptanceCriteria",400));
  const missingRequirements=[];
- if(evidenceRefs.length<2)missingRequirements.push("At least two independent evidence references are required to establish recurrence.");
+ if(verifiedEvidenceRefs.length<2)missingRequirements.push("At least two independent, registered, verified evidence references tied to the source version are required to establish recurrence.");
  if(!capabilities.length)missingRequirements.push("Define narrow, non-overlapping capabilities.");
  if(acceptanceCriteria.length<3)missingRequirements.push("Define at least three measurable acceptance criteria.");
- return {schemaVersion:"1.0.0",proposalId,title,problem,evidenceRefs,capabilities,acceptanceCriteria,status:missingRequirements.length?"PROPOSAL_INCOMPLETE":"PROPOSED_FOR_REVIEW",
+ return {schemaVersion:"1.0.0",proposalId,sourceVersion,title,problem,evidenceRefs,verifiedEvidenceRefs,capabilities,acceptanceCriteria,status:missingRequirements.length?"PROPOSAL_INCOMPLETE":"PROPOSED_FOR_REVIEW",
   requiredBuildStages:["SPECIFY_CONTRACT","DESIGN_THREAT_MODEL","BUILD_ISOLATED_PROTOTYPE","POSITIVE_NEGATIVE_REGRESSION_TESTS","MEASURE_BASELINE_AND_CANDIDATE","INDEPENDENT_REVIEW","STAGING_ACCEPTANCE"],
   missingRequirements,controls:{blueprintOnly:true,codeGenerationAuthorized:false,sourceMutationAuthorized:false,networkAccessAuthorized:false,productionDeploymentAuthorized:false,automaticPromotionAuthorized:false}};
 }
