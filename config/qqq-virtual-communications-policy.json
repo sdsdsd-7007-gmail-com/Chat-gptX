@@ -1,0 +1,105 @@
+{
+  "schemaVersion": "1.0",
+  "policyId": "QQQ-VIRTUAL-COMMUNICATIONS-AND-DEFENSE",
+  "policyVersion": "1.0.0",
+  "status": "PROPOSED",
+  "purpose": "Provide a bounded virtual boundary for cross-system messages, parallel fan-out, ordered synchronization and defensive threat triage.",
+  "transport": {
+    "mode": "SIMULATION_ONLY",
+    "implementation": "IN_MEMORY_VIRTUAL_PLANE",
+    "allowNetworkEgress": false,
+    "externalTransportEnabled": false,
+    "realCredentialsAllowed": false,
+    "realEndpointUrlsAllowed": false,
+    "defaultDecision": "DENY"
+  },
+  "allowlists": {
+    "peers": ["audit-ledger", "security-monitor", "telemetry-relay", "operations-console"],
+    "channels": ["telemetry", "alerts", "audit", "sync"]
+  },
+  "limits": {
+    "maxEnvelopeBytes": 65536,
+    "maxStringLength": 4096,
+    "maxQueueItems": 256,
+    "maxParallelDispatch": 16,
+    "maxSyncBatch": 128,
+    "maxPayloadDepth": 12
+  },
+  "messageSecurity": {
+    "redactSecretLikeFields": true,
+    "redactBearerAndInlineCredentials": true,
+    "sanitizeControlCharacters": true,
+    "rejectCircularAndNonJsonPayloads": true,
+    "rejectDuplicateIdempotencyKeys": true,
+    "appendSha256EvidenceDigest": true,
+    "digestIsNotSignature": true,
+    "retainEvidenceInMemoryForRun": true
+  },
+  "parallel": {
+    "enabled": true,
+    "maximumConcurrentRecipients": 16,
+    "preserveInputResultOrder": true,
+    "preflightEntireBatch": true,
+    "partialCommitOnValidationError": false
+  },
+  "synchronization": {
+    "enabled": true,
+    "requireUniqueContiguousSequence": true,
+    "sortByExplicitSequence": true,
+    "preflightEntireBatch": true,
+    "partialCommitOnValidationError": false
+  },
+  "defensiveThreatAutopilot": {
+    "enabled": true,
+    "mode": "DEFENSIVE_TRIAGE_ONLY",
+    "allowedRecommendations": [
+      "ALERT_SECURITY_OWNER",
+      "PRESERVE_EVIDENCE",
+      "REQUEST_INDEPENDENT_REVIEW",
+      "SIMULATE_QUARANTINE_IN_SANDBOX",
+      "RUN_READ_ONLY_DIAGNOSTIC",
+      "RECORD_SECURITY_EVENT",
+      "CONTINUE_READ_ONLY_MONITORING"
+    ],
+    "actionsExecuted": [],
+    "realSystemContainment": false,
+    "productionChangesAuthorized": false,
+    "offensiveActionsEnabled": false,
+    "requiresHumanReviewForOperationalContainment": true
+  },
+  "forbiddenActions": [
+    "ACTIVE_ATTACK",
+    "RETALIATION",
+    "EXPLOIT_EXECUTION",
+    "UNAUTHORIZED_SCANNING",
+    "CREDENTIAL_CAPTURE",
+    "LATERAL_MOVEMENT",
+    "DATA_EXFILTRATION",
+    "PERSISTENCE",
+    "DISABLE_SECURITY_CONTROLS",
+    "CHANGE_PRODUCTION_FIREWALL",
+    "BLOCK_REAL_USERS_OR_SYSTEMS",
+    "DELETE_OR_TAMPER_WITH_EVIDENCE"
+  ],
+  "governance": {
+    "unknownPeerOrChannel": "DENY",
+    "unknownOrStaleThreatEvidence": "REVIEW_REQUIRED",
+    "highOrCriticalThreat": "SECURITY_HOLD_AND_ALERT",
+    "productionExternalAdapters": "NOT_IMPLEMENTED",
+    "externalIntegrationRequires": [
+      "NAMED_OWNER",
+      "DATA_CLASSIFICATION_AND_MINIMIZATION",
+      "AUTHENTICATED_ENDPOINT_IDENTITY",
+      "TLS_AND_CERTIFICATE_VALIDATION",
+      "LEAST_PRIVILEGE_CREDENTIAL",
+      "EGRESS_ALLOWLIST",
+      "RATE_LIMIT_AND_CIRCUIT_BREAKER",
+      "AUDIT_AND_RETENTION_POLICY",
+      "INDEPENDENT_SECURITY_REVIEW",
+      "STAGING_ACCEPTANCE",
+      "HUMAN_RELEASE_APPROVAL"
+    ],
+    "noAutomaticRetaliation": true,
+    "noAutomaticProductionContainment": true
+  }
+}
