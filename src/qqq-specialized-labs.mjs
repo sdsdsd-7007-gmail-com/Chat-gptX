@@ -279,6 +279,10 @@ export function recordLabStageResult(cycle, result) {
       result.outcome==="PASS"&&(!result.reviewerId||!ID.test(result.reviewerId))) {
     throw fail("REVIEWER_ID_REQUIRED","Approval stages require a valid reviewer identity.");
   }
+  if ((next.stage==="HUMAN_REVIEW_GATE"||next.stage==="AUTHORIZED_ACTION_GATE")&&
+      result.outcome==="PASS"&&result.reviewerId===cycle.ownerId) {
+    throw fail("SELF_APPROVAL_FORBIDDEN","The cycle owner cannot approve their own work.");
+  }
   if (next.stage==="AUTHORIZED_ACTION_GATE"&&result.outcome==="PASS"&&
       (result.approvalScope!==cycle.taskId||result.approvalVersion!==cycle.version)) {
     throw fail("APPROVAL_SCOPE_MISMATCH","Approval must match this exact task and cycle version.");
