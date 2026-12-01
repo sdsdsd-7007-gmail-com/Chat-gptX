@@ -144,3 +144,14 @@ Financial impact must be classified as forecast, estimated, attributed or realiz
 - Weekly GitHub Actions update proposals: `.github/dependabot.yml`
 
 The self-care supervisor is dependency-free and read-only. It can classify evidence freshness, declared component health, dependency state and learning proposals, then prepare an auditable care report. It does not auto-merge, change permissions, promote models or deploy to production. The daily schedule becomes active only after the workflow reaches the repository's default branch.
+
+## Agentic data intelligence and capability factory
+
+- [Agentic Strategic Intelligence, Smart Data and Capability Factory](docs/QQQ-AGENTIC-DATA-INTELLIGENCE.md)
+- Data profiling, data culture, decision support and knowledge evidence: `src/strategic-data-intelligence.mjs`
+- Governed task routing and missing-capability subsystem blueprints: `src/agentic-capability-factory.mjs`
+- Governance policy: `config/qqq-agentic-data-intelligence-policy.json`
+- Data intelligence tests: `test/strategic-data-intelligence.test.mjs`
+- Capability factory tests: `test/agentic-capability-factory.test.mjs`
+
+These modules analyze supplied data and create reviewable plans/blueprints only. They do not connect live data sources, choose expert decisions autonomously, generate executable code, or deploy new subsystems.
