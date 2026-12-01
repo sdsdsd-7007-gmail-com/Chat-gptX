@@ -168,7 +168,7 @@ The catalog has 11 specialist labs and 49 sub-lab workstreams. These are governe
 
 ## QQQ Layered Strategic Self-Review
 
-- Evidence-led strategic/conceptual/tactical/execution review: `src/qqq-strategic-self-review.mjs`
+- Evidence-led strategic/conceptual/tactical/execution review and staged improvement roadmap: `src/qqq-strategic-self-review.mjs`
 - CLI report runner: `scripts/run-qqq-strategic-self-review.mjs`
 - Policy and report schema: `config/qqq-strategic-self-review-policy.json`, `schemas/qqq-strategic-self-review-report.v1.schema.json`
 - Regression tests: `test/qqq-strategic-self-review.test.mjs`
