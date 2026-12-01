@@ -6,7 +6,8 @@ import {
   planResourceAllocation,
   modelMonetization,
   buildManagementReport,
-  buildCloudConsoleSnapshot
+  buildCloudConsoleSnapshot,
+  evaluateBuildBuyPartner
 } from "../src/qqq-platform-economics.mjs";
 
 test("infrastructure catalog includes local, cloud, hybrid, edge and accelerator options",()=>{
