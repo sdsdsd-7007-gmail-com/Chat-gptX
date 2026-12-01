@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {reviewStrategicArchitecture,proposeInternalEngine} from "../src/qqq-strategic-self-review.mjs";
-const evidenceRegistry=[{ref:"e-strategy"},{ref:"e-concept"},{ref:"e-tactics"},{ref:"e-exec"},{ref:"e-kpi"}];
+const evidenceRegistry=["e-strategy","e-concept","e-tactics","e-exec","e-kpi"].map(ref=>({ref,status:"VERIFIED",sourceVersion:"sha:abc123"}));
 const layers={strategic:{status:"PASS",evidenceRefs:["e-strategy"]},conceptual:{status:"PASS",evidenceRefs:["e-concept"]},tactical:{status:"PASS",evidenceRefs:["e-tactics"]},execution:{status:"PASS",evidenceRefs:["e-exec"]}};
 const base={reviewId:"review-001",sourceVersion:"sha:abc123",objective:"Improve trustworthy delivery",evidenceRegistry,layers,
  objectives:[{id:"kpi-01",metric:"verified completion rate",baseline:0.7,target:0.9,current:0.82,evidenceRefs:["e-kpi"]}],
@@ -15,3 +15,16 @@ test("actions sort deterministically by severity",()=>{const r=reviewStrategicAr
 test("invalid review id and source version fail closed",()=>{assert.throws(()=>reviewStrategicArchitecture({...base,reviewId:"bad id"}),{code:"INVALID_IDENTIFIER"});assert.throws(()=>reviewStrategicArchitecture({...base,sourceVersion:""}),{code:"INVALID_TEXT"});});
 test("complete recurring issue becomes governed engine proposal",()=>{const p=proposeInternalEngine({proposalId:"engine-01",title:"Data freshness verifier",problem:"Repeated stale-source failures.",evidenceRefs:["e1","e2"],capabilities:["Check source timestamp","Compare freshness threshold"],acceptanceCriteria:["Detect stale source","Report evidence","Never mutate source"]});assert.equal(p.status,"PROPOSED_FOR_REVIEW");assert.equal(p.controls.sourceMutationAuthorized,false);assert.equal(p.controls.productionDeploymentAuthorized,false);});
 test("incomplete engine proposal remains incomplete and codegen disabled",()=>{const p=proposeInternalEngine({proposalId:"engine-02",title:"New engine",problem:"Recurring issue.",evidenceRefs:["e1"],capabilities:[],acceptanceCriteria:[]});assert.equal(p.status,"PROPOSAL_INCOMPLETE");assert.ok(p.missingRequirements.length>=3);assert.equal(p.controls.codeGenerationAuthorized,false);});
+
+test("finding evidence must be registered and tied to the exact source version",()=>{
+ const badRegistry=[...evidenceRegistry,{ref:"old-evidence",status:"VERIFIED",sourceVersion:"sha:old"}];
+ const r=reviewStrategicArchitecture({...base,evidenceRegistry:badRegistry,findings:[{severity:"MEDIUM",title:"Unverified claim",rationale:"Evidence is from an old version.",evidenceRefs:["old-evidence"]}]});
+ assert.equal(r.prioritizedActions[0].disposition,"HOLD_FOR_EVIDENCE_OR_REVIEW");
+ assert.equal(r.prioritizedActions[0].evidenceStatus,"MISSING_OR_UNVERIFIED");
+});
+
+test("dependency evidence must be registered and current",()=>{
+ const r=reviewStrategicArchitecture({...base,dependencies:[{id:"dep-old",status:"VERIFIED",versionVerified:true,evidenceRef:"unregistered"}]});
+ assert.equal(r.status,"HOLD");
+ assert.equal(r.dependencyGaps.length,1);
+});
