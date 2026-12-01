@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QQQ Strategic Self-Review Report",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "reviewId",
+    "sourceVersion",
+    "objective",
+    "status",
+    "layerReviews",
+    "prioritizedActions",
+    "controls"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "reviewId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sourceVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "objective": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "HOLD",
+        "DEGRADED",
+        "READY_FOR_INDEPENDENT_REVIEW"
+      ]
+    },
+    "layerReviews": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "required": [
+          "layer",
+          "status",
+          "evidenceRefs",
+          "missingEvidenceRefs",
+          "evidenceValid"
+        ],
+        "properties": {
+          "layer": {
+            "enum": [
+              "STRATEGIC",
+              "CONCEPTUAL",
+              "TACTICAL",
+              "EXECUTION"
+            ]
+          },
+          "status": {
+            "enum": [
+              "PASS",
+              "PARTIAL",
+              "FAIL",
+              "HOLD",
+              "UNKNOWN"
+            ]
+          },
+          "evidenceRefs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "missingEvidenceRefs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidenceValid": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "prioritizedActions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "actionId",
+          "priority",
+          "disposition",
+          "executionAuthorized"
+        ],
+        "properties": {
+          "actionId": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "disposition": {
+            "enum": [
+              "PROPOSED",
+              "HOLD_FOR_EVIDENCE_OR_REVIEW"
+            ]
+          },
+          "executionAuthorized": {
+            "const": false
+          }
+        }
+      }
+    },
+    "controls": {
+      "type": "object",
+      "required": [
+        "recommendationsOnly",
+        "sourceMutationAuthorized",
+        "externalCommunicationsAuthorized",
+        "modelPromotionAuthorized",
+        "productionDeploymentAuthorized",
+        "actionsExecuted"
+      ],
+      "properties": {
+        "recommendationsOnly": {
+          "const": true
+        },
+        "sourceMutationAuthorized": {
+          "const": false
+        },
+        "externalCommunicationsAuthorized": {
+          "const": false
+        },
+        "modelPromotionAuthorized": {
+          "const": false
+        },
+        "productionDeploymentAuthorized": {
+          "const": false
+        },
+        "actionsExecuted": {
+          "const": []
+        }
+      }
+    }
+  }
+}
