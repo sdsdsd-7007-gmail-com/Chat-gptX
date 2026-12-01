@@ -155,3 +155,13 @@ The self-care supervisor is dependency-free and read-only. It can classify evide
 - Capability factory tests: `test/agentic-capability-factory.test.mjs`
 
 These modules analyze supplied data and create reviewable plans/blueprints only. They do not connect live data sources, choose expert decisions autonomously, generate executable code, or deploy new subsystems.
+
+## QQQ specialist labs, cloud economics and commercial intelligence
+
+- [Specialized Labs, Multi-Lab Cycles and Smart Platform Economics](docs/QQQ-SPECIALIZED-LABS-AND-AUTOPILOT-CYCLES.md)
+- Lab registry, multi-lab planning, sync barriers and learning proposals: `src/qqq-specialized-labs.mjs`
+- Infrastructure options, allocation, declared cloud console, monetization and build/buy/partner analysis: `src/qqq-platform-economics.mjs`
+- Governance policy: `config/qqq-specialized-labs-policy.json`
+- Regression tests: `test/qqq-specialized-labs.test.mjs`, `test/qqq-platform-economics.test.mjs`
+
+The catalog has 11 specialist labs and 49 sub-lab workstreams. These are governed design modules, not separate deployed services. Cloud inventory, resource placement, monetization and partnerships are evidence-backed proposals; no provider account, billing, contract or production resource has been connected or changed.
