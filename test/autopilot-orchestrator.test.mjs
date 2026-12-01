@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { createAutopilotBlueprint } from '../src/autopilot-factory.mjs';
 import { runAutopilotFamily } from '../src/autopilot-orchestrator.mjs';
 
@@ -71,21 +73,37 @@ function rehashBlueprint(candidate) {
 }
 
 test('local evidence CLI blocks before requiring an API key or loading the model SDK', () => {
-  const result = spawnSync(process.execPath, [
-    resolve(process.cwd(), 'scripts/run-autopilot-family.mjs'),
-    '--blueprint', resolve(process.cwd(), 'examples/autopilot-issue.cross-temporal.json'),
-    '--evidence', resolve(process.cwd(), 'examples/autopilot-evidence.local.example.json')
-  ], {
-    cwd: process.cwd(),
-    encoding: 'utf8',
-    env: { ...process.env, OPENAI_API_KEY: '' }
-  });
-  assert.equal(result.error, undefined);
-  assert.equal(result.status, 2);
-  const payload = JSON.parse(result.stdout);
-  assert.equal(payload.status, 'BLOCKED');
-  assert.equal(payload.specialistExecutionStarted, false);
-  assert.match(payload.reason, /trusted evidence resolver/);
+  const temporaryDirectory = mkdtempSync(join(tmpdir(), 'qqq-autopilot-cli-'));
+  try {
+    // The example file is an issue request, not a generated blueprint.
+    // Generate the exact CLI input shape before testing its evidence gate.
+    const issue = JSON.parse(readFileSync(
+      resolve(process.cwd(), 'examples/autopilot-issue.cross-temporal.json'),
+      'utf8'
+    ));
+    const generatedBlueprint = createAutopilotBlueprint(issue);
+    assert.equal(generatedBlueprint.status, 'PROPOSED');
+    const blueprintPath = join(temporaryDirectory, 'blueprint.json');
+    writeFileSync(blueprintPath, JSON.stringify(generatedBlueprint));
+
+    const result = spawnSync(process.execPath, [
+      resolve(process.cwd(), 'scripts/run-autopilot-family.mjs'),
+      '--blueprint', blueprintPath,
+      '--evidence', resolve(process.cwd(), 'examples/autopilot-evidence.local.example.json')
+    ], {
+      cwd: process.cwd(),
+      encoding: 'utf8',
+      env: { ...process.env, OPENAI_API_KEY: '' }
+    });
+    assert.equal(result.error, undefined);
+    assert.equal(result.status, 2);
+    const payload = JSON.parse(result.stdout);
+    assert.equal(payload.status, 'BLOCKED');
+    assert.equal(payload.specialistExecutionStarted, false);
+    assert.match(payload.reason, /trusted evidence resolver/);
+  } finally {
+    rmSync(temporaryDirectory, { recursive: true, force: true });
+  }
 });
 
 test('runs the verified specialist family and returns an auditable completion record', async () => {
