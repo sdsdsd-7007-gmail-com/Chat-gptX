@@ -10,3 +10,7 @@ Safety: missing evidence downgrades PASS to HOLD. Critical/high findings and unv
 
 CLI: node scripts/run-qqq-strategic-self-review.mjs --input review.json --output report.json
 Exit codes: 0 ready for independent review; 1 degraded; 2 hold; 64 usage error.
+
+## Layered improvement roadmap
+
+The exported `buildLayeredImprovementRoadmap(report, context)` function converts review findings into an evidence-first, sequential plan: resolve holds, align strategy, repair concepts/contracts, sequence tactical owners and dependencies, verify execution readiness, then measure and learn. It carries resource limits as proposals and always leaves production authorization false.
