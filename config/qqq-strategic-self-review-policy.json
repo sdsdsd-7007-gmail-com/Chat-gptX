@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "1.0.0",
+  "policyId": "QQQ-STRATEGIC-SELF-REVIEW",
+  "status": "PROPOSED",
+  "layers": ["STRATEGIC", "CONCEPTUAL", "TACTICAL", "EXECUTION"],
+  "requiredInputs": ["reviewId", "sourceVersion", "objective", "evidenceRegistry", "layers"],
+  "evidencePolicy": {"declaredPassWithoutRegisteredEvidence": "HOLD", "missingKpiBaselineTargetCurrentOrEvidence": "DEGRADED", "unverifiedDependency": "HOLD", "criticalOrHighFinding": "HOLD"},
+  "engineProposal": {"recurrenceEvidenceMinimum": 2, "minimumAcceptanceCriteria": 3, "blueprintOnly": true, "automaticCodeGeneration": false, "sourceMutation": false, "externalNetworkAccess": false, "modelPromotion": false, "productionDeployment": false},
+  "governance": {"independentReviewRequired": true, "selfApprovalForbidden": true, "exactSourceVersionRequired": true, "recommendationsOnly": true}
+}
