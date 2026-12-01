@@ -13,8 +13,8 @@ test("missing KPI baseline and evidence are surfaced",()=>{const r=reviewStrateg
 test("critical finding holds and recommendations cannot execute",()=>{const r=reviewStrategicArchitecture({...base,findings:[{severity:"CRITICAL",layer:"EXECUTION",title:"Critical control gap",rationale:"Safeguard missing.",evidenceRefs:["e-exec"]}]});assert.equal(r.status,"HOLD");assert.equal(r.prioritizedActions[0].executionAuthorized,false);});
 test("actions sort deterministically by severity",()=>{const r=reviewStrategicArchitecture({...base,findings:[{severity:"LOW",title:"Low",rationale:"Low priority",evidenceRefs:["e-kpi"]},{severity:"HIGH",title:"High",rationale:"High priority",evidenceRefs:["e-exec"]}]});assert.equal(r.prioritizedActions[0].severity,"HIGH");});
 test("invalid review id and source version fail closed",()=>{assert.throws(()=>reviewStrategicArchitecture({...base,reviewId:"bad id"}),{code:"INVALID_IDENTIFIER"});assert.throws(()=>reviewStrategicArchitecture({...base,sourceVersion:""}),{code:"INVALID_TEXT"});});
-test("complete recurring issue becomes governed engine proposal",()=>{const p=proposeInternalEngine({proposalId:"engine-01",title:"Data freshness verifier",problem:"Repeated stale-source failures.",evidenceRefs:["e1","e2"],capabilities:["Check source timestamp","Compare freshness threshold"],acceptanceCriteria:["Detect stale source","Report evidence","Never mutate source"]});assert.equal(p.status,"PROPOSED_FOR_REVIEW");assert.equal(p.controls.sourceMutationAuthorized,false);assert.equal(p.controls.productionDeploymentAuthorized,false);});
-test("incomplete engine proposal remains incomplete and codegen disabled",()=>{const p=proposeInternalEngine({proposalId:"engine-02",title:"New engine",problem:"Recurring issue.",evidenceRefs:["e1"],capabilities:[],acceptanceCriteria:[]});assert.equal(p.status,"PROPOSAL_INCOMPLETE");assert.ok(p.missingRequirements.length>=3);assert.equal(p.controls.codeGenerationAuthorized,false);});
+test("complete recurring issue becomes governed engine proposal",()=>{const p=proposeInternalEngine({proposalId:"engine-01",title:"Data freshness verifier",problem:"Repeated stale-source failures.",sourceVersion:"sha:abc123",evidenceRefs:["e1","e2"],evidenceRegistry:[{ref:"e1",status:"VERIFIED",sourceVersion:"sha:abc123"},{ref:"e2",status:"VERIFIED",sourceVersion:"sha:abc123"}],capabilities:["Check source timestamp","Compare freshness threshold"],acceptanceCriteria:["Detect stale source","Report evidence","Never mutate source"]});assert.equal(p.status,"PROPOSED_FOR_REVIEW");assert.equal(p.controls.sourceMutationAuthorized,false);assert.equal(p.controls.productionDeploymentAuthorized,false);});
+test("incomplete engine proposal remains incomplete and codegen disabled",()=>{const p=proposeInternalEngine({proposalId:"engine-02",title:"New engine",problem:"Recurring issue.",sourceVersion:"sha:abc123",evidenceRefs:["e1"],evidenceRegistry:[{ref:"e1",status:"VERIFIED",sourceVersion:"sha:abc123"}],capabilities:[],acceptanceCriteria:[]});assert.equal(p.status,"PROPOSAL_INCOMPLETE");assert.ok(p.missingRequirements.length>=3);assert.equal(p.controls.codeGenerationAuthorized,false);});
 
 test("finding evidence must be registered and tied to the exact source version",()=>{
  const badRegistry=[...evidenceRegistry,{ref:"old-evidence",status:"VERIFIED",sourceVersion:"sha:old"}];
@@ -27,4 +27,14 @@ test("dependency evidence must be registered and current",()=>{
  const r=reviewStrategicArchitecture({...base,dependencies:[{id:"dep-old",status:"VERIFIED",versionVerified:true,evidenceRef:"unregistered"}]});
  assert.equal(r.status,"HOLD");
  assert.equal(r.dependencyGaps.length,1);
+});
+
+test("duplicate KPI identifiers are rejected",()=>{
+ assert.throws(()=>reviewStrategicArchitecture({...base,objectives:[base.objectives[0],base.objectives[0]]}),{code:"DUPLICATE_OBJECTIVE"});
+});
+
+test("engine proposal cannot count unverified or stale evidence",()=>{
+ const p=proposeInternalEngine({proposalId:"engine-03",title:"Evidence verifier",problem:"Recurring failures.",sourceVersion:"sha:abc123",evidenceRefs:["old1","old2"],evidenceRegistry:[{ref:"old1",status:"VERIFIED",sourceVersion:"sha:old"},{ref:"old2",status:"REPORTED",sourceVersion:"sha:abc123"}],capabilities:["Compare timestamps"],acceptanceCriteria:["Detect stale","Report source","No mutation"]});
+ assert.equal(p.status,"PROPOSAL_INCOMPLETE");
+ assert.equal(p.verifiedEvidenceRefs.length,0);
 });
