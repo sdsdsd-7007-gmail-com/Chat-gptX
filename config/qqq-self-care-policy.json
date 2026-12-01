@@ -33,7 +33,14 @@
     "src/autopilot-factory.mjs",
     "src/autopilot-orchestrator.mjs",
     "test/autopilot-factory.test.mjs",
-    "test/autopilot-orchestrator.test.mjs"
+    "test/autopilot-orchestrator.test.mjs",
+    "src/self-care-supervisor.mjs",
+    "scripts/run-self-care-review.mjs",
+    "test/self-care-supervisor.test.mjs",
+    ".github/workflows/qqq-self-care-supervisor.yml",
+    ".github/dependabot.yml",
+    "schemas/qqq-self-care-report.v1.schema.json",
+    "docs/QQQ-SELF-CARE-AND-DEPENDENCY-GOVERNANCE.md"
   ],
   "safeActions": [
     "COLLECT_EVIDENCE",
