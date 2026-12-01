@@ -1,0 +1,71 @@
+name: QQQ Self-Care Supervisor
+
+on:
+  push:
+    branches:
+      - fix/qqq-autopilot-ci-regressions-20261201
+      - feature/qqq-self-care-supervisor-20261201
+  pull_request:
+    branches:
+      - fix/qqq-autopilot-ci-regressions-20261201
+      - feature/qqq-self-care-supervisor-20261201
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+  schedule:
+    - cron: "37 2 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qqq-self-care-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  self-care-review:
+    name: Read-only self-care and dependency review
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact pull-request head (or event SHA)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Run full regression suite
+        id: full_tests
+        continue-on-error: true
+        run: node --test
+
+      - name: Generate self-care and learning-readiness report
+        id: self_care
+        if: always()
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          QQQ_TEST_OUTCOME: ${{ steps.full_tests.outcome }}
+        run: node scripts/run-self-care-review.mjs --output artifacts/self-care/self-care-report.json
+
+      - name: Upload self-care evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qqq-self-care-${{ github.event.pull_request.head.sha || github.sha }}
+          path: artifacts/self-care/self-care-report.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Enforce self-care acceptance
+        if: always()
+        env:
+          TEST_OUTCOME: ${{ steps.full_tests.outcome }}
+          SELF_CARE_OUTCOME: ${{ steps.self_care.outcome }}
+        run: |
+          test "$TEST_OUTCOME" = "success"
+          test "$SELF_CARE_OUTCOME" = "success"

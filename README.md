@@ -130,3 +130,17 @@ Financial impact must be classified as forecast, estimated, attributed or realiz
 - [QQQ Learnability and Continuous Improvement Operating Model](docs/QQQ-LEARNABILITY-IMPROVEMENT-OPERATING-MODEL.md)
 - Provider-neutral exact-head verification: `scripts/verify-qqq-autopilot-factory.sh`
 - Independent CircleCI configuration: `.circleci/config.yml` (requires an authorized project connection before it can run)
+
+
+## QQQ self-care and dependency intelligence
+
+- [Self-Care, Dependency Intelligence and Learning-Gated Automation](docs/QQQ-SELF-CARE-AND-DEPENDENCY-GOVERNANCE.md)
+- Read-only supervisor: `src/self-care-supervisor.mjs`
+- Local/scheduled report runner: `scripts/run-self-care-review.mjs`
+- Policy and tool registry: `config/qqq-self-care-policy.json`
+- Report contract: `schemas/qqq-self-care-report.v1.schema.json`
+- Regression tests: `test/self-care-supervisor.test.mjs`
+- Scheduled, manual and pull-request review: `.github/workflows/qqq-self-care-supervisor.yml`
+- Weekly GitHub Actions update proposals: `.github/dependabot.yml`
+
+The self-care supervisor is dependency-free and read-only. It can classify evidence freshness, declared component health, dependency state and learning proposals, then prepare an auditable care report. It does not auto-merge, change permissions, promote models or deploy to production. The daily schedule becomes active only after the workflow reaches the repository's default branch.

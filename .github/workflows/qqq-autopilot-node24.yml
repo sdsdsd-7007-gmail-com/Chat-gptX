@@ -6,10 +6,13 @@ on:
       - feature/qqq-ci-portability-v1
       - feature/qqq-smart-autopilot-factory-v1
       - fix/qqq-autopilot-ci-regressions-20261201
+      - feature/qqq-self-care-supervisor-20261201
   pull_request:
     branches:
       - feature/qqq-smart-autopilot-factory-v1
       - feature/qqq-ci-portability-v1
+      - fix/qqq-autopilot-ci-regressions-20261201
+      - feature/qqq-self-care-supervisor-20261201
     types: [opened, synchronize, reopened]
   workflow_dispatch:
 
@@ -50,12 +53,20 @@ jobs:
         run: node --test test/qqq-intelligence-governance.test.mjs
 
       - name: Verify exact head and run all tests
+        id: exact_head_tests
         env:
           EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           CI_PROVIDER: github-actions
           ARTIFACT_DIR: artifacts/autopilot-factory
         shell: bash
         run: bash scripts/verify-qqq-autopilot-factory.sh
+
+      - name: Generate self-care report
+        if: always()
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          QQQ_TEST_OUTCOME: ${{ steps.exact_head_tests.outcome }}
+        run: node scripts/run-self-care-review.mjs --output artifacts/autopilot-factory/self-care-report.json
 
       - name: Upload validation evidence
         if: always()

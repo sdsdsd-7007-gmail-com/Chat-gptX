@@ -1,0 +1,119 @@
+{
+  "schemaVersion": "1.0",
+  "policyId": "QQQ-SELF-CARE-POLICY",
+  "policyVersion": "1.0.0",
+  "status": "PROPOSED",
+  "purpose": "Bounded self-care, dependency awareness, learning-based recommendations and evidence-led recovery.",
+  "operatingMode": "READ_ONLY_EVALUATION",
+  "freshness": {
+    "maxObservationAgeSeconds": 86400,
+    "maxDependencyAgeSeconds": 604800,
+    "futureClockSkewSeconds": 300
+  },
+  "learning": {
+    "minimumSampleSize": 5,
+    "minimumImprovement": 0,
+    "requireReproducibility": true,
+    "requireVersionLineage": true,
+    "requireEvidenceReferences": true,
+    "requireIndependentReviewBeforeEligibility": true,
+    "autoPromotion": false
+  },
+  "retry": {
+    "maxReadOnlyRetries": 1,
+    "requireExplicitIdempotency": true,
+    "retryMutatingActions": false
+  },
+  "requiredFiles": [
+    "README.md",
+    "config/qqq-intelligence-governance-policy.json",
+    "docs/QQQ-KPI-REGISTRY.csv",
+    "scripts/verify-qqq-autopilot-factory.sh",
+    ".github/workflows/qqq-autopilot-node24.yml",
+    "src/autopilot-factory.mjs",
+    "src/autopilot-orchestrator.mjs",
+    "test/autopilot-factory.test.mjs",
+    "test/autopilot-orchestrator.test.mjs",
+    "src/self-care-supervisor.mjs",
+    "scripts/run-self-care-review.mjs",
+    "test/self-care-supervisor.test.mjs",
+    ".github/workflows/qqq-self-care-supervisor.yml",
+    ".github/dependabot.yml",
+    "schemas/qqq-self-care-report.v1.schema.json",
+    "docs/QQQ-SELF-CARE-AND-DEPENDENCY-GOVERNANCE.md"
+  ],
+  "safeActions": [
+    "COLLECT_EVIDENCE",
+    "RUN_READ_ONLY_DIAGNOSTIC",
+    "REFRESH_READ_ONLY_OBSERVATION",
+    "RETRY_IDEMPOTENT_READ_ONLY_CHECK",
+    "GENERATE_EVIDENCE_REPORT",
+    "PREPARE_DEPENDENCY_UPDATE_PR",
+    "REQUEST_INDEPENDENT_REVIEW",
+    "ESCALATE_TO_OWNER"
+  ],
+  "forbiddenActions": [
+    "CHANGE_PERMISSIONS",
+    "MODIFY_POLICY",
+    "MUTATE_SOURCE_IN_PLACE",
+    "UPDATE_DEPENDENCY_IN_PLACE",
+    "PROMOTE_MODEL",
+    "MERGE_PULL_REQUEST",
+    "PRODUCTION_DEPLOY",
+    "DELETE_DATA",
+    "DISABLE_SECURITY_CONTROL"
+  ],
+  "referenceTools": [
+    {
+      "id": "dependabot-actions",
+      "role": "Weekly version-update proposals for GitHub Actions",
+      "status": "CONFIGURED_IN_THIS_CHANGE_PENDING_DEFAULT_BRANCH",
+      "documentation": "https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/configure-version-updates"
+    },
+    {
+      "id": "renovate",
+      "role": "Alternative dependency dashboard and update orchestration",
+      "status": "ALTERNATIVE_NOT_ENABLED_TO_AVOID_DUPLICATE_MANAGERS",
+      "documentation": "https://docs.renovatebot.com/key-concepts/dashboard/"
+    },
+    {
+      "id": "opentelemetry",
+      "role": "Future common telemetry semantics for deployed services",
+      "status": "REFERENCE_ONLY_NO_COLLECTOR_CONNECTED",
+      "documentation": "https://opentelemetry.io/docs/specs/semconv/resource/service/"
+    },
+    {
+      "id": "mlflow",
+      "role": "Future model registry, lineage and version lifecycle",
+      "status": "FUTURE_OPTION_NOT_INSTALLED",
+      "documentation": "https://mlflow.org/docs/latest/model-registry/"
+    },
+    {
+      "id": "dvc",
+      "role": "Future dataset and experiment version management",
+      "status": "FUTURE_OPTION_NOT_INSTALLED",
+      "documentation": "https://dvc.org/doc"
+    },
+    {
+      "id": "kubernetes-operator",
+      "role": "Future desired-state reconciliation for deployed services",
+      "status": "FUTURE_OPTION_NO_CLUSTER_CONNECTED",
+      "documentation": "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/"
+    },
+    {
+      "id": "slsa-provenance",
+      "role": "Build provenance and artifact attestations",
+      "status": "ELIGIBILITY_NOT_VERIFIED_FOR_PRIVATE_REPOSITORY",
+      "documentation": "https://slsa.dev/how-to/get-started"
+    }
+  ],
+  "governance": {
+    "missingOrStaleRequiredEvidence": "HOLD",
+    "exactHeadRequiredForCiAcceptance": true,
+    "updateChangesMustUseIsolatedBranchAndPullRequest": true,
+    "noAutomaticMerge": true,
+    "noAutomaticProductionDeployment": true,
+    "modelPromotionRequiresIndependentReview": true,
+    "securityFindingsHighOrCritical": "SECURITY_HOLD"
+  }
+}
