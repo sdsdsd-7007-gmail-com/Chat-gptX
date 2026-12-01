@@ -6,7 +6,9 @@ import {
   createIntegratedLabCycle,
   recordLabStageResult,
   proposeNewSpecializedLab,
-  createLearningImprovementProposal
+  createLearningImprovementProposal,
+  createParallelLabPlan,
+  synchronizeParallelLabResults
 } from "../src/qqq-specialized-labs.mjs";
 
 test("catalog includes strategic, data, decision, engineering, cloud and monetization labs",()=>{
