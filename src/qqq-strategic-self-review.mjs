@@ -10,12 +10,13 @@ const refs=(v,f)=>{if(!Array.isArray(v))throw fail("INVALID_EVIDENCE",f+" must b
 export function reviewStrategicArchitecture(input){
  if(!input||typeof input!=="object")throw fail("INVALID_INPUT","Review input is required.");
  const reviewId=id(input.reviewId,"reviewId"),sourceVersion=text(input.sourceVersion,"sourceVersion",160),objective=text(input.objective,"objective",1200);
- const registry=new Set((Array.isArray(input.evidenceRegistry)?input.evidenceRegistry:[]).filter(x=>x&&typeof x.ref==="string").map(x=>x.ref));
+ const registry=new Map((Array.isArray(input.evidenceRegistry)?input.evidenceRegistry:[]).filter(x=>x&&typeof x.ref==="string").map(x=>[x.ref,x]));
+ const registeredEvidence=(ref)=>{const item=registry.get(ref);return !!item&&item.status==="VERIFIED"&&item.sourceVersion===sourceVersion;};
  const rawLayers=input.layers||{};
  const layerReviews=LAYERS.map(layer=>{
   const raw=rawLayers[layer.toLowerCase()]||rawLayers[layer]||{},declared=String(raw.status||"UNKNOWN").toUpperCase();
   const status=["PASS","PARTIAL","FAIL","HOLD","UNKNOWN"].includes(declared)?declared:"UNKNOWN";
-  const evidenceRefs=Array.isArray(raw.evidenceRefs)?raw.evidenceRefs:[],missingEvidenceRefs=evidenceRefs.filter(x=>!registry.has(x));
+  const evidenceRefs=Array.isArray(raw.evidenceRefs)?raw.evidenceRefs:[],missingEvidenceRefs=evidenceRefs.filter(x=>!registeredEvidence(x));
   const evidenceValid=evidenceRefs.length>0&&missingEvidenceRefs.length===0;
   const finalStatus=status==="PASS"&&!evidenceValid?"HOLD":status;
   return {layer,status:finalStatus,declaredStatus:status,evidenceRefs,missingEvidenceRefs,evidenceValid,
@@ -24,10 +25,10 @@ export function reviewStrategicArchitecture(input){
  const actions=[],findings=Array.isArray(input.findings)?input.findings:[];
  findings.forEach((f,i)=>{
   const severity=String(f.severity||"MEDIUM").toUpperCase(),layer=LAYERS.includes(String(f.layer||"").toUpperCase())?String(f.layer).toUpperCase():"CONCEPTUAL";
-  const evidenceRefs=Array.isArray(f.evidenceRefs)?f.evidenceRefs:[],critical=["CRITICAL","HIGH"].includes(severity);
+  const evidenceRefs=Array.isArray(f.evidenceRefs)?f.evidenceRefs:[],missingEvidenceRefs=evidenceRefs.filter(x=>!registeredEvidence(x)),critical=["CRITICAL","HIGH"].includes(severity);
   actions.push({actionId:"finding-"+String(i+1).padStart(3,"0"),priority:SCORE[severity]||3,severity:SCORE[severity]?severity:"MEDIUM",layer,
    title:text(f.title||"Review finding","finding.title",240),rationale:text(f.rationale||"Finding requires documented disposition.","finding.rationale",1000),
-   evidenceRefs,evidenceStatus:evidenceRefs.length?"REFERENCED":"MISSING",disposition:critical||!evidenceRefs.length?"HOLD_FOR_EVIDENCE_OR_REVIEW":"PROPOSED",
+   evidenceRefs,missingEvidenceRefs,evidenceStatus:evidenceRefs.length&&!missingEvidenceRefs.length?"VERIFIED":"MISSING_OR_UNVERIFIED",disposition:critical||!evidenceRefs.length||missingEvidenceRefs.length?"HOLD_FOR_EVIDENCE_OR_REVIEW":"PROPOSED",
    requiredEvidence:evidenceRefs.length?["Independent confirmation","Resolution or accepted-risk record"]:["Source evidence","Owner and independent reviewer","Resolution or accepted-risk record"],
    ownerId:typeof f.ownerId==="string"&&ID.test(f.ownerId)?f.ownerId:null,executionAuthorized:false});
  });
@@ -39,13 +40,13 @@ export function reviewStrategicArchitecture(input){
  const objectiveGaps=[];
  for(const k of (Array.isArray(input.objectives)?input.objectives:[])){
   const objectiveId=id(k.id,"objective.id"),metric=text(k.metric,"objective.metric",200),evidenceRefs=refs(k.evidenceRefs||[],"objective.evidenceRefs");
-  const missingEvidenceRefs=evidenceRefs.filter(x=>!registry.has(x)),valid=Number.isFinite(k.baseline)&&Number.isFinite(k.target)&&Number.isFinite(k.current)&&evidenceRefs.length>0&&!missingEvidenceRefs.length;
+  const missingEvidenceRefs=evidenceRefs.filter(x=>!registeredEvidence(x)),valid=Number.isFinite(k.baseline)&&Number.isFinite(k.target)&&Number.isFinite(k.current)&&evidenceRefs.length>0&&!missingEvidenceRefs.length;
   if(!valid)objectiveGaps.push({objectiveId,metric,missingBaseline:!Number.isFinite(k.baseline),missingTarget:!Number.isFinite(k.target),missingCurrent:!Number.isFinite(k.current),missingEvidenceRefs});
  }
  for(const gap of objectiveGaps)actions.push({actionId:"kpi-gap-"+gap.objectiveId,priority:4,severity:"MEDIUM",layer:"TACTICAL",title:"Complete KPI evidence for "+gap.metric,
   rationale:"A KPI cannot demonstrate improvement without baseline, target, current value and registered evidence.",evidenceRefs:[],evidenceStatus:"MISSING",disposition:"HOLD_FOR_EVIDENCE_OR_REVIEW",
   requiredEvidence:["Metric definition and denominator","Baseline","Target","Current observation","Source evidence"],ownerId:null,executionAuthorized:false});
- const dependencyGaps=(Array.isArray(input.dependencies)?input.dependencies:[]).filter(d=>!d||d.status!=="VERIFIED"||d.versionVerified!==true||!d.evidenceRef)
+ const dependencyGaps=(Array.isArray(input.dependencies)?input.dependencies:[]).filter(d=>!d||d.status!=="VERIFIED"||d.versionVerified!==true||!d.evidenceRef||!registeredEvidence(d.evidenceRef))
   .map((d,i)=>({dependencyId:d&&ID.test(d.id||"")?d.id:"dependency-"+i,status:d&&d.status||"UNKNOWN",versionVerified:!!(d&&d.versionVerified)}));
  for(const gap of dependencyGaps)actions.push({actionId:"dependency-gap-"+gap.dependencyId,priority:5,severity:"HIGH",layer:"EXECUTION",title:"Verify dependency "+gap.dependencyId,
   rationale:"Dependency status, exact version or evidence is incomplete; dependent work remains blocked.",evidenceRefs:[],evidenceStatus:"MISSING",disposition:"HOLD_FOR_EVIDENCE_OR_REVIEW",
