@@ -1,0 +1,103 @@
+name: QQQ Independent Full Test Runner
+
+on:
+  push:
+    branches:
+      - fix/qqq-node24-failures-2026-12-02
+      - ci/qqq-independent-node24-runner-2026-12-02
+  pull_request:
+    branches:
+      - feature/qqq-ci-portability-v1
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qqq-independent-full-suite-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  exact-head-full-suite:
+    name: Exact-head Node 24 full verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout event commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Verify exact checkout and runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$GITHUB_SHA"
+          node --version
+          printf 'commit=%s\n' "$actual" >> "$GITHUB_STEP_SUMMARY"
+          printf 'node=%s\n' "$(node --version)" >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p artifacts/qqq-independent
+          printf '{"schemaVersion":1,"commit":"%s","expectedCommit":"%s","nodeVersion":"%s","runner":"%s","workflow":"%s"}\n' \
+            "$actual" "$GITHUB_SHA" "$(node --version)" "$RUNNER_OS" "$GITHUB_WORKFLOW" \
+            > artifacts/qqq-independent/runner-identity.json
+
+      - name: Validate governance policy and KPI registry
+        run: node scripts/validate-intelligence-governance.mjs
+
+      - name: Run governance regression tests
+        run: node --test test/qqq-intelligence-governance.test.mjs
+
+      - name: Run focused specialist factory tests
+        shell: bash
+        run: |
+          set -o pipefail
+          node --test --test-reporter=spec test/autopilot-factory.test.mjs 2>&1 | tee artifacts/qqq-independent/focused-tests.log
+
+      - name: Run complete repository test suite
+        shell: bash
+        run: |
+          set -o pipefail
+          node --test --test-reporter=spec 2>&1 | tee artifacts/qqq-independent/full-suite.log
+
+      - name: Generate final machine-readable result
+        if: always()
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const p = 'artifacts/qqq-independent';
+          fs.mkdirSync(p, { recursive: true });
+          const result = {
+            schemaVersion: 1,
+            commit: process.env.GITHUB_SHA,
+            runId: process.env.GITHUB_RUN_ID,
+            runAttempt: process.env.GITHUB_RUN_ATTEMPT,
+            workflow: process.env.GITHUB_WORKFLOW,
+            event: process.env.GITHUB_EVENT_NAME,
+            nodeVersion: process.version,
+            runnerOs: process.env.RUNNER_OS,
+            generatedAtUtc: new Date().toISOString(),
+            overallStatus: process.env.JOB_STATUS ?? 'UNKNOWN'
+          };
+          fs.writeFileSync(p + '/result.json', JSON.stringify(result, null, 2) + '\n');
+          NODE
+        env:
+          JOB_STATUS: ${{ job.status }}
+
+      - name: Upload independent test evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qqq-independent-full-suite-${{ github.sha }}
+          path: artifacts/qqq-independent/
+          if-no-files-found: warn
+          retention-days: 30
