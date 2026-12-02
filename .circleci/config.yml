@@ -33,3 +33,4 @@ workflows:
                 - main
                 - feature/qqq-ci-portability-v1
                 - feature/qqq-smart-autopilot-factory-v1
+                - fix/qqq-node24-failures-2026-12-02
