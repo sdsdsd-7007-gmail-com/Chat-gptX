@@ -44,7 +44,7 @@ Targets below are proposed control thresholds, not measured achievements. Establ
 |---|---|---:|---|
 | Exact-head integrity | Runs whose checked-out SHA equals intended SHA / eligible runs | 100% | CI environment and verifier JSON |
 | Required test execution | Runs where focused and full suites actually execute / eligible runs | 100% | CI logs and test report |
-| Test-result retention | Executed test runs with valid JUnit results retained / executed runs | 100% | CircleCI Tests tab and artifacts |
+| Test-result retention | Executed test runs with valid JUnit results retained / executed runs | 100% | GitHub Actions artifacts |
 | CI reliability | Passing eligible runs / completed eligible runs, excluding documented infrastructure blocks | ≥95% rolling 30 days | CI history |
 | Evidence completeness | Runs with SHA, Node version, exit codes, log and report / eligible runs | 100% | Evidence artifacts |
 | Review coverage | Material changes with independent review / material changes | 100% | PR review records |
@@ -117,12 +117,12 @@ No automated agent may self-assign the independent reviewer or release approver 
 
 Current state at the time of this document's creation:
 
-- CircleCI configuration uses Docker with resource_class small and cimg/node:24.11.0.
-- Two named suites are defined: qqq-specialist-factory and qqq-full-suite.
-- The verifier performs circleci testsuite doctor and circleci testsuite run for both suites, records results in JSON schema v2, and checks the exact SHA and Node 24.
-- JUnit and diagnostic artifacts are configured under CircleCI teardown.
-- The latest observed CircleCI status is PENDING for the exact current PR head. Authenticated job logs and actual test results are not available through the connected GitHub integration.
-- GitHub Actions has not returned a PR-triggered run for the latest observed head.
+- The previous GitHub Actions configuration has been removed from the repository branch; GitHub Actions is the sole intended CI provider.
+- The shared verifier runs the focused specialist tests and full Node.js test suite.
+- The verifier checks the exact SHA and Node.js 24, executes both test scopes, and records results in JSON schema v3.
+- GitHub Actions retains JSON results and diagnostic logs as workflow artifacts.
+- CircleCI was removed by the repository owner; this external provider-side action is user-reported.
+- A fresh GitHub Actions run is required after the CircleCI-removal commit.
 - Independent review, staging acceptance and release-owner approval remain outstanding.
 - PR #67 remains draft and unmerged; production remains HOLD.
 
