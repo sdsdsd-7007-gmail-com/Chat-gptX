@@ -204,7 +204,7 @@ function validateBlueprint(blueprint) {
     if (!Array.isArray(child.capabilities) ||
         uniqueStrings(child.capabilities).length !== child.capabilities.length ||
         child.capabilities.some((capability) => !ALLOWED_CAPABILITIES.has(capability))) {
-      throw new Error('specialist capabilities contain duplicates or are outside the built-in allowlist');
+      throw new Error('specialist capability is outside the built-in allowlist or contains duplicates');
     }
     if (!Number.isInteger(child.runtime?.maxToolCalls) || child.runtime.maxToolCalls < 0 ||
         child.runtime.maxToolCalls > blueprint.limits.maxToolCalls || child.runtime.maxToolCalls > 20 ||
