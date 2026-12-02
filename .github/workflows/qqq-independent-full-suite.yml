@@ -20,15 +20,16 @@ concurrency:
 
 jobs:
   exact-head-full-suite:
-    name: Exact-head Node 24 full verification
+    name: PR-head and merge-candidate Node 24 verification
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
-      - name: Checkout event commit
+      - name: Checkout exact PR head (or pushed commit)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Set up Node.js 24
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
@@ -36,39 +37,63 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
-      - name: Verify exact checkout and runtime
+      - name: Verify exact PR head and runtime
         shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           actual="$(git rev-parse HEAD)"
-          test "$actual" = "$GITHUB_SHA"
+          test "$actual" = "$EXPECTED_SHA"
           node --version
-          printf 'commit=%s\n' "$actual" >> "$GITHUB_STEP_SUMMARY"
+          printf 'tested_head=%s\n' "$actual" >> "$GITHUB_STEP_SUMMARY"
           printf 'node=%s\n' "$(node --version)" >> "$GITHUB_STEP_SUMMARY"
           mkdir -p artifacts/qqq-independent
-          printf '{"schemaVersion":1,"commit":"%s","expectedCommit":"%s","nodeVersion":"%s","runner":"%s","workflow":"%s"}\n' \
-            "$actual" "$GITHUB_SHA" "$(node --version)" "$RUNNER_OS" "$GITHUB_WORKFLOW" \
+          printf '{"schemaVersion":1,"testedHead":"%s","expectedHead":"%s","eventSha":"%s","nodeVersion":"%s","runner":"%s","workflow":"%s"}\n' \
+            "$actual" "$EXPECTED_SHA" "$GITHUB_SHA" "$(node --version)" "$RUNNER_OS" "$GITHUB_WORKFLOW" \
             > artifacts/qqq-independent/runner-identity.json
 
-      - name: Validate governance policy and KPI registry
+      - name: Validate governance policy and KPI registry (PR head)
         run: node scripts/validate-intelligence-governance.mjs
 
-      - name: Run governance regression tests
+      - name: Run governance regression tests (PR head)
         run: node --test test/qqq-intelligence-governance.test.mjs
 
-      - name: Run focused specialist factory tests
+      - name: Run focused specialist factory tests (PR head)
         shell: bash
         run: |
           set -o pipefail
-          node --test --test-reporter=spec test/autopilot-factory.test.mjs 2>&1 | tee artifacts/qqq-independent/focused-tests.log
+          node --test --test-reporter=spec test/autopilot-factory.test.mjs 2>&1 | tee artifacts/qqq-independent/head-focused-tests.log
 
-      - name: Run complete repository test suite
+      - name: Run complete repository test suite (PR head)
         shell: bash
         run: |
           set -o pipefail
-          node --test --test-reporter=spec 2>&1 | tee artifacts/qqq-independent/full-suite.log
+          node --test --test-reporter=spec 2>&1 | tee artifacts/qqq-independent/head-full-suite.log
 
-      - name: Generate final machine-readable result
+      - name: Checkout GitHub synthetic merge candidate
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: merge-candidate
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Verify and test synthetic merge candidate
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git -C merge-candidate rev-parse HEAD)"
+          test "$actual" = "$GITHUB_SHA"
+          mkdir -p merge-candidate/artifacts/qqq-independent
+          node scripts/validate-intelligence-governance.mjs
+          node --test test/qqq-intelligence-governance.test.mjs
+          cd merge-candidate
+          node --test --test-reporter=spec 2>&1 | tee artifacts/qqq-independent/merge-full-suite.log
+
+      - name: Generate machine-readable result
         if: always()
         shell: bash
         run: |
@@ -77,8 +102,9 @@ jobs:
           const p = 'artifacts/qqq-independent';
           fs.mkdirSync(p, { recursive: true });
           const result = {
-            schemaVersion: 1,
-            commit: process.env.GITHUB_SHA,
+            schemaVersion: 2,
+            testedHead: process.env.EXPECTED_HEAD,
+            eventSha: process.env.GITHUB_SHA,
             runId: process.env.GITHUB_RUN_ID,
             runAttempt: process.env.GITHUB_RUN_ATTEMPT,
             workflow: process.env.GITHUB_WORKFLOW,
@@ -86,11 +112,13 @@ jobs:
             nodeVersion: process.version,
             runnerOs: process.env.RUNNER_OS,
             generatedAtUtc: new Date().toISOString(),
-            overallStatus: process.env.JOB_STATUS ?? 'UNKNOWN'
+            overallStatus: process.env.JOB_STATUS ?? 'UNKNOWN',
+            mergeCandidateTested: process.env.GITHUB_EVENT_NAME === 'pull_request'
           };
-          fs.writeFileSync(p + '/result.json', JSON.stringify(result, null, 2) + '\n');
+          fs.writeFileSync(p + '/result.json', JSON.stringify(result, null, 2) + '\\n');
           NODE
         env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
           JOB_STATUS: ${{ job.status }}
 
       - name: Upload independent test evidence
@@ -98,6 +126,8 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: qqq-independent-full-suite-${{ github.sha }}
-          path: artifacts/qqq-independent/
+          path: |
+            artifacts/qqq-independent/
+            merge-candidate/artifacts/qqq-independent/
           if-no-files-found: warn
           retention-days: 30
