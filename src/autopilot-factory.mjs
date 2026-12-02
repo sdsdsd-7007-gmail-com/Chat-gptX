@@ -290,14 +290,19 @@ export function createAutopilotBlueprint(issue, options = {}) {
   const evidenceReferences = cleanReferences(issue.evidenceReferences, limits.maxEvidenceReferences);
   const issues = [];
 
+  if (typeof issue.issueId === 'string' && issue.issueId.trim().length > 128) issues.push('issueId exceeds 128 characters');
+  if (typeof issue.title === 'string' && issue.title.trim().length > 160) issues.push('title exceeds 160 characters');
+  if (typeof issue.description === 'string' && issue.description.trim().length > 4000) issues.push('description exceeds 4000 characters');
+  if (typeof issue.requestedBy === 'string' && issue.requestedBy.trim().length > 128) issues.push('requestedBy exceeds 128 characters');
+
   if (!issueId) issues.push('issueId is required');
-  else if (typeof issue.issueId === 'string' && issue.issueId.length > 128) issues.push('issueId exceeds 128 characters');
+  else if (issueId.length > 128) issues.push('issueId exceeds 128 characters');
   if (!title) issues.push('title is required');
-  else if (typeof issue.title === 'string' && issue.title.length > 160) issues.push('title exceeds 160 characters');
+  else if (title.length > 160) issues.push('title exceeds 160 characters');
   if (!description) issues.push('description is required');
-  else if (typeof issue.description === 'string' && issue.description.length > 4000) issues.push('description exceeds 4000 characters');
+  else if (description.length > 4000) issues.push('description exceeds 4000 characters');
   if (!requestedBy) issues.push('requestedBy is required for accountability');
-  else if (typeof issue.requestedBy === 'string' && issue.requestedBy.length > 128) issues.push('requestedBy exceeds 128 characters');
+  else if (requestedBy.length > 128) issues.push('requestedBy exceeds 128 characters');
   if (!validUtc(createdAtUtc)) issues.push('createdAtUtc must be a real UTC ISO timestamp');
   if (!HORIZONS.has(horizon)) issues.push('timeHorizon must be past, now, future, or cross-temporal');
   if ((horizon === 'future' || horizon === 'cross-temporal') &&
