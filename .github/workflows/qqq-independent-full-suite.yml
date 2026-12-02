@@ -115,7 +115,7 @@ jobs:
             overallStatus: process.env.JOB_STATUS ?? 'UNKNOWN',
             mergeCandidateTested: process.env.GITHUB_EVENT_NAME === 'pull_request'
           };
-          fs.writeFileSync(p + '/result.json', JSON.stringify(result, null, 2) + '\\n');
+          fs.writeFileSync(p + '/result.json', JSON.stringify(result, null, 2) + '\n');
           NODE
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
