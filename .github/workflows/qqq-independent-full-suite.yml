@@ -88,9 +88,9 @@ jobs:
           actual="$(git -C merge-candidate rev-parse HEAD)"
           test "$actual" = "$GITHUB_SHA"
           mkdir -p merge-candidate/artifacts/qqq-independent
+          cd merge-candidate
           node scripts/validate-intelligence-governance.mjs
           node --test test/qqq-intelligence-governance.test.mjs
-          cd merge-candidate
           node --test --test-reporter=spec 2>&1 | tee artifacts/qqq-independent/merge-full-suite.log
 
       - name: Generate machine-readable result
