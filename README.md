@@ -66,8 +66,7 @@ This branch introduces a small, dependency-free foundation for validating teleme
 - Blueprint generator CLI: scripts/create-autopilot-blueprint.mjs
 - Exact-head Node 24 verifier: scripts/verify-qqq-autopilot-factory.sh
 - Exact-head Node 24 GitHub Actions workflow (`ubuntu-latest` runner label): .github/workflows/qqq-autopilot-node24.yml
-- CircleCI Smarter Testing suites and teardown evidence retention: .circleci/test-suites.yml, .circleci/config.yml
-- Cross-temporal intake example: examples/autopilot-issue.cross-temporal.json
+- - Cross-temporal intake example: examples/autopilot-issue.cross-temporal.json
 - Example local evidence payload (placeholder data only): examples/autopilot-evidence.local.example.json
 - Example factory policy: config/qqq-autopilot-factory.example.json
 
@@ -129,4 +128,3 @@ Financial impact must be classified as forecast, estimated, attributed or realiz
 - [QQQ CI Runner Portability and Failover Design](docs/QQQ-CI-RUNNER-PORTABILITY.md)
 - [QQQ Learnability and Continuous Improvement Operating Model](docs/QQQ-LEARNABILITY-IMPROVEMENT-OPERATING-MODEL.md)
 - Provider-neutral exact-head verification: `scripts/verify-qqq-autopilot-factory.sh`
-- Independent CircleCI configuration: `.circleci/config.yml` (requires an authorized project connection before it can run)
