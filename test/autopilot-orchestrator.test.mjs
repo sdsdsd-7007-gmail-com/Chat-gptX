@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { createAutopilotBlueprint } from '../src/autopilot-factory.mjs';
 import { runAutopilotFamily } from '../src/autopilot-orchestrator.mjs';
@@ -71,21 +73,30 @@ function rehashBlueprint(candidate) {
 }
 
 test('local evidence CLI blocks before requiring an API key or loading the model SDK', () => {
-  const result = spawnSync(process.execPath, [
-    resolve(process.cwd(), 'scripts/run-autopilot-family.mjs'),
-    '--blueprint', resolve(process.cwd(), 'examples/autopilot-issue.cross-temporal.json'),
-    '--evidence', resolve(process.cwd(), 'examples/autopilot-evidence.local.example.json')
-  ], {
-    cwd: process.cwd(),
-    encoding: 'utf8',
-    env: { ...process.env, OPENAI_API_KEY: '' }
-  });
-  assert.equal(result.error, undefined);
-  assert.equal(result.status, 2);
-  const payload = JSON.parse(result.stdout);
-  assert.equal(payload.status, 'BLOCKED');
-  assert.equal(payload.specialistExecutionStarted, false);
-  assert.match(payload.reason, /trusted evidence resolver/);
+  const temporaryDirectory = mkdtempSync(resolve(tmpdir(), 'qqq-local-evidence-'));
+  try {
+    const blueprintPath = resolve(temporaryDirectory, 'blueprint.json');
+    const evidencePath = resolve(temporaryDirectory, 'evidence.json');
+    writeFileSync(blueprintPath, JSON.stringify(blueprint()), 'utf8');
+    writeFileSync(evidencePath, JSON.stringify(sourceRefs.map((reference) => makeEvidenceItem(reference))), 'utf8');
+    const result = spawnSync(process.execPath, [
+      resolve(process.cwd(), 'scripts/run-autopilot-family.mjs'),
+      '--blueprint', blueprintPath,
+      '--evidence', evidencePath
+    ], {
+      cwd: process.cwd(),
+      encoding: 'utf8',
+      env: { ...process.env, OPENAI_API_KEY: '' }
+    });
+    assert.equal(result.error, undefined);
+    assert.equal(result.status, 2, result.stderr);
+    const payload = JSON.parse(result.stdout);
+    assert.equal(payload.status, 'BLOCKED');
+    assert.equal(payload.specialistExecutionStarted, false);
+    assert.match(payload.reason, /trusted evidence resolver/);
+  } finally {
+    rmSync(temporaryDirectory, { recursive: true, force: true });
+  }
 });
 
 test('runs the verified specialist family and returns an auditable completion record', async () => {

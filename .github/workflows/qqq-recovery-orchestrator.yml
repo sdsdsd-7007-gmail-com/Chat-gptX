@@ -1,0 +1,47 @@
+name: QQQ Recovery Orchestrator (read-only)
+
+on:
+  pull_request:
+    branches:
+      - feature/qqq-smart-autopilot-factory-v1
+    paths:
+      - .github/workflows/qqq-recovery-orchestrator.yml
+      - scripts/qqq-recovery-orchestrator.mjs
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+
+jobs:
+  collect-recovery-evidence:
+    name: Collect exact-head CI recovery evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Collect and classify CI evidence (read-only)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_EVENT_PATH: ${{ github.event_path }}
+          GH_WORKFLOW_SHA: ${{ github.sha }}
+          GH_WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
+          GH_WORKFLOW_RUN_NAME: ${{ github.event.workflow_run.name }}
+        run: node scripts/qqq-recovery-orchestrator.mjs
+      - name: Upload recovery evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qqq-recovery-evidence-${{ github.run_id }}
+          path: recovery-report.json
+          if-no-files-found: warn
+          retention-days: 14

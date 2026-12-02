@@ -1,0 +1,64 @@
+{
+  "policy_id": "QQQ-INTELLIGENCE-GOVERNANCE",
+  "version": "0.1.0",
+  "status": "PROPOSED",
+  "authority": {
+    "self_grant_permissions": false,
+    "self_approve_production": false,
+    "self_mark_evidence_verified": false,
+    "high_impact_actions_require_human_approval": true
+  },
+  "evidence_states": ["VERIFIED", "REPORTED", "ESTIMATED", "STALE", "UNKNOWN", "NOT_CONNECTED"],
+  "action_states": ["PROPOSED", "NOT_RUN", "PASS", "FAIL", "HOLD", "BLOCKED", "ADOPTED"],
+  "default_missing_evidence_action": "HOLD",
+  "default_stale_evidence_action": "HOLD",
+  "verification": {
+    "independent_review_required_for_verified": true,
+    "exact_version_required": true,
+    "record_source_and_timestamp": true,
+    "preserve_prior_evidence_versions": true
+  },
+  "score_rules": {
+    "component_scale_min": 0,
+    "component_scale_max": 100,
+    "missing_component": "UNKNOWN",
+    "missing_denominator": "BLANK",
+    "show_components_and_coverage": true,
+    "weights_are_provisional_until_approved": true,
+    "require_versioned_formula": true
+  },
+  "layers": [
+    {"id":"L0","name":"Reality","gate":"Source of truth, identity and provenance documented"},
+    {"id":"L1","name":"Data","gate":"Classification, permitted purpose, quality and access controls checked"},
+    {"id":"L2","name":"Information","gate":"Transformation version, semantics and freshness recorded"},
+    {"id":"L3","name":"Knowledge","gate":"Sources, scope, validity and contradictions reviewed"},
+    {"id":"L4","name":"Understanding","gate":"Context, assumptions and alternative explanations documented"},
+    {"id":"L5","name":"Intelligence","gate":"Evaluation, calibration and risk checks completed"},
+    {"id":"L6","name":"Wisdom","gate":"Values rubric, benefit and sustainability assessment reviewed"},
+    {"id":"L7","name":"Decision","gate":"Decision rights, rationale, risk and required approval recorded"},
+    {"id":"L8","name":"Action","gate":"Authorization, preconditions, idempotency and rollback checked"},
+    {"id":"L9","name":"Outcome","gate":"Baseline, measurement window and source recorded"},
+    {"id":"L10","name":"Learning","gate":"Lesson reviewed; causal claims appropriately qualified"},
+    {"id":"L11","name":"Adaptation","gate":"Change request, test evidence and impact review recorded"},
+    {"id":"L12","name":"Optimization","gate":"Constraints, regression checks and trade-offs evaluated"},
+    {"id":"L13","name":"Innovation","gate":"Sandbox, experiment limits and risk review defined"},
+    {"id":"L14","name":"Foresight","gate":"Horizon, assumptions, probabilities and calibration plan recorded"},
+    {"id":"L15","name":"Strategic Navigation","gate":"Objective, KPI, formula, target, source and owner linked"},
+    {"id":"L16","name":"Meta-Intelligence","gate":"Independent benchmark and metric validity reviewed"},
+    {"id":"L17","name":"Continuous Evolution","gate":"Baseline, versioned change, result and review decision recorded"},
+    {"id":"L18","name":"Lasting Value","gate":"Durable stakeholder benefit and adverse effects reviewed"}
+  ],
+  "cross_cutting_controls": [
+    "identity_and_least_privilege",
+    "data_stewardship",
+    "quality_and_provenance",
+    "privacy_and_purpose_limitation",
+    "versioned_logic_and_change_control",
+    "decision_rights_and_human_oversight",
+    "monitoring_and_rollback",
+    "auditability",
+    "independent_assurance",
+    "benefit_and_sustainability"
+  ],
+  "release_rule": "No production release based on this policy alone; exact-head tests, independent review, authorized approval, staging acceptance and rollback evidence are required."
+}

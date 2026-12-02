@@ -65,8 +65,8 @@ This branch introduces a small, dependency-free foundation for validating teleme
 - Specialist factory tests: test/autopilot-factory.test.mjs
 - Blueprint generator CLI: scripts/create-autopilot-blueprint.mjs
 - Exact-head Node 24 verifier: scripts/verify-qqq-autopilot-factory.sh
-- Exact-head Node 24 workflow matrix (Ubuntu 22.04/24.04, Windows 2022/2025): .github/workflows/qqq-autopilot-node24.yml
-- Cross-temporal intake example: examples/autopilot-issue.cross-temporal.json
+- Exact-head Node 24 GitHub Actions workflow (`ubuntu-latest` runner label): .github/workflows/qqq-autopilot-node24.yml
+- - Cross-temporal intake example: examples/autopilot-issue.cross-temporal.json
 - Example local evidence payload (placeholder data only): examples/autopilot-evidence.local.example.json
 - Example factory policy: config/qqq-autopilot-factory.example.json
 
@@ -122,3 +122,9 @@ This is a starter implementation and documentation/prototype workspace, not a de
 Live status remains **UNKNOWN** unless a current, direct health check and fresh heartbeat prove otherwise. Production remains **HOLD / NOT APPROVED** until accountable owners and independent reviewers are assigned, permissions are reviewed, current-head CI and staging tests pass, backup/restore and rollback are demonstrated, live telemetry is connected and verified, and an authorized approver signs off.
 
 Financial impact must be classified as forecast, estimated, attributed or realized. A value must not be described as realized unless reconciled to an approved source of record. Do not claim zero latency, zero risk, 100% accuracy, complete web coverage or a cryptographic certification without a defined method and reproducible evidence.
+
+
+## CI runner portability and evidence
+- [QQQ CI Runner Portability and Failover Design](docs/QQQ-CI-RUNNER-PORTABILITY.md)
+- [QQQ Learnability and Continuous Improvement Operating Model](docs/QQQ-LEARNABILITY-IMPROVEMENT-OPERATING-MODEL.md)
+- Provider-neutral exact-head verification: `scripts/verify-qqq-autopilot-factory.sh`

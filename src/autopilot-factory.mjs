@@ -290,6 +290,11 @@ export function createAutopilotBlueprint(issue, options = {}) {
   const evidenceReferences = cleanReferences(issue.evidenceReferences, limits.maxEvidenceReferences);
   const issues = [];
 
+  if (typeof issue.issueId === 'string' && issue.issueId.trim().length > 128) issues.push('issueId exceeds 128 characters');
+  if (typeof issue.title === 'string' && issue.title.trim().length > 160) issues.push('title exceeds 160 characters');
+  if (typeof issue.description === 'string' && issue.description.trim().length > 4000) issues.push('description exceeds 4000 characters');
+  if (typeof issue.requestedBy === 'string' && issue.requestedBy.trim().length > 128) issues.push('requestedBy exceeds 128 characters');
+
   if (!issueId) issues.push('issueId is required');
   else if (issueId.length > 128) issues.push('issueId exceeds 128 characters');
   if (!title) issues.push('title is required');
