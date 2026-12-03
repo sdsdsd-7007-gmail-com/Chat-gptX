@@ -23,6 +23,28 @@ This repository contains a small, dependency-free foundation for validating tele
 - [QQQ Next-Cycle Steering Charter](docs/QQQ-ISP-NEXT-CYCLE-CHARTER.md)
 - [Intelligence + Recommendation Engine Contract](docs/QQQ-INTELLIGENCE-AND-RECOMMENDATION-ENGINES.md)
 
+## Smart-A Ultra cloud intelligence
+- [QQQ Smart-A Ultra — Governed Cloud Intelligence Architecture](docs/QQQ-SMART-A-ULTRA-CLOUD-INTELLIGENCE-ARCHITECTURE.md)
+- [Cloud intelligence configuration example](config/qqq-cloud-intelligence.example.json)
+- [Cloud intelligence configuration schema](schemas/qqq-cloud-intelligence-architecture.v1.schema.json)
+
+The architecture is a proposal, not a deployment. Gemini, Microsoft Foundry and OpenAI remain separately evaluated provider candidates. Google Cloud Run is the proposed low-operations pilot host; provisioning, billing, API access, live integrations and production use remain disabled pending owner, cost, identity, security and release gates. The Copilot shared conversation still requires an accessible owner-provided export or text before it can be reconciled.
+
+## QQQ Ω Meta-Intelligence + Wisdom Governance
+- [Meta-Intelligence Layer Governance, KPI Catalogue and DAX Patterns](docs/QQQ-META-INTELLIGENCE-LAYER-GOVERNANCE.md)
+- [Intelligence Depth + Wisdom Governance Architecture](docs/QQQ-INTELLIGENCE-DEPTH-AND-WISDOM-GOVERNANCE.md)
+- [PostgreSQL reference data model](sql/qqq-meta-intelligence-governance.v1.sql) — reference DDL only; not executed.
+- [Fillable 19-layer CSV governance matrix](templates/qqq-meta-intelligence-matrix.v1.csv)
+- [JSON Schema for matrix exchange](schemas/qqq-meta-intelligence-matrix.v1.schema.json)
+
+The L0–L18 lifecycle remains intact. The Intelligence Fabric (I0–I10) deepens sensing, evidence, context, causal, temporal, predictive, scenario, adversarial, collective and meta-evaluation capabilities. The Wisdom Governance Plane (W0–W9) applies purpose, truth, rights, justice, safety, proportionality, stewardship, accountability, reversibility and humility checks across the lifecycle. Hard constraints apply before optimization; no composite wisdom score can override a failed gate. These are logical modules, not 30 new services. Live scores and KPI baselines remain NOT MEASURED until connected to governed sources.
+
+## Agricultural Intelligence — Uganda / East Africa
+- [QQQ Agricultural Intelligence Ecosystem and Integration Assessment](docs/QQQ-AGRICULTURAL-INTELLIGENCE-ECOSYSTEM.md)
+- [AgriTech partner and source evidence register](templates/qqq-agritech-ecosystem-register.v1.csv)
+
+The assessment maps CropSense, AgriNet/Odoo, Lima, ShareCARD, M-Omulimisa, Everlend, Earth Signal, NileOrbital and KijaniSpace to the QQQ L0–L18 stack. It separates official/vendor-reported claims from independently supported evidence, records AgriNet's conflicting public network counts, corrects the EUDR application-date split, and defines consent, credit-model, geospatial, ERP and field-data integration gates. No partner integration is active or verified by the research document.
+
 ## Study & Knowledge Assimilation
 - [QQQ-Study & Knowledge Assimilation Core](docs/QQQ-STUDY-KNOWLEDGE-CORE.md)
 - [QQQ-ISP-JassimSultan-Leadership Project](docs/QQQ-ISP-JASSIMSULTAN-LEADERSHIP.md)
@@ -73,7 +95,6 @@ This branch introduces a small, dependency-free foundation for validating teleme
 This is a starter implementation, not a deployed telemetry service. It does not connect to production systems, write to a master register, route to a backup channel, or execute autonomous actions.
 
 ## Requirements
-main
 Node.js 24.x LTS is the CI target. No third-party runtime dependencies are required.
 
 Run tests:
@@ -86,7 +107,6 @@ Validate one JSON event:
 node src/validate-event.mjs < event.json
 ```
 
- feature/qz-hardening-recommendations
 Exit code 0 means valid; exit code 1 means invalid event or invalid JSON. The validator emits a compact JSON result. Do not send secrets, credentials or unnecessary personal data in telemetry.
 
 ## ASSD autopilot study cycle
@@ -96,11 +116,10 @@ The autopilot does not rewrite its own source code or bypass safety/compliance g
 
 ## Validate one JSON event
 Run: node src/validate-event.mjs < event.json
- main
 
 ## Optional read-only specialist runtime
 
-The model adapter is optional and is not needed for the dependency-free core tests. Follow [the orchestrator guide](docs/QQQ-SMART-AUTOPILOT-ORCHESTRATOR.md) to install the pinned SDK in an isolated Node.js 24 environment.
+The model adapter is optional and is not needed by the dependency-free core tests. Follow [the orchestrator guide](docs/QQQ-SMART-AUTOPILOT-ORCHESTRATOR.md) to install the pinned SDK in an isolated Node.js 24 environment.
 
 Generate a blueprint:
 
@@ -122,7 +141,6 @@ This is a starter implementation and documentation/prototype workspace, not a de
 Live status remains **UNKNOWN** unless a current, direct health check and fresh heartbeat prove otherwise. Production remains **HOLD / NOT APPROVED** until accountable owners and independent reviewers are assigned, permissions are reviewed, current-head CI and staging tests pass, backup/restore and rollback are demonstrated, live telemetry is connected and verified, and an authorized approver signs off.
 
 Financial impact must be classified as forecast, estimated, attributed or realized. A value must not be described as realized unless reconciled to an approved source of record. Do not claim zero latency, zero risk, 100% accuracy, complete web coverage or a cryptographic certification without a defined method and reproducible evidence.
-
 
 ## CI runner portability and evidence
 - [QQQ CI Runner Portability and Failover Design](docs/QQQ-CI-RUNNER-PORTABILITY.md)

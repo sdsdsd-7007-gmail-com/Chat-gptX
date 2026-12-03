@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": {
+    "id": "QQQ-SMART-A-ULTRA",
+    "name": "QQQ Smart-A Ultra Governed Cloud Intelligence",
+    "repository": "sdsdsd7007-uxx/Chat-gptX"
+  },
+  "lifecycle": "research_only",
+  "hosting": {
+    "candidate": "google_cloud_run",
+    "status": "proposed",
+    "deployEnabled": false,
+    "region": "NOT_SELECTED",
+    "notes": "Preferred pilot candidate only; select region, project, identity and budget after owner review."
+  },
+  "providers": [
+    {
+      "id": "gemini-primary-candidate",
+      "kind": "google_gemini",
+      "enabled": false,
+      "status": "not_connected",
+      "modelSelection": "NOT_SELECTED",
+      "endpoint": "NOT_CONFIGURED",
+      "region": "NOT_SELECTED",
+      "notes": "Evaluate against the common QQQ-AI-EvalLab benchmark before any default routing decision."
+    },
+    {
+      "id": "microsoft-foundry-candidate",
+      "kind": "microsoft_foundry",
+      "enabled": false,
+      "status": "not_connected",
+      "modelSelection": "NOT_SELECTED",
+      "endpoint": "NOT_CONFIGURED",
+      "region": "NOT_SELECTED",
+      "notes": "Candidate for Microsoft identity, enterprise governance and managed agent workflows."
+    },
+    {
+      "id": "openai-existing-adapter",
+      "kind": "openai",
+      "enabled": false,
+      "status": "not_connected",
+      "modelSelection": "NOT_SELECTED",
+      "endpoint": "NOT_CONFIGURED",
+      "region": "NOT_SELECTED",
+      "notes": "Repository adapter is a design/code asset; a live API connection is not established."
+    },
+    {
+      "id": "deterministic-core",
+      "kind": "local_deterministic",
+      "enabled": false,
+      "status": "proposed",
+      "modelSelection": "NO_MODEL",
+      "endpoint": "IN_PROCESS",
+      "region": "LOCAL",
+      "notes": "Pure deterministic validation should remain the default for hashes, schemas, arithmetic and policy checks."
+    }
+  ],
+  "executionPolicy": {
+    "defaultMode": "read_only",
+    "maxRetries": 1,
+    "maxConcurrency": 2,
+    "humanApprovalForExternalWrites": true
+  },
+  "security": {
+    "leastPrivilege": true,
+    "shortLivedIdentityPreferred": true,
+    "externalWritesEnabled": false,
+    "secretsInSource": false,
+    "dataMinimizationRequired": true,
+    "untrustedContentIsolation": true
+  },
+  "cost": {
+    "provisioningAuthorized": false,
+    "budgetApproved": false,
+    "hardQuotaConfigured": false,
+    "notes": "No paid cloud resources or provider API usage authorized by this example configuration."
+  },
+  "copilotImport": {
+    "status": "blocked_input_not_available",
+    "contentProvided": false,
+    "sourceMethod": "user_export_or_paste",
+    "notes": "The shared URL redirects to Microsoft sign-in in the available execution context. Import only an owner-provided export or text."
+  }
+}
